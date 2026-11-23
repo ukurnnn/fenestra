@@ -226,8 +226,8 @@ PanelWindow {
         }
 
         if (s === 0) return 0
-        s += Math.max(0, 30 - name.length)
-        s += Math.min(50, Math.round(launcher.frecencyScore(entry.id) / 4))
+        // Small frecency nudge: keeps recent apps slightly preferred within the same match tier.
+        s += Math.min(20, Math.round(launcher.frecencyScore(entry.id) / 10))
         return s
     }
 
@@ -257,6 +257,8 @@ PanelWindow {
         }
         scored.sort(function(a, b) {
             if (b.score !== a.score) return b.score - a.score
+            var fa = launcher.frecencyScore(a.app.id), fb = launcher.frecencyScore(b.app.id)
+            if (fb !== fa) return fb - fa
             var la = norm(a.app.name).length, lb = norm(b.app.name).length
             if (la !== lb) return la - lb
             return norm(a.app.name).localeCompare(norm(b.app.name))
