@@ -1075,11 +1075,15 @@ PanelWindow {
         }
     }
 
+    property real panelOffsetX: 0
+    property real panelOffsetY: 0
+
     MouseArea { anchors.fill: parent; onClicked: root.visible = false }
 
     Rectangle {
         id: panel
-        anchors.centerIn: parent
+        x: Math.round((parent.width - width) / 2 + root.panelOffsetX)
+        y: Math.round((parent.height - height) / 2 + root.panelOffsetY)
         width: Math.min(860, parent.width - 40)
         height: Math.min(640, parent.height - 40)
         radius: 20
@@ -1153,6 +1157,29 @@ PanelWindow {
         }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
+
+        MouseArea {
+            id: panelDragArea
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: 28
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            property real pressX: 0
+            property real pressY: 0
+            onPressed: (mouse) => { pressX = mouse.x; pressY = mouse.y }
+            onPositionChanged: (mouse) => {
+                if (!pressed) return
+                root.panelOffsetX += mouse.x - pressX
+                root.panelOffsetY += mouse.y - pressY
+                var maxX = Math.max(0, (root.width - panel.width) / 2)
+                var maxY = Math.max(0, (root.height - panel.height) / 2)
+                root.panelOffsetX = Math.max(-maxX, Math.min(maxX, root.panelOffsetX))
+                root.panelOffsetY = Math.max(-maxY, Math.min(maxY, root.panelOffsetY))
+            }
+            onDoubleClicked: { root.panelOffsetX = 0; root.panelOffsetY = 0 }
+            z: 2
+        }
 
         RowLayout {
             anchors.fill: parent
