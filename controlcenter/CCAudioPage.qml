@@ -189,13 +189,13 @@ Flickable {
                                             width: parent.width; height: 18
                                             Rectangle {
                                                 anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.bg
-                                                Rectangle { width: parent.width * Math.max(0, Math.min(1, cc.sinkAudio ? (cc && cc.sinkAudio ? cc.sinkAudio.volume : 0) : 0)); height: parent.height; radius: 3; color: cc && cc.sinkAudio && cc.sinkAudio.muted ? Theme.fgMuted : Theme.accent; Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } } }
+                                                Rectangle { width: parent.width * Math.max(0, Math.min(1, (cc && cc.sinkAudio ? cc.sinkAudio.volume : 0))); height: parent.height; radius: 3; color: cc && cc.sinkAudio && cc.sinkAudio.muted ? Theme.fgMuted : Theme.accent; Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } } }
                                             }
                                             MouseArea {
                                                 anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
                                                 onPressed: (mouse) => { if (cc && cc.sinkAudio) cc.sinkAudio.volume = Math.max(0, Math.min(1, mouse.x / width)) }
                                                 onPositionChanged: (mouse) => { if (pressed && cc && cc.sinkAudio) cc.sinkAudio.volume = Math.max(0, Math.min(1, mouse.x / width)) }
-                                                onWheel: (wheel) => { if (!cc.sinkAudio) return; var step = 0.05; if (cc && cc.sinkAudio) cc.sinkAudio.volume = Math.max(0, Math.min(1, cc.sinkAudio.volume + (wheel.angleDelta.y > 0 ? step : -step))) }
+                                                onWheel: (wheel) => { if (!(cc && cc.sinkAudio)) return; var step = 0.05; if (cc && cc.sinkAudio) cc.sinkAudio.volume = Math.max(0, Math.min(1, cc.sinkAudio.volume + (wheel.angleDelta.y > 0 ? step : -step))) }
                                             }
                                         }
                                         Column {
@@ -260,13 +260,13 @@ Flickable {
                                             width: parent.width; height: 18
                                             Rectangle {
                                                 anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.bg
-                                                Rectangle { width: parent.width * Math.max(0, Math.min(1, cc.sourceAudio ? (cc && cc.sourceAudio ? cc.sourceAudio.volume : 0) : 0)); height: parent.height; radius: 3; color: cc && cc.sourceAudio && cc.sourceAudio.muted ? Theme.fgMuted : Theme.green; Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } } }
+                                                Rectangle { width: parent.width * Math.max(0, Math.min(1, (cc && cc.sourceAudio ? cc.sourceAudio.volume : 0))); height: parent.height; radius: 3; color: cc && cc.sourceAudio && cc.sourceAudio.muted ? Theme.fgMuted : Theme.green; Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } } }
                                             }
                                             MouseArea {
                                                 anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
                                                 onPressed: (mouse) => { if (cc && cc.sourceAudio) cc.sourceAudio.volume = Math.max(0, Math.min(1, mouse.x / width)) }
                                                 onPositionChanged: (mouse) => { if (pressed && cc && cc.sourceAudio) cc.sourceAudio.volume = Math.max(0, Math.min(1, mouse.x / width)) }
-                                                onWheel: (wheel) => { if (!cc.sourceAudio) return; var step = 0.05; if (cc && cc.sourceAudio) cc.sourceAudio.volume = Math.max(0, Math.min(1, cc.sourceAudio.volume + (wheel.angleDelta.y > 0 ? step : -step))) }
+                                                onWheel: (wheel) => { if (!(cc && cc.sourceAudio)) return; var step = 0.05; if (cc && cc.sourceAudio) cc.sourceAudio.volume = Math.max(0, Math.min(1, cc.sourceAudio.volume + (wheel.angleDelta.y > 0 ? step : -step))) }
                                             }
                                         }
                                         Column {
