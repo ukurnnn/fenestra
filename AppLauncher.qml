@@ -333,8 +333,11 @@ PanelWindow {
             var qEsc = shellQuote(fq)
             fileProc.command = ["bash", "-lc",
                 "q=" + qEsc + "; " +
-                "if command -v fd >/dev/null 2>&1; then fd -H -i -t f --max-results 8 -- \"$q\" \"$HOME\" 2>/dev/null; " +
-                "else find \"$HOME\" -type f -iname '*\"$q\"*' 2>/dev/null | head -n 8; fi"]
+                "search_files() { " +
+                "  if command -v fd >/dev/null 2>&1; then fd -H -i -t f --max-results 40 -- \"$q\" \"$HOME\" 2>/dev/null; " +
+                "  else find \"$HOME\" -type f -iname '*\"$q\"*' 2>/dev/null | head -n 40; fi; " +
+                "}; " +
+                "search_files | python3 -c 'import os,sys\nq=sys.argv[1].lower()\nlines=[l.rstrip(\"\\n\") for l in sys.stdin if l.strip()]\ndef score(p):\n n=os.path.basename(p).lower()\n s=0\n if n==q:s+=1000\n elif n.startswith(q):s+=800\n elif q in n:s+=500\n else:s+=100\n s-=min(len(n),200)*0.1\n s-=min(p.count(os.sep),20)*2\n return -s\nfor p in sorted(lines, key=score)[:8]:\n print(p)' \"$q\""]
             fileProc.running = true
             resultsList.currentIndex = 0
             return
