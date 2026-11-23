@@ -183,7 +183,7 @@ Flickable {
                                                 Text { width: parent.width; text: cc.nodeName(cc.sink); color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight }
                                                 Text { text: "Вывод"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
                                             }
-                                            Text { anchors.verticalCenter: parent.verticalCenter; text: cc.sinkAudio ? Math.round((cc && cc.sinkAudio ? cc.sinkAudio.volume : 0) * 100) + "%" : "--"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                                            Text { anchors.verticalCenter: parent.verticalCenter; text: (cc && cc.sinkAudio) ? Math.round(cc.sinkAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                                         }
                                         Item {
                                             width: parent.width; height: 18
@@ -254,7 +254,7 @@ Flickable {
                                                 Text { width: parent.width; text: cc.nodeName(cc.source); color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight }
                                                 Text { text: "Микрофон"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
                                             }
-                                            Text { anchors.verticalCenter: parent.verticalCenter; text: cc.sourceAudio ? Math.round((cc && cc.sourceAudio ? cc.sourceAudio.volume : 0) * 100) + "%" : "--"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                                            Text { anchors.verticalCenter: parent.verticalCenter; text: (cc && cc.sourceAudio) ? Math.round(cc.sourceAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                                         }
                                         Item {
                                             width: parent.width; height: 18
