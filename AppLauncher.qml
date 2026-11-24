@@ -52,7 +52,23 @@ PanelWindow {
         "pinentry-qt"
     ]
 
-    Component.onCompleted: { loadUsage() }
+    Component.onCompleted: {
+        loadUsage()
+        refreshRunningApps()
+    }
+
+    property int appLoadRetries: 0
+
+    Timer {
+        id: appsRetryTimer
+        interval: 500
+        running: false
+        repeat: true
+        onTriggered: {
+            launcher.appLoadRetries++
+            launcher.loadApps()
+        }
+    }
 
     Timer {
         interval: 500
@@ -61,10 +77,62 @@ PanelWindow {
         onTriggered: { if (allApps.length === 0) loadApps() }
     }
 
+    Connections {
+        target: DesktopEntries
+        function onApplicationsChanged() { launcher.loadApps() }
+    }
+
+    // Windows in the current user's Niri session only. This avoids promoting
+    // system services or background helpers to the top of the launcher.
+    property var runningApps: ({})
+    property var exeCounts: ({})
+
+    Timer {
+        id: runningAppsTimer
+        interval: 10000
+        running: true
+        repeat: true
+        onTriggered: launcher.refreshRunningApps()
+    }
+
+    Timer {
+        id: postLaunchRefreshTimer
+        interval: 1500
+        running: false
+        repeat: false
+        onTriggered: launcher.refreshRunningApps()
+    }
+
+    Process {
+        id: runningAppsProc
+        command: ["niri", "msg", "--json", "windows"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var ids = {}
+                try {
+                    var windows = JSON.parse(this.text || "[]")
+                    for (var i = 0; i < windows.length; i++) {
+                        var w = windows[i] || {}
+                        if (w.app_id) ids[launcher.norm(String(w.app_id).replace(/\.desktop$/, ""))] = true
+                    }
+                } catch (e) {}
+                launcher.runningApps = ids
+                launcher.refreshRanking()
+            }
+        }
+    }
+
+    function refreshRunningApps() { runningAppsProc.running = true }
+
+    function refreshRanking() {
+        allApps.sort(compareApps)
+        if (launcher.mode === "apps") launcher.filterApps(launcher.searchText || "")
+    }
+
     FileView {
         id: usageFileView
         path: launcher.usageFile
-        preload: false
+        preload: true
         printErrors: false
         onLoaded: {
             try {
@@ -149,8 +217,54 @@ PanelWindow {
 
     function norm(s) { return (s === undefined || s === null ? "" : ("" + s)).toLowerCase().trim() }
 
+    function entryKeys(entry) {
+        var keys = []
+        if (entry.id) keys.push(norm(String(entry.id).replace(/\.desktop$/, "")))
+        if (entry.startupClass) keys.push(norm(entry.startupClass))
+        var cmd = entry.command || []
+        if (cmd.length > 0) {
+            var exe = norm(String(cmd[0]).split("/").pop().replace(/\.[^.]+$/, ""))
+            var generic = ["steam", "flatpak", "env", "bash", "sh", "nohup", "gtk-launch", "xdg-open"]
+            var isUrlLauncher = (entry.execString || "").indexOf("://") !== -1
+            // Only use the executable name when it is unique to this entry.
+            // Otherwise thunar-bulk-rename etc. would match the running Thunar.
+            if (exe !== "" && !isUrlLauncher && generic.indexOf(exe) === -1 && launcher.exeCounts[exe] === 1)
+                keys.push(exe)
+        }
+        return keys
+    }
+
+    function isRunningByUser(entry) {
+        if (!entry) return false
+        var keys = entryKeys(entry)
+        for (var i = 0; i < keys.length; i++)
+            if (keys[i] !== "" && runningApps[keys[i]]) return true
+        return false
+    }
+
+    function compareApps(a, b) {
+        var ra = launcher.isRunningByUser(a) ? 1 : 0
+        var rb = launcher.isRunningByUser(b) ? 1 : 0
+        if (ra !== rb) return rb - ra
+        var sa = launcher.frecencyScore(a.id)
+        var sb = launcher.frecencyScore(b.id)
+        if (sb !== sa) return sb - sa
+        return launcher.norm(a.name).localeCompare(launcher.norm(b.name))
+    }
+
     function loadApps() {
-        var entries = DesktopEntries.applications.values
+        var entries = DesktopEntries.applications.values || []
+        console.log("AppLauncher: loadApps entries=" + entries.length)
+        if (entries.length === 0) {
+            // DesktopEntries may still be scanning at startup. Retry instead of
+            // leaving the launcher permanently empty.
+            if (launcher.appLoadRetries < 40 && appsRetryTimer)
+                appsRetryTimer.start()
+            return
+        }
+        launcher.appLoadRetries = 0
+        if (appsRetryTimer) appsRetryTimer.stop()
+
         var apps = []
         for (var i = 0; i < entries.length; i++) {
             var entry = entries[i]
@@ -165,12 +279,16 @@ PanelWindow {
             apps.push(entry)
         }
 
-        apps.sort(function(a, b) {
-            var scoreA = launcher.frecencyScore(a.id)
-            var scoreB = launcher.frecencyScore(b.id)
-            if (scoreB !== scoreA) return scoreB - scoreA
-            return launcher.norm(a.name).localeCompare(launcher.norm(b.name))
-        })
+        var counts = {}
+        for (var k = 0; k < apps.length; k++) {
+            var cmd0 = apps[k].command || []
+            if (cmd0.length === 0) continue
+            var exeName = norm(String(cmd0[0]).split("/").pop().replace(/\.[^.]+$/, ""))
+            if (exeName !== "") counts[exeName] = (counts[exeName] || 0) + 1
+        }
+        launcher.exeCounts = counts
+
+        apps.sort(compareApps)
 
         allApps = apps
         if (launcher.visible || launcher.mode === "apps")
@@ -235,34 +353,36 @@ PanelWindow {
         var q = norm(query)
         if (q === "") {
             var base = allApps.slice()
-            base.sort(function(a, b) {
-                var sa = launcher.frecencyScore(a.id), sb = launcher.frecencyScore(b.id)
-                if (sb !== sa) return sb - sa
-                return launcher.norm(a.name).localeCompare(launcher.norm(b.name))
-            })
+            base.sort(compareApps)
             var out0 = []
-            for (var i = 0; i < base.length; i++) out0.push({ type: "app", app: base[i] })
+            for (var i = 0; i < base.length; i++)
+                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? "RUN" : "" })
             return out0
         }
         var scored = []
         for (var i = 0; i < allApps.length; i++) {
             var s = scoreApp(allApps[i], q, false)
-            if (s > 0) scored.push({ app: allApps[i], score: s })
+            if (s > 0) {
+                if (launcher.isRunningByUser(allApps[i])) s += 120
+                scored.push({ app: allApps[i], score: s })
+            }
         }
         if (scored.length === 0) {
             for (var f = 0; f < allApps.length; f++) {
                 var fs = scoreApp(allApps[f], q, true)
-                if (fs > 0) scored.push({ app: allApps[f], score: fs })
+                if (fs > 0) {
+                    if (launcher.isRunningByUser(allApps[f])) fs += 120
+                    scored.push({ app: allApps[f], score: fs })
+                }
             }
         }
         scored.sort(function(a, b) {
             if (b.score !== a.score) return b.score - a.score
-            var la = norm(a.app.name).length, lb = norm(b.app.name).length
-            if (la !== lb) return la - lb
-            return norm(a.app.name).localeCompare(norm(b.app.name))
+            return launcher.compareApps(a.app, b.app)
         })
         var out = []
-        for (var j = 0; j < scored.length && j < launcher.maxSearchResults; j++) out.push({ type: "app", app: scored[j].app })
+        for (var j = 0; j < scored.length && j < launcher.maxSearchResults; j++)
+            out.push({ type: "app", app: scored[j].app, badge: launcher.isRunningByUser(scored[j].app) ? "RUN" : "" })
         return out
     }
 
@@ -332,7 +452,7 @@ PanelWindow {
             fileProc.command = ["bash", "-lc",
                 "q=" + qEsc + "; " +
                 "if command -v fd >/dev/null 2>&1; then fd -H -i -t f --max-results 8 -- \"$q\" \"$HOME\" 2>/dev/null; " +
-                "else find \"$HOME\" -type f -iname '*\"$q\"*' 2>/dev/null | head -n 8; fi"]
+                "else find \"$HOME\" -type f -iname \"*$q*\" 2>/dev/null | head -n 8; fi"]
             fileProc.running = true
             resultsList.currentIndex = 0
             return
@@ -348,6 +468,7 @@ PanelWindow {
         if (item.type === "app") {
             recordLaunch(item.app.id || "")
             try { item.app.execute() } catch (e) {}
+            postLaunchRefreshTimer.start()
             launcher.visible = false
             return
         }
@@ -428,7 +549,7 @@ PanelWindow {
         id: launcherBox
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        width: 420
+        width: Math.min(600, parent.width - 80)
         height: launcher.visible ? 320 : 0
         anchors.bottomMargin: launcher.visible ? 10 : -height - 20
         clip: true
@@ -680,6 +801,7 @@ PanelWindow {
             resultsList.currentIndex = 0
             searchField.forceActiveFocus()
             loadUsage()
+            refreshRunningApps()
         } else {
             mode = "apps"
         }
