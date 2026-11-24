@@ -557,62 +557,20 @@ PanelWindow {
         Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         Behavior on anchors.bottomMargin { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
-        Rectangle {
+        GlassSurface {
             anchors.fill: parent
             radius: 14
-            color: Theme.glassPanel
-            border.color: Theme.glassBorderStrong
-            border.width: 1
+            base: Theme.glassPanel
+            edge: Theme.glassBorderStrong
+            elevated: true
+            highlight: true
             opacity: launcher.visible ? 1 : 0
             scale: launcher.visible ? 1 : 0.985
             transformOrigin: Item.Bottom
+            animateColor: true
 
             Behavior on opacity { NumberAnimation { duration: 160 } }
             Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: 180 } }
-            Behavior on border.color { ColorAnimation { duration: 180 } }
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 1
-                height: Math.max(0, parent.height * 0.5)
-                radius: Math.max(0, parent.radius - 1)
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 0.45; color: Theme.glassHighlightSoft }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-
-            Rectangle {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 1
-                width: Math.max(0, parent.width * 0.45)
-                height: Math.max(0, parent.height * 0.6)
-                radius: Math.max(0, parent.radius - 1)
-                opacity: Theme.glassEnabled ? 1 : 0
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Theme.glassHighlightSoft }
-                }
-            }
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.margins: 1
-                height: Math.max(0, parent.height * 0.3)
-                radius: Math.max(0, parent.radius - 1)
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Theme.glassHighlightSoft }
-                }
-            }
 
             MouseArea { anchors.fill: parent; onClicked: {} }
 
