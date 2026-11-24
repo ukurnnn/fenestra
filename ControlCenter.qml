@@ -113,7 +113,7 @@ PanelWindow {
     readonly property string cacheDir: cacheHome + "/quickshell"
     readonly property string colorPresetsFile: configDir + "/color-presets.json"
     readonly property string defaultColorPresetsFile: repoDir + "/color-presets.default.json"
-    readonly property string matugenColorsPath: cacheDir + "/matugen-colors.json"
+    readonly property string matugenColorsPath: configDir + "/matugen-colors.json"
     readonly property var stonePalette: {"bg": "#2d3033", "surface": "#36393d", "surface1": "#41454a", "overlay": "#949494", "fg": "#e8e8e6", "fgMuted": "#bdbdb8", "accent": "#6f9eb0", "accent2": "#aba884", "green": "#8faa84", "yellow": "#aba884", "orange": "#949494", "red": "#c07a7a", "mauve": "#6f9eb0"}
     readonly property var colorPresets: [
         { id: "wallpaper",        name: "Из обоев",           mode: "dynamic", kind: "wallpaper", seed: "#7aa2f7" },
@@ -467,7 +467,7 @@ PanelWindow {
             root.themeWallpaperPath = ""
             try {
                 var jsonPal = JSON.stringify(preset.palette).replace(/'/g, "'\\''")
-                var dir = root.cacheDir.replace(/'/g, "'\\''")
+                var dir = root.configDir.replace(/'/g, "'\\''")
                 var outPath = out.replace(/'/g, "'\\''")
                 matugenApplyProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + jsonPal + "' > '" + outPath + "'"]
                 matugenApplyProc.running = true
@@ -850,6 +850,7 @@ PanelWindow {
         running: false
         onStarted: { root.themeApplyBusy = true }
         onExited: (code, status) => {
+            Theme.reloadMatugenColors()
             root.themeApplyBusy = false
             if (code === 0) {
                 root.themeApplyStatus = "ok"
@@ -1266,6 +1267,9 @@ PanelWindow {
                     spacing: 10
 
                     RowLayout {
+                        // Keep the header (including the close button) above
+                        // the drag strip, which otherwise swallows its clicks.
+                        z: 3
                         Layout.fillWidth: true
                         spacing: 8
 

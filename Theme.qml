@@ -23,7 +23,10 @@ Item {
     }
     readonly property string configDir: configHome + "/quickshell"
     readonly property string cacheDir: cacheHome + "/quickshell"
-    readonly property string matugenColorsPath: cacheDir + "/matugen-colors.json"
+    // matugen's quickshell template writes into the config dir by default.
+    // The cache path is kept as a legacy fallback for older setups.
+    readonly property string matugenColorsPath: configDir + "/matugen-colors.json"
+    readonly property string legacyMatugenColorsPath: cacheDir + "/matugen-colors.json"
     readonly property string defaultMatugenColorsPath: repoDir + "/matugen-colors.default.json"
 
     function loadMatugenText(txt, fromDefault) {
@@ -44,6 +47,8 @@ Item {
         }
     }
 
+    property bool primaryColorsLoaded: false
+
     FileView {
         id: colorsFile
         path: root.matugenColorsPath
@@ -52,11 +57,34 @@ Item {
         printErrors: false
 
         onLoaded: {
-            if (!root.loadMatugenText(colorsFile.text(), false))
-                defaultColorsFile.reload()
+            if (root.loadMatugenText(colorsFile.text(), false)) {
+                root.primaryColorsLoaded = true
+            } else {
+                root.primaryColorsLoaded = false
+                legacyColorsFile.reload()
+            }
         }
-        onLoadFailed: function(error) { defaultColorsFile.reload() }
+        onLoadFailed: function(error) {
+            root.primaryColorsLoaded = false
+            legacyColorsFile.reload()
+        }
         onFileChanged: colorsFile.reload()
+    }
+
+    FileView {
+        id: legacyColorsFile
+        path: root.legacyMatugenColorsPath
+        preload: false
+        watchChanges: true
+        printErrors: false
+
+        onLoaded: {
+            if (!root.primaryColorsLoaded)
+                root.loadMatugenText(legacyColorsFile.text(), false)
+        }
+        onFileChanged: {
+            if (!root.primaryColorsLoaded) legacyColorsFile.reload()
+        }
     }
 
     FileView {
@@ -68,6 +96,15 @@ Item {
     }
 
     Process { id: matugenSeedProc; command: ["bash", "-c", "true"]; running: false }
+
+    function reloadMatugenColors() {
+        // Explicit reload after a preset is applied. FileView's watcher is
+        // usually enough, but some writers replace the file atomically and
+        // the change notification can be missed.
+        colorsFile.reload()
+        if (!root.primaryColorsLoaded)
+            legacyColorsFile.reload()
+    }
 
     function color(name) {
         return matugenColors[name] || fallbackColors[name] || "#cdd6f4"

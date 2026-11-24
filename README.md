@@ -109,7 +109,7 @@ Common usage:
 ## Usage
 
 - Run the shell with `qs -p /path/to/quickshell/shell.qml`.
-- Theming presets are managed from the Control Center (Matugen presets, wallpaper-derived theme, custom palettes). Matugen/wallpaper themes update `${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json`.
+- Theming presets are managed from the Control Center (Matugen presets, wallpaper-derived theme, custom palettes). Matugen/wallpaper themes update `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` (the cache path is still read as a legacy fallback).
 - Bar style/presets and color preset state are persisted in XDG config/state files (see Configuration files below).
 
 ## Configuration
@@ -232,7 +232,7 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 | `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` |
 | `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` |
 | `usage.json` | Launcher frecency/usage history | `usage.default.json` | `${XDG_STATE_HOME:-~/.local/state}/quickshell/usage.json` |
-| `matugen-colors.json` | Generated Matugen palette/cache | `matugen-colors.default.json` | `${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json` |
+| `matugen-colors.json` | Generated Matugen palette | `matugen-colors.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` |
 | `weather.json` | Weather city/language | `weather.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/weather.json` |
 
 To reset a specific area, remove the corresponding runtime file and restart/reload Quickshell; defaults will be used again.
