@@ -37,29 +37,22 @@ PanelWindow {
         MouseArea { anchors.fill: parent; onClicked: root.visible = false }
     }
 
-    Rectangle {
+    GlassSurface {
         id: panel
         anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
         anchors.rightMargin: root.visible ? 10 : -width - 24
         anchors.topMargin: 10; anchors.bottomMargin: 10
         width: 340
         radius: 20
-        color: Theme.glassPanel
-        border.color: Theme.glassBorderStrong
-        border.width: 1
+        base: Theme.glassPanel
+        edge: Theme.glassBorderStrong
+        borderWidth: 1
+        elevated: true
+        highlight: true
         opacity: root.visible ? 1 : 0
 
         Behavior on anchors.rightMargin { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 160 } }
-
-        Rectangle {
-            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-            anchors.margins: 1; height: parent.height * 0.22; radius: Math.max(0, parent.radius - 1)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.glassHighlight }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
 
         MouseArea { anchors.fill: parent }
 

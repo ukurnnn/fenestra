@@ -34,14 +34,16 @@ PanelWindow {
 
         Repeater {
             model: NotificationService.popups.slice(0, 5)
-            delegate: Rectangle {
+            delegate: GlassSurface {
                 required property var modelData
                 property int notifId: modelData.id
                 width: 374
                 radius: 12
-                color: Theme.glassPanelStrong
-                border.color: modelData.urgency === 2 ? Theme.red : Theme.glassBorder
-                border.width: 1
+                base: Theme.glassPanelStrong
+                edge: modelData.urgency === 2 ? Theme.red : Theme.glassEdge
+                borderWidth: 1
+                elevated: true
+                highlight: false
                 implicitHeight: contentLayout.implicitHeight + 20
 
                 MouseArea {

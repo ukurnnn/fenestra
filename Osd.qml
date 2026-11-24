@@ -40,42 +40,29 @@ PanelWindow {
         onTriggered: root.showing = false
     }
 
-    Rectangle {
+    GlassSurface {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.showing ? 60 : 30
-        width: Math.max(240, content.implicitWidth + 32)
-        height: content.implicitHeight + 20
+        width: Math.max(240, osdContent.implicitWidth + 32)
+        height: osdContent.implicitHeight + 20
         radius: 16
-        color: Theme.glassPanelStrong
-        border.color: Theme.glassBorderStrong
-        border.width: 1
+        base: Theme.glassPanel
+        edge: Theme.glassBorderStrong
+        borderWidth: 1
+        elevated: true
+        highlight: true
+        animateColor: true
         opacity: root.showing ? 1 : 0
         scale: root.showing ? 1 : 0.96
 
         Behavior on anchors.bottomMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 180 } }
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 180 } }
-        Behavior on border.color { ColorAnimation { duration: 180 } }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 1
-            height: Math.max(0, parent.height * 0.55)
-            radius: Math.max(0, parent.radius - 1)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.glassHighlight }
-                GradientStop { position: 0.5; color: Theme.glassHighlightSoft }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
 
         ColumnLayout {
-            id: content
+            id: osdContent
             anchors.centerIn: parent
             width: Math.max(200, implicitWidth)
             spacing: 8

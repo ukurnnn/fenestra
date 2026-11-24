@@ -124,7 +124,7 @@ PanelWindow {
         target: root
     }
 
-    Rectangle {
+    GlassSurface {
         id: clipboardBox
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
@@ -135,32 +135,18 @@ PanelWindow {
         anchors.bottomMargin: root.visible ? 12 : -height - 20
 
         radius: 16
-        color: Theme.glassPanel
-        border.color: Theme.glassBorderStrong
-        border.width: 1
-        clip: true
+        base: Theme.glassPanel
+        edge: Theme.glassBorderStrong
+        borderWidth: 1
+        elevated: true
+        highlight: true
+        animateColor: true
         opacity: root.visible ? 1 : 0
 
         Behavior on height {
             NumberAnimation {
                 duration: 280
                 easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on color { ColorAnimation { duration: 180 } }
-        Behavior on border.color { ColorAnimation { duration: 180 } }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 1
-            height: Math.max(0, parent.height * 0.22)
-            radius: Math.max(0, parent.radius - 1)
-            z: 0
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.glassHighlight }
-                GradientStop { position: 1.0; color: "transparent" }
             }
         }
 
@@ -171,7 +157,6 @@ PanelWindow {
             }
         }
         Behavior on opacity { NumberAnimation { duration: 160 } }
-        Behavior on border.color { ColorAnimation { duration: 180 } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
