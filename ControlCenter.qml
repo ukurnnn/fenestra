@@ -1081,81 +1081,29 @@ PanelWindow {
 
     MouseArea { anchors.fill: parent; onClicked: root.visible = false }
 
-    Rectangle {
+    GlassSurface {
         id: panel
         x: Math.round((parent.width - width) / 2 + root.panelOffsetX)
         y: Math.round((parent.height - height) / 2 + root.panelOffsetY)
         width: Math.min(860, parent.width - 40)
         height: Math.min(640, parent.height - 40)
         radius: 20
-        color: Theme.glassPanel
-        border.color: Theme.glassBorderStrong
-        border.width: 1
+        base: Theme.glassPanel
+        edge: Theme.glassBorderStrong
+        borderWidth: 1
+        elevated: true
+        highlight: true
         opacity: root.visible ? 1 : 0
         scale: root.visible ? 1 : 0.97
+        animateColor: true
+        sheen: true
+        sheenActive: root.visible
+        sheenDuration: 8000
+        sheenPause: 4500
+        sheenOpacity: 0.55
 
         Behavior on opacity { NumberAnimation { duration: 160 } }
         Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 180 } }
-        Behavior on border.color { ColorAnimation { duration: 180 } }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 1
-            height: Math.max(0, parent.height * 0.28)
-            radius: Math.max(0, parent.radius - 1)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.glassHighlight }
-                GradientStop { position: 0.45; color: Theme.glassHighlightSoft }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        Rectangle {
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 1
-            width: Math.max(0, parent.width * 0.4)
-            height: Math.max(0, parent.height * 0.35)
-            radius: Math.max(0, parent.radius - 1)
-            opacity: Theme.glassEnabled ? 1 : 0
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 1.0; color: Theme.glassHighlightSoft }
-            }
-        }
-
-        Item {
-            anchors.fill: parent
-            anchors.margins: 1
-            clip: true
-            visible: Theme.glassEnabled && Theme.sheenEnabled
-            z: 0
-            Rectangle {
-                id: panelSheen
-                width: parent.width * 0.22
-                height: parent.height * 1.4
-                y: -parent.height * 0.2
-                rotation: 16
-                radius: width / 2
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 0.5; color: Theme.glassHighlightSoft }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-                opacity: 0.55
-                SequentialAnimation on x {
-                    running: panelSheen.visible && root.visible
-                    loops: Animation.Infinite
-                    NumberAnimation { from: -panelSheen.width * 1.5; to: panel.width + panelSheen.width; duration: 8000; easing.type: Easing.InOutSine }
-                    PauseAnimation { duration: 4500 }
-                }
-            }
-        }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
