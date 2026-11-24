@@ -109,7 +109,7 @@ ShellRoot {
 
         Behavior on implicitHeight { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
-        Rectangle {
+        GlassSurface {
             id: monoBarBg
             anchors.left: parent.left
             anchors.right: parent.right
@@ -119,12 +119,15 @@ ShellRoot {
             anchors.topMargin: BarConfig.style === "full" ? 0 : 6
             height: BarConfig.style === "full" ? mainPanel.implicitHeight : 40
             radius: BarConfig.style === "full" ? 0 : 20
-            color: Theme.glassPanel
-            border.color: Theme.glassBorder
-            border.width: BarConfig.style === "full" ? 0 : 1
+            base: Theme.glassPanel
+            edge: Theme.glassBorder
+            elevated: true
+            highlight: BarConfig.style !== "full"
+            borderWidth: BarConfig.style === "full" ? 0 : 1
             opacity: BarConfig.style !== "islands" ? 1 : 0
             visible: opacity > 0
             z: -1
+            animateColor: false
 
             Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
@@ -136,23 +139,9 @@ ShellRoot {
             Behavior on radius { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
             Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
             // color/border animations removed to avoid glass-mode flicker
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 1
-                height: Math.max(0, parent.height * 0.45)
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style !== "full"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
         }
 
-        Rectangle {
+        GlassSurface {
             id: wsIsland
             property string moduleId: "workspaces"
             anchors.left: parent.left
@@ -162,9 +151,12 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: wsRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: BarConfig.style === "islands" ? Theme.glassBorder : "transparent"
-            border.width: BarConfig.style === "islands" ? 1 : 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -174,17 +166,6 @@ ShellRoot {
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
 
             Row {
                 id: wsRow
@@ -222,7 +203,7 @@ ShellRoot {
             }
         }
 
-        Rectangle {
+        GlassSurface {
             id: mprisIsland
             property string moduleId: "mpris"
             anchors.left: wsIsland.right
@@ -232,9 +213,13 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: mprisContent.implicitWidth + 28 + (cavaRow.active ? cavaRow.implicitWidth + 10 : 0)
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: "transparent"
-            border.width: 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: 0
+            animateColor: false
+            innerGlow: Theme.mediaAccentActive ? Qt.rgba(Theme.mediaAccent.r, Theme.mediaAccent.g, Theme.mediaAccent.b, Math.min(0.5, Theme.glassInnerGlow.a + 0.12)) : Theme.glassInnerGlow
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -244,17 +229,6 @@ ShellRoot {
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.mediaAccentActive ? Qt.rgba(Theme.mediaAccent.r, Theme.mediaAccent.g, Theme.mediaAccent.b, Math.min(0.5, Theme.glassHighlight.a + 0.12)) : Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
 
             Row {
                 anchors.centerIn: parent
@@ -274,7 +248,7 @@ ShellRoot {
         }
 
         // ===== ЦЕНТР: Один островок =====
-        Rectangle {
+        GlassSurface {
             id: centerIsland
             property string moduleId: "clock"
             anchors.horizontalCenter: parent.horizontalCenter
@@ -283,9 +257,12 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: centerRow.implicitWidth + 24
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: "transparent"
-            border.width: 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: 0
+            animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -295,17 +272,6 @@ ShellRoot {
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
 
             Column {
                 id: centerRow
@@ -376,7 +342,7 @@ ShellRoot {
 
         // ===== ПРАВЫЕ ОСТРОВКИ =====
 
-        Rectangle {
+        GlassSurface {
             id: powerIsland
             property string moduleId: "power"
             anchors.right: parent.right
@@ -386,9 +352,12 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: powerRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: BarConfig.style === "islands" ? Theme.glassBorder : "transparent"
-            border.width: BarConfig.style === "islands" ? 1 : 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -399,17 +368,6 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-
             PowerButton {
                 id: powerRow
                 anchors.centerIn: parent
@@ -417,7 +375,7 @@ ShellRoot {
             }
         }
 
-        Rectangle {
+        GlassSurface {
             id: trayIsland
             property string moduleId: "tray"
             anchors.right: powerIsland.left
@@ -427,9 +385,12 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: trayRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: BarConfig.style === "islands" ? Theme.glassBorder : "transparent"
-            border.width: BarConfig.style === "islands" ? 1 : 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -440,17 +401,6 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-
             TrayModule {
                 id: trayRow
                 anchors.centerIn: parent
@@ -458,7 +408,7 @@ ShellRoot {
             }
         }
 
-        Rectangle {
+        GlassSurface {
             id: netIsland
             property string moduleId: "network"
             anchors.right: trayIsland.left
@@ -468,9 +418,12 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: netRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: BarConfig.style === "islands" ? Theme.glassBorder : "transparent"
-            border.width: BarConfig.style === "islands" ? 1 : 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -481,17 +434,6 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-
             NetworkModule {
                 id: netRow
                 anchors.centerIn: parent
@@ -499,7 +441,7 @@ ShellRoot {
             }
         }
 
-        Rectangle {
+        GlassSurface {
             id: layoutIsland
             property string moduleId: "layout"
             anchors.right: netIsland.left
@@ -509,9 +451,12 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: layoutRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: BarConfig.style === "islands" ? Theme.glassBorder : "transparent"
-            border.width: BarConfig.style === "islands" ? 1 : 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -522,24 +467,13 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-
             LayoutModule {
                 id: layoutRow
                 anchors.centerIn: parent
             }
         }
 
-        Rectangle {
+        GlassSurface {
             id: sysIsland
             property string moduleId: "sysmon"
             anchors.right: layoutIsland.left
@@ -549,9 +483,12 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: sysRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: BarConfig.style === "islands" ? Theme.glassBorder : "transparent"
-            border.width: BarConfig.style === "islands" ? 1 : 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -562,24 +499,13 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
-
             SystemMonitorModule {
                 id: sysRow
                 anchors.centerIn: parent
             }
         }
 
-        Rectangle {
+        GlassSurface {
             id: volIsland
             property string moduleId: "volume"
             anchors.right: sysIsland.left
@@ -589,9 +515,12 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: volRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            color: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
-            border.color: BarConfig.style === "islands" ? Theme.glassBorder : "transparent"
-            border.width: BarConfig.style === "islands" ? 1 : 0
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            elevated: BarConfig.style === "islands"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -601,17 +530,6 @@ ShellRoot {
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, parent.radius - 1)
-                visible: BarConfig.style === "islands"
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.glassHighlight }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
-            }
 
             VolumeModule {
                 id: volRow
