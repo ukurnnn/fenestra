@@ -16,3 +16,6 @@ bar-config.json
 color-presets.json
 ui-style.json
 .last-wallpaper-path
+
+# Superpowers SDD scratch
+.superpowers/
