@@ -9,7 +9,7 @@ Item {
     property color edge: Theme.glassEdge
     property color innerGlow: Theme.glassInnerGlow
     property real radius: 20
-    property real borderWidth: 1
+    property int borderWidth: 1
     property bool elevated: true
     property bool highlight: true
 
