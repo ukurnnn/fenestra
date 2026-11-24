@@ -173,6 +173,7 @@ Item {
             if (obj.glassBlur !== undefined) root.glassBlur = obj.glassBlur === true
             if (obj.sheenEnabled !== undefined) root.sheenEnabled = obj.sheenEnabled === true
             if (obj.glassPreset !== undefined) root.glassPreset = String(obj.glassPreset)
+            else root.glassPreset = "obsidian"
 
             if (fromDefault || v < 2) root.saveUiStyle()
             return true
@@ -250,6 +251,7 @@ Item {
     function applyGlassPreset(id) {
         var p = { opacity: 1.0, tint: 1.2, highlight: 1.3, border: 1.1 }
         if (id === "light") p = { opacity: 0.75, tint: 0.7, highlight: 0.55, border: 0.6 }
+        else if (id === "obsidian") p = { opacity: 0.86, tint: 1.45, highlight: 1.15, border: 1.35 }
         else if (id === "strong") p = { opacity: 1.3, tint: 1.55, highlight: 1.8, border: 1.4 }
         else id = "balanced"
         root.glassOpacity = clampValue(p.opacity, 0.5, 1.6)
@@ -282,6 +284,10 @@ Item {
     property color glassHighlight: root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent2, 0.68).r, mix(Qt.rgba(1,1,1,1), accent2, 0.68).g, mix(Qt.rgba(1,1,1,1), accent2, 0.68).b, Math.max(0.0, Math.min(0.8, 0.38 * root.glassHighlightStrength))) : "transparent"
     property color glassHighlightSoft: root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent, 0.60).r, mix(Qt.rgba(1,1,1,1), accent, 0.60).g, mix(Qt.rgba(1,1,1,1), accent, 0.60).b, Math.max(0.0, Math.min(0.7, 0.22 * root.glassHighlightStrength))) : "transparent"
     property color glassShadow: root.glassEnabled ? Qt.rgba(0, 0, 0, Math.max(0.0, Math.min(0.6, 0.28 * root.glassOpacity))) : "transparent"
+    readonly property color glassEdge: root.glassEnabled ? Qt.rgba(mix(accent, accent2, 0.35).r, mix(accent, accent2, 0.35).g, mix(accent, accent2, 0.35).b, Math.min(0.75, 0.42 * root.glassBorderStrength * root.glassOpacity)) : "transparent"
+    readonly property color glassInnerGlow: root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent, 0.72).r, mix(Qt.rgba(1,1,1,1), accent, 0.72).g, mix(Qt.rgba(1,1,1,1), accent, 0.72).b, Math.min(0.55, 0.22 * root.glassHighlightStrength)) : "transparent"
+    readonly property color glassDepthShadow: root.glassEnabled ? Qt.rgba(0, 0, 0, Math.min(0.5, 0.34 * root.glassOpacity)) : "transparent"
+    readonly property color glassPanelSoft: root.glassEnabled ? Qt.rgba(mix(surface, accent, 0.24 * root._tint).r, mix(surface, accent, 0.24 * root._tint).g, mix(surface, accent, 0.24 * root._tint).b, glassAlpha(0.24)) : surface
 
     Behavior on bg       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
     Behavior on surface  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
