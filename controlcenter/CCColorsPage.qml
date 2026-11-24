@@ -264,12 +264,13 @@ Flickable {
                                                     model: [
                                                         { id: "light", label: "Лёгкое" },
                                                         { id: "balanced", label: "Сбаланс." },
-                                                        { id: "strong", label: "Яркое" }
+                                                        { id: "strong", label: "Яркое" },
+                                                        { id: "obsidian", label: "Обсидиан" }
                                                     ]
 
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: (glassTuneCol.width - 16) / 3
+                                                        width: (glassTuneCol.width - 24) / 4
                                                         height: 28
                                                         radius: 8
                                                         property bool active: Theme.glassPreset === modelData.id
