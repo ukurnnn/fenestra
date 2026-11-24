@@ -228,32 +228,21 @@ PopupWindow {
         target: root
     }
 
-    Rectangle {
+    GlassSurface {
         id: card
         anchors.fill: parent
         radius: 20
-        color: Theme.glassPanel
-        border.color: Theme.glassBorderStrong
-        border.width: 1
+        base: Theme.glassPanel
+        edge: Theme.glassBorderStrong
+        borderWidth: 1
+        elevated: true
+        highlight: true
         opacity: root.visible ? 1 : 0
         scale: root.visible ? 1 : 0.96
+        animateColor: true
+
         Behavior on opacity { NumberAnimation { duration: 150 } }
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 180 } }
-        Behavior on border.color { ColorAnimation { duration: 180 } }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 1
-            height: Math.max(0, parent.height * 0.22)
-            radius: Math.max(0, parent.radius - 1)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.glassHighlight }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
