@@ -552,7 +552,6 @@ PanelWindow {
         width: Math.min(600, parent.width - 80)
         height: launcher.visible ? 320 : 0
         anchors.bottomMargin: launcher.visible ? 10 : -height - 20
-        clip: true
 
         Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         Behavior on anchors.bottomMargin { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
