@@ -20,6 +20,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-clipboard"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? clipboardBox : null; radius: clipboardBox.radius }
+    }
+
     property var items: []
     property string searchText: ""
     property var filteredItems: []

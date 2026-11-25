@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Io
 
@@ -20,6 +21,10 @@ PopupWindow {
     implicitHeight: player ? 272 : 210
     visible: false
     color: "transparent"
+
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? playerCard : null; radius: playerCard.radius }
+    }
 
     property var anchorItem: null
     property var player: null

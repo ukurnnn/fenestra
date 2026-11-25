@@ -19,6 +19,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-weather"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? popupBox : null; radius: popupBox.radius }
+    }
+
     property var weatherModule: null
 
     IpcHandler {

@@ -20,6 +20,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-calendar"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? calendarBox : null; radius: calendarBox.radius }
+    }
+
     property date viewDate: new Date()
     property date today: new Date()
 

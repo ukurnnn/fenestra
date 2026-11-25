@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 
@@ -20,6 +21,10 @@ PopupWindow {
     implicitHeight: Math.min(contentCol.implicitHeight + 28, 420)
     visible: false
     color: "transparent"
+
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
+    }
 
     property var panelWindow: null
     property var anchorItem: null

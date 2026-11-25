@@ -15,6 +15,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-osd"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? pill : null; radius: pill.radius }
+    }
+
     property bool showing: false
     property string icon: ""
     property string label: ""

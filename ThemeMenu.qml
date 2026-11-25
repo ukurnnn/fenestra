@@ -19,6 +19,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-thememenu"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? menuBox : null; radius: menuBox.radius }
+    }
+
     property int focusIndex: 0
 
     IpcHandler {

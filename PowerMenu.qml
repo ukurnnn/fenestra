@@ -15,6 +15,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-powermenu"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null; radius: panel.radius }
+    }
+
     IpcHandler { target: "powermenu"; function toggle(): void { root.visible = !root.visible } }
 
     readonly property var actions: [

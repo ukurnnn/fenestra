@@ -13,6 +13,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-notifications"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? popupColumn : null; radius: 12 }
+    }
+
     implicitWidth: 390
     implicitHeight: Math.min(popupColumn.implicitHeight + 16, 520)
 
