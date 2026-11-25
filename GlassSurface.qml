@@ -69,21 +69,31 @@ Item {
         }
     }
 
-    // 3. Soft top highlight fading into the panel.
+    // 3. Soft top highlight fading into the panel. The glow is only ~20% of the
+    // surface height, so its own radius would be clamped and could not follow the
+    // base silhouette; a rounded clipping wrapper keeps it inside the corners.
     Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: Math.min(1, root.borderWidth)
-        height: Math.max(0, parent.height * 0.20)
-        radius: Math.max(0, root.radius - 1)
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: root.innerGlow }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-        opacity: Theme.glassPreset === "obsidian" ? 0.7 : 1.0
-        visible: root.highlight && Theme.glassEnabled
+        id: glowLayer
+        anchors.fill: parent
+        radius: root.radius
+        clip: true
+        color: "transparent"
         z: 3
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Math.min(1, root.borderWidth)
+            height: Math.max(0, parent.height * 0.20)
+            radius: Math.max(0, root.radius - 1)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: root.innerGlow }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            opacity: Theme.glassPreset === "obsidian" ? 0.7 : 1.0
+            visible: root.highlight && Theme.glassEnabled
+        }
     }
 
     // 1 px top inset rim line, obsidian preset only, clipped to the base radius.
