@@ -26,15 +26,27 @@ Item {
 
     // 1. Depth shadow. Sits behind the translucent base and peeks out below it.
     Rectangle {
-        id: shadowLayer
+        id: softShadowLayer
         x: 0
-        y: 6
+        y: 3
         width: parent.width
         height: parent.height
-        radius: root.radius
-        color: Theme.glassDepthShadow
+        radius: root.radius + 2
+        color: Qt.rgba(0, 0, 0, Theme.glassDepthShadow.a * 0.5)
         visible: root.elevated && Theme.glassEnabled
         z: 0
+    }
+
+    Rectangle {
+        id: shadowLayer
+        x: 0
+        y: 8
+        width: parent.width
+        height: parent.height
+        radius: root.radius + 2
+        color: Theme.glassDepthShadow
+        visible: root.elevated && Theme.glassEnabled
+        z: 1
     }
 
     // 2. Glass base and edge.
@@ -45,7 +57,7 @@ Item {
         color: root.base
         border.color: root.edge
         border.width: root.borderWidth
-        z: 1
+        z: 2
 
         Behavior on color {
             enabled: root.animateColor
@@ -63,14 +75,31 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: Math.min(1, root.borderWidth)
-        height: Math.max(0, parent.height * 0.28)
+        height: Math.max(0, parent.height * 0.20)
         radius: Math.max(0, root.radius - 1)
         gradient: Gradient {
             GradientStop { position: 0.0; color: root.innerGlow }
             GradientStop { position: 1.0; color: "transparent" }
         }
+        opacity: Theme.glassPreset === "obsidian" ? 0.7 : 1.0
         visible: root.highlight && Theme.glassEnabled
-        z: 2
+        z: 3
+    }
+
+    // 1 px top inset rim line, obsidian preset only, clipped to the base radius.
+    Rectangle {
+        id: rimLayer
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: Math.min(1, root.borderWidth)
+        height: 1
+        color: Theme.glassPreset === "obsidian" ? Theme.glassObsidianRimStrong : "transparent"
+        opacity: 0.5
+        visible: Theme.glassPreset === "obsidian"
+        clip: true
+        radius: root.radius
+        z: 3.5
     }
 
     // 4. Clipped diagonal sheen sweep.
@@ -80,11 +109,11 @@ Item {
         anchors.margins: Math.min(1, root.borderWidth)
         clip: true
         visible: root.sheen && Theme.glassEnabled && Theme.sheenEnabled
-        z: 3
+        z: 4
 
         Rectangle {
             id: sheenBand
-            width: parent.width * 0.22
+            width: parent.width * 0.14
             height: parent.height * 1.4
             y: -parent.height * 0.2
             rotation: 16
@@ -95,7 +124,7 @@ Item {
                 GradientStop { position: 0.5; color: Theme.glassHighlightSoft }
                 GradientStop { position: 1.0; color: "transparent" }
             }
-            opacity: root.sheenOpacity
+            opacity: Theme.glassPreset === "obsidian" ? root.sheenOpacity * 0.7 : root.sheenOpacity
 
             SequentialAnimation on x {
                 running: root.sheenActive && sheenLayer.visible
@@ -115,6 +144,6 @@ Item {
     Item {
         id: contentLayer
         anchors.fill: parent
-        z: 4
+        z: 5
     }
 }
