@@ -13,7 +13,7 @@ Flickable {
         if (!dockPage.cc || dockPage.cc.currentPage !== "dock" || dockPage.cc.navZone !== "content") return
         var item = appCol.children[dockPage.cc.contentFocusIndex - 1]
         if (!item) return
-        var top = item.y
+        var top = dockPage.contentItem.mapFromItem(item, 0, 0).y
         var bottom = top + item.height
         if (top < dockPage.contentY + 4) dockPage.contentY = Math.max(0, top - 4)
         else if (bottom > dockPage.contentY + dockPage.height - 4)

@@ -214,11 +214,14 @@ PanelWindow {
                             var sourceIndex = iconDelegate.index
                             var wasDragged = iconDelegate.dragged
                             iconDelegate.dragged = false
-                            iconDelegate.x = 0
-                            root.dragging = false
-                            if (wasDragged && target !== sourceIndex)
+                            if (wasDragged && target !== sourceIndex) {
                                 DockConfig.movePinnedApp(sourceIndex, target)
-                            if (!surfaceHover.containsMouse) root.scheduleHide()
+                                dockRow.forceLayout()
+                            } else {
+                                iconDelegate.x = sourceIndex * step
+                            }
+                            root.dragging = false
+                            if (!surfaceHover.containsMouse && !iconMouse.containsMouse) root.scheduleHide()
                         }
                         onClicked: {
                             if (iconDelegate.dragged) return
