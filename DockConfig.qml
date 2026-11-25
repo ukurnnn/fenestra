@@ -193,4 +193,26 @@ Item {
         root.pinnedApps = pins
         save()
     }
+
+    function movePinnedApp(from, to) {
+        var oldPins = root.pinnedApps || []
+        var resolved = root.resolvedPins || []
+        var resolvedKeys = []
+        for (var r = 0; r < resolved.length; r++)
+            resolvedKeys.push(root.canonicalPin(resolved[r].id))
+        var positions = []
+        var ri = 0
+        for (var i = 0; i < oldPins.length && ri < resolvedKeys.length; i++) {
+            if (root.canonicalPin(oldPins[i]) === resolvedKeys[ri]) {
+                positions.push(i)
+                ri++
+            }
+        }
+        if (from < 0 || from >= positions.length || to < 0 || to >= positions.length) return
+        var pins = oldPins.slice()
+        var moved = pins.splice(positions[from], 1)[0]
+        pins.splice(positions[to], 0, moved)
+        root.pinnedApps = pins
+        save()
+    }
 }

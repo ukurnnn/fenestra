@@ -30,6 +30,7 @@ PanelWindow {
 
     property bool revealed: false
     property var runningIds: ({})
+    property bool dragging: false
 
     function cancelHide() { hideTimer.stop() }
     function scheduleHide() { hideTimer.restart() }
@@ -38,7 +39,7 @@ PanelWindow {
         id: hideTimer
         interval: 300
         repeat: false
-        onTriggered: root.revealed = false
+        onTriggered: if (!root.dragging) root.revealed = false
     }
 
     onVisibleChanged: if (!visible) root.revealed = false
@@ -54,7 +55,7 @@ PanelWindow {
             hoverEnabled: true
             acceptedButtons: Qt.NoButton
             onEntered: { root.cancelHide(); root.revealed = true }
-            onExited: root.scheduleHide()
+            onExited: if (!root.dragging) root.scheduleHide()
         }
     }
 
@@ -115,7 +116,7 @@ PanelWindow {
             hoverEnabled: true
             acceptedButtons: Qt.NoButton
             onEntered: root.cancelHide()
-            onExited: root.scheduleHide()
+            onExited: if (!root.dragging) root.scheduleHide()
         }
 
         Row {
@@ -124,12 +125,17 @@ PanelWindow {
             spacing: 4
 
             Repeater {
+                id: dockIcons
                 model: DockConfig.resolvedPins
 
                 delegate: Item {
                     id: iconDelegate
                     required property var modelData
+                    required property int index
                     property var entry: modelData
+                    property bool dragged: false
+                    z: iconMouse.drag.active ? 2 : 0
+                    opacity: iconMouse.drag.active ? 0.8 : 1
                     property string iconName: String(entry.icon || "")
                     property string iconSource: {
                         if (iconName === "") return ""
@@ -189,9 +195,33 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        drag.target: iconDelegate
+                        drag.axis: Drag.XAxis
+                        drag.threshold: 8
+                        drag.onActiveChanged: {
+                            root.dragging = drag.active
+                            if (drag.active) root.cancelHide()
+                        }
+                        onPressed: iconDelegate.dragged = false
+                        onPositionChanged: if (drag.active) iconDelegate.dragged = true
                         onEntered: root.cancelHide()
-                        onExited: if (!surfaceHover.containsMouse) root.scheduleHide()
+                        onExited: if (!surfaceHover.containsMouse && !drag.active) root.scheduleHide()
+                        onReleased: {
+                            var step = DockConfig.iconSize + dockRow.spacing
+                            var target = Math.round(iconDelegate.x / step)
+                            if (target < 0) target = 0
+                            if (target > dockIcons.count - 1) target = dockIcons.count - 1
+                            var sourceIndex = iconDelegate.index
+                            var wasDragged = iconDelegate.dragged
+                            iconDelegate.dragged = false
+                            iconDelegate.x = 0
+                            root.dragging = false
+                            if (wasDragged && target !== sourceIndex)
+                                DockConfig.movePinnedApp(sourceIndex, target)
+                            if (!surfaceHover.containsMouse) root.scheduleHide()
+                        }
                         onClicked: {
+                            if (iconDelegate.dragged) return
                             try { iconDelegate.entry.execute() } catch (e) {}
                         }
                     }
