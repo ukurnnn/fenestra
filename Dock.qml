@@ -7,24 +7,56 @@ import Quickshell.Wayland
 import "."
 
 PanelWindow {
-    id: dockRoot
+    id: root
 
-    anchors.bottom: true
-    width: dockRow.implicitWidth + 32
-    height: DockConfig.iconSize + 16
-    exclusiveZone: visible ? height : 0
+    anchors { bottom: true; left: true; right: true }
+    implicitHeight: 12 + 12 + DockConfig.iconSize + 16
     color: "transparent"
-    visible: DockConfig.enabled && DockConfig.pinnedApps.length > 0 && DockConfig.resolvedPins.length > 0
+    visible: DockConfig.resolvedPins.length > 0
+    exclusiveZone: 0
     WlrLayershell.namespace: "quickshell-dock"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    mask: Region {
+        Region { item: hoverStrip }
+        Region { item: dockSurface }
+    }
 
     BackgroundEffect.blurRegion: Region {
         Region {
-            item: Theme.glassEnabled && Theme.glassBlur && DockConfig.enabled && dockSurface.visible ? dockSurface : null
+            item: Theme.glassEnabled && Theme.glassBlur && root.revealed && dockSurface.visible ? dockSurface : null
             radius: dockSurface.radius
         }
     }
 
+    property bool revealed: false
     property var runningIds: ({})
+
+    function cancelHide() { hideTimer.stop() }
+    function scheduleHide() { hideTimer.restart() }
+
+    Timer {
+        id: hideTimer
+        interval: 300
+        repeat: false
+        onTriggered: root.revealed = false
+    }
+
+    onVisibleChanged: if (!visible) root.revealed = false
+
+    Item {
+        id: hoverStrip
+        anchors.bottom: parent.bottom
+        height: 12
+        width: parent.width
+
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            onEntered: { root.cancelHide(); root.revealed = true }
+            onExited: root.scheduleHide()
+        }
+    }
 
     Process {
         id: windowsProc
@@ -42,14 +74,14 @@ PanelWindow {
                 } catch (e) {
                     return
                 }
-                dockRoot.runningIds = ids
+                root.runningIds = ids
             }
         }
     }
 
     Timer {
         interval: 10000
-        running: dockRoot.visible
+        running: root.visible
         repeat: true
         onTriggered: windowsProc.running = true
     }
@@ -58,7 +90,11 @@ PanelWindow {
 
     GlassSurface {
         id: dockSurface
-        anchors.fill: parent
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.revealed ? 12 : -dockSurface.height - 4
+        width: dockRow.implicitWidth + 32
+        height: DockConfig.iconSize + 16
         radius: 16
         base: Theme.glassPanel
         edge: Theme.glassBorder
@@ -66,6 +102,21 @@ PanelWindow {
         elevated: true
         highlight: true
         sheen: false
+        opacity: root.revealed ? 1 : 0
+        scale: root.revealed ? 1 : 0.96
+
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+        MouseArea {
+            id: surfaceHover
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton
+            onEntered: root.cancelHide()
+            onExited: root.scheduleHide()
+        }
 
         Row {
             id: dockRow
@@ -130,7 +181,7 @@ PanelWindow {
                         height: 4
                         radius: 2
                         color: Theme.accent
-                        visible: dockRoot.runningIds[iconDelegate.normalizedId] === true
+                        visible: root.runningIds[iconDelegate.normalizedId] === true
                     }
 
                     MouseArea {
@@ -138,6 +189,8 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onEntered: root.cancelHide()
+                        onExited: root.scheduleHide()
                         onClicked: {
                             try { iconDelegate.entry.execute() } catch (e) {}
                         }
