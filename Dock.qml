@@ -190,7 +190,7 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onEntered: root.cancelHide()
-                        onExited: root.scheduleHide()
+                        onExited: if (!surfaceHover.containsMouse) root.scheduleHide()
                         onClicked: {
                             try { iconDelegate.entry.execute() } catch (e) {}
                         }
