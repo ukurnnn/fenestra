@@ -17,6 +17,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-controlcenter"
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null; radius: panel.radius }
+    }
+
     property var panelWindow: null
     property var appLauncher: null
     property var clipboardMenu: null

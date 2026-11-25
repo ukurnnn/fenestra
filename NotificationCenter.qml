@@ -18,6 +18,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-notification-center"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? centerBox : null; radius: centerBox.radius }
+    }
+
     property color bgColor: "#1e1e2e"
     property color surfaceColor: "#313244"
     property color fgColor: "#cdd6f4"
@@ -28,7 +32,7 @@ PanelWindow {
         onClicked: root.visible = false
     }
 
-    Rectangle {
+    GlassSurface {
         id: centerBox
         anchors.right: parent.right
         anchors.top: parent.top
@@ -39,9 +43,11 @@ PanelWindow {
 
         width: 360
         radius: 16
-        color: root.bgColor
-        border.color: root.surfaceColor
-        border.width: 1
+        base: Theme.glassPanel
+        edge: Theme.glassBorderStrong
+        elevated: true
+        highlight: true
+        animateColor: true
         opacity: root.visible ? 1 : 0
 
         Behavior on anchors.rightMargin {
@@ -51,7 +57,6 @@ PanelWindow {
             }
         }
         Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on border.color { ColorAnimation { duration: 180 } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 

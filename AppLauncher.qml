@@ -23,6 +23,10 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-launcher"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
+    BackgroundEffect.blurRegion: Region {
+        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur ? launcherBox : null; radius: 14 }
+    }
+
     property var allApps: []
     property var displayItems: []
     property string searchText: ""
