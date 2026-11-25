@@ -22,7 +22,6 @@ PanelWindow {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? centerBox : null; radius: centerBox.radius }
     }
 
-    property color bgColor: "#1e1e2e"
     property color surfaceColor: "#313244"
     property color fgColor: "#cdd6f4"
     property color accentColor: "#89b4fa"
