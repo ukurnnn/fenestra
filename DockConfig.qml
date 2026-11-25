@@ -14,6 +14,12 @@ Item {
     property var pinnedApps: []
     property var resolvedPins: []
     property var availableApps: []
+    property var hiddenAppTokens: [
+        "avahi", "bssh", "bvnc", "qv4l2", "qvidcap", "kdeconnect", "xterm", "uxterm", "htop",
+        "java", "openjdk", "jconsole", "jshell", "qdbusviewer", "linguist", "designer", "assistant",
+        "pinentry-qt", "about", "settings", "bulk-rename", "cmake", "crosshair", "grub-customizer",
+        "lstopo", "yad-", "legacy-launcher", "proxy", "handler", "zeroconf", "locality"
+    ]
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string configHome: {
@@ -36,6 +42,18 @@ Item {
         if (key === "") return ""
         if (key.slice(-8) !== ".desktop") key = key + ".desktop"
         return key
+    }
+
+    function isHiddenApp(entry) {
+        if (!entry) return false
+        var id = String(entry.id || "").toLowerCase()
+        var name = String(entry.name || "").toLowerCase()
+        var tokens = root.hiddenAppTokens || []
+        for (var i = 0; i < tokens.length; i++) {
+            var token = String(tokens[i]).toLowerCase()
+            if (id.indexOf(token) !== -1 || name.indexOf(token) !== -1) return true
+        }
+        return false
     }
 
     function isPinned(id) {
@@ -125,11 +143,11 @@ Item {
 
     function refreshApps() {
         var entries = (DesktopEntries.applications && DesktopEntries.applications.values) || []
-        var visible = []
+        var allEntries = []
         for (var i = 0; i < entries.length; i++) {
             var entry = entries[i]
             if (!entry || entry.noDisplay) continue
-            visible.push(entry)
+            allEntries.push(entry)
         }
         var pins = root.pinnedApps || []
         var used = {}
@@ -137,21 +155,25 @@ Item {
         for (var p = 0; p < pins.length; p++) {
             var id = root.canonicalPin(pins[p])
             if (id === "") continue
-            for (var j = 0; j < visible.length; j++) {
+            for (var j = 0; j < allEntries.length; j++) {
                 if (used[j]) continue
-                if (root.canonicalPin(visible[j].id) !== id) continue
-                resolved.push(visible[j])
+                if (root.canonicalPin(allEntries[j].id) !== id) continue
+                resolved.push(allEntries[j])
                 used[j] = true
                 break
             }
         }
-        var rest = []
-        for (var k = 0; k < visible.length; k++) if (!used[k]) rest.push(visible[k])
-        rest.sort(function(a, b) {
+        var visible = []
+        for (var q = 0; q < allEntries.length; q++) {
+            if (used[q]) continue
+            if (root.isHiddenApp(allEntries[q])) continue
+            visible.push(allEntries[q])
+        }
+        visible.sort(function(a, b) {
             return String(a.name || "").localeCompare(String(b.name || ""))
         })
         var out = resolved.slice()
-        for (var r = 0; r < rest.length; r++) out.push(rest[r])
+        for (var r = 0; r < visible.length; r++) out.push(visible[r])
         root.resolvedPins = resolved
         root.availableApps = out
     }
