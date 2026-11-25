@@ -5,7 +5,7 @@ import ".."
 Flickable {
     id: dockPage
     property var cc: null
-    readonly property var appRows: (DockConfig.availableApps || []).slice(0, Math.min(8, DockConfig.availableApps.length))
+    readonly property var appRows: DockConfig.availableApps || []
 
     anchors.fill: parent
     opacity: cc && cc.currentPage === "dock" ? 1 : 0

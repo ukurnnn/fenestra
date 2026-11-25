@@ -14,12 +14,6 @@ Item {
     property var pinnedApps: []
     property var resolvedPins: []
     property var availableApps: []
-    property var hiddenAppTokens: [
-        "avahi", "bssh", "bvnc", "qv4l2", "qvidcap", "kdeconnect", "xterm", "uxterm", "htop",
-        "java", "openjdk", "jconsole", "jshell", "qdbusviewer", "linguist", "designer", "assistant",
-        "pinentry-qt", "about", "settings", "bulk-rename", "cmake", "crosshair", "grub-customizer",
-        "lstopo", "yad-", "legacy-launcher", "proxy", "handler", "zeroconf", "locality"
-    ]
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string configHome: {
@@ -42,18 +36,6 @@ Item {
         if (key === "") return ""
         if (key.slice(-8) !== ".desktop") key = key + ".desktop"
         return key
-    }
-
-    function isHiddenApp(entry) {
-        if (!entry) return false
-        var id = String(entry.id || "").toLowerCase()
-        var name = String(entry.name || "").toLowerCase()
-        var tokens = root.hiddenAppTokens || []
-        for (var i = 0; i < tokens.length; i++) {
-            var token = String(tokens[i]).toLowerCase()
-            if (id.indexOf(token) !== -1 || name.indexOf(token) !== -1) return true
-        }
-        return false
     }
 
     function isPinned(id) {
@@ -166,7 +148,6 @@ Item {
         var visible = []
         for (var q = 0; q < allEntries.length; q++) {
             if (used[q]) continue
-            if (root.isHiddenApp(allEntries[q])) continue
             visible.push(allEntries[q])
         }
         visible.sort(function(a, b) {
