@@ -1,5 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
+import Quickshell.Widgets
 import ".."
 
 Flickable {
@@ -97,6 +99,13 @@ Flickable {
                     required property int index
                     property bool pinned: DockConfig.isPinned(appRow.modelData.id)
                     property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 1 + appRow.index
+                    property string iconName: String(appRow.modelData.icon || "")
+                    property string iconSource: {
+                        if (iconName === "") return ""
+                        if (iconName.indexOf("/") !== -1 || iconName.indexOf("file://") === 0)
+                            return iconName.indexOf("file://") === 0 ? iconName : ("file://" + iconName)
+                        return Quickshell.iconPath(iconName, "application-x-executable")
+                    }
 
                     width: parent.width
                     height: 38
@@ -111,21 +120,48 @@ Flickable {
                         anchors.rightMargin: 10
                         spacing: 8
 
-                        Text {
+                        Item {
+                            width: 24
+                            height: 24
                             anchors.verticalCenter: parent.verticalCenter
-                            text: appRow.pinned ? "󰅒" : "󰅓"
-                            color: appRow.pinned ? Theme.accent : Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
+
+                            IconImage {
+                                id: appIcon
+                                anchors.fill: parent
+                                source: appRow.iconSource
+                                visible: appRow.iconSource !== "" && status !== Image.Error
+                                asynchronous: true
+                                mipmap: true
+                                smooth: true
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: appRow.iconSource === "" || appIcon.status === Image.Error
+                                text: "󰣆"
+                                color: Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 14
+                            }
                         }
 
                         Text {
+                            width: parent.width - 58
                             anchors.verticalCenter: parent.verticalCenter
                             text: String(appRow.modelData.name || appRow.modelData.id || "")
                             color: Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
                             elide: Text.ElideRight
+                        }
+
+                        Text {
+                            width: 18
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: appRow.pinned ? "󰅒" : "󰅓"
+                            color: appRow.pinned ? Theme.accent : Theme.fgMuted
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 14
                         }
                     }
 
