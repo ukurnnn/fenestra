@@ -60,6 +60,7 @@ Item {
             var pins = []
             if (obj.pinnedApps instanceof Array) {
                 for (var i = 0; i < obj.pinnedApps.length; i++) {
+                    if (typeof obj.pinnedApps[i] !== "string") continue
                     var key = root.canonicalPin(obj.pinnedApps[i])
                     if (key !== "" && pins.indexOf(key) === -1) pins.push(key)
                 }

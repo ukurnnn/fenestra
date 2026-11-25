@@ -173,8 +173,8 @@ Flickable {
 
         Text {
             text: DockConfig.pinnedApps.length === 0
-                  ? "Включите док и закрепите хотя бы одно приложение"
-                  : "Док скрыт: ни один закреплённый ID не соответствует установленному приложению"
+                  ? "Закрепите хотя бы одно приложение"
+                  : "Док скрыт: ни один закреплённый ID не соответствует видимому установленному приложению"
             visible: DockConfig.enabled && DockConfig.resolvedPins.length === 0
             color: Theme.yellow
             font.family: "JetBrainsMono Nerd Font"
