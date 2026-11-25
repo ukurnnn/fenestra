@@ -187,7 +187,7 @@ PanelWindow {
         if (pageId === "notifications") return notifItemCount()
         if (pageId === "bluetooth") return bluetoothItemCount()
         if (pageId === "bar") return barItemCount()
-        if (pageId === "dock") return 2 + Math.min(8, DockConfig.availableApps.length)
+        if (pageId === "dock") return 1 + Math.min(8, DockConfig.availableApps.length)
         if (pageId === "colors") return colorsItemCount()
         if (pageId === "power") return 5
         if (pageId === "general") return 9
@@ -270,14 +270,13 @@ PanelWindow {
                 else if (pi === presets.length) BarConfig.saveCurrentAsMyPreset()
             }
         } else if (currentPage === "dock") {
-            if (idx === 0) DockConfig.setEnabled(!DockConfig.enabled)
-            else if (idx === 1) {
+            if (idx === 0) {
                 var sizes = [28, 36, 44]
                 var si = sizes.indexOf(DockConfig.iconSize)
                 DockConfig.setIconSize(sizes[(si + 1) % sizes.length])
             } else {
                 var apps = DockConfig.availableApps || []
-                var ai = idx - 2
+                var ai = idx - 1
                 if (ai >= 0 && ai < 8 && ai < apps.length) DockConfig.togglePin(apps[ai].id)
             }
         } else if (currentPage === "colors") {

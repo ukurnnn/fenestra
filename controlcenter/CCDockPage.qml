@@ -30,39 +30,6 @@ Flickable {
             font.bold: true
         }
 
-        Rectangle {
-            width: parent.width
-            height: 44
-            radius: 10
-            property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0
-            color: DockConfig.enabled ? Theme.accent : Theme.surface
-            border.color: kbdFocused ? Theme.accent2 : Theme.surface1
-            border.width: kbdFocused ? 2 : 1
-
-            Row {
-                anchors.centerIn: parent
-                spacing: 10
-                Text {
-                    text: DockConfig.enabled ? "󰅒" : "󰅓"
-                    color: DockConfig.enabled ? Theme.bg : Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 16
-                }
-                Text {
-                    text: DockConfig.enabled ? "Док включён" : "Док выключен"
-                    color: DockConfig.enabled ? Theme.bg : Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: DockConfig.setEnabled(!DockConfig.enabled)
-            }
-        }
-
         Text {
             text: "Размер иконок"
             color: Theme.fg
@@ -83,7 +50,7 @@ Flickable {
                     required property var modelData
                     required property int index
                     property bool selected: DockConfig.iconSize === sizeTile.modelData
-                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 1
+                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0
 
                     width: (parent.width - 20) / 3
                     height: 44
@@ -129,7 +96,7 @@ Flickable {
                     required property var modelData
                     required property int index
                     property bool pinned: DockConfig.isPinned(appRow.modelData.id)
-                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 2 + appRow.index
+                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 1 + appRow.index
 
                     width: parent.width
                     height: 38
@@ -175,7 +142,7 @@ Flickable {
             text: DockConfig.pinnedApps.length === 0
                   ? "Закрепите хотя бы одно приложение"
                   : "Док скрыт: ни один закреплённый ID не соответствует видимому установленному приложению"
-            visible: DockConfig.enabled && DockConfig.resolvedPins.length === 0
+            visible: DockConfig.resolvedPins.length === 0
             color: Theme.yellow
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10
