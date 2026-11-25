@@ -5,7 +5,7 @@
   "glassTint": 1.45,
   "glassHighlightStrength": 1.15,
   "glassBorderStrength": 1.35,
-  "glassBlur": false,
+  "glassBlur": true,
   "sheenEnabled": true,
   "glassPreset": "obsidian"
 }
