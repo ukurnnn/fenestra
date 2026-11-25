@@ -147,6 +147,7 @@ PanelWindow {
         { id: "display", icon: "󰃟", label: "Дисплей" },
         { id: "notifications", icon: "󰂚", label: "Уведомления" },
         { id: "bar", icon: "󰕰", label: "Бар" },
+        { id: "dock", icon: "󰅒", label: "Док" },
         { id: "colors", icon: "󰏘", label: "Цвета" },
         { id: "power", icon: "󰐥", label: "Питание" },
         { id: "general", icon: "󰒓", label: "Общие" }
@@ -186,6 +187,7 @@ PanelWindow {
         if (pageId === "notifications") return notifItemCount()
         if (pageId === "bluetooth") return bluetoothItemCount()
         if (pageId === "bar") return barItemCount()
+        if (pageId === "dock") return 2 + Math.min(8, DockConfig.availableApps.length)
         if (pageId === "colors") return colorsItemCount()
         if (pageId === "power") return 5
         if (pageId === "general") return 9
@@ -266,6 +268,17 @@ PanelWindow {
                 var pi = idx - 3
                 if (pi >= 0 && pi < presets.length) BarConfig.applyPreset(presets[pi].id)
                 else if (pi === presets.length) BarConfig.saveCurrentAsMyPreset()
+            }
+        } else if (currentPage === "dock") {
+            if (idx === 0) DockConfig.setEnabled(!DockConfig.enabled)
+            else if (idx === 1) {
+                var sizes = [28, 36, 44]
+                var si = sizes.indexOf(DockConfig.iconSize)
+                DockConfig.setIconSize(sizes[(si + 1) % sizes.length])
+            } else {
+                var apps = DockConfig.availableApps || []
+                var ai = idx - 2
+                if (ai >= 0 && ai < 8 && ai < apps.length) DockConfig.togglePin(apps[ai].id)
             }
         } else if (currentPage === "colors") {
             var dyn = colorPresetsByMode("dynamic")
@@ -1394,6 +1407,13 @@ PanelWindow {
                             active: true
                             visible: root.currentPage === "bar"
                             source: "controlcenter/CCBarPage.qml"
+                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
+                        }
+                        Loader {
+                            anchors.fill: parent
+                            active: true
+                            visible: root.currentPage === "dock"
+                            source: "controlcenter/CCDockPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
