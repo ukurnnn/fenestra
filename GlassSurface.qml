@@ -104,7 +104,7 @@ Item {
         }
         opacity: 0.5
         visible: Theme.glassEnabled && Theme.glassPreset === "obsidian"
-        z: 3.5
+        z: 3
     }
 
     // 4. Clipped diagonal sheen sweep.
