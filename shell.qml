@@ -231,7 +231,7 @@ ShellRoot {
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
-            borderWidth: 0
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
             innerGlow: Theme.mediaAccentActive ? Qt.rgba(Theme.mediaAccent.r, Theme.mediaAccent.g, Theme.mediaAccent.b, Math.min(0.5, Theme.glassInnerGlow.a + 0.12)) : Theme.glassInnerGlow
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -275,7 +275,7 @@ ShellRoot {
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
-            borderWidth: 0
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
