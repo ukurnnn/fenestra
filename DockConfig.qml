@@ -12,6 +12,7 @@ Item {
     property bool enabled: false
     property int iconSize: 36
     property var pinnedApps: []
+    property var resolvedPins: []
     property var availableApps: []
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
@@ -30,6 +31,23 @@ Item {
         return Math.max(24, Math.min(56, n))
     }
 
+    function canonicalPin(id) {
+        var key = String(id || "").trim().toLowerCase()
+        if (key === "") return ""
+        if (key.slice(-8) !== ".desktop") key = key + ".desktop"
+        return key
+    }
+
+    function isPinned(id) {
+        var key = canonicalPin(id)
+        if (key === "") return false
+        var pins = root.pinnedApps || []
+        for (var i = 0; i < pins.length; i++) {
+            if (canonicalPin(pins[i]) === key) return true
+        }
+        return false
+    }
+
     function applyConfigText(txt, fromDefault) {
         var text = (txt || "").trim()
         if (text === "") return false
@@ -42,8 +60,8 @@ Item {
             var pins = []
             if (obj.pinnedApps instanceof Array) {
                 for (var i = 0; i < obj.pinnedApps.length; i++) {
-                    var id = obj.pinnedApps[i]
-                    if (typeof id === "string" && id !== "" && pins.indexOf(id) === -1) pins.push(id)
+                    var key = root.canonicalPin(obj.pinnedApps[i])
+                    if (key !== "" && pins.indexOf(key) === -1) pins.push(key)
                 }
             }
             root.pinnedApps = pins
@@ -114,13 +132,14 @@ Item {
         }
         var pins = root.pinnedApps || []
         var used = {}
-        var out = []
+        var resolved = []
         for (var p = 0; p < pins.length; p++) {
-            var id = String(pins[p]).toLowerCase()
+            var id = root.canonicalPin(pins[p])
+            if (id === "") continue
             for (var j = 0; j < visible.length; j++) {
                 if (used[j]) continue
-                if (String(visible[j].id || "").toLowerCase() !== id) continue
-                out.push(visible[j])
+                if (root.canonicalPin(visible[j].id) !== id) continue
+                resolved.push(visible[j])
                 used[j] = true
                 break
             }
@@ -130,7 +149,9 @@ Item {
         rest.sort(function(a, b) {
             return String(a.name || "").localeCompare(String(b.name || ""))
         })
+        var out = resolved.slice()
         for (var r = 0; r < rest.length; r++) out.push(rest[r])
+        root.resolvedPins = resolved
         root.availableApps = out
     }
 
@@ -154,12 +175,17 @@ Item {
     }
 
     function togglePin(id) {
-        var key = String(id || "")
+        var key = root.canonicalPin(id)
         if (key === "") return
-        var pins = (root.pinnedApps || []).slice()
-        var idx = pins.indexOf(key)
-        if (idx >= 0) pins.splice(idx, 1)
-        else pins.push(key)
+        var oldPins = root.pinnedApps || []
+        var pins = []
+        var found = false
+        for (var i = 0; i < oldPins.length; i++) {
+            var existing = root.canonicalPin(oldPins[i])
+            if (existing === key) { found = true; continue }
+            if (existing !== "" && pins.indexOf(existing) === -1) pins.push(existing)
+        }
+        if (!found) pins.push(key)
         root.pinnedApps = pins
         save()
     }

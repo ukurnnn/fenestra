@@ -128,7 +128,7 @@ Flickable {
                     id: appRow
                     required property var modelData
                     required property int index
-                    property bool pinned: (DockConfig.pinnedApps || []).indexOf(String(appRow.modelData.id || "")) !== -1
+                    property bool pinned: DockConfig.isPinned(appRow.modelData.id)
                     property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 2 + appRow.index
 
                     width: parent.width
@@ -172,8 +172,10 @@ Flickable {
         }
 
         Text {
-            text: "Включите док и закрепите хотя бы одно приложение"
-            visible: DockConfig.enabled && DockConfig.pinnedApps.length === 0
+            text: DockConfig.pinnedApps.length === 0
+                  ? "Включите док и закрепите хотя бы одно приложение"
+                  : "Док скрыт: ни один закреплённый ID не соответствует установленному приложению"
+            visible: DockConfig.enabled && DockConfig.resolvedPins.length === 0
             color: Theme.yellow
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10

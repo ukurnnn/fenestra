@@ -14,7 +14,7 @@ PanelWindow {
     height: DockConfig.iconSize + 16
     exclusiveZone: visible ? height : 0
     color: "transparent"
-    visible: DockConfig.enabled && DockConfig.pinnedApps.length > 0 && dockApps.length > 0
+    visible: DockConfig.enabled && DockConfig.pinnedApps.length > 0 && DockConfig.resolvedPins.length > 0
     WlrLayershell.namespace: "quickshell-dock"
 
     BackgroundEffect.blurRegion: Region {
@@ -24,20 +24,6 @@ PanelWindow {
         }
     }
 
-    readonly property var dockApps: {
-        var out = []
-        var pins = DockConfig.pinnedApps || []
-        var all = DockConfig.availableApps || []
-        for (var i = 0; i < pins.length; i++) {
-            var pin = String(pins[i]).toLowerCase()
-            for (var j = 0; j < all.length; j++) {
-                if (String(all[j].id || "").toLowerCase() !== pin) continue
-                out.push(all[j])
-                break
-            }
-        }
-        return out
-    }
     property var runningIds: ({})
 
     Process {
@@ -87,7 +73,7 @@ PanelWindow {
             spacing: 4
 
             Repeater {
-                model: dockRoot.dockApps
+                model: DockConfig.resolvedPins
 
                 delegate: Item {
                     id: iconDelegate
