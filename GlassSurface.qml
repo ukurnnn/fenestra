@@ -69,56 +69,42 @@ Item {
         }
     }
 
-    // 3. Soft top highlight fading into the panel. The glow is only ~20% of the
-    // surface height, so its own radius would be clamped and could not follow the
-    // base silhouette; a rounded clipping wrapper keeps it inside the corners.
+    // 3. Soft top highlight fading into the panel. Keep the rectangle at full
+    // surface height so its radius is not clamped by a short band; the gradient
+    // makes only the top 20% visible and keeps the glow inside the base corners.
     Rectangle {
-        id: glowLayer
         anchors.fill: parent
-        radius: root.radius
-        clip: true
-        color: "transparent"
-        z: 3
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Math.min(1, root.borderWidth)
-            height: Math.max(0, parent.height * 0.20)
-            radius: Math.max(0, root.radius - 1)
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: root.innerGlow }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-            opacity: Theme.glassPreset === "obsidian" ? 0.7 : 1.0
-            visible: root.highlight && Theme.glassEnabled
+        anchors.margins: Math.min(1, root.borderWidth)
+        radius: Math.max(0, root.radius - 1)
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: root.innerGlow }
+            GradientStop { position: 0.20; color: "transparent" }
+            GradientStop { position: 1.0; color: "transparent" }
         }
+        opacity: Theme.glassPreset === "obsidian" ? 0.7 : 1.0
+        visible: root.highlight && Theme.glassEnabled
+        z: 3
     }
 
-    // 1 px top inset rim line, obsidian preset only, clipped to the base radius.
-    // The line sits inside a transparent rounded wrapper that carries the base
-    // corner radius and clips to it; a bare 1 px rect clamps its own corner radius
-    // to its height, so it could not conform to the base silhouette.
+    // 1 px top inset rim line, obsidian preset only. A full-height rounded
+    // rectangle with a one-pixel gradient stop follows the base silhouette;
+    // clip would only cut a rectangular hole and the corners would leak.
     Rectangle {
         id: rimLayer
         anchors.fill: parent
-        radius: root.radius
-        clip: true
-        color: "transparent"
+        anchors.margins: Math.min(1, root.borderWidth)
+        radius: Math.max(0, root.radius - 1)
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: Theme.glassEnabled && Theme.glassPreset === "obsidian" ? Theme.glassObsidianRimStrong : "transparent"
+            }
+            GradientStop { position: 1 / Math.max(1, rimLayer.height); color: "transparent" }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+        opacity: 0.5
         visible: Theme.glassEnabled && Theme.glassPreset === "obsidian"
         z: 3.5
-
-        Rectangle {
-            id: rimLine
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Math.min(1, root.borderWidth)
-            height: 1
-            color: Theme.glassEnabled && Theme.glassPreset === "obsidian" ? Theme.glassObsidianRimStrong : "transparent"
-            opacity: 0.5
-        }
     }
 
     // 4. Clipped diagonal sheen sweep.
