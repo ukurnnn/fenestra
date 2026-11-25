@@ -2,6 +2,7 @@
 
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import "."
 
@@ -30,6 +31,19 @@ ShellRoot {
         implicitHeight: BarConfig.style === "full" ? 44 : 52
         color: "transparent"
         exclusiveZone: BarConfig.style === "full" ? 40 : 48
+
+        BackgroundEffect.blurRegion: Region {
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? monoBarBg : null; radius: monoBarBg.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? wsIsland : null; radius: wsIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? mprisIsland : null; radius: mprisIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? centerIsland : null; radius: centerIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? powerIsland : null; radius: powerIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? trayIsland : null; radius: trayIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? netIsland : null; radius: netIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? layoutIsland : null; radius: layoutIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? sysIsland : null; radius: sysIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur ? volIsland : null; radius: volIsland.radius }
+        }
 
         property var moduleItems: ({
             workspaces: wsIsland,
