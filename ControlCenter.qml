@@ -277,7 +277,17 @@ PanelWindow {
             } else {
                 var apps = DockConfig.availableApps || []
                 var ai = idx - 1
-                if (ai >= 0 && ai < apps.length) DockConfig.togglePin(apps[ai].id)
+                if (ai >= 0 && ai < apps.length) {
+                    var targetId = apps[ai].id
+                    DockConfig.togglePin(targetId)
+                    var fresh = DockConfig.availableApps || []
+                    for (var k = 0; k < fresh.length; k++) {
+                        if (DockConfig.canonicalPin(fresh[k].id) === DockConfig.canonicalPin(targetId)) {
+                            contentFocusIndex = 1 + k
+                            break
+                        }
+                    }
+                }
             }
         } else if (currentPage === "colors") {
             var dyn = colorPresetsByMode("dynamic")

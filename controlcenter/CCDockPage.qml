@@ -9,6 +9,24 @@ Flickable {
     property var cc: null
     readonly property var appRows: DockConfig.availableApps || []
 
+    function ensureFocusVisible() {
+        if (!dockPage.cc || dockPage.cc.currentPage !== "dock" || dockPage.cc.navZone !== "content") return
+        var item = appCol.children[dockPage.cc.contentFocusIndex - 1]
+        if (!item) return
+        var top = item.y
+        var bottom = top + item.height
+        if (top < dockPage.contentY + 4) dockPage.contentY = Math.max(0, top - 4)
+        else if (bottom > dockPage.contentY + dockPage.height - 4)
+            dockPage.contentY = bottom - dockPage.height + 4
+    }
+
+    Connections {
+        target: dockPage.cc
+        function onContentFocusIndexChanged() { dockPage.ensureFocusVisible() }
+        function onNavZoneChanged() { dockPage.ensureFocusVisible() }
+        function onCurrentPageChanged() { dockPage.ensureFocusVisible() }
+    }
+
     anchors.fill: parent
     opacity: cc && cc.currentPage === "dock" ? 1 : 0
     visible: opacity > 0
@@ -87,6 +105,7 @@ Flickable {
         }
 
         Column {
+            id: appCol
             width: parent.width
             spacing: 6
 
