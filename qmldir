@@ -4,7 +4,9 @@ singleton NotificationService 1.0 NotificationService.qml
 singleton BarConfig 1.0 BarConfig.qml
 singleton BrightnessService 1.0 BrightnessService.qml
 singleton PowerProfileService 1.0 PowerProfileService.qml
+singleton DockConfig 1.0 DockConfig.qml
 AppLauncher 1.0 AppLauncher.qml
+Dock 1.0 Dock.qml
 MprisModule 1.0 MprisModule.qml
 CavaModule 1.0 CavaModule.qml
 SystemMonitorModule 1.0 SystemMonitorModule.qml

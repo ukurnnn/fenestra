@@ -558,6 +558,8 @@ ShellRoot {
         id: appLauncher
     }
 
+    Dock { id: dock }
+
     PowerMenu {
         id: powerMenu
     }
