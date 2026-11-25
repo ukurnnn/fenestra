@@ -87,19 +87,28 @@ Item {
     }
 
     // 1 px top inset rim line, obsidian preset only, clipped to the base radius.
+    // The line sits inside a transparent rounded wrapper that carries the base
+    // corner radius and clips to it; a bare 1 px rect clamps its own corner radius
+    // to its height, so it could not conform to the base silhouette.
     Rectangle {
         id: rimLayer
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: Math.min(1, root.borderWidth)
-        height: 1
-        color: Theme.glassPreset === "obsidian" ? Theme.glassObsidianRimStrong : "transparent"
-        opacity: 0.5
-        visible: Theme.glassPreset === "obsidian"
-        clip: true
+        anchors.fill: parent
         radius: root.radius
+        clip: true
+        color: "transparent"
+        visible: Theme.glassEnabled && Theme.glassPreset === "obsidian"
         z: 3.5
+
+        Rectangle {
+            id: rimLine
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Math.min(1, root.borderWidth)
+            height: 1
+            color: Theme.glassEnabled && Theme.glassPreset === "obsidian" ? Theme.glassObsidianRimStrong : "transparent"
+            opacity: 0.5
+        }
     }
 
     // 4. Clipped diagonal sheen sweep.
