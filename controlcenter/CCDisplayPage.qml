@@ -121,13 +121,12 @@ Flickable {
                                                 id: stepTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int minTileW: 52
+                                                readonly property int tileW: 52
                                                 readonly property int tileH: 56
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(stepRep.count, Math.floor((width + gap) / (minTileW + gap))))
-                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                                readonly property int cols: Math.max(1, Math.min(stepRep.count, Math.floor((width + gap) / (tileW + gap))))
                                                 columns: cols
-                                                columnSpacing: gap
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                                 rowSpacing: gap
                                                 visible: BrightnessService.available
 
@@ -136,8 +135,8 @@ Flickable {
                                                     model: [0, 25, 50, 75, 100]
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: stepTiles.tileW
-                                                        height: stepTiles.tileH
+                                                        width: 52
+                                                        height: 56
                                                         radius: 14
                                                         color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.accent : Theme.surface1
                                                         border.color: BrightnessService.percent === modelData ? Theme.accent : Theme.surface1
@@ -145,7 +144,6 @@ Flickable {
                                                         Behavior on color { ColorAnimation { duration: 120 } }
 
                                                         Column {
-                                                            visible: stepTiles.tileW < 150
                                                             anchors.centerIn: parent
                                                             spacing: 4
                                                             Text {
@@ -161,29 +159,6 @@ Flickable {
                                                                 color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.bg : Theme.fg
                                                                 font.family: "JetBrainsMono Nerd Font"
                                                                 font.pixelSize: 10
-                                                                elide: Text.ElideRight
-                                                            }
-                                                        }
-                                                        Row {
-                                                            visible: stepTiles.tileW >= 150
-                                                            anchors.fill: parent
-                                                            anchors.leftMargin: 12; anchors.rightMargin: 12
-                                                            spacing: 8
-                                                            Text {
-                                                                anchors.verticalCenter: parent.verticalCenter
-                                                                width: 22
-                                                                text: "󰃟"
-                                                                color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.bg : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"
-                                                                font.pixelSize: 22
-                                                            }
-                                                            Text {
-                                                                anchors.verticalCenter: parent.verticalCenter
-                                                                width: parent.width - 30
-                                                                text: modelData + "%"
-                                                                color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.bg : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"
-                                                                font.pixelSize: 12
                                                                 elide: Text.ElideRight
                                                             }
                                                         }

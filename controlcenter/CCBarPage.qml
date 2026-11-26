@@ -39,17 +39,16 @@ Flickable {
                                         id: styleTiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int minTileW: 112
+                                        readonly property int tileW: 112
                                         readonly property int tileH: 84
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(3, Math.floor((width + gap) / (minTileW + gap))))
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int cols: Math.max(1, Math.min(3, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Rectangle {
-                                            width: styleTiles.tileW; height: styleTiles.tileH
+                                            width: 112; height: 84
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 0
                                             color: (BarConfig.style === "islands" || islandsMouse.containsMouse) ? Theme.accent : Theme.surface
@@ -59,19 +58,10 @@ Flickable {
                                             Behavior on border.color { ColorAnimation { duration: 180 } }
 
                                             Column {
-                                                visible: styleTiles.tileW < 150
                                                 anchors.centerIn: parent
                                                 spacing: 4
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰕰"; color: BarConfig.style === "islands" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: "Островки"; color: BarConfig.style === "islands" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
-                                            }
-                                            Row {
-                                                visible: styleTiles.tileW >= 150
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 12; anchors.rightMargin: 12
-                                                spacing: 8
-                                                Text { anchors.verticalCenter: parent.verticalCenter; width: 24; text: "󰕰"; color: BarConfig.style === "islands" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24 }
-                                                Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32; text: "Островки"; color: BarConfig.style === "islands" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
                                             }
 
                                             MouseArea {
@@ -84,7 +74,7 @@ Flickable {
                                         }
 
                                         Rectangle {
-                                            width: styleTiles.tileW; height: styleTiles.tileH
+                                            width: 112; height: 84
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 1
                                             color: (BarConfig.style === "monolithic" || monoMouse.containsMouse) ? Theme.accent : Theme.surface
@@ -94,26 +84,11 @@ Flickable {
                                             Behavior on border.color { ColorAnimation { duration: 180 } }
 
                                             Column {
-                                                visible: styleTiles.tileW < 150
                                                 anchors.centerIn: parent
                                                 spacing: 4
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰘔"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: "Монолитный"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "плавающий"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
-                                            }
-                                            Row {
-                                                visible: styleTiles.tileW >= 150
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 12; anchors.rightMargin: 12
-                                                spacing: 8
-                                                Text { anchors.verticalCenter: parent.verticalCenter; width: 24; text: "󰘔"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24 }
-                                                Column {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 32
-                                                    spacing: 2
-                                                    Text { width: parent.width; text: "Монолитный"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
-                                                    Text { width: parent.width; text: "плавающий"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
-                                                }
                                             }
 
                                             MouseArea {
@@ -126,7 +101,7 @@ Flickable {
                                         }
 
                                         Rectangle {
-                                            width: styleTiles.tileW; height: styleTiles.tileH
+                                            width: 112; height: 84
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 2
                                             color: (BarConfig.style === "full" || fullMouse.containsMouse) ? Theme.accent : Theme.surface
@@ -136,26 +111,11 @@ Flickable {
                                             Behavior on border.color { ColorAnimation { duration: 180 } }
 
                                             Column {
-                                                visible: styleTiles.tileW < 150
                                                 anchors.centerIn: parent
                                                 spacing: 4
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰍹"; color: BarConfig.style === "full" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: "На всю ширину"; color: BarConfig.style === "full" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "от края до края"; color: BarConfig.style === "full" ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
-                                            }
-                                            Row {
-                                                visible: styleTiles.tileW >= 150
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 12; anchors.rightMargin: 12
-                                                spacing: 8
-                                                Text { anchors.verticalCenter: parent.verticalCenter; width: 24; text: "󰍹"; color: BarConfig.style === "full" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24 }
-                                                Column {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 32
-                                                    spacing: 2
-                                                    Text { width: parent.width; text: "На всю ширину"; color: BarConfig.style === "full" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
-                                                    Text { width: parent.width; text: "от края до края"; color: BarConfig.style === "full" ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
-                                                }
                                             }
 
                                             MouseArea {
@@ -197,13 +157,12 @@ Flickable {
                                         id: presetTiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int minTileW: 176
+                                        readonly property int tileW: 176
                                         readonly property int tileH: 58
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(presetRep.count, Math.floor((width + gap) / (minTileW + gap))))
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int cols: Math.max(1, Math.min(presetRep.count, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Repeater {
@@ -213,7 +172,7 @@ Flickable {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 required property int index
-                                                width: presetTiles.tileW; height: presetTiles.tileH
+                                                width: 176; height: 58
                                                 radius: 14
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === index + 3
                                                 color: (BarConfig.activePreset === modelData.id || presetMouse.containsMouse) ? Theme.accent : Theme.surface1
@@ -506,13 +465,12 @@ Flickable {
                                                                     id: sectionTiles
                                                                     anchors.top: parent.top
                                                                     width: parent.width
-                                                                    readonly property int minTileW: 60
+                                                                    readonly property int tileW: 60
                                                                     readonly property int tileH: 28
                                                                     readonly property int gap: 10
-                                                                    readonly property int cols: Math.max(1, Math.min(sectionRep.count, Math.floor((width + gap) / (minTileW + gap))))
-                                                                    readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                                                    readonly property int cols: Math.max(1, Math.min(sectionRep.count, Math.floor((width + gap) / (tileW + gap))))
                                                                     columns: cols
-                                                                    columnSpacing: gap
+                                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                                                     rowSpacing: gap
 
                                                                     Repeater {
@@ -524,7 +482,7 @@ Flickable {
                                                                         ]
                                                                         delegate: Rectangle {
                                                                             required property var modelData
-                                                                            width: sectionTiles.tileW; height: sectionTiles.tileH
+                                                                            width: 60; height: 28
                                                                             radius: 14
                                                                             property bool active: moduleCard.sectionId === modelData.id
                                                                             color: (active || secBtnMouse.containsMouse) ? Theme.accent : Theme.surface1

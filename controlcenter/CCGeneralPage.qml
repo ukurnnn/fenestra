@@ -32,21 +32,20 @@ Flickable {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int minTileW: 120
+                                        readonly property int tileW: 120
                                         readonly property int tileH: 84
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (minTileW + gap))))
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Item {
-                                            Layout.preferredWidth: tiles.tileW
-                                            Layout.preferredHeight: tiles.tileH
+                                            Layout.preferredWidth: 120
+                                            Layout.preferredHeight: 84
                                             Rectangle {
                                                 id: cafTile
-                                                width: tiles.tileW; height: tiles.tileH; radius: 16
+                                                width: 120; height: 84; radius: 16
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 1
                                                 property bool inhibited: cc.caffeineModule && cc.caffeineModule.isInhibited
                                                 property bool active: cafMouse.containsMouse || kbdFocused || inhibited
@@ -55,7 +54,6 @@ Flickable {
                                                 border.width: 1
                                                 Behavior on color { ColorAnimation { duration: 150 } }
                                                 Column {
-                                                    visible: tiles.tileW < 150
                                                     anchors.centerIn: parent
                                                     width: parent.width - 12
                                                     spacing: 6
@@ -72,29 +70,6 @@ Flickable {
                                                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                                         elide: Text.ElideRight
                                                         horizontalAlignment: Text.AlignHCenter
-                                                    }
-                                                }
-
-                                                Row {
-                                                    visible: tiles.tileW >= 150
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 14
-                                                    anchors.rightMargin: 14
-                                                    spacing: 10
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 26
-                                                        text: cafTile.inhibited ? "󰅶" : "󰾪"
-                                                        color: cafTile.active ? Theme.bg : Theme.fg
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
-                                                    }
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width - 36
-                                                        text: cafTile.inhibited ? "Кофеин: вкл" : "Кофеин: выкл"
-                                                        color: cafTile.active ? Theme.bg : Theme.fgMuted
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
-                                                        elide: Text.ElideRight
                                                     }
                                                 }
                                                 MouseArea { id: cafMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.caffeineModule) cc.caffeineModule.toggle() } }
@@ -102,11 +77,11 @@ Flickable {
                                         }
 
                                         Item {
-                                            Layout.preferredWidth: tiles.tileW
-                                            Layout.preferredHeight: tiles.tileH
+                                            Layout.preferredWidth: 120
+                                            Layout.preferredHeight: 84
                                             Rectangle {
                                                 id: layTile
-                                                width: tiles.tileW; height: tiles.tileH; radius: 16
+                                                width: 120; height: 84; radius: 16
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 2
                                                 property bool active: layoutMouse.containsMouse || kbdFocused
                                                 color: active ? Theme.accent : Theme.surface
@@ -114,7 +89,6 @@ Flickable {
                                                 border.width: 1
                                                 Behavior on color { ColorAnimation { duration: 150 } }
                                                 Column {
-                                                    visible: tiles.tileW < 150
                                                     anchors.centerIn: parent
                                                     width: parent.width - 12
                                                     spacing: 6
@@ -131,29 +105,6 @@ Flickable {
                                                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                                         elide: Text.ElideRight
                                                         horizontalAlignment: Text.AlignHCenter
-                                                    }
-                                                }
-
-                                                Row {
-                                                    visible: tiles.tileW >= 150
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 14
-                                                    anchors.rightMargin: 14
-                                                    spacing: 10
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 26
-                                                        text: "󰌌"
-                                                        color: layTile.active ? Theme.bg : Theme.accent
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
-                                                    }
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width - 36
-                                                        text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
-                                                        color: layTile.active ? Theme.bg : Theme.fgMuted
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
-                                                        elide: Text.ElideRight
                                                     }
                                                 }
                                                 MouseArea { id: layoutMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"]) }
@@ -171,13 +122,12 @@ Flickable {
                                         id: quickFlow
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int minTileW: 96
+                                        readonly property int tileW: 96
                                         readonly property int tileH: 84
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(quickRep.count, Math.floor((width + gap) / (minTileW + gap))))
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int cols: Math.max(1, Math.min(quickRep.count, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Repeater {
@@ -192,7 +142,7 @@ Flickable {
                                             ]
                                             delegate: Rectangle {
                                                 required property var modelData
-                                                width: quickFlow.tileW; height: quickFlow.tileH; radius: 14
+                                                width: 96; height: 84; radius: 14
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
                                                 property bool active: gMouse.containsMouse || kbdFocused
                                                 color: active ? Theme.accent : Theme.surface
@@ -200,7 +150,6 @@ Flickable {
                                                 border.width: 1
                                                 Behavior on color { ColorAnimation { duration: 150 } }
                                                 Column {
-                                                    visible: quickFlow.tileW < 150
                                                     anchors.centerIn: parent
                                                     width: parent.width - 12
                                                     spacing: 6
@@ -217,29 +166,6 @@ Flickable {
                                                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                                         elide: Text.ElideRight
                                                         horizontalAlignment: Text.AlignHCenter
-                                                    }
-                                                }
-
-                                                Row {
-                                                    visible: quickFlow.tileW >= 150
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 14
-                                                    anchors.rightMargin: 14
-                                                    spacing: 10
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 26
-                                                        text: modelData.icon
-                                                        color: active ? Theme.bg : Theme.accent
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
-                                                    }
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width - 36
-                                                        text: modelData.label
-                                                        color: active ? Theme.bg : Theme.fgMuted
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
-                                                        elide: Text.ElideRight
                                                     }
                                                 }
                                                 MouseArea { id: gMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelData.action() }

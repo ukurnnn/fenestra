@@ -76,27 +76,25 @@ Flickable {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int minTileW: 112
+                                        readonly property int tileW: 112
                                         readonly property int tileH: 72
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (minTileW + gap))))
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Item {
-                                            Layout.preferredWidth: tiles.tileW
-                                            Layout.preferredHeight: tiles.tileH
+                                            Layout.preferredWidth: 112
+                                            Layout.preferredHeight: 72
                                             Rectangle {
-                                                width: tiles.tileW; height: tiles.tileH; radius: 14
+                                                width: 112; height: 72; radius: 14
                                                 color: (pageNetwork.cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.accent : Theme.surface
                                                 border.color: (cc.navZone === "content" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.surface1
                                                 border.width: (cc.navZone === "content" && cc.contentFocusIndex === 1) ? 2 : 1
                                                 Behavior on color { ColorAnimation { duration: 130 } }
 
                                                 Column {
-                                                    visible: tiles.tileW < 150
                                                     anchors.centerIn: parent
                                                     spacing: 6
                                                     Text {
@@ -111,43 +109,22 @@ Flickable {
                                                         text: cc.netWifiEnabled ? "Wi-Fi: вкл" : "Wi-Fi: выкл"
                                                         color: (cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.bg : Theme.fg
                                                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
-                                                    }
-                                                }
-                                                Row {
-                                                    visible: tiles.tileW >= 150
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 14; anchors.rightMargin: 14
-                                                    spacing: 10
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 26
-                                                        text: cc.netWifiEnabled ? "󰖩" : "󰖪"
-                                                        color: (cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.bg : Theme.fg
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
-                                                    }
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width - 36
-                                                        text: cc.netWifiEnabled ? "Wi-Fi: вкл" : "Wi-Fi: выкл"
-                                                        color: (cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.bg : Theme.fg
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight
                                                     }
                                                 }
                                                 MouseArea { id: wifiToggleMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.toggleWifiRadio() }
                                             }
                                         }
                                         Item {
-                                            Layout.preferredWidth: tiles.tileW
-                                            Layout.preferredHeight: tiles.tileH
+                                            Layout.preferredWidth: 112
+                                            Layout.preferredHeight: 72
                                             Rectangle {
-                                                width: tiles.tileW; height: tiles.tileH; radius: 14
+                                                width: 112; height: 72; radius: 14
                                                 color: openNetMouse.containsMouse ? Theme.accent : Theme.surface
                                                 border.color: (cc.navZone === "content" && cc.contentFocusIndex === 2) ? Theme.accent : Theme.surface1
                                                 border.width: (cc.navZone === "content" && cc.contentFocusIndex === 2) ? 2 : 1
                                                 Behavior on color { ColorAnimation { duration: 130 } }
 
                                                 Column {
-                                                    visible: tiles.tileW < 150
                                                     anchors.centerIn: parent
                                                     spacing: 6
                                                     Text {
@@ -162,26 +139,6 @@ Flickable {
                                                         text: "Открыть попап"
                                                         color: openNetMouse.containsMouse ? Theme.bg : Theme.fg
                                                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
-                                                    }
-                                                }
-                                                Row {
-                                                    visible: tiles.tileW >= 150
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 14; anchors.rightMargin: 14
-                                                    spacing: 10
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 26
-                                                        text: "󰒓"
-                                                        color: openNetMouse.containsMouse ? Theme.bg : Theme.fg
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
-                                                    }
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width - 36
-                                                        text: "Открыть попап"
-                                                        color: openNetMouse.containsMouse ? Theme.bg : Theme.fg
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight
                                                     }
                                                 }
                                                 MouseArea { id: openNetMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.networkPopup) }
@@ -203,13 +160,12 @@ Flickable {
                                             id: wifiTiles
                                             anchors.top: parent.top
                                             width: parent.width
-                                            readonly property int minTileW: 150
+                                            readonly property int tileW: 150
                                             readonly property int tileH: 84
                                             readonly property int gap: 10
-                                            readonly property int cols: Math.max(1, Math.min((pageNetwork.cc.netWifiNetworks || []).length, Math.floor((width + gap) / (minTileW + gap))))
-                                            readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                            readonly property int cols: Math.max(1, Math.min((pageNetwork.cc.netWifiNetworks || []).length, Math.floor((width + gap) / (tileW + gap))))
                                             columns: cols
-                                            columnSpacing: gap
+                                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                             rowSpacing: gap
 
                                             Repeater {
@@ -217,14 +173,13 @@ Flickable {
                                                 delegate: Rectangle {
                                                     required property var modelData
                                                     required property int index
-                                                    width: wifiTiles.tileW; height: wifiTiles.tileH; radius: 14
+                                                    width: 150; height: 84; radius: 14
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accent : Theme.surface1
                                                     border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? Theme.accent : Theme.surface1
                                                     border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? 2 : 1
                                                     Behavior on color { ColorAnimation { duration: 130 } }
 
                                                     Column {
-                                                        visible: wifiTiles.tileW < 240
                                                         anchors.centerIn: parent
                                                         spacing: 3
                                                         Text {
@@ -250,44 +205,6 @@ Flickable {
                                                         Text {
                                                             anchors.horizontalCenter: parent.horizontalCenter
                                                             width: 132; horizontalAlignment: Text.AlignHCenter
-                                                            text: modelData.inUse ? "Подключено" : modelData.signal + "%"
-                                                            color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.fgMuted
-                                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
-                                                        }
-                                                    }
-                                                    Row {
-                                                        visible: wifiTiles.tileW >= 240
-                                                        anchors.fill: parent
-                                                        anchors.leftMargin: 12; anchors.rightMargin: 12
-                                                        spacing: 8
-                                                        Text {
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: 22
-                                                            text: cc.netSignalIcon(modelData.signal)
-                                                            color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.green
-                                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
-                                                        }
-                                                        Column {
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: parent.width - 126
-                                                            spacing: 4
-                                                            Text {
-                                                                width: parent.width
-                                                                text: modelData.ssid
-                                                                color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight
-                                                            }
-                                                            Text {
-                                                                width: parent.width
-                                                                text: modelData.security && modelData.security !== "--" ? modelData.security : "Open"
-                                                                color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.fgMuted
-                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
-                                                            }
-                                                        }
-                                                        Text {
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: 88
-                                                            horizontalAlignment: Text.AlignRight
                                                             text: modelData.inUse ? "Подключено" : modelData.signal + "%"
                                                             color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.fgMuted
                                                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight

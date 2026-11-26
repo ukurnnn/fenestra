@@ -101,13 +101,12 @@ Flickable {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int minTileW: 96
+                                        readonly property int tileW: 96
                                         readonly property int tileH: 80
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (minTileW + gap))))
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Repeater {
@@ -121,8 +120,8 @@ Flickable {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 required property int index
-                                                width: tiles.tileW
-                                                height: tiles.tileH
+                                                width: 96
+                                                height: 80
                                                 radius: 14
                                                 color: pHoldArea.containsMouse ? Theme.surface1 : Theme.surface
                                                 border.color: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.surface1)
@@ -139,7 +138,6 @@ Flickable {
                                                 }
 
                                                 Column {
-                                                    visible: tiles.tileW < 150
                                                     anchors.centerIn: parent
                                                     spacing: 4
                                                     Text {
@@ -163,39 +161,6 @@ Flickable {
                                                         text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : "Удержать"
                                                         color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
                                                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
-                                                    }
-                                                }
-
-                                                Row {
-                                                    visible: tiles.tileW >= 150
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 12
-                                                    anchors.rightMargin: 12
-                                                    spacing: 8
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 24
-                                                        text: modelData.icon
-                                                        color: modelData.danger ? Theme.red : Theme.fg
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24
-                                                    }
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width - 72
-                                                        text: modelData.label
-                                                        color: Theme.fg
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
-                                                        elide: Text.ElideRight
-                                                    }
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 40
-                                                        horizontalAlignment: Text.AlignRight
-                                                        visible: modelData.danger
-                                                        text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : "Удержать"
-                                                        color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
-                                                        elide: Text.ElideRight
                                                     }
                                                 }
 
