@@ -1184,64 +1184,61 @@ PanelWindow {
 
                     Rectangle { width: parent.width; height: 1; color: Theme.surface1 }
 
-                    Item {
+                    Column {
                         width: parent.width
-                        readonly property int rows: Math.ceil(root.pages.length / tiles.cols)
-                        height: rows * 60 + Math.max(0, rows - 1) * 10
+                        spacing: 6
 
-                        GridLayout {
-                            id: tiles
-                            anchors.top: parent.top
-                            width: parent.width
-                            readonly property int tileW: 78
-                            readonly property int tileH: 60
-                            readonly property int gap: 10
-                            readonly property int cols: Math.max(1, Math.min(root.pages.length, Math.floor((width + gap) / (tileW + gap))))
-                            columns: cols
-                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                            rowSpacing: gap
+                        Repeater {
+                            model: root.pages
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: parent.width
+                                height: 46
+                                radius: 12
+                                color: root.currentPage === modelData.id ? Theme.accent : (sideMouse.containsMouse ? Theme.surface1 : Theme.surface)
+                                border.color: Theme.surface1
+                                border.width: 1
+                                Behavior on color { ColorAnimation { duration: 130 } }
 
-                            Repeater {
-                                model: root.pages
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: 78
-                                    height: 60
-                                    radius: 14
-                                    color: root.currentPage === modelData.id ? Theme.accent : (sideMouse.containsMouse ? Theme.surface1 : Theme.surface)
-                                    border.color: Theme.surface1
-                                    border.width: 1
-                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 8
+                                    spacing: 8
 
-                                    Column {
-                                        anchors.centerIn: parent
-                                        spacing: 4
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: modelData.icon
-                                            color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 18
-                                        }
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 66
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.label
-                                            color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
-                                            elide: Text.ElideRight
-                                        }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 18
+                                        text: modelData.icon
+                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fg
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 18
                                     }
-
-                                    MouseArea {
-                                        id: sideMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.currentPage = modelData.id
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 44
+                                        text: modelData.label
+                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fgMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
                                     }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 10
+                                        text: root.currentPage === modelData.id ? "›" : ""
+                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fgMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 14
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: sideMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.currentPage = modelData.id
                                 }
                             }
                         }
