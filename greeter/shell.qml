@@ -384,22 +384,39 @@ ShellRoot {
                 delegate: Rectangle {
                     id: pwBtn
                     required property var modelData
-                    width: 48; height: 48; radius: 14
+                    width: 72; height: 64; radius: 14
                     color: ma.containsMouse ? root.cSurface1 : root.cSurface
-                    border.color: ma.pressed ? root.cOrange : root.cSurface1
+                    border.color: ma.pressed ? root.cAccent : root.cSurface1
+                    border.width: 1
+                    Behavior on color { ColorAnimation { duration: 140 } }
                     clip: true
                     Rectangle {
                         anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
                         width: parent.width * ma.holdProgress
                         radius: 14
-                        color: Qt.rgba(root.cOrange.r, root.cOrange.g, root.cOrange.b, 0.32)
+                        color: root.cAccent
+                        opacity: 0.32
                     }
-                    Text {
+                    Column {
                         anchors.centerIn: parent
-                        text: pwBtn.modelData.icon
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 20
-                        color: ma.pressed ? root.cYellow : (ma.containsMouse ? root.cFg : root.cFgMuted)
+                        width: parent.width - 12
+                        spacing: 4
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: pwBtn.modelData.icon
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 20
+                            color: ma.pressed ? root.cBg : (ma.containsMouse ? root.cFg : root.cFgMuted)
+                        }
+                        Text {
+                            width: parent.width
+                            text: pwBtn.modelData.tip
+                            color: ma.pressed ? root.cBg : root.cFgMuted
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 9
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
+                        }
                     }
                     MouseArea {
                         id: ma
@@ -620,99 +637,156 @@ ShellRoot {
                     font.pixelSize: 12
                 }
 
-                // session buttons
-                Row {
+                // session tiles
+                Item {
                     Layout.alignment: Qt.AlignHCenter
-                    spacing: 8
-                    Repeater {
-                        model: root.sessions
-                        delegate: Rectangle {
-                            required property var modelData
-                            height: 34
-                            radius: 10
-                            color: modelData.exec === root.sessionExec ? root.cAccent : root.cSurface1
-                            width: btnTxt.implicitWidth + 24
-                            Text {
-                                id: btnTxt
-                                anchors.centerIn: parent
-                                text: modelData.name
-                                color: modelData.exec === root.sessionExec ? root.cBg : root.cFg
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 12
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: { root.sessionExec = modelData.exec; root.sessionName = modelData.name }
+                    readonly property int cols: Math.max(1, Math.min(5, root.sessions.length))
+                    readonly property int rows: Math.ceil(root.sessions.length / cols)
+                    width: cols * 74 - 10
+                    height: rows * 84 + (rows - 1) * 10
+
+                    Flow {
+                        anchors.fill: parent
+                        spacing: 10
+                        Repeater {
+                            model: root.sessions
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: 64; height: 84
+                                radius: 16
+                                color: (modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cAccent : root.cSurface
+                                border.color: root.cSurface1
+                                border.width: 1
+                                Behavior on color { ColorAnimation { duration: 140 } }
+
+                                Column {
+                                    anchors.centerIn: parent
+                                    width: parent.width - 12
+                                    spacing: 6
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: "󰍹"
+                                        color: (modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cBg : root.cFg
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 22
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        text: modelData.name
+                                        color: (modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cBg : root.cFgMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+                                }
+                                MouseArea {
+                                    id: sessMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { root.sessionExec = modelData.exec; root.sessionName = modelData.name }
+                                }
                             }
                         }
                     }
                 }
 
-                // layout dropdown
-                ColumnLayout {
+                // layout tiles
+                Rectangle {
+                    id: layBtn
                     Layout.alignment: Qt.AlignHCenter
-                    spacing: 4
-                    Rectangle {
-                        id: layBtn
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 160; Layout.preferredHeight: 38
-                        radius: 11
-                        color: root.cSurface1
-                        Item {
-                            anchors.fill: parent
-                            anchors.leftMargin: 14; anchors.rightMargin: 6
-                            Text {
-                                anchors.left: parent.left
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Раскладка · " + root.xkbLayout.toUpperCase()
-                                color: root.cFg
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
-                            }
-                            Text {
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: layList.visible ? "▲" : "▼"
-                                color: root.cFgMuted
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 10
-                            }
+                    width: 96; height: 84
+                    radius: 16
+                    color: layMa.containsMouse ? root.cAccent : root.cSurface
+                    border.color: root.cSurface1
+                    border.width: 1
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Column {
+                        anchors.centerIn: parent
+                        width: parent.width - 12
+                        spacing: 6
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "󰌌"
+                            color: layMa.containsMouse ? root.cBg : root.cFg
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 22
                         }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: layList.visible = !layList.visible
+                        Text {
+                            width: parent.width
+                            text: root.xkbLayout.toUpperCase()
+                            color: layMa.containsMouse ? root.cBg : root.cFgMuted
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
                         }
                     }
-                    Rectangle {
-                        id: layList
-                        visible: false
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 160
-                        Layout.preferredHeight: 34 * root.layouts.length + 8
-                        radius: 11
-                        color: root.cBg
-                        border.color: root.cSurface1
-                        border.width: 1
-                        Column {
+                    MouseArea {
+                        id: layMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: layList.visible = !layList.visible
+                    }
+                }
+
+                Rectangle {
+                    id: layList
+                    visible: false
+                    Layout.alignment: Qt.AlignHCenter
+                    readonly property int cols: Math.max(1, Math.min(3, root.layouts.length))
+                    readonly property int rows: Math.ceil(root.layouts.length / cols)
+                    width: cols * 70 - 10 + 16
+                    height: rows * 64 + (rows - 1) * 10 + 16
+                    radius: 16
+                    color: root.cBg
+                    border.color: root.cSurface1
+                    border.width: 1
+
+                    Item {
+                        anchors.centerIn: parent
+                        width: parent.width - 16
+                        height: parent.height - 16
+                        Flow {
                             anchors.fill: parent
-                            anchors.margins: 4
+                            spacing: 10
                             Repeater {
                                 model: root.layouts
                                 delegate: Rectangle {
                                     required property string modelData
-                                    height: 30; width: 152; radius: 8
-                                    color: modelData === root.xkbLayout ? root.cAccent : "transparent"
-                                    Text {
+                                    width: 60; height: 64
+                                    radius: 14
+                                    color: (modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cAccent : root.cSurface
+                                    border.color: root.cSurface1
+                                    border.width: 1
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Column {
                                         anchors.centerIn: parent
-                                        text: modelData.toUpperCase()
-                                        color: modelData === root.xkbLayout ? root.cBg : root.cFg
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 12
+                                        width: parent.width - 8
+                                        spacing: 4
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: "󰌌"
+                                            color: (modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cBg : root.cFg
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 18
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: modelData.toUpperCase()
+                                            color: (modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cBg : root.cFgMuted
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                            elide: Text.ElideRight
+                                            horizontalAlignment: Text.AlignHCenter
+                                        }
                                     }
                                     MouseArea {
+                                        id: layTileMa
                                         anchors.fill: parent
+                                        hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: { root.xkbLayout = modelData; layList.visible = false }
                                     }
