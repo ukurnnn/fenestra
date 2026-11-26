@@ -211,13 +211,24 @@ Flickable {
                                                 }
                                             }
                                         }
-                                        Column {
-                                            width: parent.width; spacing: 4; visible: cc.outputNodes().length > 0
-                                            Flow {
-                                                width: Math.min(360, parent.width)
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                spacing: 10
+                                        Item {
+                                            width: parent.width
+                                            visible: cc.outputNodes().length > 0
+                                            readonly property int rows: Math.ceil(outNodesRep.count / outTiles.cols)
+                                            height: rows * 68 + Math.max(0, rows - 1) * 10
+                                            GridLayout {
+                                                id: outTiles
+                                                anchors.top: parent.top
+                                                width: parent.width
+                                                readonly property int tileW: 112
+                                                readonly property int tileH: 68
+                                                readonly property int gap: 10
+                                                readonly property int cols: Math.max(1, Math.min(outNodesRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                columns: cols
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                rowSpacing: gap
                                                 Repeater {
+                                                    id: outNodesRep
                                                     model: cc.outputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
@@ -286,13 +297,24 @@ Flickable {
                                                 onWheel: (wheel) => { if (!(cc && cc.sourceAudio)) return; var step = 0.05; if (cc && cc.sourceAudio) cc.sourceAudio.volume = Math.max(0, Math.min(1, cc.sourceAudio.volume + (wheel.angleDelta.y > 0 ? step : -step))) }
                                             }
                                         }
-                                        Column {
-                                            width: parent.width; spacing: 4; visible: cc.inputNodes().length > 0
-                                            Flow {
-                                                width: Math.min(360, parent.width)
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                spacing: 10
+                                        Item {
+                                            width: parent.width
+                                            visible: cc.inputNodes().length > 0
+                                            readonly property int rows: Math.ceil(inNodesRep.count / inTiles.cols)
+                                            height: rows * 68 + Math.max(0, rows - 1) * 10
+                                            GridLayout {
+                                                id: inTiles
+                                                anchors.top: parent.top
+                                                width: parent.width
+                                                readonly property int tileW: 112
+                                                readonly property int tileH: 68
+                                                readonly property int gap: 10
+                                                readonly property int cols: Math.max(1, Math.min(inNodesRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                columns: cols
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                rowSpacing: gap
                                                 Repeater {
+                                                    id: inNodesRep
                                                     model: cc.inputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData

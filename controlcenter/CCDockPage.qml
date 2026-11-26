@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import ".."
@@ -58,57 +59,70 @@ Flickable {
             font.bold: true
         }
 
-        Flow {
-            width: Math.min(308, parent.width)
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 10
+        Item {
+            width: parent.width
+            readonly property int rows: Math.ceil(sizeRep.count / sizeTiles.cols)
+            height: rows * 76 + Math.max(0, rows - 1) * 10
+            GridLayout {
+                id: sizeTiles
+                anchors.top: parent.top
+                width: parent.width
+                readonly property int tileW: 96
+                readonly property int tileH: 76
+                readonly property int gap: 10
+                readonly property int cols: Math.max(1, Math.min(sizeRep.count, Math.floor((width + gap) / (tileW + gap))))
+                columns: cols
+                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                rowSpacing: gap
 
-            Repeater {
-                model: [28, 36, 44]
+                Repeater {
+                    id: sizeRep
+                    model: [28, 36, 44]
 
-                delegate: Rectangle {
-                    id: sizeTile
-                    required property var modelData
-                    required property int index
-                    property bool selected: DockConfig.iconSize === sizeTile.modelData
-                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0
+                    delegate: Rectangle {
+                        id: sizeTile
+                        required property var modelData
+                        required property int index
+                        property bool selected: DockConfig.iconSize === sizeTile.modelData
+                        property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0
 
-                    width: 96
-                    height: 76
-                    radius: 14
-                    color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.accent : Theme.surface
-                    border.color: sizeTile.kbdFocused ? Theme.accent2 : Theme.surface1
-                    border.width: sizeTile.kbdFocused ? 2 : 1
-                    Behavior on color { ColorAnimation { duration: 130 } }
+                        width: 96
+                        height: 76
+                        radius: 14
+                        color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.accent : Theme.surface
+                        border.color: sizeTile.kbdFocused ? Theme.accent2 : Theme.surface1
+                        border.width: sizeTile.kbdFocused ? 2 : 1
+                        Behavior on color { ColorAnimation { duration: 130 } }
 
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: 6
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: "󰣆"
-                            color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 22
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: "󰣆"
+                                color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 22
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 84
+                                horizontalAlignment: Text.AlignHCenter
+                                text: String(sizeTile.modelData) + " px"
+                                color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
                         }
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: 84
-                            horizontalAlignment: Text.AlignHCenter
-                            text: String(sizeTile.modelData) + " px"
-                            color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-                    }
 
-                    MouseArea {
-                        id: sizeMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: DockConfig.setIconSize(sizeTile.modelData)
+                        MouseArea {
+                            id: sizeMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: DockConfig.setIconSize(sizeTile.modelData)
+                        }
                     }
                 }
             }

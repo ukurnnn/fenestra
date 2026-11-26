@@ -374,44 +374,60 @@ PopupWindow {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Flow {
-                        Layout.maximumWidth: 360
-                        spacing: 10
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10
                         visible: root.playersList.length > 1
-                        Repeater {
-                            model: root.playersList
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: 72; height: 44; radius: 14
-                                color: (root.player === modelData || playerMa.containsMouse) ? Theme.accent : Theme.surface
-                                border.color: Theme.surface1
-                                border.width: 1
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                                Column {
-                                    anchors.centerIn: parent
-                                    width: parent.width - 8
-                                    spacing: 2
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: "󰝚"
-                                        color: (root.player === modelData || playerMa.containsMouse) ? Theme.bg : Theme.fg
-                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+
+                        GridLayout {
+                            id: tiles
+                            anchors.top: parent.top
+                            width: parent.width
+                            readonly property int tileW: 72
+                            readonly property int tileH: 44
+                            readonly property int gap: 10
+                            readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
+                            readonly property int tileRows: Math.ceil(rep.count / cols)
+                            columns: cols
+                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                            rowSpacing: gap
+
+                            Repeater {
+                                id: rep
+                                model: root.playersList
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    width: 72; height: 44; radius: 14
+                                    color: (root.player === modelData || playerMa.containsMouse) ? Theme.accent : Theme.surface
+                                    border.color: Theme.surface1
+                                    border.width: 1
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                    Column {
+                                        anchors.centerIn: parent
+                                        width: parent.width - 8
+                                        spacing: 2
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: "󰝚"
+                                            color: (root.player === modelData || playerMa.containsMouse) ? Theme.bg : Theme.fg
+                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: modelData.identity || "player"
+                                            color: (root.player === modelData || playerMa.containsMouse) ? Theme.bg : Theme.fgMuted
+                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
+                                            elide: Text.ElideRight
+                                            horizontalAlignment: Text.AlignHCenter
+                                        }
                                     }
-                                    Text {
-                                        width: parent.width
-                                        text: modelData.identity || "player"
-                                        color: (root.player === modelData || playerMa.containsMouse) ? Theme.bg : Theme.fgMuted
-                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
-                                        elide: Text.ElideRight
-                                        horizontalAlignment: Text.AlignHCenter
+                                    MouseArea {
+                                        id: playerMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.selectPlayer(modelData.identity || "")
                                     }
-                                }
-                                MouseArea {
-                                    id: playerMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.selectPlayer(modelData.identity || "")
                                 }
                             }
                         }

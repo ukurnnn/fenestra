@@ -23,122 +23,153 @@ Flickable {
 
                                 Text { text: "Быстрые действия"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
 
-                                Flow {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    spacing: 10
+                                Item {
+                                    width: parent.width
+                                    readonly property int rows: Math.ceil(2 / tiles.cols)
+                                    height: rows * 84 + Math.max(0, rows - 1) * 10
 
-                                    Rectangle {
-                                        id: cafTile
-                                        width: 120; height: 84; radius: 16
-                                        property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 1
-                                        property bool inhibited: cc.caffeineModule && cc.caffeineModule.isInhibited
-                                        property bool active: cafMouse.containsMouse || kbdFocused || inhibited
-                                        color: active ? (inhibited ? Theme.yellow : Theme.accent) : Theme.surface
-                                        border.color: Theme.surface1
-                                        border.width: 1
-                                        Behavior on color { ColorAnimation { duration: 150 } }
-                                        Column {
-                                            anchors.centerIn: parent
-                                            width: parent.width - 12
-                                            spacing: 6
-                                            Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                text: cafTile.inhibited ? "󰅶" : "󰾪"
-                                                color: cafTile.active ? Theme.bg : Theme.fg
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
-                                            }
-                                            Text {
-                                                width: parent.width
-                                                text: cafTile.inhibited ? "Кофеин: вкл" : "Кофеин: выкл"
-                                                color: cafTile.active ? Theme.bg : Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
-                                                elide: Text.ElideRight
-                                                horizontalAlignment: Text.AlignHCenter
+                                    GridLayout {
+                                        id: tiles
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        readonly property int tileW: 120
+                                        readonly property int tileH: 84
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
+                                        columns: cols
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        rowSpacing: gap
+
+                                        Item {
+                                            Layout.preferredWidth: 120
+                                            Layout.preferredHeight: 84
+                                            Rectangle {
+                                                id: cafTile
+                                                width: 120; height: 84; radius: 16
+                                                property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 1
+                                                property bool inhibited: cc.caffeineModule && cc.caffeineModule.isInhibited
+                                                property bool active: cafMouse.containsMouse || kbdFocused || inhibited
+                                                color: active ? (inhibited ? Theme.yellow : Theme.accent) : Theme.surface
+                                                border.color: Theme.surface1
+                                                border.width: 1
+                                                Behavior on color { ColorAnimation { duration: 150 } }
+                                                Column {
+                                                    anchors.centerIn: parent
+                                                    width: parent.width - 12
+                                                    spacing: 6
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: cafTile.inhibited ? "󰅶" : "󰾪"
+                                                        color: cafTile.active ? Theme.bg : Theme.fg
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                                    }
+                                                    Text {
+                                                        width: parent.width
+                                                        text: cafTile.inhibited ? "Кофеин: вкл" : "Кофеин: выкл"
+                                                        color: cafTile.active ? Theme.bg : Theme.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                        elide: Text.ElideRight
+                                                        horizontalAlignment: Text.AlignHCenter
+                                                    }
+                                                }
+                                                MouseArea { id: cafMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.caffeineModule) cc.caffeineModule.toggle() } }
                                             }
                                         }
-                                        MouseArea { id: cafMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.caffeineModule) cc.caffeineModule.toggle() } }
-                                    }
 
-                                    Rectangle {
-                                        id: layTile
-                                        width: 120; height: 84; radius: 16
-                                        property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 2
-                                        property bool active: layoutMouse.containsMouse || kbdFocused
-                                        color: active ? Theme.accent : Theme.surface
-                                        border.color: Theme.surface1
-                                        border.width: 1
-                                        Behavior on color { ColorAnimation { duration: 150 } }
-                                        Column {
-                                            anchors.centerIn: parent
-                                            width: parent.width - 12
-                                            spacing: 6
-                                            Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                text: "󰌌"
-                                                color: layTile.active ? Theme.bg : Theme.accent
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
-                                            }
-                                            Text {
-                                                width: parent.width
-                                                text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
-                                                color: layTile.active ? Theme.bg : Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
-                                                elide: Text.ElideRight
-                                                horizontalAlignment: Text.AlignHCenter
+                                        Item {
+                                            Layout.preferredWidth: 120
+                                            Layout.preferredHeight: 84
+                                            Rectangle {
+                                                id: layTile
+                                                width: 120; height: 84; radius: 16
+                                                property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 2
+                                                property bool active: layoutMouse.containsMouse || kbdFocused
+                                                color: active ? Theme.accent : Theme.surface
+                                                border.color: Theme.surface1
+                                                border.width: 1
+                                                Behavior on color { ColorAnimation { duration: 150 } }
+                                                Column {
+                                                    anchors.centerIn: parent
+                                                    width: parent.width - 12
+                                                    spacing: 6
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: "󰌌"
+                                                        color: layTile.active ? Theme.bg : Theme.accent
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                                    }
+                                                    Text {
+                                                        width: parent.width
+                                                        text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
+                                                        color: layTile.active ? Theme.bg : Theme.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                        elide: Text.ElideRight
+                                                        horizontalAlignment: Text.AlignHCenter
+                                                    }
+                                                }
+                                                MouseArea { id: layoutMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"]) }
                                             }
                                         }
-                                        MouseArea { id: layoutMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"]) }
                                     }
                                 }
 
-                                Flow {
-                                    id: quickFlow
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    readonly property int cols: Math.max(1, Math.min(3, quickRep.count))
-                                    readonly property int rows: Math.ceil(quickRep.count / cols)
-                                    width: cols * 106 - 10
-                                    height: rows * 94 - 10
-                                    spacing: 10
+                                Item {
+                                    width: parent.width
+                                    readonly property int rows: Math.ceil(quickRep.count / quickFlow.cols)
+                                    height: rows * 84 + Math.max(0, rows - 1) * 10
 
-                                    Repeater {
-                                        id: quickRep
-                                        model: [
-                                            { icon: "󰀻", label: "Приложения", idx: 3, action: function() { cc.openAndClose(cc.appLauncher) } },
-                                            { icon: "󰅇", label: "Буфер", idx: 4, action: function() { cc.openAndClose(cc.clipboardMenu) } },
-                                            { icon: "󰃭", label: "Календарь", idx: 5, action: function() { cc.openAndClose(cc.calendarPopup) } },
-                                            { icon: "󰏘", label: "Цвета", idx: 6, action: function() { cc.currentPage = "colors" } },
-                                            { icon: "󰎆", label: "Плеер", idx: 7, action: function() { cc.openAndClose(cc.playerPopup) } },
-                                            { icon: "󰐥", label: "Питание", idx: 8, action: function() { cc.openAndClose(cc.powerMenu) } }
-                                        ]
-                                        delegate: Rectangle {
-                                            required property var modelData
-                                            width: 96; height: 84; radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
-                                            property bool active: gMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.accent : Theme.surface
-                                            border.color: Theme.surface1
-                                            border.width: 1
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                            Column {
-                                                anchors.centerIn: parent
-                                                width: parent.width - 12
-                                                spacing: 6
-                                                Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: modelData.icon
-                                                    color: active ? Theme.bg : Theme.accent
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                    GridLayout {
+                                        id: quickFlow
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        readonly property int tileW: 96
+                                        readonly property int tileH: 84
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(quickRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        columns: cols
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        rowSpacing: gap
+
+                                        Repeater {
+                                            id: quickRep
+                                            model: [
+                                                { icon: "󰀻", label: "Приложения", idx: 3, action: function() { cc.openAndClose(cc.appLauncher) } },
+                                                { icon: "󰅇", label: "Буфер", idx: 4, action: function() { cc.openAndClose(cc.clipboardMenu) } },
+                                                { icon: "󰃭", label: "Календарь", idx: 5, action: function() { cc.openAndClose(cc.calendarPopup) } },
+                                                { icon: "󰏘", label: "Цвета", idx: 6, action: function() { cc.currentPage = "colors" } },
+                                                { icon: "󰎆", label: "Плеер", idx: 7, action: function() { cc.openAndClose(cc.playerPopup) } },
+                                                { icon: "󰐥", label: "Питание", idx: 8, action: function() { cc.openAndClose(cc.powerMenu) } }
+                                            ]
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                width: 96; height: 84; radius: 14
+                                                property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
+                                                property bool active: gMouse.containsMouse || kbdFocused
+                                                color: active ? Theme.accent : Theme.surface
+                                                border.color: Theme.surface1
+                                                border.width: 1
+                                                Behavior on color { ColorAnimation { duration: 150 } }
+                                                Column {
+                                                    anchors.centerIn: parent
+                                                    width: parent.width - 12
+                                                    spacing: 6
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: modelData.icon
+                                                        color: active ? Theme.bg : Theme.accent
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                                    }
+                                                    Text {
+                                                        width: parent.width
+                                                        text: modelData.label
+                                                        color: active ? Theme.bg : Theme.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                        elide: Text.ElideRight
+                                                        horizontalAlignment: Text.AlignHCenter
+                                                    }
                                                 }
-                                                Text {
-                                                    width: parent.width
-                                                    text: modelData.label
-                                                    color: active ? Theme.bg : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
-                                                    elide: Text.ElideRight
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                }
+                                                MouseArea { id: gMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelData.action() }
                                             }
-                                            MouseArea { id: gMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelData.action() }
                                         }
                                     }
                                 }

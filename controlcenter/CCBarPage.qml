@@ -31,13 +31,21 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    implicitHeight: styleTiles.implicitHeight
+                                    readonly property int rows: Math.ceil(3 / styleTiles.cols)
+                                    height: rows * 84 + Math.max(0, rows - 1) * 10
 
-                                    Flow {
+                                    // qmllint disable Quick.layout-positioning
+                                    GridLayout {
                                         id: styleTiles
-                                        width: Math.min(parent.width, 360)
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        spacing: 12
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        readonly property int tileW: 112
+                                        readonly property int tileH: 84
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(3, Math.floor((width + gap) / (tileW + gap))))
+                                        columns: cols
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        rowSpacing: gap
 
                                         Rectangle {
                                             width: 112; height: 84
@@ -119,6 +127,7 @@ Flickable {
                                             }
                                         }
                                     }
+                                    // qmllint enable Quick.layout-positioning
                                 }
 
                                 Text {
@@ -141,15 +150,23 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    implicitHeight: presetTiles.implicitHeight
+                                    readonly property int rows: Math.ceil(presetRep.count / presetTiles.cols)
+                                    height: rows * 58 + Math.max(0, rows - 1) * 10
 
-                                    Flow {
+                                    GridLayout {
                                         id: presetTiles
-                                        width: Math.min(parent.width, 560)
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        spacing: 12
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        readonly property int tileW: 176
+                                        readonly property int tileH: 58
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(presetRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        columns: cols
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        rowSpacing: gap
 
                                         Repeater {
+                                            id: presetRep
                                             model: { var _u = BarConfig.userPresets; var _a = BarConfig.activePreset; return BarConfig.allPresets() }
 
                                             delegate: Rectangle {
@@ -441,15 +458,23 @@ Flickable {
 
                                                             Item {
                                                                 width: parent.width
-                                                                implicitHeight: sectionTiles.implicitHeight
+                                                                readonly property int rows: Math.ceil(sectionRep.count / sectionTiles.cols)
+                                                                height: rows * 28 + Math.max(0, rows - 1) * 10
 
-                                                                Flow {
+                                                                GridLayout {
                                                                     id: sectionTiles
-                                                                    width: Math.min(parent.width, 200)
-                                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                                    spacing: 10
+                                                                    anchors.top: parent.top
+                                                                    width: parent.width
+                                                                    readonly property int tileW: 60
+                                                                    readonly property int tileH: 28
+                                                                    readonly property int gap: 10
+                                                                    readonly property int cols: Math.max(1, Math.min(sectionRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                                    columns: cols
+                                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                                    rowSpacing: gap
 
                                                                     Repeater {
+                                                                        id: sectionRep
                                                                         model: [
                                                                             { id: "left", icon: "󰉢", label: "Слева" },
                                                                             { id: "center", icon: "󰘞", label: "Центр" },

@@ -105,13 +105,21 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    implicitHeight: styleTiles.implicitHeight
+                                    readonly property int rows: Math.ceil(2 / styleTiles.cols)
+                                    height: rows * 46 + Math.max(0, rows - 1) * 10
 
-                                    Flow {
+                                    // qmllint disable Quick.layout-positioning
+                                    GridLayout {
                                         id: styleTiles
-                                        width: Math.min(parent.width, 240)
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        spacing: 12
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        readonly property int tileW: 114
+                                        readonly property int tileH: 46
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
+                                        columns: cols
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        rowSpacing: gap
 
                                         Rectangle {
                                             width: 114; height: 46
@@ -164,6 +172,7 @@ Flickable {
                                             }
                                         }
                                     }
+                                    // qmllint enable Quick.layout-positioning
                                 }
 
                                 Column {
@@ -263,15 +272,23 @@ Flickable {
 
                                             Item {
                                                 width: parent.width
-                                                implicitHeight: glassPresetTiles.implicitHeight
+                                                readonly property int rows: Math.ceil(glassPresetRep.count / glassPresetTiles.cols)
+                                                height: rows * 32 + Math.max(0, rows - 1) * 10
 
-                                                Flow {
+                                                GridLayout {
                                                     id: glassPresetTiles
-                                                    width: Math.min(parent.width, 370)
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    spacing: 10
+                                                    anchors.top: parent.top
+                                                    width: parent.width
+                                                    readonly property int tileW: 85
+                                                    readonly property int tileH: 32
+                                                    readonly property int gap: 10
+                                                    readonly property int cols: Math.max(1, Math.min(glassPresetRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                    columns: cols
+                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                    rowSpacing: gap
 
                                                     Repeater {
+                                                        id: glassPresetRep
                                                         model: [
                                                             { id: "light", label: "Лёгкое" },
                                                             { id: "balanced", label: "Сбаланс." },
@@ -320,13 +337,21 @@ Flickable {
 
                                             Item {
                                                 width: parent.width
-                                                implicitHeight: toggleTiles.implicitHeight
+                                                readonly property int rows: Math.ceil(2 / toggleTiles.cols)
+                                                height: rows * 32 + Math.max(0, rows - 1) * 10
 
-                                                Flow {
+                                                // qmllint disable Quick.layout-positioning
+                                                GridLayout {
                                                     id: toggleTiles
-                                                    width: Math.min(parent.width, 260)
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    spacing: 10
+                                                    anchors.top: parent.top
+                                                    width: parent.width
+                                                    readonly property int tileW: 125
+                                                    readonly property int tileH: 32
+                                                    readonly property int gap: 10
+                                                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
+                                                    columns: cols
+                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                    rowSpacing: gap
 
                                                     Rectangle {
                                                         width: 125; height: 32
@@ -368,6 +393,7 @@ Flickable {
                                                         MouseArea { id: blurMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Theme.setGlassBlur(!Theme.glassBlur) }
                                                     }
                                                 }
+                                                // qmllint enable Quick.layout-positioning
                                             }
                                         }
                                     }
@@ -377,15 +403,23 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    implicitHeight: dynamicTiles.implicitHeight
+                                    readonly property int rows: Math.ceil(dynamicRep.count / dynamicTiles.cols)
+                                    height: rows * 80 + Math.max(0, rows - 1) * 10
 
-                                    Flow {
+                                    GridLayout {
                                         id: dynamicTiles
-                                        width: Math.min(parent.width, 420)
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        spacing: 10
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        readonly property int tileW: 200
+                                        readonly property int tileH: 80
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(dynamicRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        columns: cols
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        rowSpacing: gap
 
                                         Repeater {
+                                            id: dynamicRep
                                             model: cc.colorPresetsByMode("dynamic")
 
                                             delegate: Rectangle {
@@ -485,15 +519,23 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    implicitHeight: darkTiles.implicitHeight
+                                    readonly property int rows: Math.ceil(darkRep.count / darkTiles.cols)
+                                    height: rows * 72 + Math.max(0, rows - 1) * 10
 
-                                    Flow {
+                                    GridLayout {
                                         id: darkTiles
-                                        width: Math.min(parent.width, 420)
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        spacing: 10
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        readonly property int tileW: 200
+                                        readonly property int tileH: 72
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(darkRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        columns: cols
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        rowSpacing: gap
 
                                         Repeater {
+                                            id: darkRep
                                             model: cc.colorPresetsByMode("dark")
 
                                             delegate: Rectangle {
@@ -605,15 +647,23 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    implicitHeight: lightTiles.implicitHeight
+                                    readonly property int rows: Math.ceil(lightRep.count / lightTiles.cols)
+                                    height: rows * 72 + Math.max(0, rows - 1) * 10
 
-                                    Flow {
+                                    GridLayout {
                                         id: lightTiles
-                                        width: Math.min(parent.width, 420)
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        spacing: 10
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        readonly property int tileW: 200
+                                        readonly property int tileH: 72
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(lightRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        columns: cols
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        rowSpacing: gap
 
                                         Repeater {
+                                            id: lightRep
                                             model: cc.colorPresetsByMode("light")
 
                                             delegate: Rectangle {

@@ -194,67 +194,82 @@ PanelWindow {
             // Power actions at bottom
             Text { text: "Действия"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true }
 
-            Flow {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: 304
-                spacing: 10
-                Repeater {
-                    model: root.actions
-                    delegate: Rectangle {
-                        required property var modelData
-                        width: 88; height: 84; radius: 14
-                        color: holdArea.containsMouse ? Theme.accent : Theme.surface
-                        border.color: Theme.surface1
-                        border.width: 1
-                        clip: true
-                        Behavior on color { ColorAnimation { duration: 140 } }
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10
 
-                        Rectangle {
-                            anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-                            width: parent.width * holdArea.holdProgress
-                            radius: parent.radius
-                            visible: modelData.dangerous
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.32)
-                        }
+                GridLayout {
+                    id: tiles
+                    anchors.top: parent.top
+                    width: parent.width
+                    readonly property int tileW: 88
+                    readonly property int tileH: 84
+                    readonly property int gap: 10
+                    readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
+                    readonly property int tileRows: Math.ceil(rep.count / cols)
+                    columns: cols
+                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                    rowSpacing: gap
 
-                        Column {
-                            anchors.centerIn: parent
-                            width: parent.width - 12
-                            spacing: 6
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: modelData.icon
-                                color: holdArea.containsMouse ? Theme.bg : (modelData.dangerous ? Theme.red : Theme.accent)
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
-                            }
-                            Text {
-                                width: parent.width
-                                text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : modelData.label
-                                color: holdArea.containsMouse ? Theme.bg : Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
-                                elide: Text.ElideRight
-                                horizontalAlignment: Text.AlignHCenter
-                            }
-                        }
+                    Repeater {
+                        id: rep
+                        model: root.actions
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: 88; height: 84; radius: 14
+                            color: holdArea.containsMouse ? Theme.accent : Theme.surface
+                            border.color: Theme.surface1
+                            border.width: 1
+                            clip: true
+                            Behavior on color { ColorAnimation { duration: 140 } }
 
-                        MouseArea {
-                            id: holdArea
-                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            property real holdProgress: 0
-                            property bool fired: false
-                            onPressed: { fired = false; holdProgress = 0; if (modelData.dangerous) holdTimer.restart() }
-                            onReleased: {
-                                if (modelData.dangerous) { holdTimer.stop(); holdProgress = 0; return }
-                                if (!fired) { fired = true; root.runAction(modelData.cmd) }
+                            Rectangle {
+                                anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
+                                width: parent.width * holdArea.holdProgress
+                                radius: parent.radius
+                                visible: modelData.dangerous
+                                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.32)
                             }
-                            onCanceled: { holdTimer.stop(); holdProgress = 0; fired = false }
-                            Timer {
-                                id: holdTimer; interval: 16; repeat: true
-                                onTriggered: {
-                                    if (!holdArea.pressed) { stop(); holdArea.holdProgress = 0; return }
-                                    holdArea.holdProgress = Math.min(1, holdArea.holdProgress + (16 / root.holdDuration))
-                                    if (holdArea.holdProgress >= 1 && !holdArea.fired) {
-                                        holdArea.fired = true; stop(); root.runAction(modelData.cmd); holdArea.holdProgress = 0
+
+                            Column {
+                                anchors.centerIn: parent
+                                width: parent.width - 12
+                                spacing: 6
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: modelData.icon
+                                    color: holdArea.containsMouse ? Theme.bg : (modelData.dangerous ? Theme.red : Theme.accent)
+                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : modelData.label
+                                    color: holdArea.containsMouse ? Theme.bg : Theme.fgMuted
+                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                    elide: Text.ElideRight
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                            }
+
+                            MouseArea {
+                                id: holdArea
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                property real holdProgress: 0
+                                property bool fired: false
+                                onPressed: { fired = false; holdProgress = 0; if (modelData.dangerous) holdTimer.restart() }
+                                onReleased: {
+                                    if (modelData.dangerous) { holdTimer.stop(); holdProgress = 0; return }
+                                    if (!fired) { fired = true; root.runAction(modelData.cmd) }
+                                }
+                                onCanceled: { holdTimer.stop(); holdProgress = 0; fired = false }
+                                Timer {
+                                    id: holdTimer; interval: 16; repeat: true
+                                    onTriggered: {
+                                        if (!holdArea.pressed) { stop(); holdArea.holdProgress = 0; return }
+                                        holdArea.holdProgress = Math.min(1, holdArea.holdProgress + (16 / root.holdDuration))
+                                        if (holdArea.holdProgress >= 1 && !holdArea.fired) {
+                                            holdArea.fired = true; stop(); root.runAction(modelData.cmd); holdArea.holdProgress = 0
+                                        }
                                     }
                                 }
                             }

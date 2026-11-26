@@ -92,45 +92,57 @@ PanelWindow {
                     Text { Layout.fillWidth: true; visible: (modelData.summary || "") !== ""; text: modelData.summary || ""; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                     Text { Layout.fillWidth: true; visible: (modelData.body || "") !== ""; text: modelData.body || ""; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
 
-                    Flow {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 350
-                        Layout.maximumWidth: 350
-                        property int actionRows: Math.ceil((notifCard.modelData.actions || []).length / 3)
-                        Layout.preferredHeight: actionRows * 42 + Math.max(0, actionRows - 1) * 10
-                        spacing: 10
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10
                         visible: (modelData.actions || []).length > 0
-                        Repeater {
-                            model: modelData.actions || []
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: 100; height: 42; radius: 14
-                                color: actionArea.containsMouse ? Theme.accent : Theme.surface1
-                                border.color: Theme.glassBorder; border.width: 1
-                                Behavior on color { ColorAnimation { duration: 130 } }
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 2
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: "󰄬"
-                                        color: actionArea.containsMouse ? Theme.bg : Theme.accent
-                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+
+                        GridLayout {
+                            id: tiles
+                            anchors.top: parent.top
+                            width: parent.width
+                            readonly property int tileW: 100
+                            readonly property int tileH: 42
+                            readonly property int gap: 10
+                            readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
+                            readonly property int tileRows: Math.ceil(rep.count / cols)
+                            columns: cols
+                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                            rowSpacing: gap
+
+                            Repeater {
+                                id: rep
+                                model: modelData.actions || []
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    width: 100; height: 42; radius: 14
+                                    color: actionArea.containsMouse ? Theme.accent : Theme.surface1
+                                    border.color: Theme.glassBorder; border.width: 1
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                    Column {
+                                        anchors.centerIn: parent
+                                        spacing: 2
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: "󰄬"
+                                            color: actionArea.containsMouse ? Theme.bg : Theme.accent
+                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                                        }
+                                        Text {
+                                            id: actionText
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 88
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: modelData.text || modelData.identifier || "Action"
+                                            color: actionArea.containsMouse ? Theme.bg : Theme.fg
+                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
+                                            elide: Text.ElideRight
+                                        }
                                     }
-                                    Text {
-                                        id: actionText
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        width: 88
-                                        horizontalAlignment: Text.AlignHCenter
-                                        text: modelData.text || modelData.identifier || "Action"
-                                        color: actionArea.containsMouse ? Theme.bg : Theme.fg
-                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
-                                        elide: Text.ElideRight
+                                    MouseArea {
+                                        id: actionArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: NotificationService.invokeAction(notifId, modelData.identifier)
                                     }
-                                }
-                                MouseArea {
-                                    id: actionArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: NotificationService.invokeAction(notifId, modelData.identifier)
                                 }
                             }
                         }

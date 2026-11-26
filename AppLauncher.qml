@@ -628,26 +628,31 @@ PanelWindow {
                     }
                 }
 
-                ListView {
+                GridView {
                     id: resultsList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 10
+                    readonly property int tileW: 128
+                    readonly property int gap: 10
+                    readonly property int cols: Math.max(1, Math.floor((width + gap) / (tileW + gap)))
+                    cellWidth: Math.max(tileW, width / cols)
+                    cellHeight: 70
                     model: launcher.displayItems
                     currentIndex: 0
+
+                    function incrementCurrentIndex() { if (count > 0) currentIndex = Math.min(currentIndex + 1, count - 1) }
+                    function decrementCurrentIndex() { if (count > 0) currentIndex = Math.max(currentIndex - 1, 0) }
 
                     delegate: Item {
                         id: resultDelegate
                         required property var modelData
                         required property int index
 
-                        width: resultsList.width
-                        height: 60
-
                         Rectangle {
                             id: resultTile
                             anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
                             width: 128
                             height: 60
                             radius: 14

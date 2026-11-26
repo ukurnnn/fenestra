@@ -136,93 +136,111 @@ PanelWindow {
                 color: Theme.surface
             }
 
-            Flow {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.maximumWidth: 320
-                spacing: 12
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10
 
-                Rectangle {
-                    width: 120; height: 96; radius: 16
-                    color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.accent : Theme.surface
-                    border.color: Theme.surface1
-                    border.width: 1
+                GridLayout {
+                    id: tiles
+                    anchors.top: parent.top
+                    width: parent.width
+                    readonly property int tileW: 120
+                    readonly property int tileH: 96
+                    readonly property int gap: 10
+                    // Mocha + Latte
+                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
+                    readonly property int tileRows: Math.ceil(2 / cols)
+                    columns: cols
+                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                    rowSpacing: gap
 
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    // Fixed-size tiles: width/height are intentional (see computed columns above).
+                    // qmllint disable Quick.layout-positioning
+                    Rectangle {
+                        width: 120; height: 96; radius: 16
+                        color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.accent : Theme.surface
+                        border.color: Theme.surface1
+                        border.width: 1
 
-                    Column {
-                        anchors.centerIn: parent
-                        width: parent.width - 16
-                        spacing: 8
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: "󰖙"
-                            color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 28
+                        Behavior on color { ColorAnimation { duration: 150 } }
+
+                        Column {
+                            anchors.centerIn: parent
+                            width: parent.width - 16
+                            spacing: 8
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: "󰖙"
+                                color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 28
+                            }
+                            Text {
+                                width: parent.width
+                                text: "Mocha"
+                                color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignHCenter
+                            }
                         }
-                        Text {
-                            width: parent.width
-                            text: "Mocha"
-                            color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                    }
 
-                    MouseArea {
-                        id: mochaMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            Theme.setTheme("mocha")
-                            root.visible = false
-                        }
-                    }
-                }
-
-                Rectangle {
-                    width: 120; height: 96; radius: 16
-                    color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.accent : Theme.surface
-                    border.color: Theme.surface1
-                    border.width: 1
-
-                    Behavior on color { ColorAnimation { duration: 150 } }
-
-                    Column {
-                        anchors.centerIn: parent
-                        width: parent.width - 16
-                        spacing: 8
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: "󰖚"
-                            color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 28
-                        }
-                        Text {
-                            width: parent.width
-                            text: "Latte"
-                            color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
+                        MouseArea {
+                            id: mochaMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Theme.setTheme("mocha")
+                                root.visible = false
+                            }
                         }
                     }
 
-                    MouseArea {
-                        id: latteMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            Theme.setTheme("latte")
-                            root.visible = false
+                    // qmllint disable Quick.layout-positioning
+                    Rectangle {
+                        width: 120; height: 96; radius: 16
+                        color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.accent : Theme.surface
+                        border.color: Theme.surface1
+                        border.width: 1
+
+                        Behavior on color { ColorAnimation { duration: 150 } }
+
+                        Column {
+                            anchors.centerIn: parent
+                            width: parent.width - 16
+                            spacing: 8
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: "󰖚"
+                                color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 28
+                            }
+                            Text {
+                                width: parent.width
+                                text: "Latte"
+                                color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignHCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: latteMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Theme.setTheme("latte")
+                                root.visible = false
+                            }
                         }
                     }
+                    // qmllint enable Quick.layout-positioning
                 }
             }
 
