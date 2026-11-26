@@ -1302,12 +1302,13 @@ PanelWindow {
                             id: quickTiles
                             anchors.top: parent.top
                             width: parent.width
-                            readonly property int tileW: 80
+                            readonly property int minTileW: 80
                             readonly property int tileH: 56
                             readonly property int gap: 10
-                            readonly property int cols: Math.max(1, Math.min(6, Math.floor((width + gap) / (tileW + gap))))
+                            readonly property int cols: Math.max(1, Math.min(6, Math.floor((width + gap) / (minTileW + gap))))
+                            readonly property real tileW: (width - (cols - 1) * gap) / cols
                             columns: cols
-                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                            columnSpacing: gap
                             rowSpacing: gap
 
                             component QuickTile: Rectangle {
@@ -1317,8 +1318,8 @@ PanelWindow {
                                 required property bool active
                                 signal clicked()
                                 property bool hovered: qtMouse.containsMouse
-                                width: 80
-                                height: 56
+                                width: quickTiles.tileW
+                                height: quickTiles.tileH
                                 radius: 14
                                 color: active ? Theme.accent : (hovered ? Theme.surface1 : Theme.surface)
                                 border.color: active ? Theme.accent : Theme.surface1
@@ -1327,6 +1328,7 @@ PanelWindow {
                                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
                                 Column {
+                                    visible: quickTiles.tileW < 150
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Text {
@@ -1344,6 +1346,31 @@ PanelWindow {
                                         color: qt.active || qt.hovered ? Theme.bg : Theme.fgMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Row {
+                                    visible: quickTiles.tileW >= 150
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
+                                    spacing: 8
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 24
+                                        text: qt.icon
+                                        color: qt.active || qt.hovered ? Theme.bg : Theme.fg
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 24
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 32
+                                        text: qt.label
+                                        color: qt.active || qt.hovered ? Theme.bg : Theme.fgMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 12
                                         elide: Text.ElideRight
                                     }
                                 }
