@@ -211,7 +211,6 @@ PanelWindow {
                         id: iconMouse
                         anchors.fill: parent
                         hoverEnabled: false
-                        cursorShape: Qt.PointingHandCursor
                         drag.target: iconDelegate
                         drag.axis: Drag.XAxis
                         drag.threshold: 8
@@ -236,6 +235,7 @@ PanelWindow {
                                 iconDelegate.x = sourceIndex * step
                             }
                             root.dragging = false
+                            if (!hoverZone.containsMouse) root.scheduleHide()
                         }
                         onClicked: {
                             if (iconDelegate.dragged) return
