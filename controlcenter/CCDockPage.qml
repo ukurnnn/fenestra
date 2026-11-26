@@ -67,12 +67,13 @@ Flickable {
                 id: sizeTiles
                 anchors.top: parent.top
                 width: parent.width
-                readonly property int tileW: 96
+                readonly property int minTileW: 96
                 readonly property int tileH: 76
                 readonly property int gap: 10
-                readonly property int cols: Math.max(1, Math.min(sizeRep.count, Math.floor((width + gap) / (tileW + gap))))
+                readonly property int cols: Math.max(1, Math.min(sizeRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                readonly property real tileW: (width - (cols - 1) * gap) / cols
                 columns: cols
-                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                columnSpacing: gap
                 rowSpacing: gap
 
                 Repeater {
@@ -86,8 +87,8 @@ Flickable {
                         property bool selected: DockConfig.iconSize === sizeTile.modelData
                         property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0
 
-                        width: 96
-                        height: 76
+                        width: sizeTiles.tileW
+                        height: sizeTiles.tileH
                         radius: 14
                         color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.accent : Theme.surface
                         border.color: sizeTile.kbdFocused ? Theme.accent2 : Theme.surface1
@@ -95,6 +96,7 @@ Flickable {
                         Behavior on color { ColorAnimation { duration: 130 } }
 
                         Column {
+                            visible: sizeTiles.tileW < 150
                             anchors.centerIn: parent
                             spacing: 6
                             Text {
@@ -112,6 +114,29 @@ Flickable {
                                 color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+                        }
+                        Row {
+                            visible: sizeTiles.tileW >= 150
+                            anchors.fill: parent
+                            anchors.leftMargin: 12; anchors.rightMargin: 12
+                            spacing: 8
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 24
+                                text: "󰣆"
+                                color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 24
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 32
+                                text: String(sizeTile.modelData) + " px"
+                                color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 12
                                 elide: Text.ElideRight
                             }
                         }

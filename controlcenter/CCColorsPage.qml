@@ -113,16 +113,17 @@ Flickable {
                                         id: styleTiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 114
+                                        readonly property int minTileW: 114
                                         readonly property int tileH: 46
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (minTileW + gap))))
+                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Rectangle {
-                                            width: 114; height: 46
+                                            width: styleTiles.tileW; height: styleTiles.tileH
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 0
                                             color: (Theme.glassEnabled || glassStyleMouse.containsMouse) ? Theme.accent : Theme.surface1
@@ -132,10 +133,19 @@ Flickable {
                                             Behavior on border.color { ColorAnimation { duration: 180 } }
 
                                             Column {
+                                                visible: styleTiles.tileW < 150
                                                 anchors.centerIn: parent
                                                 spacing: 4
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂵"; color: Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; width: 102; horizontalAlignment: Text.AlignHCenter; text: "Стекло"; color: Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
+                                            }
+                                            Row {
+                                                visible: styleTiles.tileW >= 150
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 12; anchors.rightMargin: 12
+                                                spacing: 8
+                                                Text { anchors.verticalCenter: parent.verticalCenter; width: 24; text: "󰂵"; color: Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24 }
+                                                Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32; text: "Стекло"; color: Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
                                             }
 
                                             MouseArea {
@@ -148,7 +158,7 @@ Flickable {
                                         }
 
                                         Rectangle {
-                                            width: 114; height: 46
+                                            width: styleTiles.tileW; height: styleTiles.tileH
                                             radius: 14
                                             color: (!Theme.glassEnabled || classicStyleMouse.containsMouse) ? Theme.accent : Theme.surface1
                                             border.color: !Theme.glassEnabled ? Theme.accent : Theme.surface1
@@ -157,10 +167,19 @@ Flickable {
                                             Behavior on border.color { ColorAnimation { duration: 180 } }
 
                                             Column {
+                                                visible: styleTiles.tileW < 150
                                                 anchors.centerIn: parent
                                                 spacing: 4
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰘔"; color: !Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; width: 102; horizontalAlignment: Text.AlignHCenter; text: "Классика"; color: !Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
+                                            }
+                                            Row {
+                                                visible: styleTiles.tileW >= 150
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 12; anchors.rightMargin: 12
+                                                spacing: 8
+                                                Text { anchors.verticalCenter: parent.verticalCenter; width: 24; text: "󰘔"; color: !Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24 }
+                                                Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 32; text: "Классика"; color: !Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
                                             }
 
                                             MouseArea {
@@ -279,12 +298,13 @@ Flickable {
                                                     id: glassPresetTiles
                                                     anchors.top: parent.top
                                                     width: parent.width
-                                                    readonly property int tileW: 85
+                                                    readonly property int minTileW: 85
                                                     readonly property int tileH: 32
                                                     readonly property int gap: 10
-                                                    readonly property int cols: Math.max(1, Math.min(glassPresetRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                    readonly property int cols: Math.max(1, Math.min(glassPresetRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                                    readonly property real tileW: (width - (cols - 1) * gap) / cols
                                                     columns: cols
-                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                    columnSpacing: gap
                                                     rowSpacing: gap
 
                                                     Repeater {
@@ -298,7 +318,7 @@ Flickable {
 
                                                         delegate: Rectangle {
                                                             required property var modelData
-                                                            width: 85; height: 32
+                                                            width: glassPresetTiles.tileW; height: glassPresetTiles.tileH
                                                             radius: 14
                                                             property bool active: Theme.glassPreset === modelData.id
                                                             color: (active || gpMouse.containsMouse) ? Theme.accent : Theme.bg
@@ -345,22 +365,24 @@ Flickable {
                                                     id: toggleTiles
                                                     anchors.top: parent.top
                                                     width: parent.width
-                                                    readonly property int tileW: 125
+                                                    readonly property int minTileW: 125
                                                     readonly property int tileH: 32
                                                     readonly property int gap: 10
-                                                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
+                                                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (minTileW + gap))))
+                                                    readonly property real tileW: (width - (cols - 1) * gap) / cols
                                                     columns: cols
-                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                    columnSpacing: gap
                                                     rowSpacing: gap
 
                                                     Rectangle {
-                                                        width: 125; height: 32
+                                                        width: toggleTiles.tileW; height: toggleTiles.tileH
                                                         radius: 14
                                                         color: (Theme.sheenEnabled || sheenMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: Theme.surface1
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Text {
+                                                            visible: toggleTiles.tileW < 150
                                                             anchors.centerIn: parent
                                                             width: 113
                                                             horizontalAlignment: Text.AlignHCenter
@@ -370,17 +392,30 @@ Flickable {
                                                             font.pixelSize: 10
                                                             elide: Text.ElideRight
                                                         }
+                                                        Text {
+                                                            visible: toggleTiles.tileW >= 150
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            anchors.left: parent.left; anchors.right: parent.right
+                                                            anchors.leftMargin: 12; anchors.rightMargin: 12
+                                                            horizontalAlignment: Text.AlignLeft
+                                                            text: "Анимация: " + (Theme.sheenEnabled ? "вкл" : "выкл")
+                                                            color: Theme.sheenEnabled ? Theme.bg : Theme.fg
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 12
+                                                            elide: Text.ElideRight
+                                                        }
                                                         MouseArea { id: sheenMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Theme.setSheenEnabled(!Theme.sheenEnabled) }
                                                     }
 
                                                     Rectangle {
-                                                        width: 125; height: 32
+                                                        width: toggleTiles.tileW; height: toggleTiles.tileH
                                                         radius: 14
                                                         color: (Theme.glassBlur || blurMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: Theme.surface1
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Text {
+                                                            visible: toggleTiles.tileW < 150
                                                             anchors.centerIn: parent
                                                             width: 113
                                                             horizontalAlignment: Text.AlignHCenter
@@ -388,6 +423,18 @@ Flickable {
                                                             color: Theme.glassBlur ? Theme.bg : Theme.fg
                                                             font.family: "JetBrainsMono Nerd Font"
                                                             font.pixelSize: 10
+                                                            elide: Text.ElideRight
+                                                        }
+                                                        Text {
+                                                            visible: toggleTiles.tileW >= 150
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            anchors.left: parent.left; anchors.right: parent.right
+                                                            anchors.leftMargin: 12; anchors.rightMargin: 12
+                                                            horizontalAlignment: Text.AlignLeft
+                                                            text: "Размытие: " + (Theme.glassBlur ? "вкл" : "выкл")
+                                                            color: Theme.glassBlur ? Theme.bg : Theme.fg
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 12
                                                             elide: Text.ElideRight
                                                         }
                                                         MouseArea { id: blurMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Theme.setGlassBlur(!Theme.glassBlur) }
@@ -410,12 +457,13 @@ Flickable {
                                         id: dynamicTiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 200
+                                        readonly property int minTileW: 200
                                         readonly property int tileH: 80
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(dynamicRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(dynamicRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Repeater {
@@ -424,7 +472,7 @@ Flickable {
 
                                             delegate: Rectangle {
                                                 required property var modelData
-                                                width: 200; height: 80
+                                                width: dynamicTiles.tileW; height: dynamicTiles.tileH
                                                 radius: 14
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 1
                                                 color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.accent : Theme.surface1
@@ -526,12 +574,13 @@ Flickable {
                                         id: darkTiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 200
+                                        readonly property int minTileW: 200
                                         readonly property int tileH: 72
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(darkRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(darkRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Repeater {
@@ -541,7 +590,7 @@ Flickable {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 required property int index
-                                                width: 200; height: 72
+                                                width: darkTiles.tileW; height: darkTiles.tileH
                                                 radius: 14
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + 3
                                                 color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.accent : Theme.surface1
@@ -654,12 +703,13 @@ Flickable {
                                         id: lightTiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 200
+                                        readonly property int minTileW: 200
                                         readonly property int tileH: 72
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(lightRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(lightRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Repeater {
@@ -669,7 +719,7 @@ Flickable {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 required property int index
-                                                width: 200; height: 72
+                                                width: lightTiles.tileW; height: lightTiles.tileH
                                                 radius: 14
                                                 property int kbdOffset: 3 + cc.colorPresetsByMode("dark").length
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + kbdOffset

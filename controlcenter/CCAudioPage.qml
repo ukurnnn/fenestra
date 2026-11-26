@@ -220,24 +220,26 @@ Flickable {
                                                 id: outTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int tileW: 112
+                                                readonly property int minTileW: 112
                                                 readonly property int tileH: 68
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(outNodesRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                readonly property int cols: Math.max(1, Math.min(outNodesRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
                                                 columns: cols
-                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                columnSpacing: gap
                                                 rowSpacing: gap
                                                 Repeater {
                                                     id: outNodesRep
                                                     model: cc.outputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: 112; height: 68; radius: 14
+                                                        width: outTiles.tileW; height: outTiles.tileH; radius: 14
                                                         color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Behavior on border.color { ColorAnimation { duration: 150 } }
                                                         Column {
+                                                            visible: outTiles.tileW < 150
                                                             anchors.centerIn: parent
                                                             spacing: 6
                                                             Text {
@@ -252,6 +254,26 @@ Flickable {
                                                                 text: cc.nodeName(modelData)
                                                                 color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fg
                                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                                            }
+                                                        }
+                                                        Row {
+                                                            visible: outTiles.tileW >= 150
+                                                            anchors.fill: parent
+                                                            anchors.leftMargin: 14; anchors.rightMargin: 14
+                                                            spacing: 10
+                                                            Text {
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: 24
+                                                                text: (cc.sink && cc.sink === modelData) ? "󰄬" : "󰓃"
+                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24
+                                                            }
+                                                            Text {
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: parent.width - 34
+                                                                text: cc.nodeName(modelData)
+                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight
                                                             }
                                                         }
                                                         MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSink(modelData) }
@@ -306,24 +328,26 @@ Flickable {
                                                 id: inTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int tileW: 112
+                                                readonly property int minTileW: 112
                                                 readonly property int tileH: 68
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(inNodesRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                readonly property int cols: Math.max(1, Math.min(inNodesRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
                                                 columns: cols
-                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                columnSpacing: gap
                                                 rowSpacing: gap
                                                 Repeater {
                                                     id: inNodesRep
                                                     model: cc.inputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: 112; height: 68; radius: 14
+                                                        width: inTiles.tileW; height: inTiles.tileH; radius: 14
                                                         color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Behavior on border.color { ColorAnimation { duration: 150 } }
                                                         Column {
+                                                            visible: inTiles.tileW < 150
                                                             anchors.centerIn: parent
                                                             spacing: 6
                                                             Text {
@@ -338,6 +362,26 @@ Flickable {
                                                                 text: cc.nodeName(modelData)
                                                                 color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fg
                                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                                            }
+                                                        }
+                                                        Row {
+                                                            visible: inTiles.tileW >= 150
+                                                            anchors.fill: parent
+                                                            anchors.leftMargin: 14; anchors.rightMargin: 14
+                                                            spacing: 10
+                                                            Text {
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: 24
+                                                                text: (cc.source && cc.source === modelData) ? "󰄬" : "󰍬"
+                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24
+                                                            }
+                                                            Text {
+                                                                anchors.verticalCenter: parent.verticalCenter
+                                                                width: parent.width - 34
+                                                                text: cc.nodeName(modelData)
+                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight
                                                             }
                                                         }
                                                         MouseArea { id: inDevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSource(modelData) }
