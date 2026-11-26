@@ -194,46 +194,46 @@ PanelWindow {
             // Power actions at bottom
             Text { text: "Действия"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true }
 
-            ColumnLayout {
-                Layout.fillWidth: true; spacing: 8
+            Flow {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.maximumWidth: 304
+                spacing: 10
                 Repeater {
                     model: root.actions
                     delegate: Rectangle {
                         required property var modelData
-                        Layout.fillWidth: true; height: 48; radius: 14
-                        color: holdArea.containsMouse ? Qt.rgba(Theme.surface1.r, Theme.surface1.g, Theme.surface1.b, 0.95) : Theme.surface
-                        border.color: modelData.dangerous ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.surface1
+                        width: 88; height: 84; radius: 14
+                        color: holdArea.containsMouse ? Theme.accent : Theme.surface
+                        border.color: Theme.surface1
                         border.width: 1
                         clip: true
+                        Behavior on color { ColorAnimation { duration: 140 } }
 
                         Rectangle {
                             anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
                             width: parent.width * holdArea.holdProgress
                             radius: parent.radius
                             visible: modelData.dangerous
-                            color: Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.32)
-                            Rectangle {
-                                anchors.fill: parent; radius: parent.radius
-                                color: "transparent"
-                                border.color: Qt.rgba(Theme.yellow.r, Theme.yellow.g, Theme.yellow.b, 0.35)
-                                border.width: 1
-                                opacity: holdArea.holdProgress > 0 ? 1 : 0
-                            }
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.32)
                         }
 
-                        RowLayout {
-                            anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
-                            Rectangle {
-                                width: 30; height: 30; radius: 9
-                                color: modelData.dangerous ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.14) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
-                                Text { anchors.centerIn: parent; text: modelData.icon; color: modelData.dangerous ? Theme.red : Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
-                            }
-                            Text { Layout.fillWidth: true; text: modelData.label; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
+                        Column {
+                            anchors.centerIn: parent
+                            width: parent.width - 12
+                            spacing: 6
                             Text {
-                                visible: modelData.dangerous
-                                text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : "Удержать"
-                                color: holdArea.pressed ? Theme.yellow : Theme.fgMuted
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: modelData.icon
+                                color: holdArea.containsMouse ? Theme.bg : (modelData.dangerous ? Theme.red : Theme.accent)
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                            }
+                            Text {
+                                width: parent.width
+                                text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : modelData.label
+                                color: holdArea.containsMouse ? Theme.bg : Theme.fgMuted
                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignHCenter
                             }
                         }
 

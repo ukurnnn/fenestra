@@ -9,27 +9,38 @@ ColumnLayout {
     visible: cc && cc.currentPage === "notifications"
                             spacing: 10
 
-                            Row {
-                                Layout.fillWidth: true
-                                spacing: 8
+                            Flow {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 234
+                                Layout.preferredHeight: 62
+                                Layout.maximumWidth: 234
+                                spacing: 10
                                 Rectangle {
-                                    width: 150; height: 36; radius: 10
-                                    color: NotificationService.dnd ? Theme.red : Theme.surface
+                                    width: 112; height: 62; radius: 14
+                                    color: NotificationService.dnd ? Theme.accent : (dndMouse.containsMouse ? Theme.surface1 : Theme.surface)
                                     border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? Theme.accent : Theme.surface1
                                     border.width: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? 2 : 1
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                     Behavior on border.color { ColorAnimation { duration: 150 } }
-                                    Text { anchors.centerIn: parent; text: NotificationService.dnd ? "󰂛 DND: вкл" : "󰂚 DND: выкл"; color: NotificationService.dnd ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
-                                    MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.toggleDnd() }
+                                    Column {
+                                        anchors.centerIn: parent; spacing: 4
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: NotificationService.dnd ? "󰂛" : "󰂚"; color: NotificationService.dnd || dndMouse.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: NotificationService.dnd ? "DND: вкл" : "DND: выкл"; color: NotificationService.dnd || dndMouse.containsMouse ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                    }
+                                    MouseArea { id: dndMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.toggleDnd() }
                                 }
                                 Rectangle {
-                                    width: 150; height: 36; radius: 10
+                                    width: 112; height: 62; radius: 14
                                     color: clearAllMouse.containsMouse ? Theme.surface1 : Theme.surface
                                     border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.surface1
                                     border.width: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? 2 : 1
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                     Behavior on border.color { ColorAnimation { duration: 150 } }
-                                    Text { anchors.centerIn: parent; text: "󰆴 Очистить всё"; color: clearAllMouse.containsMouse ? Theme.red : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                                    Column {
+                                        anchors.centerIn: parent; spacing: 4
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰆴"; color: clearAllMouse.containsMouse ? Theme.red : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: "Очистить всё"; color: clearAllMouse.containsMouse ? Theme.red : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                    }
                                     MouseArea { id: clearAllMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissAll() }
                                 }
                             }
@@ -66,15 +77,21 @@ ColumnLayout {
                                         Text { width: parent.width; visible: (modelData.summary || "") !== ""; text: modelData.summary || ""; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true; elide: Text.ElideRight }
                                         Text { width: parent.width; visible: (modelData.body || "") !== ""; text: modelData.body || ""; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; wrapMode: Text.WordWrap; maximumLineCount: 4; elide: Text.ElideRight }
                                         Flow {
-                                            width: parent.width; spacing: 6; visible: (modelData.actions || []).length > 0
+                                            width: Math.min(parent.width, 360)
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            spacing: 10
+                                            visible: (modelData.actions || []).length > 0
                                             Repeater {
                                                 model: modelData.actions || []
                                                 delegate: Rectangle {
                                                     required property var modelData
-                                                    radius: 8; height: 24; width: Math.max(40, aText.implicitWidth + 14)
+                                                    width: 84
+                                                    height: 32
+                                                    radius: 14
                                                     color: aMouse.containsMouse ? Theme.accent : Theme.surface1
                                                     border.color: Theme.surface1; border.width: 1
-                                                    Text { id: aText; anchors.centerIn: parent; text: modelData.text || modelData.identifier || "Action"; color: aMouse.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                                    Text { id: aText; anchors.centerIn: parent; width: 72; horizontalAlignment: Text.AlignHCenter; text: modelData.text || modelData.identifier || "Action"; color: aMouse.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                                     MouseArea { id: aMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.invokeAction(notifId, modelData.identifier) }
                                                 }
                                             }

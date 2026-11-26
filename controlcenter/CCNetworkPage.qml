@@ -67,27 +67,61 @@ Flickable {
                                     }
                                 }
 
-                                Row {
-                                    width: parent.width; spacing: 8
+                                Flow {
+                                    width: Math.min(234, parent.width)
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 10
+
                                     Rectangle {
-                                        width: (parent.width - 8) / 2; height: 36; radius: 10
-                                        color: cc.netWifiEnabled ? Theme.accent : Theme.surface
+                                        width: 112; height: 72; radius: 14
+                                        color: (pageNetwork.cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.accent : Theme.surface
                                         border.color: (cc.navZone === "content" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.surface1
                                         border.width: (cc.navZone === "content" && cc.contentFocusIndex === 1) ? 2 : 1
-                                        Text {
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                                        Column {
                                             anchors.centerIn: parent
-                                            text: cc.netWifiEnabled ? "󰖩 Wi-Fi: вкл" : "󰖪 Wi-Fi: выкл"
-                                            color: cc.netWifiEnabled ? Theme.bg : Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                            spacing: 6
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: cc.netWifiEnabled ? "󰖩" : "󰖪"
+                                                color: (cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                width: 96; horizontalAlignment: Text.AlignHCenter
+                                                text: cc.netWifiEnabled ? "Wi-Fi: вкл" : "Wi-Fi: выкл"
+                                                color: (cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                            }
                                         }
-                                        MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.toggleWifiRadio() }
+                                        MouseArea { id: wifiToggleMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.toggleWifiRadio() }
                                     }
                                     Rectangle {
-                                        width: (parent.width - 8) / 2; height: 36; radius: 10
-                                        color: openNetMouse.containsMouse ? Theme.surface1 : Theme.surface
+                                        width: 112; height: 72; radius: 14
+                                        color: openNetMouse.containsMouse ? Theme.accent : Theme.surface
                                         border.color: (cc.navZone === "content" && cc.contentFocusIndex === 2) ? Theme.accent : Theme.surface1
                                         border.width: (cc.navZone === "content" && cc.contentFocusIndex === 2) ? 2 : 1
-                                        Text { anchors.centerIn: parent; text: "󰒓 Открыть попап"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                                        Column {
+                                            anchors.centerIn: parent
+                                            spacing: 6
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: "󰒓"
+                                                color: openNetMouse.containsMouse ? Theme.bg : Theme.fg
+                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                width: 96; horizontalAlignment: Text.AlignHCenter
+                                                text: "Открыть попап"
+                                                color: openNetMouse.containsMouse ? Theme.bg : Theme.fg
+                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                            }
+                                        }
                                         MouseArea { id: openNetMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.networkPopup) }
                                     }
                                 }
@@ -96,41 +130,71 @@ Flickable {
 
                                 Column {
                                     width: parent.width; spacing: 6
-                                    Repeater {
-                                        model: cc.netWifiNetworks
-                                        delegate: Rectangle {
-                                            required property var modelData
-                                            required property int index
-                                            width: netCol.width; height: 42; radius: 10
-                                            color: modelData.inUse ? Theme.accent : (netItemMouse.containsMouse ? Theme.surface : Theme.surface1)
-                                            border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? Theme.accent : (modelData.inUse ? Theme.accent : "transparent")
-                                            border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? 2 : (modelData.inUse ? 1 : 0)
-                                            Row {
-                                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                                                Text { anchors.verticalCenter: parent.verticalCenter; text: cc.netSignalIcon(modelData.signal); color: modelData.inUse ? Theme.bg : Theme.green; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                                    Flow {
+                                        width: Math.min(360, parent.width)
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        spacing: 10
+
+                                        Repeater {
+                                            model: cc.netWifiNetworks
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                required property int index
+                                                width: 150; height: 84; radius: 14
+                                                color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                                border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? Theme.accent : Theme.surface1
+                                                border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? 2 : 1
+                                                Behavior on color { ColorAnimation { duration: 130 } }
+
                                                 Column {
-                                                    anchors.verticalCenter: parent.verticalCenter; width: parent.width - 110; spacing: 0
-                                                    Text { width: parent.width; text: modelData.ssid; color: modelData.inUse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight }
-                                                    Text { width: parent.width; text: modelData.security && modelData.security !== "--" ? modelData.security : "Open"; color: modelData.inUse ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
-                                                }
-                                                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.inUse ? "Подключено" : modelData.signal + "%"; color: modelData.inUse ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
-                                            }
-                                            MouseArea {
-                                                id: netItemMouse
-                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    if (modelData.inUse) {
-                                                        netActionProc.command = ["bash", "-lc", "nmcli device disconnect " + (cc.netDevice || "wlan0")]
-                                                    } else {
-                                                        var ssid = (modelData.ssid || "").replace(/'/g, "'\\''")
-                                                        netActionProc.command = ["bash", "-lc", "nmcli dev wifi connect '" + ssid + "' || nm-connection-editor >/dev/null 2>&1 &"]
+                                                    anchors.centerIn: parent
+                                                    spacing: 3
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        text: cc.netSignalIcon(modelData.signal)
+                                                        color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.green
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
                                                     }
-                                                    netActionProc.running = true
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 132; horizontalAlignment: Text.AlignHCenter
+                                                        text: modelData.ssid
+                                                        color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight
+                                                    }
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 132; horizontalAlignment: Text.AlignHCenter
+                                                        text: modelData.security && modelData.security !== "--" ? modelData.security : "Open"
+                                                        color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
+                                                    }
+                                                    Text {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 132; horizontalAlignment: Text.AlignHCenter
+                                                        text: modelData.inUse ? "Подключено" : modelData.signal + "%"
+                                                        color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
+                                                    }
+                                                }
+                                                MouseArea {
+                                                    id: netItemMouse
+                                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (modelData.inUse) {
+                                                            netActionProc.command = ["bash", "-lc", "nmcli device disconnect " + (cc.netDevice || "wlan0")]
+                                                        } else {
+                                                            var ssid = (modelData.ssid || "").replace(/'/g, "'\\''")
+                                                            netActionProc.command = ["bash", "-lc", "nmcli dev wifi connect '" + ssid + "' || nm-connection-editor >/dev/null 2>&1 &"]
+                                                        }
+                                                        netActionProc.running = true
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                     Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
                                         visible: cc.netWifiNetworks.length === 0
                                         text: cc.netScanning ? "Поиск сетей..." : "Сети не найдены"
                                         color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12

@@ -213,21 +213,38 @@ Flickable {
                                         }
                                         Column {
                                             width: parent.width; spacing: 4; visible: cc.outputNodes().length > 0
-                                            Repeater {
-                                                model: cc.outputNodes()
-                                                delegate: Rectangle {
-                                                    required property var modelData
-                                                    width: outCol.width; height: 30; radius: 8
-                                                    color: (cc.sink && cc.sink === modelData) ? Theme.accent : (devMouse.containsMouse ? Theme.surface1 : Theme.bg)
-                                                    border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.surface1; border.width: 1
-                                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                                    Behavior on border.color { ColorAnimation { duration: 150 } }
-                                                    Row {
-                                                        anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
-                                                        Text { anchors.verticalCenter: parent.verticalCenter; text: (cc.sink && cc.sink === modelData) ? "󰄬" : "󰓃"; color: (cc.sink && cc.sink === modelData) ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
-                                                        Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 28; text: cc.nodeName(modelData); color: (cc.sink && cc.sink === modelData) ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight }
+                                            Flow {
+                                                width: Math.min(360, parent.width)
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                spacing: 10
+                                                Repeater {
+                                                    model: cc.outputNodes()
+                                                    delegate: Rectangle {
+                                                        required property var modelData
+                                                        width: 112; height: 68; radius: 14
+                                                        color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.accent : Theme.bg
+                                                        border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.surface1; border.width: 1
+                                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                                                        Column {
+                                                            anchors.centerIn: parent
+                                                            spacing: 6
+                                                            Text {
+                                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                                text: (cc.sink && cc.sink === modelData) ? "󰄬" : "󰓃"
+                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
+                                                            }
+                                                            Text {
+                                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                                width: 96; horizontalAlignment: Text.AlignHCenter
+                                                                text: cc.nodeName(modelData)
+                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                                            }
+                                                        }
+                                                        MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSink(modelData) }
                                                     }
-                                                    MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSink(modelData) }
                                                 }
                                             }
                                         }
@@ -271,21 +288,38 @@ Flickable {
                                         }
                                         Column {
                                             width: parent.width; spacing: 4; visible: cc.inputNodes().length > 0
-                                            Repeater {
-                                                model: cc.inputNodes()
-                                                delegate: Rectangle {
-                                                    required property var modelData
-                                                    width: inCol.width; height: 30; radius: 8
-                                                    color: (cc.source && cc.source === modelData) ? Theme.accent : (inDevMouse.containsMouse ? Theme.surface1 : Theme.bg)
-                                                    border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.surface1; border.width: 1
-                                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                                    Behavior on border.color { ColorAnimation { duration: 150 } }
-                                                    Row {
-                                                        anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
-                                                        Text { anchors.verticalCenter: parent.verticalCenter; text: (cc.source && cc.source === modelData) ? "󰄬" : "󰍬"; color: (cc.source && cc.source === modelData) ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
-                                                        Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 28; text: cc.nodeName(modelData); color: (cc.source && cc.source === modelData) ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight }
+                                            Flow {
+                                                width: Math.min(360, parent.width)
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                spacing: 10
+                                                Repeater {
+                                                    model: cc.inputNodes()
+                                                    delegate: Rectangle {
+                                                        required property var modelData
+                                                        width: 112; height: 68; radius: 14
+                                                        color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.accent : Theme.bg
+                                                        border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.surface1; border.width: 1
+                                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                                                        Column {
+                                                            anchors.centerIn: parent
+                                                            spacing: 6
+                                                            Text {
+                                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                                text: (cc.source && cc.source === modelData) ? "󰄬" : "󰍬"
+                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
+                                                            }
+                                                            Text {
+                                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                                width: 96; horizontalAlignment: Text.AlignHCenter
+                                                                text: cc.nodeName(modelData)
+                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                                            }
+                                                        }
+                                                        MouseArea { id: inDevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSource(modelData) }
                                                     }
-                                                    MouseArea { id: inDevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSource(modelData) }
                                                 }
                                             }
                                         }

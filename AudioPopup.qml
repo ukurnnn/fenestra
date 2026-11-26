@@ -439,54 +439,60 @@ PopupWindow {
 
                         Column {
                             width: parent.width
-                            spacing: 4
+                            spacing: 10
                             visible: root.outputNodes().length > 0
 
-                            Repeater {
-                                model: root.outputNodes()
+                            Flow {
+                                width: Math.min(parent.width, 320)
+                                x: (parent.width - width) / 2
+                                spacing: 10
 
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: outCol.width
-                                    height: 30
-                                    radius: 8
-                                    color: (root.sink && root.sink === modelData) ? Theme.accent : (devMouse.containsMouse ? Theme.surface1 : Theme.bg)
-                                    border.color: (root.sink && root.sink === modelData) ? Theme.accent : Theme.surface1
-                                    border.width: 1
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                Repeater {
+                                    model: root.outputNodes()
 
-                                    Row {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        spacing: 8
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: 100
+                                        height: 64
+                                        radius: 14
+                                        color: (root.sink && root.sink === modelData) ? Theme.accent : (devMouse.containsMouse ? Theme.accent : Theme.surface1)
+                                        border.color: Theme.surface1
+                                        border.width: 1
+                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                        Behavior on border.color { ColorAnimation { duration: 150 } }
 
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: (root.sink && root.sink === modelData) ? "󰄬" : "󰓃"
-                                            color: (root.sink && root.sink === modelData) ? Theme.bg : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 12
+                                        Column {
+                                            anchors.centerIn: parent
+                                            width: 88
+                                            spacing: 4
+
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: (root.sink && root.sink === modelData) ? "󰄬" : "󰓃"
+                                                color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                width: 88
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: root.nodeName(modelData)
+                                                color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 10
+                                                elide: Text.ElideRight
+                                            }
                                         }
 
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width - 28
-                                            text: root.nodeName(modelData)
-                                            color: (root.sink && root.sink === modelData) ? Theme.bg : Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 11
-                                            elide: Text.ElideRight
+                                        MouseArea {
+                                            id: devMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.setDefaultSink(modelData)
                                         }
-                                    }
-
-                                    MouseArea {
-                                        id: devMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.setDefaultSink(modelData)
                                     }
                                 }
                             }
@@ -605,54 +611,60 @@ PopupWindow {
 
                         Column {
                             width: parent.width
-                            spacing: 4
+                            spacing: 10
                             visible: root.inputNodes().length > 0
 
-                            Repeater {
-                                model: root.inputNodes()
+                            Flow {
+                                width: Math.min(parent.width, 320)
+                                x: (parent.width - width) / 2
+                                spacing: 10
 
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    width: inCol.width
-                                    height: 30
-                                    radius: 8
-                                    color: (root.source && root.source === modelData) ? Theme.accent : (inDevMouse.containsMouse ? Theme.surface1 : Theme.bg)
-                                    border.color: (root.source && root.source === modelData) ? Theme.accent : Theme.surface1
-                                    border.width: 1
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                Repeater {
+                                    model: root.inputNodes()
 
-                                    Row {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        spacing: 8
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: 100
+                                        height: 64
+                                        radius: 14
+                                        color: (root.source && root.source === modelData) ? Theme.accent : (inDevMouse.containsMouse ? Theme.accent : Theme.surface1)
+                                        border.color: Theme.surface1
+                                        border.width: 1
+                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                        Behavior on border.color { ColorAnimation { duration: 150 } }
 
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: (root.source && root.source === modelData) ? "󰄬" : "󰍬"
-                                            color: (root.source && root.source === modelData) ? Theme.bg : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 12
+                                        Column {
+                                            anchors.centerIn: parent
+                                            width: 88
+                                            spacing: 4
+
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: (root.source && root.source === modelData) ? "󰄬" : "󰍬"
+                                                color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                width: 88
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: root.nodeName(modelData)
+                                                color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 10
+                                                elide: Text.ElideRight
+                                            }
                                         }
 
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width - 28
-                                            text: root.nodeName(modelData)
-                                            color: (root.source && root.source === modelData) ? Theme.bg : Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 11
-                                            elide: Text.ElideRight
+                                        MouseArea {
+                                            id: inDevMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.setDefaultSource(modelData)
                                         }
-                                    }
-
-                                    MouseArea {
-                                        id: inDevMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.setDefaultSource(modelData)
                                     }
                                 }
                             }

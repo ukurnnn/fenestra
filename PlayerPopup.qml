@@ -374,29 +374,45 @@ PopupWindow {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Row {
-                        spacing: 6
+                    Flow {
+                        Layout.maximumWidth: 360
+                        spacing: 10
                         visible: root.playersList.length > 1
                         Repeater {
                             model: root.playersList
                             delegate: Rectangle {
                                 required property var modelData
-                                width: chipText.implicitWidth + 18
-                                height: 24
-                                radius: 12
-                                color: root.player === modelData ? Theme.accent : Theme.surface
-                                border.color: root.player === modelData ? Theme.accent : Theme.surface1
+                                width: 72; height: 44; radius: 14
+                                color: (root.player === modelData || playerMa.containsMouse) ? Theme.accent : Theme.surface
+                                border.color: Theme.surface1
                                 border.width: 1
                                 Behavior on color { ColorAnimation { duration: 150 } }
-                                Text {
-                                    id: chipText
+                                Column {
                                     anchors.centerIn: parent
-                                    text: modelData.identity || "player"
-                                    color: root.player === modelData ? Theme.bg : Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
-                                    font.bold: root.player === modelData
+                                    width: parent.width - 8
+                                    spacing: 2
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: "󰝚"
+                                        color: (root.player === modelData || playerMa.containsMouse) ? Theme.bg : Theme.fg
+                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        text: modelData.identity || "player"
+                                        color: (root.player === modelData || playerMa.containsMouse) ? Theme.bg : Theme.fgMuted
+                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
                                 }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectPlayer(modelData.identity || "") }
+                                MouseArea {
+                                    id: playerMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.selectPlayer(modelData.identity || "")
+                                }
                             }
                         }
                     }

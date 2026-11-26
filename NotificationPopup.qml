@@ -39,6 +39,7 @@ PanelWindow {
         Repeater {
             model: NotificationService.popups.slice(0, 5)
             delegate: GlassSurface {
+                id: notifCard
                 required property var modelData
                 property int notifId: modelData.id
                 width: 374
@@ -92,17 +93,41 @@ PanelWindow {
                     Text { Layout.fillWidth: true; visible: (modelData.body || "") !== ""; text: modelData.body || ""; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
 
                     Flow {
-                        Layout.fillWidth: true
-                        spacing: 6
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 350
+                        Layout.maximumWidth: 350
+                        property int actionRows: Math.ceil((notifCard.modelData.actions || []).length / 3)
+                        Layout.preferredHeight: actionRows * 42 + Math.max(0, actionRows - 1) * 10
+                        spacing: 10
                         visible: (modelData.actions || []).length > 0
                         Repeater {
                             model: modelData.actions || []
                             delegate: Rectangle {
                                 required property var modelData
-                                radius: 8; height: 24; width: actionText.implicitWidth + 14
+                                width: 100; height: 42; radius: 14
                                 color: actionArea.containsMouse ? Theme.accent : Theme.surface1
                                 border.color: Theme.glassBorder; border.width: 1
-                                Text { id: actionText; anchors.centerIn: parent; text: modelData.text || modelData.identifier || "Action"; color: actionArea.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
+                                Behavior on color { ColorAnimation { duration: 130 } }
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 2
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: "󰄬"
+                                        color: actionArea.containsMouse ? Theme.bg : Theme.accent
+                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                                    }
+                                    Text {
+                                        id: actionText
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 88
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: modelData.text || modelData.identifier || "Action"
+                                        color: actionArea.containsMouse ? Theme.bg : Theme.fg
+                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
+                                        elide: Text.ElideRight
+                                    }
+                                }
                                 MouseArea {
                                     id: actionArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: NotificationService.invokeAction(notifId, modelData.identifier)

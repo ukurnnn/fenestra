@@ -633,120 +633,118 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 2
+                    spacing: 10
                     model: launcher.displayItems
                     currentIndex: 0
 
-                    delegate: Rectangle {
+                    delegate: Item {
+                        id: resultDelegate
                         required property var modelData
                         required property int index
 
                         width: resultsList.width
-                        height: 34
-                        radius: 8
-                        color: index === resultsList.currentIndex ? Theme.accent : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
-                        border.color: index === resultsList.currentIndex ? Theme.accent : "transparent"
-                        border.width: 1
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                        height: 60
 
-                        property bool isApp: modelData.type === "app" && modelData.app
-                        property string iconName: isApp ? String(modelData.app.icon || "") : ""
-                        property string iconSource: {
-                            if (!isApp || iconName === "") return ""
-                            if (iconName.indexOf("/") !== -1 || iconName.indexOf("file://") === 0)
-                                return iconName.indexOf("file://") === 0 ? iconName : ("file://" + iconName)
-                            return Quickshell.iconPath(iconName, "application-x-executable")
-                        }
-                        property string glyph: {
-                            if (!isApp && modelData.icon) return modelData.icon
-                            if (isApp) return "󰣆"
-                            return "󰘔"
-                        }
+                        Rectangle {
+                            id: resultTile
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 128
+                            height: 60
+                            radius: 14
+                            color: index === resultsList.currentIndex ? Theme.accent : (hoverItem.containsMouse ? Theme.glassCardHover : Theme.surface1)
+                            border.color: index === resultsList.currentIndex ? Theme.accent : Theme.glassBorder
+                            border.width: 1
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            spacing: 8
-
-                            Item {
-                                Layout.preferredWidth: 22
-                                Layout.preferredHeight: 22
-                                Layout.alignment: Qt.AlignVCenter
-                                IconImage {
-                                    id: appIcon
-                                    anchors.fill: parent
-                                    source: iconSource
-                                    visible: iconSource !== "" && status !== Image.Error
-                                    asynchronous: true
-                                    mipmap: true
-                                    smooth: true
-                                }
-                                Text {
-                                    anchors.centerIn: parent
-                                    visible: iconSource === "" || appIcon.status === Image.Error
-                                    text: glyph
-                                    color: index === resultsList.currentIndex ? Theme.bg : Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 14
-                                }
+                            property bool isApp: resultDelegate.modelData.type === "app" && resultDelegate.modelData.app
+                            property string iconName: isApp ? String(resultDelegate.modelData.app.icon || "") : ""
+                            property string iconSource: {
+                                if (!isApp || iconName === "") return ""
+                                if (iconName.indexOf("/") !== -1 || iconName.indexOf("file://") === 0)
+                                    return iconName.indexOf("file://") === 0 ? iconName : ("file://" + iconName)
+                                return Quickshell.iconPath(iconName, "application-x-executable")
+                            }
+                            property string glyph: {
+                                if (!isApp && resultDelegate.modelData.icon) return resultDelegate.modelData.icon
+                                if (isApp) return "󰣆"
+                                return "󰘔"
                             }
 
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                spacing: 0
+                            Column {
+                                anchors.centerIn: parent
+                                width: 112
+                                spacing: 2
 
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: isApp ? (modelData.app.name || "") : (modelData.title || "")
-                                        color: index === resultsList.currentIndex ? Theme.bg : Theme.fg
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        elide: Text.ElideRight
+                                Item {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 18
+                                    height: 18
+                                    IconImage {
+                                        id: appIcon
+                                        anchors.fill: parent
+                                        source: resultTile.iconSource
+                                        visible: resultTile.iconSource !== "" && status !== Image.Error
+                                        asynchronous: true
+                                        mipmap: true
+                                        smooth: true
                                     }
-                                    Rectangle {
-                                        visible: !!modelData.badge
-                                        radius: 5
-                                        color: index === resultsList.currentIndex ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18) : Theme.surface1
-                                        border.color: index === resultsList.currentIndex ? "transparent" : Theme.glassBorder
-                                        implicitWidth: badgeText.implicitWidth + 8
-                                        implicitHeight: 16
-                                        Text {
-                                            id: badgeText
-                                            anchors.centerIn: parent
-                                            text: modelData.badge || ""
-                                            color: index === resultsList.currentIndex ? Theme.bg : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 8
-                                            font.bold: true
-                                        }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: resultTile.iconSource === "" || appIcon.status === Image.Error
+                                        text: resultTile.glyph
+                                        color: (index === resultsList.currentIndex || hoverItem.containsMouse) ? Theme.bg : Theme.fg
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 14
                                     }
                                 }
 
                                 Text {
-                                    Layout.fillWidth: true
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 112
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: resultTile.isApp ? (modelData.app.name || "") : (modelData.title || "")
+                                    color: (index === resultsList.currentIndex || hoverItem.containsMouse) ? Theme.bg : Theme.fg
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    id: badgeText
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 112
+                                    horizontalAlignment: Text.AlignHCenter
+                                    visible: !!modelData.badge
+                                    text: modelData.badge || ""
+                                    color: (index === resultsList.currentIndex || hoverItem.containsMouse) ? Theme.bg : Theme.fgMuted
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 8
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 112
+                                    horizontalAlignment: Text.AlignHCenter
                                     visible: text !== ""
-                                    text: isApp ? (modelData.app.genericName || modelData.app.comment || "") : (modelData.subtitle || "")
-                                    color: index === resultsList.currentIndex ? Theme.bg : Theme.fgMuted
+                                    text: resultTile.isApp ? (modelData.app.genericName || modelData.app.comment || "") : (modelData.subtitle || "")
+                                    color: (index === resultsList.currentIndex || hoverItem.containsMouse) ? Theme.bg : Theme.fgMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 9
                                     elide: Text.ElideRight
                                 }
                             }
-                        }
 
-                        MouseArea {
-                            id: hoverItem
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: launcher.launchItem(modelData)
+                            MouseArea {
+                                id: hoverItem
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: launcher.launchItem(modelData)
+                            }
                         }
                     }
                 }

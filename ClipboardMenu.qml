@@ -258,72 +258,92 @@ PanelWindow {
                 }
             }
 
-            ListView {
+            Flickable {
                 id: itemsList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
-                spacing: 6
-                model: root.filteredItems
+                contentWidth: width
+                contentHeight: itemsGrid.implicitHeight + 8
 
-                delegate: Rectangle {
-                    required property var modelData
-                    required property int index
+                GridLayout {
+                    id: itemsGrid
+                    width: Math.min(itemsList.width - 12, 554)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: 4
+                    columns: Math.max(1, Math.floor((width + 10) / 188))
+                    columnSpacing: 10
+                    rowSpacing: 10
 
-                    width: itemsList.width
-                    height: 60
-                    radius: 10
-                    color: hoverArea.containsMouse ? Theme.accent : Theme.surface
+                    Repeater {
+                        model: root.filteredItems
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 178
+                            height: 82
+                            radius: 14
+                            color: hoverArea.containsMouse ? Theme.accent : Theme.surface1
+                            border.color: Theme.glassBorder
+                            border.width: 1
 
-                        Text {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: {
-                                var t = modelData.text
-                                if (t.length > 150) return t.substring(0, 150) + "..."
-                                return t
-                            }
-                            color: hoverArea.containsMouse ? Theme.bg : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            Layout.alignment: Qt.AlignVCenter
-                            text: "󰆴"
-                            color: deleteArea.containsMouse ? Theme.red : (hoverArea.containsMouse ? Theme.bg : Theme.overlay)
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
                             Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: deleteGlyph
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: parent.top
+                                anchors.topMargin: 6
+                                text: "󰆴"
+                                color: deleteArea.containsMouse ? Theme.red : (hoverArea.containsMouse ? Theme.bg : Theme.overlay)
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 14
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                MouseArea {
+                                    id: deleteArea
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.deleteItem(modelData.id)
+                                }
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: deleteGlyph.bottom
+                                anchors.topMargin: 4
+                                width: 158
+                                height: 38
+                                horizontalAlignment: Text.AlignHCenter
+                                text: {
+                                    var t = modelData.text
+                                    if (t.length > 150) return t.substring(0, 150) + "..."
+                                    return t
+                                }
+                                color: hoverArea.containsMouse ? Theme.bg : Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 10
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
 
                             MouseArea {
-                                id: deleteArea
+                                id: hoverArea
                                 anchors.fill: parent
-                                anchors.margins: -6
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.deleteItem(modelData.id)
+                                onClicked: root.copyItem(modelData.id)
+                                propagateComposedEvents: true
                             }
                         }
-                    }
-
-                    MouseArea {
-                        id: hoverArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.copyItem(modelData.id)
-                        propagateComposedEvents: true
                     }
                 }
 

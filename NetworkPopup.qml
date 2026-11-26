@@ -499,81 +499,88 @@ PopupWindow {
 
                 Column {
                     width: parent.width
-                    spacing: 6
+                    spacing: 10
 
-                    Repeater {
-                        model: root.wifiNetworks
+                    Flow {
+                        width: Math.min(parent.width, 310)
+                        x: (parent.width - width) / 2
+                        spacing: 10
 
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: contentCol.width
-                            height: 42
-                            radius: 10
-                            color: modelData.inUse ? Theme.accent : (netMouse.containsMouse ? Theme.surface : Theme.surface1)
-                            border.color: modelData.inUse ? Theme.accent : "transparent"
-                            Behavior on color { ColorAnimation { duration: 150 } }
-                            Behavior on border.color { ColorAnimation { duration: 150 } }
+                        Repeater {
+                            model: root.wifiNetworks
 
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 8
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.signalIcon(modelData.signal)
-                                    color: modelData.inUse ? Theme.bg : Theme.green
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 14
-                                }
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: 150
+                                height: 80
+                                radius: 14
+                                color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                border.color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                border.width: 1
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on border.color { ColorAnimation { duration: 150 } }
 
                                 Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - 90
-                                    spacing: 0
+                                    anchors.centerIn: parent
+                                    width: 134
+                                    spacing: 2
 
                                     Text {
-                                        width: parent.width
-                                        text: modelData.ssid
-                                        color: modelData.inUse ? Theme.bg : Theme.fg
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: root.signalIcon(modelData.signal)
+                                        color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.green
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 12
+                                        font.pixelSize: 14
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 134
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: modelData.ssid
+                                        color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.fg
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 11
                                         elide: Text.ElideRight
                                     }
 
                                     Text {
-                                        width: parent.width
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 134
+                                        horizontalAlignment: Text.AlignHCenter
                                         text: modelData.security && modelData.security !== "--" ? modelData.security : "Open"
-                                        color: modelData.inUse ? Theme.bg : Theme.fgMuted
+                                        color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 134
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: modelData.inUse ? "Подключено" : modelData.signal + "%"
+                                        color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.fgMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                         elide: Text.ElideRight
                                     }
                                 }
 
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.inUse ? "Подключено" : modelData.signal + "%"
-                                    color: modelData.inUse ? Theme.bg : Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
-                                }
-                            }
-
-                            MouseArea {
-                                id: netMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (modelData.inUse) {
-                                        actionProc.command = ["bash", "-lc", "nmcli device disconnect " + (root.device || "wlan0")]
-                                    } else {
-                                        var ssid = (modelData.ssid || "").replace(/'/g, "'\\''")
-                                        actionProc.command = ["bash", "-lc", "nmcli dev wifi connect '" + ssid + "' || nm-connection-editor >/dev/null 2>&1 &"]
+                                MouseArea {
+                                    id: netMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (modelData.inUse) {
+                                            actionProc.command = ["bash", "-lc", "nmcli device disconnect " + (root.device || "wlan0")]
+                                        } else {
+                                            var ssid = (modelData.ssid || "").replace(/'/g, "'\\''")
+                                            actionProc.command = ["bash", "-lc", "nmcli dev wifi connect '" + ssid + "' || nm-connection-editor >/dev/null 2>&1 &"]
+                                        }
+                                        actionProc.running = true
                                     }
-                                    actionProc.running = true
                                 }
                             }
                         }

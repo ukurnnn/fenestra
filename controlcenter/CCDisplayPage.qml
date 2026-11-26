@@ -113,22 +113,43 @@ Flickable {
                                             }
                                         }
 
-                                        Row {
-                                            width: parent.width
-                                            spacing: 8
+                                        Flow {
+                                            width: Math.min(300, parent.width)
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            spacing: 10
                                             visible: BrightnessService.available
 
                                             Repeater {
                                                 model: [0, 25, 50, 75, 100]
                                                 delegate: Rectangle {
                                                     required property var modelData
-                                                    width: (brightPageCol.width - 32) / 5
-                                                    height: 30
-                                                    radius: 8
-                                                    color: stepMouse.containsMouse ? Theme.surface1 : (BrightnessService.percent === modelData ? Theme.accent : Theme.bg)
+                                                    width: 52
+                                                    height: 56
+                                                    radius: 14
+                                                    color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.accent : Theme.surface1
                                                     border.color: BrightnessService.percent === modelData ? Theme.accent : Theme.surface1
+                                                    border.width: 1
                                                     Behavior on color { ColorAnimation { duration: 120 } }
-                                                    Text { anchors.centerIn: parent; text: modelData + "%"; color: BrightnessService.percent === modelData ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+
+                                                    Column {
+                                                        anchors.centerIn: parent
+                                                        spacing: 4
+                                                        Text {
+                                                            anchors.horizontalCenter: parent.horizontalCenter
+                                                            text: "󰃟"
+                                                            color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.bg : Theme.fg
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 18
+                                                        }
+                                                        Text {
+                                                            anchors.horizontalCenter: parent.horizontalCenter
+                                                            text: modelData + "%"
+                                                            color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.bg : Theme.fg
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 10
+                                                            elide: Text.ElideRight
+                                                        }
+                                                    }
                                                     MouseArea {
                                                         id: stepMouse
                                                         anchors.fill: parent

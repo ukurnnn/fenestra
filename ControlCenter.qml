@@ -1184,45 +1184,52 @@ PanelWindow {
 
                     Rectangle { width: parent.width; height: 1; color: Theme.surface1 }
 
-                    Repeater {
-                        model: root.pages
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: parent.width
-                            height: 40
-                            radius: 10
-                            color: root.currentPage === modelData.id ? Theme.accent : (sideMouse.containsMouse ? Theme.surface1 : "transparent")
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                    Flow {
+                        width: 166
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 10
 
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 10
+                        Repeater {
+                            model: root.pages
+                            delegate: Rectangle {
+                                required property var modelData
+                                width: 78
+                                height: 60
+                                radius: 14
+                                color: root.currentPage === modelData.id ? Theme.accent : (sideMouse.containsMouse ? Theme.surface1 : Theme.surface)
+                                border.color: Theme.surface1
+                                border.width: 1
+                                Behavior on color { ColorAnimation { duration: 140 } }
 
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.icon
-                                    color: root.currentPage === modelData.id ? Theme.bg : Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 15
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: modelData.icon
+                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fg
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 18
+                                    }
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 66
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: modelData.label
+                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fgMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                    }
                                 }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.label
-                                    color: root.currentPage === modelData.id ? Theme.bg : Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                    elide: Text.ElideRight
-                                }
-                            }
 
-                            MouseArea {
-                                id: sideMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.currentPage = modelData.id
+                                MouseArea {
+                                    id: sideMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.currentPage = modelData.id
+                                }
                             }
                         }
                     }
@@ -1276,9 +1283,12 @@ PanelWindow {
 
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.surface }
 
-                    Row {
-                        Layout.fillWidth: true
-                        spacing: 6
+                    Flow {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 530
+                        Layout.preferredHeight: 56
+                        Layout.maximumWidth: 530
+                        spacing: 10
 
                         component QuickTile: Rectangle {
                             id: qt
@@ -1287,28 +1297,31 @@ PanelWindow {
                             required property bool active
                             signal clicked()
                             property bool hovered: qtMouse.containsMouse
-                            height: 34
-                            radius: 10
+                            width: 80
+                            height: 56
+                            radius: 14
                             color: active ? Theme.accent : (hovered ? Theme.surface1 : Theme.surface)
                             border.color: active ? Theme.accent : Theme.surface1
                             border.width: 1
                             Behavior on color { ColorAnimation { duration: 140 } }
                             Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                            Row {
+                            Column {
                                 anchors.centerIn: parent
-                                spacing: 6
+                                spacing: 4
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.horizontalCenter: parent.horizontalCenter
                                     text: qt.icon
-                                    color: qt.active ? Theme.bg : Theme.fg
+                                    color: qt.active || qt.hovered ? Theme.bg : Theme.fg
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 17
                                 }
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 70
+                                    horizontalAlignment: Text.AlignHCenter
                                     text: qt.label
-                                    color: qt.active ? Theme.bg : Theme.fg
+                                    color: qt.active || qt.hovered ? Theme.bg : Theme.fgMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
                                     elide: Text.ElideRight
@@ -1325,42 +1338,36 @@ PanelWindow {
                         }
 
                         QuickTile {
-                            width: (parent.width - 30) / 6
                             icon: root.netWifiEnabled ? "󰖩" : "󰖪"
                             label: "Wi-Fi"
                             active: root.netWifiEnabled
                             onClicked: root.toggleWifiRadio()
                         }
                         QuickTile {
-                            width: (parent.width - 30) / 6
                             icon: BluetoothService.powered ? "󰂯" : "󰂲"
                             label: "BT"
                             active: BluetoothService.powered
                             onClicked: BluetoothService.togglePower()
                         }
                         QuickTile {
-                            width: (parent.width - 30) / 6
                             icon: NotificationService.dnd ? "󰂛" : "󰂚"
                             label: "DND"
                             active: NotificationService.dnd
                             onClicked: NotificationService.toggleDnd()
                         }
                         QuickTile {
-                            width: (parent.width - 30) / 6
                             icon: (root.caffeineModule && root.caffeineModule.isInhibited) ? "󰅶" : "󰾪"
                             label: "Кофеин"
                             active: root.caffeineModule ? root.caffeineModule.isInhibited : false
                             onClicked: { if (root.caffeineModule) root.caffeineModule.toggle() }
                         }
                         QuickTile {
-                            width: (parent.width - 30) / 6
                             icon: root.sourceAudio && root.sourceAudio.muted ? "󰍭" : "󰍬"
                             label: "Мик"
                             active: !(root.sourceAudio && root.sourceAudio.muted)
                             onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
                         }
                         QuickTile {
-                            width: (parent.width - 30) / 6
                             icon: PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current) : "󰾅"
                             label: PowerProfileService.current === "performance" ? "Произв." : (PowerProfileService.current === "power-saver" ? "Эконом." : "Баланс")
                             active: PowerProfileService.available && PowerProfileService.current === "performance"

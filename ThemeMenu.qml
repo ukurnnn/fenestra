@@ -136,52 +136,43 @@ PanelWindow {
                 color: Theme.surface
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+            Flow {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.maximumWidth: 320
                 spacing: 12
 
                 Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 12
-                    color: root.focusIndex === 0 ? Theme.accent : (Theme.current === "mocha" ? Theme.surface1 : Theme.surface)
-                    border.color: root.focusIndex === 0 ? Theme.accent : (Theme.current === "mocha" ? Theme.accent : Theme.surface1)
-                    border.width: 2
+                    width: 120; height: 96; radius: 16
+                    color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.accent : Theme.surface
+                    border.color: Theme.surface1
+                    border.width: 1
 
                     Behavior on color { ColorAnimation { duration: 150 } }
 
-                    ColumnLayout {
+                    Column {
                         anchors.centerIn: parent
+                        width: parent.width - 16
                         spacing: 8
-
                         Text {
-                            Layout.alignment: Qt.AlignHCenter
+                            anchors.horizontalCenter: parent.horizontalCenter
                             text: "󰖙"
-                            color: root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fg
+                            color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 32
+                            font.pixelSize: 28
                         }
-
                         Text {
-                            Layout.alignment: Qt.AlignHCenter
+                            width: parent.width
                             text: "Mocha"
-                            color: root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fg
+                            color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fgMuted
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
-                            font.bold: true
-                        }
-
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "Тёмная"
-                            color: root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
                         }
                     }
 
                     MouseArea {
+                        id: mochaMa
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
@@ -193,46 +184,37 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 12
-                    color: root.focusIndex === 1 ? Theme.accent : (Theme.current === "latte" ? Theme.surface1 : Theme.surface)
-                    border.color: root.focusIndex === 1 ? Theme.accent : (Theme.current === "latte" ? Theme.accent : Theme.surface1)
-                    border.width: 2
+                    width: 120; height: 96; radius: 16
+                    color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.accent : Theme.surface
+                    border.color: Theme.surface1
+                    border.width: 1
 
                     Behavior on color { ColorAnimation { duration: 150 } }
 
-                    ColumnLayout {
+                    Column {
                         anchors.centerIn: parent
+                        width: parent.width - 16
                         spacing: 8
-
                         Text {
-                            Layout.alignment: Qt.AlignHCenter
+                            anchors.horizontalCenter: parent.horizontalCenter
                             text: "󰖚"
-                            color: root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fg
+                            color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 32
+                            font.pixelSize: 28
                         }
-
                         Text {
-                            Layout.alignment: Qt.AlignHCenter
+                            width: parent.width
                             text: "Latte"
-                            color: root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fg
+                            color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fgMuted
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
-                            font.bold: true
-                        }
-
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "Светлая"
-                            color: root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
                         }
                     }
 
                     MouseArea {
+                        id: latteMa
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor

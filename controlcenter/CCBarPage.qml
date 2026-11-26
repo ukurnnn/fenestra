@@ -29,87 +29,94 @@ Flickable {
                                     font.bold: true
                                 }
 
-                                Row {
+                                Item {
                                     width: parent.width
-                                    spacing: 10
+                                    implicitHeight: styleTiles.implicitHeight
 
-                                    Rectangle {
-                                        width: (parent.width - 20) / 3
-                                        height: 84
-                                        radius: 12
-                                        property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 0
-                                        color: BarConfig.style === "islands" ? Theme.accent : Theme.surface
-                                        border.color: kbdFocused ? Theme.accent2 : (BarConfig.style === "islands" ? Theme.accent : Theme.surface1)
-                                        border.width: kbdFocused ? 2 : 1
-                                        Behavior on color { ColorAnimation { duration: 180 } }
-                                        Behavior on border.color { ColorAnimation { duration: 180 } }
+                                    Flow {
+                                        id: styleTiles
+                                        width: Math.min(parent.width, 360)
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        spacing: 12
 
-                                        Column {
-                                            anchors.centerIn: parent
-                                            spacing: 4
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰕰"; color: BarConfig.style === "islands" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Островки"; color: BarConfig.style === "islands" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true }
+                                        Rectangle {
+                                            width: 112; height: 84
+                                            radius: 14
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 0
+                                            color: (BarConfig.style === "islands" || islandsMouse.containsMouse) ? Theme.accent : Theme.surface
+                                            border.color: kbdFocused ? Theme.accent2 : (BarConfig.style === "islands" ? Theme.accent : Theme.surface1)
+                                            border.width: kbdFocused ? 2 : 1
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                            Behavior on border.color { ColorAnimation { duration: 180 } }
+
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: 4
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰕰"; color: BarConfig.style === "islands" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: "Островки"; color: BarConfig.style === "islands" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
+                                            }
+
+                                            MouseArea {
+                                                id: islandsMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: BarConfig.setStyle("islands")
+                                            }
                                         }
 
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: BarConfig.setStyle("islands")
-                                        }
-                                    }
+                                        Rectangle {
+                                            width: 112; height: 84
+                                            radius: 14
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 1
+                                            color: (BarConfig.style === "monolithic" || monoMouse.containsMouse) ? Theme.accent : Theme.surface
+                                            border.color: kbdFocused ? Theme.accent2 : (BarConfig.style === "monolithic" ? Theme.accent : Theme.surface1)
+                                            border.width: kbdFocused ? 2 : 1
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                            Behavior on border.color { ColorAnimation { duration: 180 } }
 
-                                    Rectangle {
-                                        width: (parent.width - 20) / 3
-                                        height: 84
-                                        radius: 12
-                                        property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 1
-                                        color: BarConfig.style === "monolithic" ? Theme.accent : Theme.surface
-                                        border.color: kbdFocused ? Theme.accent2 : (BarConfig.style === "monolithic" ? Theme.accent : Theme.surface1)
-                                        border.width: kbdFocused ? 2 : 1
-                                        Behavior on color { ColorAnimation { duration: 180 } }
-                                        Behavior on border.color { ColorAnimation { duration: 180 } }
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: 4
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰘔"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: "Монолитный"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "плавающий"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
+                                            }
 
-                                        Column {
-                                            anchors.centerIn: parent
-                                            spacing: 4
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰘔"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Монолитный"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "плавающий"; color: BarConfig.style === "monolithic" ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: BarConfig.setStyle("monolithic")
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        width: (parent.width - 20) / 3
-                                        height: 84
-                                        radius: 12
-                                        property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 2
-                                        color: BarConfig.style === "full" ? Theme.accent : Theme.surface
-                                        border.color: kbdFocused ? Theme.accent2 : (BarConfig.style === "full" ? Theme.accent : Theme.surface1)
-                                        border.width: kbdFocused ? 2 : 1
-                                        Behavior on color { ColorAnimation { duration: 180 } }
-                                        Behavior on border.color { ColorAnimation { duration: 180 } }
-
-                                        Column {
-                                            anchors.centerIn: parent
-                                            spacing: 4
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰍹"; color: BarConfig.style === "full" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "На всю ширину"; color: BarConfig.style === "full" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "от края до края"; color: BarConfig.style === "full" ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
+                                            MouseArea {
+                                                id: monoMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: BarConfig.setStyle("monolithic")
+                                            }
                                         }
 
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: BarConfig.setStyle("full")
+                                        Rectangle {
+                                            width: 112; height: 84
+                                            radius: 14
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 2
+                                            color: (BarConfig.style === "full" || fullMouse.containsMouse) ? Theme.accent : Theme.surface
+                                            border.color: kbdFocused ? Theme.accent2 : (BarConfig.style === "full" ? Theme.accent : Theme.surface1)
+                                            border.width: kbdFocused ? 2 : 1
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                            Behavior on border.color { ColorAnimation { duration: 180 } }
+
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: 4
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰍹"; color: BarConfig.style === "full" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: "На всю ширину"; color: BarConfig.style === "full" ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "от края до края"; color: BarConfig.style === "full" ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
+                                            }
+
+                                            MouseArea {
+                                                id: fullMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: BarConfig.setStyle("full")
+                                            }
                                         }
                                     }
                                 }
@@ -132,70 +139,77 @@ Flickable {
                                     font.bold: true
                                 }
 
-                                Column {
+                                Item {
                                     width: parent.width
-                                    spacing: 8
+                                    implicitHeight: presetTiles.implicitHeight
 
-                                    Repeater {
-                                        model: { var _u = BarConfig.userPresets; var _a = BarConfig.activePreset; return BarConfig.allPresets() }
+                                    Flow {
+                                        id: presetTiles
+                                        width: Math.min(parent.width, 560)
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        spacing: 12
 
-                                        delegate: Rectangle {
-                                            required property var modelData
-                                            required property int index
-                                            width: barCol.width
-                                            height: 46
-                                            radius: 10
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === index + 3
-                                            color: BarConfig.activePreset === modelData.id ? Theme.accent : (presetMouse.containsMouse ? Theme.surface : Theme.surface1)
-                                            border.color: kbdFocused ? Theme.accent2 : (BarConfig.activePreset === modelData.id ? Theme.accent : "transparent")
-                                            border.width: kbdFocused ? 2 : (BarConfig.activePreset === modelData.id ? 1 : 0)
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                            Behavior on border.color { ColorAnimation { duration: 150 } }
+                                        Repeater {
+                                            model: { var _u = BarConfig.userPresets; var _a = BarConfig.activePreset; return BarConfig.allPresets() }
 
-                                            Row {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 12
-                                                anchors.rightMargin: 12
-                                                spacing: 10
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                required property int index
+                                                width: 176; height: 58
+                                                radius: 14
+                                                property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === index + 3
+                                                color: (BarConfig.activePreset === modelData.id || presetMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                                border.color: kbdFocused ? Theme.accent2 : (BarConfig.activePreset === modelData.id ? Theme.accent : Theme.surface1)
+                                                border.width: kbdFocused ? 2 : 1
+                                                Behavior on color { ColorAnimation { duration: 150 } }
+                                                Behavior on border.color { ColorAnimation { duration: 150 } }
 
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    text: BarConfig.activePreset === modelData.id ? "󰄬" : (modelData.style === "islands" ? "󰕰" : (modelData.style === "full" ? "󰍹" : "󰘔"))
-                                                    color: BarConfig.activePreset === modelData.id ? Theme.bg : Theme.fg
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 14
-                                                }
-
-                                                Column {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 40
-                                                    spacing: 1
+                                                Row {
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 10
+                                                    anchors.rightMargin: 10
+                                                    spacing: 10
 
                                                     Text {
-                                                        width: parent.width
-                                                        text: modelData.name
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: BarConfig.activePreset === modelData.id ? "󰄬" : (modelData.style === "islands" ? "󰕰" : (modelData.style === "full" ? "󰍹" : "󰘔"))
                                                         color: BarConfig.activePreset === modelData.id ? Theme.bg : Theme.fg
                                                         font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 12
-                                                        elide: Text.ElideRight
+                                                        font.pixelSize: 14
                                                     }
 
-                                                    Text {
-                                                        width: parent.width
-                                                        text: modelData.style === "full" ? "Монолитный (на всю ширину)" : (modelData.style === "monolithic" ? "Монолитный (плавающий)" : "Островки")
-                                                        color: BarConfig.activePreset === modelData.id ? Theme.bg : Theme.fgMuted
-                                                        font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 10
+                                                    Column {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: parent.width - 40
+                                                        spacing: 1
+
+                                                        Text {
+                                                            width: parent.width
+                                                            text: modelData.name
+                                                            color: BarConfig.activePreset === modelData.id ? Theme.bg : Theme.fg
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 12
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        Text {
+                                                            width: parent.width
+                                                            text: modelData.style === "full" ? "Монолитный (на всю ширину)" : (modelData.style === "monolithic" ? "Монолитный (плавающий)" : "Островки")
+                                                            color: BarConfig.activePreset === modelData.id ? Theme.bg : Theme.fgMuted
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 10
+                                                            elide: Text.ElideRight
+                                                        }
                                                     }
                                                 }
-                                            }
 
-                                            MouseArea {
-                                                id: presetMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: BarConfig.applyPreset(modelData.id)
+                                                MouseArea {
+                                                    id: presetMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: BarConfig.applyPreset(modelData.id)
+                                                }
                                             }
                                         }
                                     }
@@ -425,40 +439,47 @@ Flickable {
                                                                 }
                                                             }
 
-                                                            Row {
+                                                            Item {
                                                                 width: parent.width
-                                                                spacing: 4
+                                                                implicitHeight: sectionTiles.implicitHeight
 
-                                                                Repeater {
-                                                                    model: [
-                                                                        { id: "left", icon: "󰉢", label: "Слева" },
-                                                                        { id: "center", icon: "󰘞", label: "Центр" },
-                                                                        { id: "right", icon: "󰉣", label: "Справа" }
-                                                                    ]
-                                                                    delegate: Rectangle {
-                                                                        required property var modelData
-                                                                        width: (modCol.width - 8) / 3
-                                                                        height: 24
-                                                                        radius: 6
-                                                                        property bool active: moduleCard.sectionId === modelData.id
-                                                                        color: active ? Theme.accent : (secBtnMouse.containsMouse ? Theme.surface : Theme.surface1)
-                                                                        border.color: active ? Theme.accent : Theme.surface1
-                                                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                                                Flow {
+                                                                    id: sectionTiles
+                                                                    width: Math.min(parent.width, 200)
+                                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                                    spacing: 10
 
-                                                                        Row {
-                                                                            anchors.centerIn: parent
-                                                                            spacing: 4
-                                                                            Text { text: modelData.icon; color: active ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
-                                                                            Text { text: modelData.label; color: active ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9; elide: Text.ElideRight }
-                                                                        }
+                                                                    Repeater {
+                                                                        model: [
+                                                                            { id: "left", icon: "󰉢", label: "Слева" },
+                                                                            { id: "center", icon: "󰘞", label: "Центр" },
+                                                                            { id: "right", icon: "󰉣", label: "Справа" }
+                                                                        ]
+                                                                        delegate: Rectangle {
+                                                                            required property var modelData
+                                                                            width: 60; height: 28
+                                                                            radius: 14
+                                                                            property bool active: moduleCard.sectionId === modelData.id
+                                                                            color: (active || secBtnMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                                                            border.color: active ? Theme.accent : Theme.surface1
+                                                                            border.width: 1
+                                                                            Behavior on color { ColorAnimation { duration: 120 } }
 
-                                                                        MouseArea {
-                                                                            id: secBtnMouse
-                                                                            anchors.fill: parent
-                                                                            hoverEnabled: true
-                                                                            cursorShape: Qt.PointingHandCursor
-                                                                            onClicked: {
-                                                                                if (!active) BarConfig.moveModuleToSection(moduleId, modelData.id)
+                                                                            Row {
+                                                                                anchors.centerIn: parent
+                                                                                spacing: 4
+                                                                                Text { text: modelData.icon; color: active ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                                                                                Text { width: 34; text: modelData.label; color: active ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9; elide: Text.ElideRight }
+                                                                            }
+
+                                                                            MouseArea {
+                                                                                id: secBtnMouse
+                                                                                anchors.fill: parent
+                                                                                hoverEnabled: true
+                                                                                cursorShape: Qt.PointingHandCursor
+                                                                                onClicked: {
+                                                                                    if (!active) BarConfig.moveModuleToSection(moduleId, modelData.id)
+                                                                                }
                                                                             }
                                                                         }
                                                                     }

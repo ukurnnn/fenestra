@@ -92,67 +92,89 @@ Flickable {
                                     }
                                 }
 
-                                Repeater {
-                                    model: [
-                                        { icon: "󰌾", label: "Заблокировать", cmd: ["loginctl", "lock-session"], danger: false },
-                                        { icon: "󰍃", label: "Выйти из сессии", cmd: ["niri", "msg", "action", "quit", "-s"], danger: true },
-                                        { icon: "󰒲", label: "Сон", cmd: ["systemctl", "suspend"], danger: true },
-                                        { icon: "󰜉", label: "Перезагрузка", cmd: ["systemctl", "reboot"], danger: true },
-                                        { icon: "󰐥", label: "Выключение", cmd: ["systemctl", "poweroff"], danger: true }
-                                    ]
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        required property int index
-                                        width: powerCol.width
-                                        height: 52
-                                        radius: 12
-                                        color: pHoldArea.containsMouse ? Theme.surface1 : Theme.surface
-                                        border.color: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.surface1)
-                                        border.width: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? 2 : 1
-                                        clip: true
+                                Flow {
+                                    width: Math.min(parent.width, 520)
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 10
 
-                                        Rectangle {
-                                            anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-                                            width: parent.width * pHoldArea.holdProgress
-                                            radius: 12
-                                            color: Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.32)
-                                            visible: modelData.danger
-                                        }
+                                    Repeater {
+                                        model: [
+                                            { icon: "󰌾", label: "Заблокировать", cmd: ["loginctl", "lock-session"], danger: false },
+                                            { icon: "󰍃", label: "Выйти из сессии", cmd: ["niri", "msg", "action", "quit", "-s"], danger: true },
+                                            { icon: "󰒲", label: "Сон", cmd: ["systemctl", "suspend"], danger: true },
+                                            { icon: "󰜉", label: "Перезагрузка", cmd: ["systemctl", "reboot"], danger: true },
+                                            { icon: "󰐥", label: "Выключение", cmd: ["systemctl", "poweroff"], danger: true }
+                                        ]
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            required property int index
+                                            width: 96
+                                            height: 80
+                                            radius: 14
+                                            color: pHoldArea.containsMouse ? Theme.surface1 : Theme.surface
+                                            border.color: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.surface1)
+                                            border.width: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? 2 : 1
+                                            Behavior on color { ColorAnimation { duration: 140 } }
+                                            clip: true
 
-                                        RowLayout {
-                                            anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 12
-                                            Text { text: modelData.icon; color: modelData.danger ? Theme.red : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
-                                            Text { Layout.fillWidth: true; text: modelData.label; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; elide: Text.ElideRight }
-                                            Text {
+                                            Rectangle {
+                                                anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
+                                                width: parent.width * pHoldArea.holdProgress
+                                                radius: 14
+                                                color: Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.32)
                                                 visible: modelData.danger
-                                                text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : "Удержать"
-                                                color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                             }
-                                        }
 
-                                        MouseArea {
-                                            id: pHoldArea
-                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            property real holdProgress: 0
-                                            property bool fired: false
-                                            property int holdMs: 900
-
-                                            onPressed: { fired = false; holdProgress = 0; if (modelData.danger) pHoldTimer.restart() }
-                                            onReleased: {
-                                                if (modelData.danger) { pHoldTimer.stop(); holdProgress = 0; return }
-                                                if (!fired) { fired = true; cc.visible = false; Quickshell.execDetached(modelData.cmd) }
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: 4
+                                                Text {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    text: modelData.icon
+                                                    color: modelData.danger ? Theme.red : Theme.fg
+                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
+                                                }
+                                                Text {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    width: 84
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    text: modelData.label
+                                                    color: Theme.fg
+                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                    elide: Text.ElideRight
+                                                }
+                                                Text {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    visible: modelData.danger
+                                                    text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : "Удержать"
+                                                    color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
+                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                }
                                             }
-                                            onCanceled: { pHoldTimer.stop(); holdProgress = 0; fired = false }
 
-                                            Timer {
-                                                id: pHoldTimer
-                                                interval: 16; repeat: true
-                                                onTriggered: {
-                                                    if (!pHoldArea.pressed) { stop(); pHoldArea.holdProgress = 0; return }
-                                                    pHoldArea.holdProgress = Math.min(1, pHoldArea.holdProgress + (16 / pHoldArea.holdMs))
-                                                    if (pHoldArea.holdProgress >= 1 && !pHoldArea.fired) {
-                                                        pHoldArea.fired = true; stop(); cc.visible = false; Quickshell.execDetached(modelData.cmd); pHoldArea.holdProgress = 0
+                                            MouseArea {
+                                                id: pHoldArea
+                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                property real holdProgress: 0
+                                                property bool fired: false
+                                                property int holdMs: 900
+
+                                                onPressed: { fired = false; holdProgress = 0; if (modelData.danger) pHoldTimer.restart() }
+                                                onReleased: {
+                                                    if (modelData.danger) { pHoldTimer.stop(); holdProgress = 0; return }
+                                                    if (!fired) { fired = true; cc.visible = false; Quickshell.execDetached(modelData.cmd) }
+                                                }
+                                                onCanceled: { pHoldTimer.stop(); holdProgress = 0; fired = false }
+
+                                                Timer {
+                                                    id: pHoldTimer
+                                                    interval: 16; repeat: true
+                                                    onTriggered: {
+                                                        if (!pHoldArea.pressed) { stop(); pHoldArea.holdProgress = 0; return }
+                                                        pHoldArea.holdProgress = Math.min(1, pHoldArea.holdProgress + (16 / pHoldArea.holdMs))
+                                                        if (pHoldArea.holdProgress >= 1 && !pHoldArea.fired) {
+                                                            pHoldArea.fired = true; stop(); cc.visible = false; Quickshell.execDetached(modelData.cmd); pHoldArea.holdProgress = 0
+                                                        }
                                                     }
                                                 }
                                             }
