@@ -10,7 +10,8 @@ PanelWindow {
     id: root
 
     anchors { bottom: true; left: true; right: true }
-    implicitHeight: 12 + 12 + DockConfig.iconSize + 16
+    property int stripHeight: 16
+    implicitHeight: stripHeight * 2 + DockConfig.iconSize + 16
     color: "transparent"
     visible: DockConfig.resolvedPins.length > 0
     exclusiveZone: 0
@@ -18,6 +19,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {
         Region { item: hoverStrip }
+        Region { item: approachZone }
         Region { item: dockSurface }
     }
 
@@ -44,19 +46,38 @@ PanelWindow {
 
     onVisibleChanged: if (!visible) root.revealed = false
 
+    // Qt sends `entered` to the new MouseArea before `exited` to the old one.
+    // With sibling hover areas, every exit therefore re-scheduled a hide after
+    // the matching enter had cancelled it, so pausing on the dock closed it.
+    // One owner behind the content sees only real entry into / exit from the zone.
+    MouseArea {
+        id: hoverZone
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        cursorShape: {
+            if (!containsMouse) return Qt.ArrowCursor
+            var p = dockRow.mapFromItem(hoverZone, mouseX, mouseY)
+            return (p.x >= 0 && p.x < dockRow.width && p.y >= 0 && p.y < dockRow.height)
+                ? Qt.PointingHandCursor : Qt.ArrowCursor
+        }
+        onEntered: { root.cancelHide(); root.revealed = true }
+        onExited: if (!root.dragging) root.scheduleHide()
+    }
+
     Item {
         id: hoverStrip
         anchors.bottom: parent.bottom
-        height: 12
+        height: root.stripHeight
         width: parent.width
+    }
 
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.NoButton
-            onEntered: { root.cancelHide(); root.revealed = true }
-            onExited: if (!root.dragging) root.scheduleHide()
-        }
+    Item {
+        id: approachZone
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        width: dockRow.implicitWidth + 32
+        height: dockSurface.height + root.stripHeight
     }
 
     Process {
@@ -93,7 +114,7 @@ PanelWindow {
         id: dockSurface
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.revealed ? 12 : -dockSurface.height - 4
+        anchors.bottomMargin: root.revealed ? root.stripHeight : -dockSurface.height - 4
         width: dockRow.implicitWidth + 32
         height: DockConfig.iconSize + 16
         radius: 16
@@ -110,15 +131,6 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: 180 } }
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-        MouseArea {
-            id: surfaceHover
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.NoButton
-            onEntered: root.cancelHide()
-            onExited: if (!root.dragging) root.scheduleHide()
-        }
-
         Row {
             id: dockRow
             anchors.centerIn: parent
@@ -134,6 +146,11 @@ PanelWindow {
                     required property int index
                     property var entry: modelData
                     property bool dragged: false
+                    property bool hovered: {
+                        if (!hoverZone.containsMouse) return false
+                        var p = iconDelegate.mapFromItem(hoverZone, hoverZone.mouseX, hoverZone.mouseY)
+                        return p.x >= 0 && p.x < iconDelegate.width && p.y >= 0 && p.y < iconDelegate.height
+                    }
                     z: iconMouse.drag.active ? 2 : 0
                     opacity: iconMouse.drag.active ? 0.8 : 1
                     property string iconName: String(entry.icon || "")
@@ -151,7 +168,7 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 10
-                        color: iconMouse.containsMouse ? Theme.glassCardHover : "transparent"
+                        color: iconDelegate.hovered ? Theme.glassCardHover : "transparent"
                     }
 
                     Item {
@@ -193,7 +210,7 @@ PanelWindow {
                     MouseArea {
                         id: iconMouse
                         anchors.fill: parent
-                        hoverEnabled: true
+                        hoverEnabled: false
                         cursorShape: Qt.PointingHandCursor
                         drag.target: iconDelegate
                         drag.axis: Drag.XAxis
@@ -204,8 +221,6 @@ PanelWindow {
                         }
                         onPressed: iconDelegate.dragged = false
                         onPositionChanged: if (drag.active) iconDelegate.dragged = true
-                        onEntered: root.cancelHide()
-                        onExited: if (!surfaceHover.containsMouse && !drag.active) root.scheduleHide()
                         onReleased: {
                             var step = DockConfig.iconSize + dockRow.spacing
                             var target = Math.round(iconDelegate.x / step)
@@ -221,7 +236,6 @@ PanelWindow {
                                 iconDelegate.x = sourceIndex * step
                             }
                             root.dragging = false
-                            if (!surfaceHover.containsMouse && !iconMouse.containsMouse) root.scheduleHide()
                         }
                         onClicked: {
                             if (iconDelegate.dragged) return
