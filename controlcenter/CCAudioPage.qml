@@ -220,30 +220,25 @@ Flickable {
                                                 id: outTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int minTileW: 112
+                                                readonly property int tileW: 112
                                                 readonly property int tileH: 68
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(outNodesRep.count, Math.floor((width + gap) / (minTileW + gap))))
-                                                readonly property int tileRows: Math.ceil(outNodesRep.count / cols)
-                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                                readonly property int cols: Math.max(1, Math.min(outNodesRep.count, Math.floor((width + gap) / (tileW + gap))))
                                                 columns: cols
-                                                columnSpacing: gap
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                                 rowSpacing: gap
                                                 Repeater {
                                                     id: outNodesRep
                                                     model: cc.outputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        // qmllint disable unqualified
-                                                        width: outTiles.tileW; height: 68; radius: 14
-                                                        // qmllint enable unqualified
+                                                        width: 112; height: 68; radius: 14
                                                         color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Behavior on border.color { ColorAnimation { duration: 150 } }
                                                         Column {
                                                             anchors.centerIn: parent
-                                                            width: parent.width
                                                             spacing: 6
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -253,7 +248,7 @@ Flickable {
                                                             }
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
-                                                                width: parent.width - 8; horizontalAlignment: Text.AlignHCenter
+                                                                width: 96; horizontalAlignment: Text.AlignHCenter
                                                                 text: cc.nodeName(modelData)
                                                                 color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fg
                                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
@@ -311,30 +306,25 @@ Flickable {
                                                 id: inTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int minTileW: 112
+                                                readonly property int tileW: 112
                                                 readonly property int tileH: 68
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(inNodesRep.count, Math.floor((width + gap) / (minTileW + gap))))
-                                                readonly property int tileRows: Math.ceil(inNodesRep.count / cols)
-                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                                readonly property int cols: Math.max(1, Math.min(inNodesRep.count, Math.floor((width + gap) / (tileW + gap))))
                                                 columns: cols
-                                                columnSpacing: gap
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                                 rowSpacing: gap
                                                 Repeater {
                                                     id: inNodesRep
                                                     model: cc.inputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        // qmllint disable unqualified
-                                                        width: inTiles.tileW; height: 68; radius: 14
-                                                        // qmllint enable unqualified
+                                                        width: 112; height: 68; radius: 14
                                                         color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Behavior on border.color { ColorAnimation { duration: 150 } }
                                                         Column {
                                                             anchors.centerIn: parent
-                                                            width: parent.width
                                                             spacing: 6
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -344,7 +334,7 @@ Flickable {
                                                             }
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
-                                                                width: parent.width - 8; horizontalAlignment: Text.AlignHCenter
+                                                                width: 96; horizontalAlignment: Text.AlignHCenter
                                                                 text: cc.nodeName(modelData)
                                                                 color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fg
                                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight

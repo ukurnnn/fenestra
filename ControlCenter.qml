@@ -1186,29 +1186,26 @@ PanelWindow {
 
                     Item {
                         width: parent.width
-                        readonly property int tileRows: tiles.tileRows
-                        height: tileRows * tiles.tileH + Math.max(0, tileRows - 1) * 10
+                        readonly property int rows: Math.ceil(root.pages.length / tiles.cols)
+                        height: rows * 60 + Math.max(0, rows - 1) * 10
 
                         GridLayout {
                             id: tiles
                             anchors.top: parent.top
                             width: parent.width
-                            readonly property int gap: 10
-                            readonly property int minTileW: 78
+                            readonly property int tileW: 78
                             readonly property int tileH: 60
-                            readonly property int cols: Math.max(1, Math.min(root.pages.length, Math.floor((width + gap) / (minTileW + gap))))
-                            readonly property int tileRows: Math.ceil(root.pages.length / cols)
-                            readonly property real tileW: (width - (cols - 1) * gap) / cols
+                            readonly property int gap: 10
+                            readonly property int cols: Math.max(1, Math.min(root.pages.length, Math.floor((width + gap) / (tileW + gap))))
                             columns: cols
-                            columnSpacing: gap
+                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                             rowSpacing: gap
 
                             Repeater {
-                                property real tileW: tiles.tileW
                                 model: root.pages
                                 delegate: Rectangle {
                                     required property var modelData
-                                    width: parent.tileW
+                                    width: 78
                                     height: 60
                                     radius: 14
                                     color: root.currentPage === modelData.id ? Theme.accent : (sideMouse.containsMouse ? Theme.surface1 : Theme.surface)
@@ -1218,7 +1215,6 @@ PanelWindow {
 
                                     Column {
                                         anchors.centerIn: parent
-                                        width: parent.width - 12
                                         spacing: 4
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
@@ -1229,7 +1225,7 @@ PanelWindow {
                                         }
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: parent.width
+                                            width: 66
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.label
                                             color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fgMuted
@@ -1302,21 +1298,19 @@ PanelWindow {
 
                     Item {
                         Layout.fillWidth: true
-                        readonly property int tileRows: quickTiles.tileRows
-                        Layout.preferredHeight: tileRows * quickTiles.tileH + Math.max(0, tileRows - 1) * 10
+                        readonly property int rows: Math.ceil(6 / quickTiles.cols)
+                        Layout.preferredHeight: rows * 56 + Math.max(0, rows - 1) * 10
 
                         GridLayout {
                             id: quickTiles
                             anchors.top: parent.top
                             width: parent.width
-                            readonly property int gap: 10
-                            readonly property int minTileW: 80
+                            readonly property int tileW: 80
                             readonly property int tileH: 56
-                            readonly property int cols: Math.max(1, Math.min(6, Math.floor((width + gap) / (minTileW + gap))))
-                            readonly property int tileRows: Math.ceil(6 / cols)
-                            readonly property real tileW: (width - (cols - 1) * gap) / cols
+                            readonly property int gap: 10
+                            readonly property int cols: Math.max(1, Math.min(6, Math.floor((width + gap) / (tileW + gap))))
                             columns: cols
-                            columnSpacing: gap
+                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                             rowSpacing: gap
 
                             component QuickTile: Rectangle {
@@ -1324,10 +1318,9 @@ PanelWindow {
                                 required property string icon
                                 required property string label
                                 required property bool active
-                                required property real tileW
                                 signal clicked()
                                 property bool hovered: qtMouse.containsMouse
-                                width: tileW
+                                width: 80
                                 height: 56
                                 radius: 14
                                 color: active ? Theme.accent : (hovered ? Theme.surface1 : Theme.surface)
@@ -1338,7 +1331,6 @@ PanelWindow {
 
                                 Column {
                                     anchors.centerIn: parent
-                                    width: parent.width - 8
                                     spacing: 4
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
@@ -1349,7 +1341,7 @@ PanelWindow {
                                     }
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        width: parent.width
+                                        width: 70
                                         horizontalAlignment: Text.AlignHCenter
                                         text: qt.label
                                         color: qt.active || qt.hovered ? Theme.bg : Theme.fgMuted
@@ -1369,42 +1361,36 @@ PanelWindow {
                             }
 
                             QuickTile {
-                                tileW: quickTiles.tileW
                                 icon: root.netWifiEnabled ? "󰖩" : "󰖪"
                                 label: "Wi-Fi"
                                 active: root.netWifiEnabled
                                 onClicked: root.toggleWifiRadio()
                             }
                             QuickTile {
-                                tileW: quickTiles.tileW
                                 icon: BluetoothService.powered ? "󰂯" : "󰂲"
                                 label: "BT"
                                 active: BluetoothService.powered
                                 onClicked: BluetoothService.togglePower()
                             }
                             QuickTile {
-                                tileW: quickTiles.tileW
                                 icon: NotificationService.dnd ? "󰂛" : "󰂚"
                                 label: "DND"
                                 active: NotificationService.dnd
                                 onClicked: NotificationService.toggleDnd()
                             }
                             QuickTile {
-                                tileW: quickTiles.tileW
                                 icon: (root.caffeineModule && root.caffeineModule.isInhibited) ? "󰅶" : "󰾪"
                                 label: "Кофеин"
                                 active: root.caffeineModule ? root.caffeineModule.isInhibited : false
                                 onClicked: { if (root.caffeineModule) root.caffeineModule.toggle() }
                             }
                             QuickTile {
-                                tileW: quickTiles.tileW
                                 icon: root.sourceAudio && root.sourceAudio.muted ? "󰍭" : "󰍬"
                                 label: "Мик"
                                 active: !(root.sourceAudio && root.sourceAudio.muted)
                                 onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
                             }
                             QuickTile {
-                                tileW: quickTiles.tileW
                                 icon: PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current) : "󰾅"
                                 label: PowerProfileService.current === "performance" ? "Произв." : (PowerProfileService.current === "power-saver" ? "Эконом." : "Баланс")
                                 active: PowerProfileService.available && PowerProfileService.current === "performance"

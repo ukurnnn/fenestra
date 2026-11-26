@@ -67,14 +67,12 @@ Flickable {
                 id: sizeTiles
                 anchors.top: parent.top
                 width: parent.width
-                readonly property int minTileW: 96
+                readonly property int tileW: 96
                 readonly property int tileH: 76
                 readonly property int gap: 10
-                readonly property int cols: Math.max(1, Math.min(sizeRep.count, Math.floor((width + gap) / (minTileW + gap))))
-                readonly property int tileRows: Math.ceil(sizeRep.count / cols)
-                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                readonly property int cols: Math.max(1, Math.min(sizeRep.count, Math.floor((width + gap) / (tileW + gap))))
                 columns: cols
-                columnSpacing: gap
+                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                 rowSpacing: gap
 
                 Repeater {
@@ -88,9 +86,7 @@ Flickable {
                         property bool selected: DockConfig.iconSize === sizeTile.modelData
                         property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0
 
-                        // qmllint disable unqualified
-                        width: sizeTiles.tileW
-                        // qmllint enable unqualified
+                        width: 96
                         height: 76
                         radius: 14
                         color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.accent : Theme.surface
@@ -100,7 +96,6 @@ Flickable {
 
                         Column {
                             anchors.centerIn: parent
-                            width: parent.width
                             spacing: 6
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -111,7 +106,7 @@ Flickable {
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: parent.width - 8
+                                width: 84
                                 horizontalAlignment: Text.AlignHCenter
                                 text: String(sizeTile.modelData) + " px"
                                 color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg

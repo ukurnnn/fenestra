@@ -25,29 +25,27 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    readonly property int tileRows: tiles.tileRows
-                                    height: tileRows * tiles.tileH + Math.max(0, tileRows - 1) * 10
+                                    readonly property int rows: Math.ceil(2 / tiles.cols)
+                                    height: rows * 84 + Math.max(0, rows - 1) * 10
 
                                     GridLayout {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int gap: 10
-                                        readonly property int minTileW: 120
+                                        readonly property int tileW: 120
                                         readonly property int tileH: 84
-                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (minTileW + gap))))
-                                        readonly property int tileRows: Math.ceil(2 / cols)
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Item {
-                                            Layout.preferredWidth: tiles.tileW
+                                            Layout.preferredWidth: 120
                                             Layout.preferredHeight: 84
                                             Rectangle {
                                                 id: cafTile
-                                                width: tiles.tileW; height: 84; radius: 16
+                                                width: 120; height: 84; radius: 16
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 1
                                                 property bool inhibited: cc.caffeineModule && cc.caffeineModule.isInhibited
                                                 property bool active: cafMouse.containsMouse || kbdFocused || inhibited
@@ -79,11 +77,11 @@ Flickable {
                                         }
 
                                         Item {
-                                            Layout.preferredWidth: tiles.tileW
+                                            Layout.preferredWidth: 120
                                             Layout.preferredHeight: 84
                                             Rectangle {
                                                 id: layTile
-                                                width: tiles.tileW; height: 84; radius: 16
+                                                width: 120; height: 84; radius: 16
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 2
                                                 property bool active: layoutMouse.containsMouse || kbdFocused
                                                 color: active ? Theme.accent : Theme.surface
@@ -117,26 +115,23 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    readonly property int tileRows: quickFlow.tileRows
-                                    height: tileRows * quickFlow.tileH + Math.max(0, tileRows - 1) * 10
+                                    readonly property int rows: Math.ceil(quickRep.count / quickFlow.cols)
+                                    height: rows * 84 + Math.max(0, rows - 1) * 10
 
                                     GridLayout {
                                         id: quickFlow
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int gap: 10
-                                        readonly property int minTileW: 96
+                                        readonly property int tileW: 96
                                         readonly property int tileH: 84
-                                        readonly property int cols: Math.max(1, Math.min(quickRep.count, Math.floor((width + gap) / (minTileW + gap))))
-                                        readonly property int tileRows: Math.ceil(quickRep.count / cols)
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int gap: 10
+                                        readonly property int cols: Math.max(1, Math.min(quickRep.count, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Repeater {
                                             id: quickRep
-                                            property real tileW: quickFlow.tileW
                                             model: [
                                                 { icon: "󰀻", label: "Приложения", idx: 3, action: function() { cc.openAndClose(cc.appLauncher) } },
                                                 { icon: "󰅇", label: "Буфер", idx: 4, action: function() { cc.openAndClose(cc.clipboardMenu) } },
@@ -147,7 +142,7 @@ Flickable {
                                             ]
                                             delegate: Rectangle {
                                                 required property var modelData
-                                                width: parent.tileW; height: 84; radius: 14
+                                                width: 96; height: 84; radius: 14
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
                                                 property bool active: gMouse.containsMouse || kbdFocused
                                                 color: active ? Theme.accent : Theme.surface
