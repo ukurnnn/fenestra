@@ -79,6 +79,12 @@ Item {
                 (candidate.trackArtist && candidate.trackArtist !== ""))
     }
 
+    function refreshFreshTimestamp() {
+        if (root.player && playerIsListed(root.player) && isFreshPlayer(root.player)) {
+            root.lastFreshAt = Date.now()
+        }
+    }
+
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
         var chosen = null
@@ -172,6 +178,14 @@ Item {
         repeat: true
         running: root.pendingStale
         onTriggered: root.updatePlayer()
+    }
+
+    Timer {
+        id: freshWatchTimer
+        interval: 1000
+        repeat: true
+        running: root.player !== null && !root.pendingStale
+        onTriggered: root.refreshFreshTimestamp()
     }
 
     Process {
