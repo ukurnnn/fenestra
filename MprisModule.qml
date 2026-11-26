@@ -16,6 +16,9 @@ Item {
     property real position: 0
     property real length: 0
     property string mediaAccentHex: ""
+    property int lastFreshAt: 0
+    readonly property int staleGraceMs: 2500
+    property bool pendingStale: false
     readonly property real progress: (length > 0 && position >= 0) ? Math.max(0, Math.min(1, position / length)) : 0
     readonly property bool playing: player ? player.isPlaying : false
     readonly property bool hasTrack: trackText !== "" || artistText !== ""
@@ -48,56 +51,71 @@ Item {
         }
     }
 
+    function clearTrack() {
+        root.player = null
+        root.trackText = ""
+        root.artistText = ""
+        root.albumText = ""
+        root.albumArt = ""
+        root.position = 0
+        root.length = 0
+        root.mediaAccentHex = ""
+        root.pendingStale = false
+        updateMediaAccentState()
+    }
+
+    function playerIsListed(candidate) {
+        var players = Mpris.players ? Mpris.players.values : []
+        for (var k = 0; k < players.length; k++) {
+            if (players[k] === candidate) return true
+        }
+        return false
+    }
+
+    function isFreshPlayer(candidate) {
+        if (!candidate) return false
+        if (candidate.playbackState === MprisPlaybackState.Stopped) return false
+        return ((candidate.trackTitle && candidate.trackTitle !== "") ||
+                (candidate.trackArtist && candidate.trackArtist !== ""))
+    }
+
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
         var chosen = null
 
-        if (players && players.length > 0) {
-            for (var i = 0; i < players.length; i++) {
-                if (players[i].isPlaying) { chosen = players[i]; break }
-            }
-            if (!chosen) {
-                for (var j = 0; j < players.length; j++) {
-                    if ((players[j].trackTitle && players[j].trackTitle !== "") || (players[j].trackArtist && players[j].trackArtist !== "")) {
-                        chosen = players[j]; break
-                    }
-                }
-            }
-            if (!chosen) chosen = players[0]
+        for (var i = 0; i < players.length; i++) {
+            if (players[i].isPlaying && isFreshPlayer(players[i])) { chosen = players[i]; break }
         }
-
-        if (!chosen && root.trackText !== "") {
-            retryTimer.restart()
-            return
-        }
-
-        root.player = chosen
         if (!chosen) {
-            root.trackText = ""
-            root.artistText = ""
-            root.albumText = ""
-            root.albumArt = ""
-            root.position = 0
-            root.length = 0
-            root.mediaAccentHex = ""
+            for (var j = 0; j < players.length; j++) {
+                if (isFreshPlayer(players[j])) { chosen = players[j]; break }
+            }
+        }
+
+        if (chosen && playerIsListed(chosen)) {
+            root.pendingStale = false
+            root.lastFreshAt = Date.now()
+            root.player = chosen
+            root.trackText = chosen.trackTitle || ""
+            root.artistText = chosen.trackArtist || ""
+            root.albumText = chosen.trackAlbum || ""
+            root.albumArt = chosen.trackArtUrl || ""
+            root.length = chosen.length || 0
+            root.position = chosen.position || 0
             updateMediaAccentState()
             return
         }
 
-        var title = chosen.trackTitle || ""
-        var artist = chosen.trackArtist || ""
-        if (title === "" && artist === "") {
-            retryTimer.restart()
+        if (root.player === null && root.trackText === "" && root.artistText === "") {
+            root.pendingStale = false
             return
         }
-
-        root.trackText = title
-        root.artistText = artist
-        root.albumText = chosen.trackAlbum || ""
-        root.albumArt = chosen.trackArtUrl || ""
-        root.length = chosen.length || 0
-        root.position = chosen.position || 0
-        updateMediaAccentState()
+        root.pendingStale = true
+        if (Date.now() - root.lastFreshAt >= root.staleGraceMs) {
+            clearTrack()
+            return
+        }
+        retryTimer.restart()
     }
 
 
@@ -125,6 +143,7 @@ Item {
         ignoreUnknownSignals: true
         function onPostTrackChanged() { retryTimer.restart(); retryTimer2.restart() }
         function onIsPlayingChanged() { root.updatePlayer() }
+        function onPlaybackStateChanged() { root.updatePlayer() }
         function onTrackArtUrlChanged() { root.updatePlayer() }
         function onTrackTitleChanged() { root.updatePlayer() }
         function onTrackArtistChanged() { root.updatePlayer() }
@@ -146,6 +165,14 @@ Item {
 
     Timer { id: retryTimer; interval: 350; repeat: false; onTriggered: root.updatePlayer() }
     Timer { id: retryTimer2; interval: 900; repeat: false; onTriggered: root.updatePlayer() }
+
+    Timer {
+        id: freshnessTimer
+        interval: 500
+        repeat: true
+        running: root.pendingStale
+        onTriggered: root.updatePlayer()
+    }
 
     Process {
         id: artColorProc

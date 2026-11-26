@@ -404,17 +404,22 @@ PopupWindow {
                     Rectangle {
                         visible: root.playersList.length <= 1
                         height: 24
-                        width: idBadge.implicitWidth + 16
+                        Layout.preferredWidth: Math.min(idBadge.implicitWidth + 16, 150)
+                        Layout.minimumWidth: 60
+                        Layout.maximumWidth: 150
                         radius: 12
+                        clip: true
                         color: Theme.surface
                         border.color: Theme.surface1
                         border.width: 1
                         Text {
                             id: idBadge
                             anchors.centerIn: parent
+                            width: Math.min(idBadge.implicitWidth, parent.width - 16)
                             text: root.playerName !== "" ? root.playerName : "MPRIS"
                             color: Theme.fgMuted
                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            elide: Text.ElideRight
                         }
                     }
 
