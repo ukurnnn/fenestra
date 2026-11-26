@@ -224,7 +224,7 @@ Flickable {
                                                     Behavior on color { ColorAnimation { duration: 130 } }
 
                                                     Column {
-                                                        visible: wifiTiles.tileW < 150
+                                                        visible: wifiTiles.tileW < 240
                                                         anchors.centerIn: parent
                                                         spacing: 3
                                                         Text {
@@ -256,7 +256,7 @@ Flickable {
                                                         }
                                                     }
                                                     Row {
-                                                        visible: wifiTiles.tileW >= 150
+                                                        visible: wifiTiles.tileW >= 240
                                                         anchors.fill: parent
                                                         anchors.leftMargin: 12; anchors.rightMargin: 12
                                                         spacing: 8
