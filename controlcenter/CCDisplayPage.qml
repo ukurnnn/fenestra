@@ -121,12 +121,14 @@ Flickable {
                                                 id: stepTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int tileW: 52
+                                                readonly property int minTileW: 52
                                                 readonly property int tileH: 56
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(stepRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                readonly property int cols: Math.max(1, Math.min(stepRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                                readonly property int tileRows: Math.ceil(stepRep.count / cols)
+                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
                                                 columns: cols
-                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                columnSpacing: gap
                                                 rowSpacing: gap
                                                 visible: BrightnessService.available
 
@@ -135,7 +137,9 @@ Flickable {
                                                     model: [0, 25, 50, 75, 100]
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: 52
+                                                        // qmllint disable unqualified
+                                                        width: stepTiles.tileW
+                                                        // qmllint enable unqualified
                                                         height: 56
                                                         radius: 14
                                                         color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.accent : Theme.surface1

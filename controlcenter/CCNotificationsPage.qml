@@ -11,53 +11,55 @@ ColumnLayout {
 
                             Item {
                                 Layout.fillWidth: true
-                                readonly property int rows: Math.ceil(2 / tiles.cols)
-                                Layout.preferredHeight: rows * 62 + Math.max(0, rows - 1) * 10
+                                readonly property int tileRows: tiles.tileRows
+                                Layout.preferredHeight: tileRows * tiles.tileH + Math.max(0, tileRows - 1) * 10
 
                                 GridLayout {
                                     id: tiles
                                     anchors.top: parent.top
                                     width: parent.width
-                                    readonly property int tileW: 112
-                                    readonly property int tileH: 62
                                     readonly property int gap: 10
-                                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
+                                    readonly property int minTileW: 112
+                                    readonly property int tileH: 62
+                                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (minTileW + gap))))
+                                    readonly property int tileRows: Math.ceil(2 / cols)
+                                    readonly property real tileW: (width - (cols - 1) * gap) / cols
                                     columns: cols
-                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                    columnSpacing: gap
                                     rowSpacing: gap
 
                                     Item {
-                                        Layout.preferredWidth: 112
+                                        Layout.preferredWidth: tiles.tileW
                                         Layout.preferredHeight: 62
                                         Rectangle {
-                                            width: 112; height: 62; radius: 14
+                                            width: tiles.tileW; height: 62; radius: 14
                                             color: NotificationService.dnd ? Theme.accent : (dndMouse.containsMouse ? Theme.surface1 : Theme.surface)
                                             border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? Theme.accent : Theme.surface1
                                             border.width: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Behavior on border.color { ColorAnimation { duration: 150 } }
                                             Column {
-                                                anchors.centerIn: parent; spacing: 4
+                                                anchors.centerIn: parent; width: parent.width - 12; spacing: 4
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: NotificationService.dnd ? "󰂛" : "󰂚"; color: NotificationService.dnd || dndMouse.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: NotificationService.dnd ? "DND: вкл" : "DND: выкл"; color: NotificationService.dnd || dndMouse.containsMouse ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: NotificationService.dnd ? "DND: вкл" : "DND: выкл"; color: NotificationService.dnd || dndMouse.containsMouse ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                             }
                                             MouseArea { id: dndMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.toggleDnd() }
                                         }
                                     }
                                     Item {
-                                        Layout.preferredWidth: 112
+                                        Layout.preferredWidth: tiles.tileW
                                         Layout.preferredHeight: 62
                                         Rectangle {
-                                            width: 112; height: 62; radius: 14
+                                            width: tiles.tileW; height: 62; radius: 14
                                             color: clearAllMouse.containsMouse ? Theme.surface1 : Theme.surface
                                             border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.surface1
                                             border.width: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Behavior on border.color { ColorAnimation { duration: 150 } }
                                             Column {
-                                                anchors.centerIn: parent; spacing: 4
+                                                anchors.centerIn: parent; width: parent.width - 12; spacing: 4
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰆴"; color: clearAllMouse.containsMouse ? Theme.red : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: 100; horizontalAlignment: Text.AlignHCenter; text: "Очистить всё"; color: clearAllMouse.containsMouse ? Theme.red : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Очистить всё"; color: clearAllMouse.containsMouse ? Theme.red : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                             }
                                             MouseArea { id: clearAllMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissAll() }
                                         }
@@ -100,33 +102,36 @@ ColumnLayout {
                                             id: actionWrap
                                             width: parent.width
                                             readonly property var actions: modelData.actions || []
-                                            readonly property int rows: Math.ceil(actionWrap.actions.length / actionTiles.cols)
-                                            height: rows * 32 + Math.max(0, rows - 1) * 10
+                                            readonly property int tileRows: actionTiles.tileRows
+                                            height: tileRows * actionTiles.tileH + Math.max(0, tileRows - 1) * 10
                                             visible: actionWrap.actions.length > 0
 
                                             GridLayout {
                                                 id: actionTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int tileW: 84
-                                                readonly property int tileH: 32
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(actionWrap.actions.length, Math.floor((width + gap) / (tileW + gap))))
+                                                readonly property int minTileW: 84
+                                                readonly property int tileH: 32
+                                                readonly property int cols: Math.max(1, Math.min(actionWrap.actions.length, Math.floor((width + gap) / (minTileW + gap))))
+                                                readonly property int tileRows: Math.ceil(actionWrap.actions.length / cols)
+                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
                                                 columns: cols
-                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                columnSpacing: gap
                                                 rowSpacing: gap
 
                                                 Repeater {
+                                                    property real tileW: actionTiles.tileW
                                                     model: modelData.actions || []
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: 84
+                                                        width: parent.tileW
                                                         height: 32
                                                         radius: 14
                                                         color: aMouse.containsMouse ? Theme.accent : Theme.surface1
                                                         border.color: Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 140 } }
-                                                        Text { id: aText; anchors.centerIn: parent; width: 72; horizontalAlignment: Text.AlignHCenter; text: modelData.text || modelData.identifier || "Action"; color: aMouse.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                                        Text { id: aText; anchors.centerIn: parent; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; text: modelData.text || modelData.identifier || "Action"; color: aMouse.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                                         MouseArea { id: aMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.invokeAction(notifId, modelData.identifier) }
                                                     }
                                                 }

@@ -94,22 +94,25 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    readonly property int rows: Math.ceil(5 / tiles.cols)
-                                    height: rows * 80 + Math.max(0, rows - 1) * 10
+                                    readonly property int tileRows: tiles.tileRows
+                                    height: tileRows * tiles.tileH + Math.max(0, tileRows - 1) * 10
 
                                     GridLayout {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 96
-                                        readonly property int tileH: 80
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int minTileW: 96
+                                        readonly property int tileH: 80
+                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (minTileW + gap))))
+                                        readonly property int tileRows: Math.ceil(5 / cols)
+                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Repeater {
+                                            property real tileW: tiles.tileW
                                             model: [
                                                 { icon: "󰌾", label: "Заблокировать", cmd: ["loginctl", "lock-session"], danger: false },
                                                 { icon: "󰍃", label: "Выйти из сессии", cmd: ["niri", "msg", "action", "quit", "-s"], danger: true },
@@ -120,7 +123,7 @@ Flickable {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 required property int index
-                                                width: 96
+                                                width: parent.tileW
                                                 height: 80
                                                 radius: 14
                                                 color: pHoldArea.containsMouse ? Theme.surface1 : Theme.surface
@@ -139,6 +142,7 @@ Flickable {
 
                                                 Column {
                                                     anchors.centerIn: parent
+                                                    width: parent.width - 8
                                                     spacing: 4
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
@@ -148,7 +152,7 @@ Flickable {
                                                     }
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
-                                                        width: 84
+                                                        width: parent.width
                                                         horizontalAlignment: Text.AlignHCenter
                                                         text: modelData.label
                                                         color: Theme.fg
