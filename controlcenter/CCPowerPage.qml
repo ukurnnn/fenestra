@@ -101,12 +101,13 @@ Flickable {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 96
+                                        readonly property int minTileW: 96
+                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
                                         readonly property int tileH: 80
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (minTileW + gap))))
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Repeater {
@@ -120,7 +121,7 @@ Flickable {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 required property int index
-                                                width: 96
+                                                width: tiles.tileW
                                                 height: 80
                                                 radius: 14
                                                 color: pHoldArea.containsMouse ? Theme.surface1 : Theme.surface

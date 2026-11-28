@@ -39,16 +39,17 @@ Flickable {
                                         id: styleTiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 112
+                                        readonly property int minTileW: 112
+                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
                                         readonly property int tileH: 84
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(3, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(3, Math.floor((width + gap) / (minTileW + gap))))
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Rectangle {
-                                            width: 112; height: 84
+                                            width: styleTiles.tileW; height: 84
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 0
                                             color: (BarConfig.style === "islands" || islandsMouse.containsMouse) ? Theme.accent : Theme.surface
@@ -74,7 +75,7 @@ Flickable {
                                         }
 
                                         Rectangle {
-                                            width: 112; height: 84
+                                            width: styleTiles.tileW; height: 84
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 1
                                             color: (BarConfig.style === "monolithic" || monoMouse.containsMouse) ? Theme.accent : Theme.surface
@@ -101,7 +102,7 @@ Flickable {
                                         }
 
                                         Rectangle {
-                                            width: 112; height: 84
+                                            width: styleTiles.tileW; height: 84
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === 2
                                             color: (BarConfig.style === "full" || fullMouse.containsMouse) ? Theme.accent : Theme.surface
@@ -157,12 +158,13 @@ Flickable {
                                         id: presetTiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 176
+                                        readonly property int minTileW: 176
+                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
                                         readonly property int tileH: 58
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(presetRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(presetRep.count, Math.floor((width + gap) / (minTileW + gap))))
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Repeater {
@@ -172,7 +174,7 @@ Flickable {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 required property int index
-                                                width: 176; height: 58
+                                                width: presetTiles.tileW; height: 58
                                                 radius: 14
                                                 property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === index + 3
                                                 color: (BarConfig.activePreset === modelData.id || presetMouse.containsMouse) ? Theme.accent : Theme.surface1
@@ -465,12 +467,13 @@ Flickable {
                                                                     id: sectionTiles
                                                                     anchors.top: parent.top
                                                                     width: parent.width
-                                                                    readonly property int tileW: 60
+                                                                    readonly property int minTileW: 60
+                                                                    readonly property real tileW: (width - (cols - 1) * gap) / cols
                                                                     readonly property int tileH: 28
                                                                     readonly property int gap: 10
-                                                                    readonly property int cols: Math.max(1, Math.min(sectionRep.count, Math.floor((width + gap) / (tileW + gap))))
+                                                                    readonly property int cols: Math.max(1, Math.min(sectionRep.count, Math.floor((width + gap) / (minTileW + gap))))
                                                                     columns: cols
-                                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                                                    columnSpacing: gap
                                                                     rowSpacing: gap
 
                                                                     Repeater {
@@ -482,7 +485,7 @@ Flickable {
                                                                         ]
                                                                         delegate: Rectangle {
                                                                             required property var modelData
-                                                                            width: 60; height: 28
+                                                                            width: sectionTiles.tileW; height: 28
                                                                             radius: 14
                                                                             property bool active: moduleCard.sectionId === modelData.id
                                                                             color: (active || secBtnMouse.containsMouse) ? Theme.accent : Theme.surface1

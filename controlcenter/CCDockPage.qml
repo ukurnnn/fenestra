@@ -67,12 +67,13 @@ Flickable {
                 id: sizeTiles
                 anchors.top: parent.top
                 width: parent.width
-                readonly property int tileW: 96
+                readonly property int minTileW: 96
+                readonly property real tileW: (width - (cols - 1) * gap) / cols
                 readonly property int tileH: 76
                 readonly property int gap: 10
-                readonly property int cols: Math.max(1, Math.min(sizeRep.count, Math.floor((width + gap) / (tileW + gap))))
+                readonly property int cols: Math.max(1, Math.min(sizeRep.count, Math.floor((width + gap) / (minTileW + gap))))
                 columns: cols
-                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                columnSpacing: gap
                 rowSpacing: gap
 
                 Repeater {
@@ -86,7 +87,7 @@ Flickable {
                         property bool selected: DockConfig.iconSize === sizeTile.modelData
                         property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0
 
-                        width: 96
+                        width: sizeTiles.tileW
                         height: 76
                         radius: 14
                         color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.accent : Theme.surface
@@ -162,10 +163,9 @@ Flickable {
                     height: 84
 
                     Rectangle {
-                        width: 112
+                        width: parent.width
                         height: 84
                         radius: 14
-                        anchors.horizontalCenter: parent.horizontalCenter
                         color: (appRow.pinned || appRow.kbdFocused || appMouse.containsMouse) ? Theme.accent : Theme.surface
                         border.color: appRow.kbdFocused ? Theme.accent2 : Theme.surface1
                         border.width: 1
