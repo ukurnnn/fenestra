@@ -189,7 +189,7 @@ PanelWindow {
         if (pageId === "notifications") return notifItemCount()
         if (pageId === "bluetooth") return bluetoothItemCount()
         if (pageId === "bar") return barItemCount()
-        if (pageId === "dock") return 1 + (DockConfig.availableApps || []).length
+        if (pageId === "dock") return 5 + (DockConfig.availableApps || []).length
         if (pageId === "colors") return colorsItemCount()
         if (pageId === "power") return 5
         if (pageId === "general") return 9
@@ -272,20 +272,23 @@ PanelWindow {
                 else if (pi === presets.length) BarConfig.saveCurrentAsMyPreset()
             }
         } else if (currentPage === "dock") {
+            var positions = ["bottom", "left", "right", "top"]
             if (idx === 0) {
                 var sizes = [28, 36, 44]
                 var si = sizes.indexOf(DockConfig.iconSize)
                 DockConfig.setIconSize(sizes[(si + 1) % sizes.length])
+            } else if (idx >= 1 && idx <= positions.length) {
+                DockConfig.setPosition(positions[idx - 1])
             } else {
                 var apps = DockConfig.availableApps || []
-                var ai = idx - 1
+                var ai = idx - 5
                 if (ai >= 0 && ai < apps.length) {
                     var targetId = apps[ai].id
                     DockConfig.togglePin(targetId)
                     var fresh = DockConfig.availableApps || []
                     for (var k = 0; k < fresh.length; k++) {
                         if (DockConfig.canonicalPin(fresh[k].id) === DockConfig.canonicalPin(targetId)) {
-                            contentFocusIndex = 1 + k
+                            contentFocusIndex = 5 + k
                             break
                         }
                     }
@@ -966,7 +969,9 @@ PanelWindow {
             function clampIdx(i) { return Math.max(0, Math.min(count - 1, i)) }
 
             if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
-                if (root.currentPage === "network" && idx === 2) idx = 1
+                if (root.currentPage === "dock" && idx < 5) idx = (idx + 4) % 5
+                else if (root.currentPage === "dock") idx = idx - 1
+                else if (root.currentPage === "network" && idx === 2) idx = 1
                 else if (root.currentPage === "bar" && idx > 0 && idx <= 2) idx = idx - 1
                 else if (root.currentPage === "bar" && idx >= 3) { root.navZone = "sidebar"; event.accepted = true; return }
                 else if (root.currentPage === "colors" && idx === 1) idx = 0
@@ -994,7 +999,9 @@ PanelWindow {
                 root.contentFocusIndex = clampIdx(idx)
                 event.accepted = true
             } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
-                if (root.currentPage === "network" && idx === 1) idx = 2
+                if (root.currentPage === "dock" && idx < 5) idx = (idx + 1) % 5
+                else if (root.currentPage === "dock") idx = clampIdx(idx + 1)
+                else if (root.currentPage === "network" && idx === 1) idx = 2
                 else if (root.currentPage === "bar" && idx >= 0 && idx < 2) idx = idx + 1
                 else if (root.currentPage === "colors" && idx >= 0 && idx < 2) idx = idx + 1
                 else if (root.currentPage === "colors" && idx >= 3) {
@@ -1017,7 +1024,11 @@ PanelWindow {
                 root.contentFocusIndex = clampIdx(idx)
                 event.accepted = true
             } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) {
-                if (root.currentPage === "bar") {
+                if (root.currentPage === "dock") {
+                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
+                    if (idx <= 4) idx = 0
+                    else idx = 4
+                } else if (root.currentPage === "bar") {
                     if (idx <= 2) { root.navZone = "sidebar"; event.accepted = true; return }
                     else if (idx === 3) idx = 0
                     else idx = idx - 1
@@ -1059,7 +1070,11 @@ PanelWindow {
                 root.contentFocusIndex = clampIdx(idx)
                 event.accepted = true
             } else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
-                if (root.currentPage === "bar") {
+                if (root.currentPage === "dock") {
+                    if (idx < 4) idx = idx + 1
+                    else if (idx === 4) idx = count > 5 ? 5 : 4
+                    else idx = clampIdx(idx + 1)
+                } else if (root.currentPage === "bar") {
                     if (idx < 2) idx = 3
                     else idx = clampIdx(idx + 1)
                 } else if (root.currentPage === "colors") {

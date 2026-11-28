@@ -13,7 +13,7 @@ Flickable {
 
     function ensureFocusVisible() {
         if (!dockPage.cc || dockPage.cc.currentPage !== "dock" || dockPage.cc.navZone !== "content") return
-        var item = appCol.children[dockPage.cc.contentFocusIndex - 1]
+        var item = appCol.children[dockPage.cc.contentFocusIndex - 5]
         if (!item) return
         var top = dockPage.contentItem.mapFromItem(item, 0, 0).y
         var bottom = top + item.height
@@ -144,11 +144,15 @@ Flickable {
                 ]
                 tileDelegate: CCTile {
                     required property var modelData
+                    required property int index
                     Layout.preferredWidth: positionGrid.tileWidth
                     Layout.preferredHeight: positionGrid.tileHeight
                     width: positionGrid.tileWidth
                     height: positionGrid.tileHeight
                     active: DockConfig.position === modelData.id
+                    keyboardFocused: dockPage.cc && dockPage.cc.navZone === "content"
+                                     && dockPage.cc.currentPage === "dock"
+                                     && dockPage.cc.contentFocusIndex === 1 + modelData.index
                     icon: modelData.icon
                     text: modelData.label
                     onClicked: DockConfig.setPosition(modelData.id)
@@ -177,7 +181,7 @@ Flickable {
                     required property var modelData
                     required property int index
                     property bool pinned: DockConfig.isPinned(appRow.modelData.id)
-                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 1 + appRow.index
+                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 5 + appRow.index
                     property string iconName: String(appRow.modelData.icon || "")
                     property string iconSource: {
                         if (iconName === "") return ""
