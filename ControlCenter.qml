@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
+import "player-selection.js" as PlayerSelection
 
 PanelWindow {
     id: root
@@ -552,17 +553,11 @@ PanelWindow {
     }
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
-        var chosen = null
-        if (players) {
-            for (var i = 0; i < players.length; i++) {
-                if (players[i].isPlaying) { chosen = players[i]; break }
-            }
-            if (!chosen) {
-                for (var j = 0; j < players.length; j++) {
-                    if (players[j].trackTitle && players[j].trackTitle !== "") { chosen = players[j]; break }
-                }
-            }
-        }
+        var pinned = root.playerPopup ? root.playerPopup.pinnedId : ""
+        var selection = PlayerSelection.choose(players, pinned, function(p) {
+            return ((p.trackTitle && p.trackTitle !== "") || (p.trackArtist && p.trackArtist !== ""))
+        })
+        var chosen = selection.player
         root.player = chosen
         if (!chosen) {
             root.mediaTitle = ""; root.mediaArtist = ""; root.mediaArt = ""; root.mediaPlaying = false
@@ -579,6 +574,12 @@ PanelWindow {
     Connections {
         target: Mpris.players
         function onValuesChanged() { root.updatePlayer() }
+    }
+    Connections {
+        target: root.playerPopup
+        ignoreUnknownSignals: true
+        function onPinnedIdChanged() { root.updatePlayer() }
+        function onPlayerChanged() { root.updatePlayer() }
     }
     Connections {
         target: root.player

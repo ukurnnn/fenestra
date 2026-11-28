@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import "player-selection.js" as PlayerSelection
 
 Item {
     id: root
@@ -9,6 +10,9 @@ Item {
     implicitHeight: 40
 
     property var player: null
+    property var popup: null
+    property var playersList: []
+    property string localPinnedId: ""
     property string trackText: ""
     property string artistText: ""
     property string albumText: ""
@@ -22,6 +26,8 @@ Item {
     readonly property real progress: (length > 0 && position >= 0) ? Math.max(0, Math.min(1, position / length)) : 0
     readonly property bool playing: player ? player.isPlaying : false
     readonly property bool hasTrack: trackText !== "" || artistText !== ""
+    readonly property int activeIndex: playersList.indexOf(player)
+    readonly property string sourceName: player ? (player.identity || "Медиа") : ""
 
     function formatTime(sec) {
         if (sec === undefined || sec === null || isNaN(sec) || sec < 0) sec = 0
@@ -85,18 +91,24 @@ Item {
         }
     }
 
+    function cycleSource() {
+        var players = root.playersList || []
+        if (players.length < 2) return
+        var next = players[(root.activeIndex + 1) % players.length]
+        var identity = String(next.identity || "")
+        root.localPinnedId = identity
+        if (root.popup && typeof root.popup.selectPlayer === "function") root.popup.selectPlayer(identity)
+        root.updatePlayer()
+    }
+
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
-        var chosen = null
-
-        for (var i = 0; i < players.length; i++) {
-            if (players[i].isPlaying && isFreshPlayer(players[i])) { chosen = players[i]; break }
-        }
-        if (!chosen) {
-            for (var j = 0; j < players.length; j++) {
-                if (isFreshPlayer(players[j])) { chosen = players[j]; break }
-            }
-        }
+        root.playersList = players || []
+        var pinned = (root.popup && root.popup.pinnedId) ? root.popup.pinnedId : root.localPinnedId
+        var selection = PlayerSelection.choose(players, pinned, function(p) { return root.isFreshPlayer(p) })
+        var chosen = selection.player
+        if (root.popup && selection.pinnedId !== root.popup.pinnedId) root.popup.pinnedId = selection.pinnedId
+        root.localPinnedId = selection.pinnedId
 
         if (chosen && playerIsListed(chosen)) {
             root.pendingStale = false
@@ -142,6 +154,13 @@ Item {
     Connections {
         target: Mpris.players
         function onValuesChanged() { root.updatePlayer() }
+    }
+
+    Connections {
+        target: root.popup
+        ignoreUnknownSignals: true
+        function onPinnedIdChanged() { root.updatePlayer() }
+        function onPlayerChanged() { root.updatePlayer() }
     }
 
     Connections {
@@ -243,7 +262,7 @@ Item {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: playerPopup.visible = !playerPopup.visible
+                onClicked: root.popup.visible = !root.popup.visible
             }
         }
 
@@ -314,7 +333,7 @@ Item {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: playerPopup.visible = !playerPopup.visible
+                onClicked: root.popup.visible = !root.popup.visible
                 onWheel: (wheel) => {
                     if (!root.player) return
                     if (wheel.angleDelta.y > 0) { if (root.player.canGoNext !== false) root.player.next() }
@@ -346,6 +365,41 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 enabled: root.player !== null
                 onClicked: { if (root.player) root.player.togglePlaying() }
+            }
+        }
+
+        Rectangle {
+            id: sourceChip
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.playersList.length > 1
+            width: Math.min(110, Math.max(50, sourceLabel.implicitWidth + 14))
+            height: 22
+            radius: 11
+            color: sourceArea.containsMouse ? Theme.surface1 : Theme.surface
+            border.color: Theme.surface1
+            border.width: 1
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            Text {
+                id: sourceLabel
+                anchors.centerIn: parent
+                width: Math.max(1, sourceChip.width - 12)
+                text: root.sourceName
+                color: Theme.accent
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 10
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignHCenter
+                maximumLineCount: 1
+            }
+
+            MouseArea {
+                id: sourceArea
+                anchors.fill: parent
+                anchors.margins: -3
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.cycleSource()
             }
         }
     }

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Io
+import "player-selection.js" as PlayerSelection
 
 PopupWindow {
     id: root
@@ -49,6 +50,12 @@ PopupWindow {
     readonly property bool canSeekNow: player !== null && length > 0 && player.canSeek !== false
     readonly property string statusText: !player ? "Нет активного плеера" : (player.isPlaying ? "Сейчас играет" : "Пауза")
     readonly property string loopLabel: loopState === 1 ? "Трек" : (loopState === 2 ? "Плейлист" : "Выкл")
+
+    function isFreshPlayer(candidate) {
+        if (!candidate || candidate.playbackState === MprisPlaybackState.Stopped) return false
+        return ((candidate.trackTitle && candidate.trackTitle !== "") ||
+                (candidate.trackArtist && candidate.trackArtist !== ""))
+    }
 
     IpcHandler {
         target: "playerpopup"
@@ -104,25 +111,9 @@ PopupWindow {
         var players = Mpris.players ? Mpris.players.values : []
         root.playersList = players || []
 
-        var chosen = null
-        if (root.pinnedId !== "" && players) {
-            for (var p = 0; p < players.length; p++) {
-                if (players[p].identity === root.pinnedId) { chosen = players[p]; break }
-            }
-            if (!chosen) root.pinnedId = ""
-        }
-        if (!chosen && players) {
-            for (var i = 0; i < players.length; i++) {
-                if (players[i].isPlaying) { chosen = players[i]; break }
-            }
-        }
-        if (!chosen && players) {
-            for (var j = 0; j < players.length; j++) {
-                if ((players[j].trackTitle && players[j].trackTitle !== "") || (players[j].trackArtist && players[j].trackArtist !== "")) {
-                    chosen = players[j]; break
-                }
-            }
-        }
+        var selection = PlayerSelection.choose(players, root.pinnedId, function(p) { return root.isFreshPlayer(p) })
+        var chosen = selection.player
+        root.pinnedId = selection.pinnedId
         if (!chosen && players && players.length > 0) chosen = players[0]
 
         if (!chosen && root.trackText !== "") {

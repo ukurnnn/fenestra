@@ -251,6 +251,7 @@ ShellRoot {
                 MprisModule {
                     id: mprisContent
                     anchors.verticalCenter: parent.verticalCenter
+                    popup: playerPopup
                 }
 
                 CavaModule {
