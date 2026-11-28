@@ -136,7 +136,7 @@ Flickable {
                                 Column {
                                     width: parent.width
                                     spacing: 8
-                                    visible: Theme.glassEnabled
+                                    visible: Theme.uiStyle === "glass"
                                     opacity: visible ? 1 : 0
                                     Behavior on opacity { NumberAnimation { duration: 150 } }
 
