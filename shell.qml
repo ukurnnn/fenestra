@@ -517,6 +517,7 @@ ShellRoot {
             SystemMonitorModule {
                 id: sysRow
                 anchors.centerIn: parent
+                popup: sysPopup
             }
         }
 
@@ -589,6 +590,13 @@ ShellRoot {
     PlayerPopup {
         id: playerPopup
         anchorItem: mprisContent
+    }
+
+    SystemMonitorPopup {
+        id: sysPopup
+        panelWindow: mainPanel
+        anchorItem: sysRow
+        monitor: sysRow
     }
 
     AudioPopup {

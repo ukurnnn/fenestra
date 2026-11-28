@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "monitor-history.js" as MonitorHistory
 
 Item {
     id: root
@@ -10,6 +11,10 @@ Item {
     property real cpuUsage: 0
     property var prevCpuStats: null
     property real ramUsage: 0
+    property var cpuHistory: []
+    property var ramHistory: []
+    property var popup: null
+    readonly property int historyLimit: 60
 
     // Один процесс на оба счётчика вместо двух отдельных таймеров
     Process {
@@ -37,6 +42,9 @@ Item {
                     else if (l.startsWith("MemAvailable:")) memAvail = parseInt(l.split(/\s+/)[1])
                 }
                 if (memTotal > 0) root.ramUsage = (memTotal - memAvail) / memTotal * 100
+
+                root.cpuHistory = MonitorHistory.push(root.cpuHistory, root.cpuUsage, root.historyLimit)
+                root.ramHistory = MonitorHistory.push(root.ramHistory, root.ramUsage, root.historyLimit)
             }
         }
     }
@@ -72,5 +80,12 @@ Item {
             font.pixelSize: 15
             Behavior on color { ColorAnimation { duration: 300 } }
         }
+    }
+
+    MouseArea {
+        anchors.fill: contentRow
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: if (root.popup) root.popup.visible = !root.popup.visible
     }
 }
