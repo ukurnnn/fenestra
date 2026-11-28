@@ -128,70 +128,30 @@ Flickable {
 
         Item {
             width: parent.width
-            readonly property int rows: Math.ceil(posRep.count / posTiles.cols)
-            height: rows * 68 + Math.max(0, rows - 1) * 10
-            GridLayout {
-                id: posTiles
+            height: positionGrid.implicitHeight
+
+            CCTileGrid {
+                id: positionGrid
                 anchors.top: parent.top
                 width: parent.width
-                readonly property int tileW: 96
-                readonly property int tileH: 68
-                readonly property int gap: 10
-                readonly property int cols: Math.max(1, Math.min(posRep.count, Math.floor((width + gap) / (tileW + gap))))
-                columns: cols
-                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                rowSpacing: gap
-
-                Repeater {
-                    id: posRep
-                    model: [
-                        { id: "bottom", label: "Внизу", icon: "󰅁" },
-                        { id: "left", label: "Слева", icon: "󰅂" },
-                        { id: "right", label: "Справа", icon: "󰅃" },
-                        { id: "top", label: "Сверху", icon: "󰅀" }
-                    ]
-
-                    delegate: Rectangle {
-                        id: posTile
-                        required property var modelData
-                        required property int index
-                        property bool selected: DockConfig.position === posTile.modelData.id
-
-                        width: posTiles.tileW
-                        height: posTiles.tileH
-                        radius: 14
-                        color: (posTile.selected || posMouse.containsMouse) ? Theme.accent : Theme.surface
-                        border.color: Theme.surface1
-                        border.width: 1
-                        Behavior on color { ColorAnimation { duration: 130 } }
-
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 4
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: posTile.modelData.icon
-                                color: (posTile.selected || posMouse.containsMouse) ? Theme.bg : Theme.fg
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 18
-                            }
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: posTile.modelData.label
-                                color: (posTile.selected || posMouse.containsMouse) ? Theme.bg : Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
-                            }
-                        }
-
-                        MouseArea {
-                            id: posMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: DockConfig.setPosition(posTile.modelData.id)
-                        }
-                    }
+                minTileWidth: 96
+                tileHeight: 68
+                model: [
+                    { id: "bottom", label: "Внизу", icon: "󰅁" },
+                    { id: "left", label: "Слева", icon: "󰅂" },
+                    { id: "right", label: "Справа", icon: "󰅃" },
+                    { id: "top", label: "Сверху", icon: "󰅀" }
+                ]
+                tileDelegate: CCTile {
+                    required property var modelData
+                    Layout.preferredWidth: positionGrid.tileWidth
+                    Layout.preferredHeight: positionGrid.tileHeight
+                    width: positionGrid.tileWidth
+                    height: positionGrid.tileHeight
+                    active: DockConfig.position === modelData.id
+                    icon: modelData.icon
+                    text: modelData.label
+                    onClicked: DockConfig.setPosition(modelData.id)
                 }
             }
         }
