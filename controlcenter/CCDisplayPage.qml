@@ -115,63 +115,28 @@ Flickable {
 
                                         Item {
                                             width: parent.width
-                                            readonly property int rows: Math.ceil(stepRep.count / stepTiles.cols)
-                                            height: rows * 56 + Math.max(0, rows - 1) * 10
-                                            GridLayout {
-                                                id: stepTiles
+                                            height: stepGrid.implicitHeight
+
+                                            CCTileGrid {
+                                                id: stepGrid
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int tileW: 52
-                                                readonly property int tileH: 56
-                                                readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(stepRep.count, Math.floor((width + gap) / (tileW + gap))))
-                                                columns: cols
-                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                                                rowSpacing: gap
+                                                minTileWidth: 110
+                                                tileHeight: 56
                                                 visible: BrightnessService.available
-
-                                                Repeater {
-                                                    id: stepRep
-                                                    model: [0, 25, 50, 75, 100]
-                                                    delegate: Rectangle {
-                                                        required property var modelData
-                                                        width: 52
-                                                        height: 56
-                                                        radius: 14
-                                                        color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.accent : Theme.surface1
-                                                        border.color: BrightnessService.percent === modelData ? Theme.accent : Theme.surface1
-                                                        border.width: 1
-                                                        Behavior on color { ColorAnimation { duration: 120 } }
-
-                                                        Column {
-                                                            anchors.centerIn: parent
-                                                            spacing: 4
-                                                            Text {
-                                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                                text: "󰃟"
-                                                                color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.bg : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"
-                                                                font.pixelSize: 18
-                                                            }
-                                                            Text {
-                                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                                text: modelData + "%"
-                                                                color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.bg : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"
-                                                                font.pixelSize: 10
-                                                                elide: Text.ElideRight
-                                                            }
-                                                        }
-                                                        MouseArea {
-                                                            id: stepMouse
-                                                            anchors.fill: parent
-                                                            hoverEnabled: true
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: {
-                                                                BrightnessService.setPercent(modelData)
-                                                                if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: "Яркость: " + modelData + "%", value: modelData })
-                                                            }
-                                                        }
+                                                model: [0, 25, 50, 75, 100]
+                                                tileDelegate: CCTile {
+                                                    required property var modelData
+                                                    Layout.preferredWidth: stepGrid.tileWidth
+                                                    Layout.preferredHeight: stepGrid.tileHeight
+                                                    width: stepGrid.tileWidth
+                                                    height: stepGrid.tileHeight
+                                                    icon: "󰃟"
+                                                    text: modelData + "%"
+                                                    active: BrightnessService.percent === modelData
+                                                    onClicked: {
+                                                        BrightnessService.setPercent(modelData)
+                                                        if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: "Яркость: " + modelData + "%", value: modelData })
                                                     }
                                                 }
                                             }
