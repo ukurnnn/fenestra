@@ -11,6 +11,8 @@ MprisModule 1.0 MprisModule.qml
 CavaModule 1.0 CavaModule.qml
 SystemMonitorModule 1.0 SystemMonitorModule.qml
 SystemMonitorPopup 1.0 SystemMonitorPopup.qml
+CCTile 1.0 controlcenter/CCTile.qml
+CCTileGrid 1.0 controlcenter/CCTileGrid.qml
 TrayModule 1.0 TrayModule.qml
 VolumeModule 1.0 VolumeModule.qml
 PowerButton 1.0 PowerButton.qml

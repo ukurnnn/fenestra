@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import "player-selection.js" as PlayerSelection
+import "controlcenter"
 
 PanelWindow {
     id: root
@@ -1296,107 +1297,58 @@ PanelWindow {
 
                     Item {
                         Layout.fillWidth: true
-                        readonly property int rows: Math.ceil(6 / quickTiles.cols)
-                        Layout.preferredHeight: rows * 56 + Math.max(0, rows - 1) * 10
+                        Layout.preferredHeight: quickGrid.implicitHeight
 
-                        GridLayout {
-                            id: quickTiles
+                        CCTileGrid {
+                            id: quickGrid
                             anchors.top: parent.top
                             width: parent.width
-                            readonly property int tileW: 80
-                            readonly property int tileH: 56
-                            readonly property int gap: 10
-                            readonly property int cols: Math.max(1, Math.min(6, Math.floor((width + gap) / (tileW + gap))))
-                            columns: cols
-                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                            rowSpacing: gap
-
-                            component QuickTile: Rectangle {
-                                id: qt
-                                required property string icon
-                                required property string label
-                                required property bool active
-                                signal clicked()
-                                property bool hovered: qtMouse.containsMouse
-                                width: 80
-                                height: 56
-                                radius: 14
-                                color: active ? Theme.accent : (hovered ? Theme.surface1 : Theme.surface)
-                                border.color: active ? Theme.accent : Theme.surface1
-                                border.width: 1
-                                Behavior on color { ColorAnimation { duration: 140 } }
-                                Behavior on border.color { ColorAnimation { duration: 140 } }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 4
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: qt.icon
-                                        color: qt.active || qt.hovered ? Theme.bg : Theme.fg
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 17
-                                    }
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        width: 70
-                                        horizontalAlignment: Text.AlignHCenter
-                                        text: qt.label
-                                        color: qt.active || qt.hovered ? Theme.bg : Theme.fgMuted
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
-                                        elide: Text.ElideRight
-                                    }
+                            minTileWidth: 96
+                            tileHeight: 56
+                            maxColumns: 6
+                            model: ["wifi", "bt", "dnd", "caffeine", "mic", "profile"]
+                            tileDelegate: CCTile {
+                                required property string modelData
+                                Layout.preferredWidth: quickGrid.tileWidth
+                                Layout.preferredHeight: quickGrid.tileHeight
+                                width: quickGrid.tileWidth
+                                height: quickGrid.tileHeight
+                                icon: {
+                                    if (modelData === "wifi") return root.netWifiEnabled ? "󰖩" : "󰖪"
+                                    if (modelData === "bt") return BluetoothService.powered ? "󰂯" : "󰂲"
+                                    if (modelData === "dnd") return NotificationService.dnd ? "󰂛" : "󰂚"
+                                    if (modelData === "caffeine") return (root.caffeineModule && root.caffeineModule.isInhibited) ? "󰅶" : "󰾪"
+                                    if (modelData === "mic") return (root.sourceAudio && root.sourceAudio.muted) ? "󰍭" : "󰍬"
+                                    return PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current) : "󰾅"
                                 }
-
-                                MouseArea {
-                                    id: qtMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: qt.clicked()
+                                text: {
+                                    if (modelData === "wifi") return "Wi-Fi"
+                                    if (modelData === "bt") return "BT"
+                                    if (modelData === "dnd") return "DND"
+                                    if (modelData === "caffeine") return "Кофеин"
+                                    if (modelData === "mic") return "Мик"
+                                    return PowerProfileService.current === "performance" ? "Произв." : (PowerProfileService.current === "power-saver" ? "Эконом." : "Баланс")
                                 }
-                            }
-
-                            QuickTile {
-                                icon: root.netWifiEnabled ? "󰖩" : "󰖪"
-                                label: "Wi-Fi"
-                                active: root.netWifiEnabled
-                                onClicked: root.toggleWifiRadio()
-                            }
-                            QuickTile {
-                                icon: BluetoothService.powered ? "󰂯" : "󰂲"
-                                label: "BT"
-                                active: BluetoothService.powered
-                                onClicked: BluetoothService.togglePower()
-                            }
-                            QuickTile {
-                                icon: NotificationService.dnd ? "󰂛" : "󰂚"
-                                label: "DND"
-                                active: NotificationService.dnd
-                                onClicked: NotificationService.toggleDnd()
-                            }
-                            QuickTile {
-                                icon: (root.caffeineModule && root.caffeineModule.isInhibited) ? "󰅶" : "󰾪"
-                                label: "Кофеин"
-                                active: root.caffeineModule ? root.caffeineModule.isInhibited : false
-                                onClicked: { if (root.caffeineModule) root.caffeineModule.toggle() }
-                            }
-                            QuickTile {
-                                icon: root.sourceAudio && root.sourceAudio.muted ? "󰍭" : "󰍬"
-                                label: "Мик"
-                                active: !(root.sourceAudio && root.sourceAudio.muted)
-                                onClicked: Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
-                            }
-                            QuickTile {
-                                icon: PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current) : "󰾅"
-                                label: PowerProfileService.current === "performance" ? "Произв." : (PowerProfileService.current === "power-saver" ? "Эконом." : "Баланс")
-                                active: PowerProfileService.available && PowerProfileService.current === "performance"
+                                active: {
+                                    if (modelData === "wifi") return root.netWifiEnabled
+                                    if (modelData === "bt") return BluetoothService.powered
+                                    if (modelData === "dnd") return NotificationService.dnd
+                                    if (modelData === "caffeine") return root.caffeineModule ? root.caffeineModule.isInhibited : false
+                                    if (modelData === "mic") return !(root.sourceAudio && root.sourceAudio.muted)
+                                    return PowerProfileService.available && PowerProfileService.current === "performance"
+                                }
                                 onClicked: {
-                                    if (!PowerProfileService.available) return
-                                    var ps = PowerProfileService.profiles && PowerProfileService.profiles.length > 0 ? PowerProfileService.profiles : ["power-saver", "balanced", "performance"]
-                                    var idx = ps.indexOf(PowerProfileService.current)
-                                    PowerProfileService.setProfile(ps[(idx + 1) % ps.length])
+                                    if (modelData === "wifi") root.toggleWifiRadio()
+                                    else if (modelData === "bt") BluetoothService.togglePower()
+                                    else if (modelData === "dnd") NotificationService.toggleDnd()
+                                    else if (modelData === "caffeine") { if (root.caffeineModule) root.caffeineModule.toggle() }
+                                    else if (modelData === "mic") Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
+                                    else {
+                                        if (!PowerProfileService.available) return
+                                        var ps = PowerProfileService.profiles && PowerProfileService.profiles.length > 0 ? PowerProfileService.profiles : ["power-saver", "balanced", "performance"]
+                                        var idx = ps.indexOf(PowerProfileService.current)
+                                        PowerProfileService.setProfile(ps[(idx + 1) % ps.length])
+                                    }
                                 }
                             }
                         }

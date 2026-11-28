@@ -1,0 +1,72 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import ".."
+
+Rectangle {
+    id: tile
+
+    property string text: ""
+    property string subtext: ""
+    property string icon: ""
+    property bool active: false
+    property bool keyboardFocused: false
+    readonly property bool hovered: tileMouse.containsMouse
+
+    signal clicked()
+
+    radius: 14
+    color: tile.active || tile.keyboardFocused ? Theme.accent : (tile.hovered ? Theme.surface1 : Theme.surface)
+    border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.surface1)
+    border.width: tile.keyboardFocused ? 2 : 1
+
+    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+    Column {
+        anchors.centerIn: parent
+        width: parent.width - 16
+        spacing: 4
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: tile.icon
+            visible: tile.icon !== ""
+            color: tile.active || tile.keyboardFocused || tile.hovered ? Theme.bg : Theme.fg
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 18
+        }
+
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: tile.text
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            color: tile.active || tile.keyboardFocused || tile.hovered ? Theme.bg : Theme.fg
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 11
+        }
+
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: tile.subtext
+            visible: tile.subtext !== ""
+            wrapMode: Text.Wrap
+            maximumLineCount: 1
+            elide: Text.ElideRight
+            color: tile.active || tile.keyboardFocused || tile.hovered ? Theme.bg : Theme.fgMuted
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 10
+        }
+    }
+
+    MouseArea {
+        id: tileMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: tile.clicked()
+    }
+}
