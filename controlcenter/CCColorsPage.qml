@@ -115,7 +115,8 @@ Flickable {
                                         tileHeight: 46
                                         model: [
                                             { id: "glass", icon: "󰂵" },
-                                            { id: "classic", icon: "󰘔" }
+                                            { id: "classic", icon: "󰘔" },
+                                            { id: "obsidian", icon: "󰸉" }
                                         ]
                                         tileDelegate: CCTile {
                                             required property var modelData
@@ -123,11 +124,11 @@ Flickable {
                                             Layout.preferredHeight: styleGrid.tileHeight
                                             width: styleGrid.tileWidth
                                             height: styleGrid.tileHeight
-                                            keyboardFocused: modelData.id === "glass" && cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 0
-                                            active: modelData.id === "glass" ? Theme.glassEnabled : !Theme.glassEnabled
+                                            keyboardFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
+                                            active: Theme.uiStyle === modelData.id
                                             icon: modelData.icon
-                                            text: modelData.id === "glass" ? "Стекло" : "Классика"
-                                            onClicked: Theme.setGlassEnabled(modelData.id === "glass")
+                                            text: modelData.id === "glass" ? "Стекло" : (modelData.id === "classic" ? "Классика" : "Обсидиан")
+                                            onClicked: Theme.setUiStyle(modelData.id)
                                         }
                                     }
                                 }
@@ -364,7 +365,7 @@ Flickable {
                                             width: dynamicGrid.tileWidth
                                             height: dynamicGrid.tileHeight
                                             radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 1
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 3
                                             color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.accent : Theme.surface1
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
                                             border.width: kbdFocused ? 2 : 1
@@ -417,7 +418,7 @@ Flickable {
                                                     width: 52
                                                     height: 24
                                                     radius: 12
-                                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 2
+                                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 4
                                                     color: cc.wallpaperColorMode === "dark" ? (cc.activeColorPreset === modelData.id ? Theme.bg : Theme.surface) : Theme.yellow
                                                     border.color: kbdFocused ? Theme.accent : Theme.surface1
                                                     border.width: kbdFocused ? 2 : 1
@@ -477,7 +478,7 @@ Flickable {
                                             width: darkGrid.tileWidth
                                             height: darkGrid.tileHeight
                                             radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + 3
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + 5
                                             color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.accent : Theme.surface1
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
                                             border.width: kbdFocused ? 2 : 1
@@ -603,7 +604,7 @@ Flickable {
                                             width: lightGrid.tileWidth
                                             height: lightGrid.tileHeight
                                             radius: 14
-                                            property int kbdOffset: 3 + cc.colorPresetsByMode("dark").length
+                                            property int kbdOffset: 5 + cc.colorPresetsByMode("dark").length
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + kbdOffset
                                             color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.accent : Theme.surface1
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)

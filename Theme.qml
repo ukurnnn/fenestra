@@ -118,9 +118,15 @@ Item {
         mauve: "#cba6f7", pink: "#f5c2e7", teal: "#94e2d5", sky: "#89dceb"
     })
 
-    property color bg:        color("bg")
-    property color surface:   color("surface")
-    property color surface1:  color("surface1")
+    readonly property color solidBg: Qt.rgba(11 / 255, 13 / 255, 20 / 255, 1)
+    readonly property color solidSurface: Qt.rgba(18 / 255, 20 / 255, 29 / 255, 1)
+    readonly property color solidSurface1: Qt.rgba(27 / 255, 30 / 255, 41 / 255, 1)
+    readonly property color solidBorder: Qt.rgba(200 / 255, 207 / 255, 221 / 255, 0.18)
+    readonly property color solidBorderStrong: Qt.rgba(223 / 255, 229 / 255, 241 / 255, 0.28)
+
+    property color bg:        root.obsidianActive ? root.solidBg : color("bg")
+    property color surface:   root.obsidianActive ? root.solidSurface : color("surface")
+    property color surface1:  root.obsidianActive ? root.solidSurface1 : color("surface1")
     property color overlay:   color("overlay")
     property color fg:        color("fg")
     property color fgMuted:   color("fgMuted")
@@ -135,7 +141,10 @@ Item {
     property color teal:      color("teal")
     property color sky:       color("sky")
 
-    property bool glassEnabled: true
+    property string uiStyle: "classic"
+    readonly property bool obsidianActive: root.uiStyle === "obsidian"
+    property bool glassEnabledSetting: true
+    readonly property bool glassEnabled: !root.obsidianActive && root.glassEnabledSetting
     property real glassOpacity: 1.0
     property real glassTint: 1.2
     property real glassHighlightStrength: 1.3
@@ -165,7 +174,7 @@ Item {
             var v = obj.uiStyleVersion !== undefined ? parseInt(obj.uiStyleVersion) : 1
             if (isNaN(v) || v < 1) v = 1
 
-            if (obj.glassEnabled !== undefined) root.glassEnabled = obj.glassEnabled === true
+            if (obj.glassEnabled !== undefined) root.glassEnabledSetting = obj.glassEnabled === true
             if (obj.glassOpacity !== undefined) root.glassOpacity = clampValue(obj.glassOpacity, 0.5, 1.6)
             if (obj.glassTint !== undefined) root.glassTint = clampValue(obj.glassTint, 0.4, 1.8)
             if (obj.glassHighlightStrength !== undefined) root.glassHighlightStrength = clampValue(obj.glassHighlightStrength, 0.0, 2.0)
@@ -174,6 +183,11 @@ Item {
             if (obj.sheenEnabled !== undefined) root.sheenEnabled = obj.sheenEnabled === true
             if (obj.glassPreset !== undefined) root.glassPreset = String(obj.glassPreset)
             else root.glassPreset = "balanced"
+
+            if (obj.uiStyle !== undefined && (obj.uiStyle === "glass" || obj.uiStyle === "classic" || obj.uiStyle === "obsidian"))
+                root.uiStyle = obj.uiStyle
+            else if (root.glassPreset === "obsidian") root.uiStyle = "obsidian"
+            else root.uiStyle = obj.glassEnabled === true ? "glass" : "classic"
 
             if (fromDefault || v < 2) root.saveUiStyle()
             return true
@@ -214,7 +228,7 @@ Item {
     function uiStyleObject() {
         return {
             uiStyleVersion: root.uiStyleVersion,
-            glassEnabled: root.glassEnabled,
+            glassEnabled: root.glassEnabledSetting,
             glassOpacity: root.glassOpacity,
             glassTint: root.glassTint,
             glassHighlightStrength: root.glassHighlightStrength,
@@ -237,8 +251,18 @@ Item {
     }
 
     function setGlassEnabled(v) {
-        root.glassEnabled = v === true
+        root.glassEnabledSetting = v === true
         saveUiStyle()
+    }
+
+    function setUiStyle(id) {
+        root.uiStyle = (id === "glass" || id === "classic" || id === "obsidian") ? id : "glass"
+    }
+
+    function emphasis(active, focused, hovered) {
+        if (active || focused) return root.accent
+        if (hovered) return root.obsidianActive ? root.surface1 : root.accent
+        return root.surface1
     }
 
     function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.6); root.glassPreset = ""; saveUiStyle() }
@@ -274,20 +298,20 @@ Item {
 
     readonly property real _tint: Math.max(0.15, Math.min(1.0, root.glassTint))
 
-    property color glassPanel: root.glassEnabled ? Qt.rgba(mix(surface, accent, 0.45 * root._tint).r, mix(surface, accent, 0.45 * root._tint).g, mix(surface, accent, 0.45 * root._tint).b, glassAlpha(0.32)) : bg
-    property color glassPanelStrong: root.glassEnabled ? Qt.rgba(mix(surface, accent2, 0.55 * root._tint).r, mix(surface, accent2, 0.55 * root._tint).g, mix(surface, accent2, 0.55 * root._tint).b, glassAlpha(0.44)) : bg
-    property color glassCard: root.glassEnabled ? Qt.rgba(mix(surface1, accent, 0.42 * root._tint).r, mix(surface1, accent, 0.42 * root._tint).g, mix(surface1, accent, 0.42 * root._tint).b, glassAlpha(0.22)) : surface
-    property color glassCardHover: root.glassEnabled ? Qt.rgba(mix(surface1, accent2, 0.56 * root._tint).r, mix(surface1, accent2, 0.56 * root._tint).g, mix(surface1, accent2, 0.56 * root._tint).b, glassAlpha(0.34)) : surface1
-    property color glassIsland: root.glassEnabled ? Qt.rgba(mix(bg, accent, 0.42 * root._tint).r, mix(bg, accent, 0.42 * root._tint).g, mix(bg, accent, 0.42 * root._tint).b, glassAlpha(0.30)) : bg
-    property color glassBorder: root.glassEnabled ? Qt.rgba(mix(fg, accent2, 0.72).r, mix(fg, accent2, 0.72).g, mix(fg, accent2, 0.72).b, Math.max(0.0, Math.min(0.9, 0.30 * root.glassBorderStrength * root.glassOpacity))) : "transparent"
-    property color glassBorderStrong: root.glassEnabled ? Qt.rgba(mix(accent, accent2, 0.55).r, mix(accent, accent2, 0.55).g, mix(accent, accent2, 0.55).b, Math.max(0.0, Math.min(0.95, 0.48 * root.glassBorderStrength * root.glassOpacity))) : surface1
-    property color glassHighlight: root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent2, 0.68).r, mix(Qt.rgba(1,1,1,1), accent2, 0.68).g, mix(Qt.rgba(1,1,1,1), accent2, 0.68).b, Math.max(0.0, Math.min(0.8, 0.38 * root.glassHighlightStrength))) : "transparent"
-    property color glassHighlightSoft: root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent, 0.60).r, mix(Qt.rgba(1,1,1,1), accent, 0.60).g, mix(Qt.rgba(1,1,1,1), accent, 0.60).b, Math.max(0.0, Math.min(0.7, 0.22 * root.glassHighlightStrength))) : "transparent"
-    readonly property color glassShadow: root.glassEnabled ? Qt.rgba(0, 0, 0, Math.max(0.0, Math.min(0.6, 0.28 * root.glassOpacity))) : "transparent"
-    readonly property color glassEdge: root.glassEnabled ? Qt.rgba(mix(accent, accent2, 0.35).r, mix(accent, accent2, 0.35).g, mix(accent, accent2, 0.35).b, Math.min(0.75, 0.42 * root.glassBorderStrength * root.glassOpacity)) : "transparent"
-    readonly property color glassInnerGlow: root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent, 0.72).r, mix(Qt.rgba(1,1,1,1), accent, 0.72).g, mix(Qt.rgba(1,1,1,1), accent, 0.72).b, Math.min(0.55, 0.22 * root.glassHighlightStrength)) : "transparent"
-    readonly property color glassDepthShadow: root.glassEnabled ? Qt.rgba(0, 0, 0, Math.min(0.5, 0.34 * root.glassOpacity)) : "transparent"
-    readonly property color glassPanelSoft: root.glassEnabled ? Qt.rgba(mix(surface, accent, 0.24 * root._tint).r, mix(surface, accent, 0.24 * root._tint).g, mix(surface, accent, 0.24 * root._tint).b, glassAlpha(0.24)) : surface
+    property color glassPanel: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(mix(surface, accent, 0.45 * root._tint).r, mix(surface, accent, 0.45 * root._tint).g, mix(surface, accent, 0.45 * root._tint).b, glassAlpha(0.32)) : bg)
+    property color glassPanelStrong: root.obsidianActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(mix(surface, accent2, 0.55 * root._tint).r, mix(surface, accent2, 0.55 * root._tint).g, mix(surface, accent2, 0.55 * root._tint).b, glassAlpha(0.44)) : bg)
+    property color glassCard: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(mix(surface1, accent, 0.42 * root._tint).r, mix(surface1, accent, 0.42 * root._tint).g, mix(surface1, accent, 0.42 * root._tint).b, glassAlpha(0.22)) : surface)
+    property color glassCardHover: root.obsidianActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(mix(surface1, accent2, 0.56 * root._tint).r, mix(surface1, accent2, 0.56 * root._tint).g, mix(surface1, accent2, 0.56 * root._tint).b, glassAlpha(0.34)) : surface1)
+    property color glassIsland: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(mix(bg, accent, 0.42 * root._tint).r, mix(bg, accent, 0.42 * root._tint).g, mix(bg, accent, 0.42 * root._tint).b, glassAlpha(0.30)) : bg)
+    property color glassBorder: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? Qt.rgba(mix(fg, accent2, 0.72).r, mix(fg, accent2, 0.72).g, mix(fg, accent2, 0.72).b, Math.max(0.0, Math.min(0.9, 0.30 * root.glassBorderStrength * root.glassOpacity))) : "transparent")
+    property color glassBorderStrong: root.obsidianActive ? root.solidBorderStrong : (root.glassEnabled ? Qt.rgba(mix(accent, accent2, 0.55).r, mix(accent, accent2, 0.55).g, mix(accent, accent2, 0.55).b, Math.max(0.0, Math.min(0.95, 0.48 * root.glassBorderStrength * root.glassOpacity))) : surface1)
+    property color glassHighlight: root.obsidianActive ? "transparent" : (root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent2, 0.68).r, mix(Qt.rgba(1,1,1,1), accent2, 0.68).g, mix(Qt.rgba(1,1,1,1), accent2, 0.68).b, Math.max(0.0, Math.min(0.8, 0.38 * root.glassHighlightStrength))) : "transparent")
+    property color glassHighlightSoft: root.obsidianActive ? "transparent" : (root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent, 0.60).r, mix(Qt.rgba(1,1,1,1), accent, 0.60).g, mix(Qt.rgba(1,1,1,1), accent, 0.60).b, Math.max(0.0, Math.min(0.7, 0.22 * root.glassHighlightStrength))) : "transparent")
+    readonly property color glassShadow: root.obsidianActive ? "transparent" : (root.glassEnabled ? Qt.rgba(0, 0, 0, Math.max(0.0, Math.min(0.6, 0.28 * root.glassOpacity))) : "transparent")
+    readonly property color glassEdge: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? Qt.rgba(mix(accent, accent2, 0.35).r, mix(accent, accent2, 0.35).g, mix(accent, accent2, 0.35).b, Math.min(0.75, 0.42 * root.glassBorderStrength * root.glassOpacity)) : "transparent")
+    readonly property color glassInnerGlow: root.obsidianActive ? "transparent" : (root.glassEnabled ? Qt.rgba(mix(Qt.rgba(1,1,1,1), accent, 0.72).r, mix(Qt.rgba(1,1,1,1), accent, 0.72).g, mix(Qt.rgba(1,1,1,1), accent, 0.72).b, Math.min(0.55, 0.22 * root.glassHighlightStrength)) : "transparent")
+    readonly property color glassDepthShadow: root.obsidianActive ? "transparent" : (root.glassEnabled ? Qt.rgba(0, 0, 0, Math.min(0.5, 0.34 * root.glassOpacity)) : "transparent")
+    readonly property color glassPanelSoft: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(mix(surface, accent, 0.24 * root._tint).r, mix(surface, accent, 0.24 * root._tint).g, mix(surface, accent, 0.24 * root._tint).b, glassAlpha(0.24)) : surface)
 
     Behavior on bg       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
     Behavior on surface  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }

@@ -11,11 +11,13 @@ Rectangle {
     property bool active: false
     property bool keyboardFocused: false
     readonly property bool hovered: tileMouse.containsMouse
+    readonly property bool onAccent: tile.active || tile.keyboardFocused || (tile.hovered && !Theme.obsidianActive)
+    readonly property color highlight: Theme.emphasis(tile.active, tile.keyboardFocused, tile.hovered)
 
     signal clicked()
 
     radius: 14
-    color: tile.active || tile.keyboardFocused ? Theme.accent : (tile.hovered ? Theme.surface1 : Theme.surface)
+    color: (tile.active || tile.keyboardFocused || tile.hovered) ? tile.highlight : Theme.surface
     border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.surface1)
     border.width: tile.keyboardFocused ? 2 : 1
 
@@ -31,7 +33,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: tile.icon
             visible: tile.icon !== ""
-            color: tile.active || tile.keyboardFocused || tile.hovered ? Theme.bg : Theme.fg
+            color: tile.onAccent ? Theme.bg : Theme.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 18
         }
@@ -43,7 +45,7 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            color: tile.active || tile.keyboardFocused || tile.hovered ? Theme.bg : Theme.fg
+            color: tile.onAccent ? Theme.bg : Theme.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 11
         }
@@ -56,7 +58,7 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 1
             elide: Text.ElideRight
-            color: tile.active || tile.keyboardFocused || tile.hovered ? Theme.bg : Theme.fgMuted
+            color: tile.onAccent ? Theme.bg : Theme.fgMuted
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10
         }

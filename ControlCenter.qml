@@ -180,7 +180,7 @@ PanelWindow {
     function notifItemCount() { return 2 + (NotificationService.history ? NotificationService.history.length : 0) }
     function bluetoothItemCount() { return 2 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
     function barItemCount() { return 3 + BarConfig.allPresets().length + 1 }
-    function colorsItemCount() { return 3 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
+    function colorsItemCount() { return 4 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
     function contentCount(pageId) {
         if (pageId === "network") return netItemCount()
@@ -295,16 +295,17 @@ PanelWindow {
             var dyn = colorPresetsByMode("dynamic")
             var darks = colorPresetsByMode("dark")
             var lights = colorPresetsByMode("light")
-            if (idx === 0) {
-                Theme.setGlassEnabled(!Theme.glassEnabled)
-            } else if (idx === 1 && dyn.length > 0) {
+            if (idx === 0) Theme.setUiStyle("glass")
+            else if (idx === 1) Theme.setUiStyle("classic")
+            else if (idx === 2) Theme.setUiStyle("obsidian")
+            else if (idx === 3 && dyn.length > 0) {
                 applyColorPreset(dyn[0])
-            } else if (idx === 2) {
+            } else if (idx === 4) {
                 wallpaperColorMode = (wallpaperColorMode === "dark" ? "light" : "dark")
                 saveColorPresets()
                 if (activeColorPreset === "wallpaper" && dyn.length > 0) applyColorPreset(dyn[0])
             } else {
-                var ci = idx - 3
+                var ci = idx - 5
                 if (ci >= 0 && ci < darks.length) applyColorPreset(darks[ci])
                 else if (ci >= darks.length && ci < darks.length + lights.length) applyColorPreset(lights[ci - darks.length])
             }
