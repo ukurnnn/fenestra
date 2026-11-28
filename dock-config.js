@@ -1,5 +1,5 @@
 function normalizePosition(value) {
-    var v = String(value || "")
+    var v = String(value == null ? "" : value).trim().toLowerCase()
     if (v === "bottom" || v === "left" || v === "right" || v === "top") return v
     return "bottom"
 }
