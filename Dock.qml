@@ -14,7 +14,7 @@ PanelWindow {
     readonly property string normalizedEdge: DockConfigJs.normalizePosition(DockConfig.position)
     readonly property bool vertical: normalizedEdge === "left" || normalizedEdge === "right"
     readonly property bool topEdge: normalizedEdge === "top"
-    readonly property int barOffset: topEdge ? 56 : 0
+    readonly property int barOffset: topEdge ? (BarConfig.style === "full" ? 44 : 52) : 0
     readonly property int iconGap: 4
     readonly property int hiddenDirection: root.revealed ? 0 : (root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1)
     readonly property int dockW: root.vertical ? DockConfig.iconSize + 16 : dockRow.implicitWidth + 32
