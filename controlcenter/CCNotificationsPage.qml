@@ -123,7 +123,7 @@ ColumnLayout {
                                                         width: 84
                                                         height: 32
                                                         radius: 14
-                                                        color: aMouse.containsMouse ? Theme.accent : Theme.surface1
+                                                        color: aMouse.containsMouse ? Theme.emphasis(false, false, aMouse.containsMouse) : Theme.surface1
                                                         border.color: Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 140 } }
                                                         Text { id: aText; anchors.centerIn: parent; width: 72; horizontalAlignment: Text.AlignHCenter; text: modelData.text || modelData.identifier || "Action"; color: aMouse.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }

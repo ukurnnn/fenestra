@@ -41,7 +41,7 @@ ColumnLayout {
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰡦"; color: refreshBtMouse.containsMouse ? Theme.accent : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰡦"; color: refreshBtMouse.containsMouse ? Theme.hoverAccent() : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; width: 76; horizontalAlignment: Text.AlignHCenter; text: "Обновить"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                         }
                                         MouseArea { id: refreshBtMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { BluetoothService.refresh(); BluetoothService.refreshDevices() } }

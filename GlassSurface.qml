@@ -9,6 +9,7 @@ Item {
     property color edge: Theme.glassEdge
     property color innerGlow: Theme.glassInnerGlow
     property real radius: 20
+    readonly property real effectiveRadius: Theme.obsidianActive ? Theme.uiRadius : root.radius
     property int borderWidth: 1
     property bool elevated: true
     property bool highlight: true
@@ -31,7 +32,7 @@ Item {
         y: 3
         width: parent.width
         height: parent.height
-        radius: root.radius + 2
+        radius: root.effectiveRadius + 2
         color: Qt.rgba(0, 0, 0, Theme.glassDepthShadow.a * 0.5)
         visible: root.elevated && Theme.glassEnabled
         z: 0
@@ -43,7 +44,7 @@ Item {
         y: 8
         width: parent.width
         height: parent.height
-        radius: root.radius + 2
+        radius: root.effectiveRadius + 2
         color: Theme.glassDepthShadow
         visible: root.elevated && Theme.glassEnabled
         z: 1
@@ -53,7 +54,7 @@ Item {
     Rectangle {
         id: baseLayer
         anchors.fill: parent
-        radius: root.radius
+        radius: root.effectiveRadius
         color: root.base
         border.color: root.edge
         border.width: root.borderWidth
@@ -75,7 +76,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         anchors.margins: Math.min(1, root.borderWidth)
-        radius: Math.max(0, root.radius - 1)
+        radius: Math.max(0, root.effectiveRadius - 1)
         gradient: Gradient {
             GradientStop { position: 0.0; color: root.innerGlow }
             GradientStop { position: 0.20; color: "transparent" }

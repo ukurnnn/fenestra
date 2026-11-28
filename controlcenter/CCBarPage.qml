@@ -116,7 +116,7 @@ Flickable {
                                     height: 44
                                     radius: 10
                                     property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === BarConfig.allPresets().length + 3
-                                    color: savePresetMouse.containsMouse ? Theme.accent : Theme.surface
+                                    color: savePresetMouse.containsMouse ? Theme.emphasis(false, false, savePresetMouse.containsMouse) : Theme.surface
                                     border.color: kbdFocused ? Theme.accent : Theme.surface1
                                     border.width: kbdFocused ? 2 : 1
                                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -359,7 +359,7 @@ Flickable {
                                                                             height: sectionGrid.tileHeight
                                                                             radius: 14
                                                                             property bool active: moduleCard.sectionId === modelData.id
-                                                                            color: (active || secBtnMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                                                            color: (active || secBtnMouse.containsMouse) ? Theme.emphasis(active, false, secBtnMouse.containsMouse) : Theme.surface1
                                                                             border.color: active ? Theme.accent : Theme.surface1
                                                                             border.width: 1
                                                                             Behavior on color { ColorAnimation { duration: 120 } }

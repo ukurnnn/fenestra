@@ -251,7 +251,7 @@ Flickable {
                                                         height: glassPresetGrid.tileHeight
                                                         radius: 14
                                                         property bool active: Theme.glassPreset === modelData.id
-                                                        color: (active || gpMouse.containsMouse) ? Theme.accent : Theme.bg
+                                                        color: (active || gpMouse.containsMouse) ? Theme.emphasis(active, false, gpMouse.containsMouse) : Theme.bg
                                                         border.color: active ? Theme.accent : Theme.surface1
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
@@ -309,7 +309,7 @@ Flickable {
                                                         height: toggleGrid.tileHeight
                                                         radius: 14
                                                         property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : Theme.glassBlur
-                                                        color: (enabledFlag || toggleMouse.containsMouse) ? Theme.accent : Theme.bg
+                                                        color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.bg
                                                         border.color: Theme.surface1
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
@@ -366,7 +366,7 @@ Flickable {
                                             height: dynamicGrid.tileHeight
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 3
-                                            color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                            color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, dynMouse.containsMouse) : Theme.surface1
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 180 } }
@@ -479,7 +479,7 @@ Flickable {
                                             height: darkGrid.tileHeight
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + 5
-                                            color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                            color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cpdMouse.containsMouse) : Theme.surface1
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 180 } }
@@ -606,7 +606,7 @@ Flickable {
                                             radius: 14
                                             property int kbdOffset: 5 + cc.colorPresetsByMode("dark").length
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + kbdOffset
-                                            color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                            color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cplMouse.containsMouse) : Theme.surface1
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 180 } }

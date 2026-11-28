@@ -17,7 +17,7 @@ Item {
             id: iconText
             anchors.verticalCenter: parent.verticalCenter
             text: NotificationService.dnd ? "󰂛" : (root.count > 0 ? "󰂚" : "󰂜")
-            color: NotificationService.dnd ? "#f38ba8" : (root.count > 0 ? "#f9e2af" : "#cdd6f4")
+            color: NotificationService.dnd ? Theme.red : (root.count > 0 ? Theme.yellow : Theme.fg)
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 15
             Behavior on color { ColorAnimation { duration: 150 } }
@@ -38,13 +38,13 @@ Item {
             width: Math.max(badgeText.implicitWidth + 6, 16)
             height: 16
             radius: 8
-            color: "#f38ba8"
+            color: Theme.red
 
             Text {
                 id: badgeText
                 anchors.centerIn: parent
                 text: root.count > 99 ? "99+" : root.count
-                color: "#1e1e2e"
+                color: Theme.bg
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 10
                 font.bold: true

@@ -296,7 +296,7 @@ PanelWindow {
                                 width: 178
                                 height: 82
                                 radius: 14
-                                color: hoverArea.containsMouse ? Theme.accent : Theme.surface1
+                                color: Theme.emphasis(false, false, hoverArea.containsMouse)
                                 border.color: Theme.glassBorder
                                 border.width: 1
 

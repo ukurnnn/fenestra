@@ -270,7 +270,7 @@ Flickable {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: cc.devInfoLoading ? "󰑓" : "󰑐"
-                                            color: devHdrMouse.containsMouse ? Theme.accent : Theme.fgMuted
+                                            color: devHdrMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
                                         }
                                     }

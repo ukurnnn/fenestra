@@ -22,9 +22,9 @@ PanelWindow {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? centerBox : null; radius: centerBox.radius }
     }
 
-    property color surfaceColor: "#313244"
-    property color fgColor: "#cdd6f4"
-    property color accentColor: "#89b4fa"
+    property color surfaceColor: Theme.surface1
+    property color fgColor: Theme.fg
+    property color accentColor: Theme.obsidianActive ? Theme.fg : Theme.accent
 
     MouseArea {
         anchors.fill: parent
@@ -86,7 +86,7 @@ PanelWindow {
 
                 Text {
                     text: NotificationService.dnd ? "DND: ON" : "DND: OFF"
-                    color: NotificationService.dnd ? "#f38ba8" : "#a6adc8"
+                    color: NotificationService.dnd ? Theme.red : Theme.fgMuted
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
 
@@ -100,7 +100,7 @@ PanelWindow {
 
                 Text {
                     text: "󰅖"
-                    color: clearArea.containsMouse ? "#f38ba8" : "#6c7086"
+                    color: clearArea.containsMouse ? Theme.red : Theme.overlay
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 14
                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -138,7 +138,7 @@ PanelWindow {
                     height: contentCol.implicitHeight + 20
                     radius: 10
                     color: root.surfaceColor
-                    border.color: modelData.urgency === 2 ? "#f38ba8" : "transparent"
+                    border.color: modelData.urgency === 2 ? Theme.red : "transparent"
                     border.width: modelData.urgency === 2 ? 1 : 0
 
                     ColumnLayout {
@@ -163,7 +163,7 @@ PanelWindow {
 
                             Text {
                                 text: "󰅖"
-                                color: closeCenterArea.containsMouse ? "#f38ba8" : "#6c7086"
+                                color: closeCenterArea.containsMouse ? Theme.red : Theme.overlay
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 12
                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -194,7 +194,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             visible: modelData.body !== ""
                             text: modelData.body
-                            color: "#a6adc8"
+                            color: Theme.fgMuted
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
@@ -209,7 +209,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     visible: NotificationService.history.length === 0
                     text: "Нет уведомлений"
-                    color: "#6c7086"
+                    color: Theme.overlay
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 13
                 }

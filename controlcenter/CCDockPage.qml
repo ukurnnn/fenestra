@@ -194,7 +194,7 @@ Flickable {
                         height: 84
                         radius: 14
                         anchors.horizontalCenter: parent.horizontalCenter
-                        color: (appRow.pinned || appRow.kbdFocused || appMouse.containsMouse) ? Theme.accent : Theme.surface
+                        color: (appRow.pinned || appRow.kbdFocused || appMouse.containsMouse) ? Theme.emphasis(appRow.pinned, appRow.kbdFocused, appMouse.containsMouse) : Theme.surface
                         border.color: appRow.kbdFocused ? Theme.accent2 : Theme.surface1
                         border.width: 1
                         Behavior on color { ColorAnimation { duration: 130 } }

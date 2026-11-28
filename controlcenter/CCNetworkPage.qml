@@ -59,7 +59,7 @@ Flickable {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: cc.netScanning ? "󰑓" : "󰑐"
-                                                color: netRefreshMouse.containsMouse ? Theme.accent : Theme.fgMuted
+                                                color: netRefreshMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16
                                                 MouseArea { id: netRefreshMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.refreshNetwork() }
                                             }
@@ -89,7 +89,7 @@ Flickable {
                                             Layout.preferredHeight: 72
                                             Rectangle {
                                                 width: 112; height: 72; radius: 14
-                                                color: (pageNetwork.cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.accent : Theme.surface
+                                                color: (pageNetwork.cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.emphasis(pageNetwork.cc.netWifiEnabled, false, wifiToggleMouse.containsMouse) : Theme.surface
                                                 border.color: (cc.navZone === "content" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.surface1
                                                 border.width: (cc.navZone === "content" && cc.contentFocusIndex === 1) ? 2 : 1
                                                 Behavior on color { ColorAnimation { duration: 130 } }
@@ -119,7 +119,7 @@ Flickable {
                                             Layout.preferredHeight: 72
                                             Rectangle {
                                                 width: 112; height: 72; radius: 14
-                                                color: openNetMouse.containsMouse ? Theme.accent : Theme.surface
+                                                color: openNetMouse.containsMouse ? Theme.emphasis(false, false, openNetMouse.containsMouse) : Theme.surface
                                                 border.color: (cc.navZone === "content" && cc.contentFocusIndex === 2) ? Theme.accent : Theme.surface1
                                                 border.width: (cc.navZone === "content" && cc.contentFocusIndex === 2) ? 2 : 1
                                                 Behavior on color { ColorAnimation { duration: 130 } }
@@ -174,7 +174,7 @@ Flickable {
                                                     required property var modelData
                                                     required property int index
                                                     width: 150; height: 84; radius: 14
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.emphasis(modelData.inUse, false, netItemMouse.containsMouse) : Theme.surface1
                                                     border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? Theme.accent : Theme.surface1
                                                     border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? 2 : 1
                                                     Behavior on color { ColorAnimation { duration: 130 } }

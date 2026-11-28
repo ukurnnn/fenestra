@@ -116,7 +116,7 @@ PanelWindow {
                                 delegate: Rectangle {
                                     required property var modelData
                                     width: 100; height: 42; radius: 14
-                                    color: actionArea.containsMouse ? Theme.accent : Theme.surface1
+                                    color: Theme.emphasis(false, false, actionArea.containsMouse)
                                     border.color: Theme.glassBorder; border.width: 1
                                     Behavior on color { ColorAnimation { duration: 130 } }
                                     Column {

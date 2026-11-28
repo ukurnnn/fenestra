@@ -217,7 +217,7 @@ PanelWindow {
                         delegate: Rectangle {
                             required property var modelData
                             width: 88; height: 84; radius: 14
-                            color: holdArea.containsMouse ? Theme.accent : Theme.surface
+                            color: holdArea.containsMouse ? Theme.emphasis(false, false, holdArea.containsMouse) : Theme.surface
                             border.color: Theme.surface1
                             border.width: 1
                             clip: true

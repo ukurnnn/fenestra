@@ -118,6 +118,7 @@ Item {
         mauve: "#cba6f7", pink: "#f5c2e7", teal: "#94e2d5", sky: "#89dceb"
     })
 
+    readonly property int uiRadius: 14
     readonly property color solidBg: Qt.rgba(11 / 255, 13 / 255, 20 / 255, 1)
     readonly property color solidSurface: Qt.rgba(18 / 255, 20 / 255, 29 / 255, 1)
     readonly property color solidSurface1: Qt.rgba(27 / 255, 30 / 255, 41 / 255, 1)
@@ -264,6 +265,8 @@ Item {
         if (hovered) return root.obsidianActive ? root.surface1 : root.accent
         return root.surface1
     }
+
+    function hoverAccent() { return root.obsidianActive ? root.fg : root.accent }
 
     function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.6); root.glassPreset = ""; saveUiStyle() }
     function setGlassTint(v) { root.glassTint = clampValue(v, 0.4, 1.8); root.glassPreset = ""; saveUiStyle() }

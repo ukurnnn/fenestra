@@ -233,7 +233,7 @@ Flickable {
                                                     delegate: Rectangle {
                                                         required property var modelData
                                                         width: 112; height: 68; radius: 14
-                                                        color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.accent : Theme.bg
+                                                        color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.emphasis(cc.sink && cc.sink === modelData, false, devMouse.containsMouse) : Theme.bg
                                                         border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -319,7 +319,7 @@ Flickable {
                                                     delegate: Rectangle {
                                                         required property var modelData
                                                         width: 112; height: 68; radius: 14
-                                                        color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.accent : Theme.bg
+                                                        color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.emphasis(cc.source && cc.source === modelData, false, inDevMouse.containsMouse) : Theme.bg
                                                         border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Behavior on border.color { ColorAnimation { duration: 150 } }
