@@ -121,13 +121,12 @@ Flickable {
                                                 id: stepTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int minTileW: 52
-                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                                readonly property int tileW: 52
                                                 readonly property int tileH: 56
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(stepRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                                readonly property int cols: Math.max(1, Math.min(stepRep.count, Math.floor((width + gap) / (tileW + gap))))
                                                 columns: cols
-                                                columnSpacing: gap
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                                 rowSpacing: gap
                                                 visible: BrightnessService.available
 
@@ -136,7 +135,7 @@ Flickable {
                                                     model: [0, 25, 50, 75, 100]
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: stepTiles.tileW
+                                                        width: 52
                                                         height: 56
                                                         radius: 14
                                                         color: (stepMouse.containsMouse || BrightnessService.percent === modelData) ? Theme.accent : Theme.surface1

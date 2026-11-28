@@ -18,20 +18,19 @@ ColumnLayout {
                                     id: tiles
                                     anchors.top: parent.top
                                     width: parent.width
-                                    readonly property int minTileW: 112
-                                    readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                    readonly property int tileW: 112
                                     readonly property int tileH: 62
                                     readonly property int gap: 10
-                                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (minTileW + gap))))
+                                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
                                     columns: cols
-                                    columnSpacing: gap
+                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                     rowSpacing: gap
 
                                     Item {
-                                        Layout.preferredWidth: tiles.tileW
+                                        Layout.preferredWidth: 112
                                         Layout.preferredHeight: 62
                                         Rectangle {
-                                            width: tiles.tileW; height: 62; radius: 14
+                                            width: 112; height: 62; radius: 14
                                             color: NotificationService.dnd ? Theme.accent : (dndMouse.containsMouse ? Theme.surface1 : Theme.surface)
                                             border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? Theme.accent : Theme.surface1
                                             border.width: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? 2 : 1
@@ -46,10 +45,10 @@ ColumnLayout {
                                         }
                                     }
                                     Item {
-                                        Layout.preferredWidth: tiles.tileW
+                                        Layout.preferredWidth: 112
                                         Layout.preferredHeight: 62
                                         Rectangle {
-                                            width: tiles.tileW; height: 62; radius: 14
+                                            width: 112; height: 62; radius: 14
                                             color: clearAllMouse.containsMouse ? Theme.surface1 : Theme.surface
                                             border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.surface1
                                             border.width: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? 2 : 1
@@ -109,20 +108,19 @@ ColumnLayout {
                                                 id: actionTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int minTileW: 84
-                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                                readonly property int tileW: 84
                                                 readonly property int tileH: 32
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(actionWrap.actions.length, Math.floor((width + gap) / (minTileW + gap))))
+                                                readonly property int cols: Math.max(1, Math.min(actionWrap.actions.length, Math.floor((width + gap) / (tileW + gap))))
                                                 columns: cols
-                                                columnSpacing: gap
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                                 rowSpacing: gap
 
                                                 Repeater {
                                                     model: modelData.actions || []
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: actionTiles.tileW
+                                                        width: 84
                                                         height: 32
                                                         radius: 14
                                                         color: aMouse.containsMouse ? Theme.accent : Theme.surface1

@@ -220,20 +220,19 @@ Flickable {
                                                 id: outTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int minTileW: 112
-                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                                readonly property int tileW: 112
                                                 readonly property int tileH: 68
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(outNodesRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                                readonly property int cols: Math.max(1, Math.min(outNodesRep.count, Math.floor((width + gap) / (tileW + gap))))
                                                 columns: cols
-                                                columnSpacing: gap
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                                 rowSpacing: gap
                                                 Repeater {
                                                     id: outNodesRep
                                                     model: cc.outputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: outTiles.tileW; height: 68; radius: 14
+                                                        width: 112; height: 68; radius: 14
                                                         color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
@@ -307,20 +306,19 @@ Flickable {
                                                 id: inTiles
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                readonly property int minTileW: 112
-                                                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                                readonly property int tileW: 112
                                                 readonly property int tileH: 68
                                                 readonly property int gap: 10
-                                                readonly property int cols: Math.max(1, Math.min(inNodesRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                                                readonly property int cols: Math.max(1, Math.min(inNodesRep.count, Math.floor((width + gap) / (tileW + gap))))
                                                 columns: cols
-                                                columnSpacing: gap
+                                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                                 rowSpacing: gap
                                                 Repeater {
                                                     id: inNodesRep
                                                     model: cc.inputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
-                                                        width: inTiles.tileW; height: 68; radius: 14
+                                                        width: 112; height: 68; radius: 14
                                                         color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.surface1; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }

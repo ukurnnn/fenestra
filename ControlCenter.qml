@@ -1303,13 +1303,12 @@ PanelWindow {
                             id: quickTiles
                             anchors.top: parent.top
                             width: parent.width
-                            readonly property int minTileW: 80
-                            readonly property real tileW: (width - (cols - 1) * gap) / cols
+                            readonly property int tileW: 80
                             readonly property int tileH: 56
                             readonly property int gap: 10
-                            readonly property int cols: Math.max(1, Math.min(6, Math.floor((width + gap) / (minTileW + gap))))
+                            readonly property int cols: Math.max(1, Math.min(6, Math.floor((width + gap) / (tileW + gap))))
                             columns: cols
-                            columnSpacing: gap
+                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                             rowSpacing: gap
 
                             component QuickTile: Rectangle {
@@ -1319,7 +1318,7 @@ PanelWindow {
                                 required property bool active
                                 signal clicked()
                                 property bool hovered: qtMouse.containsMouse
-                                width: quickTiles.tileW
+                                width: 80
                                 height: 56
                                 radius: 14
                                 color: active ? Theme.accent : (hovered ? Theme.surface1 : Theme.surface)

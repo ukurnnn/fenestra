@@ -134,13 +134,12 @@ Flickable {
                 id: posTiles
                 anchors.top: parent.top
                 width: parent.width
-                readonly property int minTileW: 96
-                readonly property real tileW: (width - (cols - 1) * gap) / cols
+                readonly property int tileW: 96
                 readonly property int tileH: 68
                 readonly property int gap: 10
-                readonly property int cols: Math.max(1, Math.min(posRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                readonly property int cols: Math.max(1, Math.min(posRep.count, Math.floor((width + gap) / (tileW + gap))))
                 columns: cols
-                columnSpacing: gap
+                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                 rowSpacing: gap
 
                 Repeater {
@@ -231,9 +230,10 @@ Flickable {
                     height: 84
 
                     Rectangle {
-                        width: parent.width
+                        width: 112
                         height: 84
                         radius: 14
+                        anchors.horizontalCenter: parent.horizontalCenter
                         color: (appRow.pinned || appRow.kbdFocused || appMouse.containsMouse) ? Theme.accent : Theme.surface
                         border.color: appRow.kbdFocused ? Theme.accent2 : Theme.surface1
                         border.width: 1

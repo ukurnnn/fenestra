@@ -14,14 +14,14 @@ ColumnLayout {
                                 spacing: 8
                                 Text { text: "󰂯"; color: Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
                                 Text { Layout.fillWidth: true; text: "Bluetooth"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true }
-                                RowLayout {
-                                    Layout.fillWidth: true
+                                Flow {
+                                    Layout.preferredWidth: 188
                                     Layout.preferredHeight: 58
+                                    Layout.alignment: Qt.AlignRight
                                     spacing: 10
 
                                     Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 58; radius: 14
+                                        width: 88; height: 58; radius: 14
                                         color: BluetoothService.powered ? Theme.accent : (btPowerMouse.containsMouse ? Theme.surface1 : Theme.surface)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.surface1
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? 2 : 1
@@ -34,8 +34,7 @@ ColumnLayout {
                                         MouseArea { id: btPowerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BluetoothService.togglePower() }
                                     }
                                     Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 58; radius: 14
+                                        width: 88; height: 58; radius: 14
                                         color: refreshBtMouse.containsMouse ? Theme.surface1 : Theme.surface
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.surface1
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? 2 : 1
@@ -71,7 +70,7 @@ ColumnLayout {
 
                                     Rectangle {
                                         anchors.horizontalCenter: parent.horizontalCenter
-                                        width: parent.width
+                                        width: 190
                                         height: 68
                                         radius: 14
                                         color: btRowMouse.containsMouse ? Theme.surface1 : Theme.surface
@@ -83,8 +82,8 @@ ColumnLayout {
                                         Column {
                                             anchors.centerIn: parent; spacing: 2
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.iconGlyph || "󰂯"; color: modelData.connected ? Theme.accent : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: parent.parent.width - 24; horizontalAlignment: Text.AlignHCenter; text: modelData.name || modelData.mac; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: parent.parent.width - 24; horizontalAlignment: Text.AlignHCenter; text: (modelData.connected ? "Подключено" : (modelData.paired ? "Сопряжено" : "Найдено")) + (modelData.battery >= 0 ? " • " + modelData.battery + "%" : ""); color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: modelData.name || modelData.mac; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: (modelData.connected ? "Подключено" : (modelData.paired ? "Сопряжено" : "Найдено")) + (modelData.battery >= 0 ? " • " + modelData.battery + "%" : ""); color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; opacity: BluetoothService.busy ? 0.6 : 1; text: modelData.connected ? "Отключить" : "Подключить"; color: modelData.connected ? Theme.red : Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true }
                                         }
                                         MouseArea {

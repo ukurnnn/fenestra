@@ -76,20 +76,19 @@ Flickable {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int minTileW: 112
-                                        readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                        readonly property int tileW: 112
                                         readonly property int tileH: 72
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (minTileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
                                         columns: cols
-                                        columnSpacing: gap
+                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                         rowSpacing: gap
 
                                         Item {
-                                            Layout.preferredWidth: tiles.tileW
+                                            Layout.preferredWidth: 112
                                             Layout.preferredHeight: 72
                                             Rectangle {
-                                                width: tiles.tileW; height: 72; radius: 14
+                                                width: 112; height: 72; radius: 14
                                                 color: (pageNetwork.cc.netWifiEnabled || wifiToggleMouse.containsMouse) ? Theme.accent : Theme.surface
                                                 border.color: (cc.navZone === "content" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.surface1
                                                 border.width: (cc.navZone === "content" && cc.contentFocusIndex === 1) ? 2 : 1
@@ -116,10 +115,10 @@ Flickable {
                                             }
                                         }
                                         Item {
-                                            Layout.preferredWidth: tiles.tileW
+                                            Layout.preferredWidth: 112
                                             Layout.preferredHeight: 72
                                             Rectangle {
-                                                width: tiles.tileW; height: 72; radius: 14
+                                                width: 112; height: 72; radius: 14
                                                 color: openNetMouse.containsMouse ? Theme.accent : Theme.surface
                                                 border.color: (cc.navZone === "content" && cc.contentFocusIndex === 2) ? Theme.accent : Theme.surface1
                                                 border.width: (cc.navZone === "content" && cc.contentFocusIndex === 2) ? 2 : 1
@@ -161,13 +160,12 @@ Flickable {
                                             id: wifiTiles
                                             anchors.top: parent.top
                                             width: parent.width
-                                            readonly property int minTileW: 150
-                                            readonly property real tileW: (width - (cols - 1) * gap) / cols
+                                            readonly property int tileW: 150
                                             readonly property int tileH: 84
                                             readonly property int gap: 10
-                                            readonly property int cols: Math.max(1, Math.min((pageNetwork.cc.netWifiNetworks || []).length, Math.floor((width + gap) / (minTileW + gap))))
+                                            readonly property int cols: Math.max(1, Math.min((pageNetwork.cc.netWifiNetworks || []).length, Math.floor((width + gap) / (tileW + gap))))
                                             columns: cols
-                                            columnSpacing: gap
+                                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
                                             rowSpacing: gap
 
                                             Repeater {
@@ -175,7 +173,7 @@ Flickable {
                                                 delegate: Rectangle {
                                                     required property var modelData
                                                     required property int index
-                                                    width: wifiTiles.tileW; height: 84; radius: 14
+                                                    width: 150; height: 84; radius: 14
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accent : Theme.surface1
                                                     border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? Theme.accent : Theme.surface1
                                                     border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? 2 : 1
