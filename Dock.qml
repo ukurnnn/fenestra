@@ -18,8 +18,8 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {
-        Region { item: hoverStrip }
-        Region { item: approachZone }
+        Region { item: stripMouse }
+        Region { item: dockMouse }
         Region { item: dockSurface }
     }
 
@@ -33,9 +33,19 @@ PanelWindow {
     property bool revealed: false
     property var runningIds: ({})
     property bool dragging: false
+    readonly property bool hovered: stripMouse.containsMouse || dockMouse.containsMouse
 
     function cancelHide() { hideTimer.stop() }
     function scheduleHide() { hideTimer.restart() }
+    function syncHover() {
+        if (root.dragging) return
+        if (root.hovered) {
+            root.cancelHide()
+            root.revealed = true
+        } else {
+            root.scheduleHide()
+        }
+    }
 
     Timer {
         id: hideTimer
@@ -46,38 +56,35 @@ PanelWindow {
 
     onVisibleChanged: if (!visible) root.revealed = false
 
-    // Qt sends `entered` to the new MouseArea before `exited` to the old one.
-    // With sibling hover areas, every exit therefore re-scheduled a hide after
-    // the matching enter had cancelled it, so pausing on the dock closed it.
-    // One owner behind the content sees only real entry into / exit from the zone.
+    // Qt sends `entered` to the new MouseArea before `exited` to the old one,
+    // so both handlers defer the decision until the hover state has settled.
     MouseArea {
-        id: hoverZone
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-        cursorShape: {
-            if (!containsMouse) return Qt.ArrowCursor
-            var p = dockRow.mapFromItem(hoverZone, mouseX, mouseY)
-            return (p.x >= 0 && p.x < dockRow.width && p.y >= 0 && p.y < dockRow.height)
-                ? Qt.PointingHandCursor : Qt.ArrowCursor
-        }
-        onEntered: { root.cancelHide(); root.revealed = true }
-        onExited: if (!root.dragging) root.scheduleHide()
-    }
-
-    Item {
-        id: hoverStrip
+        id: stripMouse
         anchors.bottom: parent.bottom
         height: root.stripHeight
         width: parent.width
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        onEntered: Qt.callLater(root.syncHover)
+        onExited: Qt.callLater(root.syncHover)
     }
 
-    Item {
-        id: approachZone
+    MouseArea {
+        id: dockMouse
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         width: dockRow.implicitWidth + 32
         height: dockSurface.height + root.stripHeight
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        cursorShape: {
+            if (!containsMouse) return Qt.ArrowCursor
+            var p = dockRow.mapFromItem(dockMouse, mouseX, mouseY)
+            return (p.x >= 0 && p.x < dockRow.width && p.y >= 0 && p.y < dockRow.height)
+                ? Qt.PointingHandCursor : Qt.ArrowCursor
+        }
+        onEntered: Qt.callLater(root.syncHover)
+        onExited: Qt.callLater(root.syncHover)
     }
 
     Process {
@@ -147,8 +154,8 @@ PanelWindow {
                     property var entry: modelData
                     property bool dragged: false
                     property bool hovered: {
-                        if (!hoverZone.containsMouse) return false
-                        var p = iconDelegate.mapFromItem(hoverZone, hoverZone.mouseX, hoverZone.mouseY)
+                        if (!dockMouse.containsMouse) return false
+                        var p = iconDelegate.mapFromItem(dockMouse, dockMouse.mouseX, dockMouse.mouseY)
                         return p.x >= 0 && p.x < iconDelegate.width && p.y >= 0 && p.y < iconDelegate.height
                     }
                     z: iconMouse.drag.active ? 2 : 0
@@ -235,7 +242,7 @@ PanelWindow {
                                 iconDelegate.x = sourceIndex * step
                             }
                             root.dragging = false
-                            if (!hoverZone.containsMouse) root.scheduleHide()
+                            if (!root.hovered) root.scheduleHide()
                         }
                         onClicked: {
                             if (iconDelegate.dragged) return
