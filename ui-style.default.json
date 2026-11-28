@@ -1,5 +1,6 @@
 {
-  "uiStyleVersion": 2,
+  "uiStyleVersion": 3,
+  "uiStyle": "obsidian",
   "glassEnabled": true,
   "glassOpacity": 0.86,
   "glassTint": 1.45,
@@ -7,5 +8,5 @@
   "glassBorderStrength": 1.35,
   "glassBlur": true,
   "sheenEnabled": true,
-  "glassPreset": "obsidian"
+  "glassPreset": "balanced"
 }

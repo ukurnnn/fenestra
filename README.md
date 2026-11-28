@@ -110,7 +110,7 @@ Common usage:
 
 - Run the shell with `qs -p /path/to/quickshell/shell.qml`.
 - Theming presets are managed from the Control Center (Matugen presets, wallpaper-derived theme, custom palettes). Matugen/wallpaper themes update `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` (the cache path is still read as a legacy fallback).
-- Bar style/presets and color preset state are persisted in XDG config/state files (see Configuration files below).
+- Bar style/presets, interface style (`glass`, `classic`, or `obsidian`), and color preset state are persisted in XDG config/state files (see Configuration files below).
 
 ## Configuration
 
@@ -142,6 +142,21 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/dock-config.json` (defaults:
 | `pinnedApps` | array | Pinned application ids (`.desktop` names). |
 
 Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working.
+
+### UI style
+
+Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` (defaults: `ui-style.default.json`).
+
+| Field | Type | Description |
+|---|---|---|
+| `uiStyleVersion` | number | Config schema version (current: `3`). |
+| `uiStyle` | string | Interface style: `glass`, `classic`, or `obsidian`. |
+| `glassEnabled` | boolean | Glass effects preference; ignored in `obsidian`. |
+| `glassOpacity`, `glassTint`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning. |
+| `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
+| `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
+
+Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Existing numeric tuning keys are preserved during migration.
 
 ### Color presets
 

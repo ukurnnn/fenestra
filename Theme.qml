@@ -160,10 +160,16 @@ Item {
 
     readonly property string uiStylePath: configDir + "/ui-style.json"
     readonly property string defaultUiStylePath: repoDir + "/ui-style.default.json"
-    readonly property int uiStyleVersion: 2
+    readonly property int uiStyleVersion: 3
 
     function clampValue(v, lo, hi) {
         return Math.max(lo, Math.min(hi, Number(v)))
+    }
+
+    function migrateUiStyle(obj) {
+        if (obj.uiStyle === "glass" || obj.uiStyle === "classic" || obj.uiStyle === "obsidian") return obj.uiStyle
+        if (obj.glassPreset === "obsidian") return "obsidian"
+        return obj.glassEnabled === true ? "glass" : "classic"
     }
 
     function applyUiStyleText(txt, fromDefault) {
@@ -185,12 +191,10 @@ Item {
             if (obj.glassPreset !== undefined) root.glassPreset = String(obj.glassPreset)
             else root.glassPreset = "balanced"
 
-            if (obj.uiStyle !== undefined && (obj.uiStyle === "glass" || obj.uiStyle === "classic" || obj.uiStyle === "obsidian"))
-                root.uiStyle = obj.uiStyle
-            else if (root.glassPreset === "obsidian") root.uiStyle = "obsidian"
-            else root.uiStyle = obj.glassEnabled === true ? "glass" : "classic"
+            root.uiStyle = root.migrateUiStyle(obj)
+            if (root.glassPreset === "obsidian") root.glassPreset = "balanced"
 
-            if (fromDefault || v < 2) root.saveUiStyle()
+            if (fromDefault || v < root.uiStyleVersion) root.saveUiStyle()
             return true
         } catch (e) {
             return false
@@ -229,6 +233,7 @@ Item {
     function uiStyleObject() {
         return {
             uiStyleVersion: root.uiStyleVersion,
+            uiStyle: root.uiStyle,
             glassEnabled: root.glassEnabledSetting,
             glassOpacity: root.glassOpacity,
             glassTint: root.glassTint,
@@ -258,6 +263,7 @@ Item {
 
     function setUiStyle(id) {
         root.uiStyle = (id === "glass" || id === "classic" || id === "obsidian") ? id : "glass"
+        saveUiStyle()
     }
 
     function emphasis(active, focused, hovered) {
