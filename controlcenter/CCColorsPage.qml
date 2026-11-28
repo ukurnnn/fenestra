@@ -105,74 +105,31 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    readonly property int rows: Math.ceil(2 / styleTiles.cols)
-                                    height: rows * 46 + Math.max(0, rows - 1) * 10
+                                    height: styleGrid.implicitHeight
 
-                                    // qmllint disable Quick.layout-positioning
-                                    GridLayout {
-                                        id: styleTiles
+                                    CCTileGrid {
+                                        id: styleGrid
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 114
-                                        readonly property int tileH: 46
-                                        readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
-                                        columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                                        rowSpacing: gap
-
-                                        Rectangle {
-                                            width: 114; height: 46
-                                            radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 0
-                                            color: (Theme.glassEnabled || glassStyleMouse.containsMouse) ? Theme.accent : Theme.surface1
-                                            border.color: kbdFocused ? Theme.accent2 : (Theme.glassEnabled ? Theme.accent : Theme.surface1)
-                                            border.width: kbdFocused ? 2 : 1
-                                            Behavior on color { ColorAnimation { duration: 180 } }
-                                            Behavior on border.color { ColorAnimation { duration: 180 } }
-
-                                            Column {
-                                                anchors.centerIn: parent
-                                                spacing: 4
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰂵"; color: Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: 102; horizontalAlignment: Text.AlignHCenter; text: "Стекло"; color: Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
-                                            }
-
-                                            MouseArea {
-                                                id: glassStyleMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: Theme.setGlassEnabled(true)
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            width: 114; height: 46
-                                            radius: 14
-                                            color: (!Theme.glassEnabled || classicStyleMouse.containsMouse) ? Theme.accent : Theme.surface1
-                                            border.color: !Theme.glassEnabled ? Theme.accent : Theme.surface1
-                                            border.width: 1
-                                            Behavior on color { ColorAnimation { duration: 180 } }
-                                            Behavior on border.color { ColorAnimation { duration: 180 } }
-
-                                            Column {
-                                                anchors.centerIn: parent
-                                                spacing: 4
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰘔"; color: !Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; width: 102; horizontalAlignment: Text.AlignHCenter; text: "Классика"; color: !Theme.glassEnabled ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
-                                            }
-
-                                            MouseArea {
-                                                id: classicStyleMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: Theme.setGlassEnabled(false)
-                                            }
+                                        minTileWidth: 114
+                                        tileHeight: 46
+                                        model: [
+                                            { id: "glass", icon: "󰂵" },
+                                            { id: "classic", icon: "󰘔" }
+                                        ]
+                                        tileDelegate: CCTile {
+                                            required property var modelData
+                                            Layout.preferredWidth: styleGrid.tileWidth
+                                            Layout.preferredHeight: styleGrid.tileHeight
+                                            width: styleGrid.tileWidth
+                                            height: styleGrid.tileHeight
+                                            keyboardFocused: modelData.id === "glass" && cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 0
+                                            active: modelData.id === "glass" ? Theme.glassEnabled : !Theme.glassEnabled
+                                            icon: modelData.icon
+                                            text: modelData.id === "glass" ? "Стекло" : "Классика"
+                                            onClicked: Theme.setGlassEnabled(modelData.id === "glass")
                                         }
                                     }
-                                    // qmllint enable Quick.layout-positioning
                                 }
 
                                 Column {
@@ -272,59 +229,54 @@ Flickable {
 
                                             Item {
                                                 width: parent.width
-                                                readonly property int rows: Math.ceil(glassPresetRep.count / glassPresetTiles.cols)
-                                                height: rows * 32 + Math.max(0, rows - 1) * 10
+                                                height: glassPresetGrid.implicitHeight
 
-                                                GridLayout {
-                                                    id: glassPresetTiles
+                                                CCTileGrid {
+                                                    id: glassPresetGrid
                                                     anchors.top: parent.top
                                                     width: parent.width
-                                                    readonly property int tileW: 85
-                                                    readonly property int tileH: 32
-                                                    readonly property int gap: 10
-                                                    readonly property int cols: Math.max(1, Math.min(glassPresetRep.count, Math.floor((width + gap) / (tileW + gap))))
-                                                    columns: cols
-                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                                                    rowSpacing: gap
+                                                    minTileWidth: 85
+                                                    tileHeight: 32
+                                                    model: [
+                                                        { id: "light", label: "Лёгкое" },
+                                                        { id: "balanced", label: "Сбаланс." },
+                                                        { id: "strong", label: "Яркое" },
+                                                        { id: "obsidian", label: "Обсидиан" }
+                                                    ]
+                                                    tileDelegate: Rectangle {
+                                                        required property var modelData
+                                                        Layout.preferredWidth: glassPresetGrid.tileWidth
+                                                        Layout.preferredHeight: glassPresetGrid.tileHeight
+                                                        width: glassPresetGrid.tileWidth
+                                                        height: glassPresetGrid.tileHeight
+                                                        radius: 14
+                                                        property bool active: Theme.glassPreset === modelData.id
+                                                        color: (active || gpMouse.containsMouse) ? Theme.accent : Theme.bg
+                                                        border.color: active ? Theme.accent : Theme.surface1
+                                                        border.width: 1
+                                                        Behavior on color { ColorAnimation { duration: 150 } }
 
-                                                    Repeater {
-                                                        id: glassPresetRep
-                                                        model: [
-                                                            { id: "light", label: "Лёгкое" },
-                                                            { id: "balanced", label: "Сбаланс." },
-                                                            { id: "strong", label: "Яркое" },
-                                                            { id: "obsidian", label: "Обсидиан" }
-                                                        ]
+                                                        Text {
+                                                            anchors.fill: parent
+                                                            anchors.margins: 4
+                                                            horizontalAlignment: Text.AlignHCenter
+                                                            verticalAlignment: Text.AlignVCenter
+                                                            text: modelData.label
+                                                            wrapMode: Text.Wrap
+                                                            maximumLineCount: 2
+                                                            elide: Text.ElideRight
+                                                            color: active ? Theme.bg : Theme.fg
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 10
+                                                            font.bold: active
+                                                        }
 
-                                                        delegate: Rectangle {
-                                                            required property var modelData
-                                                            width: 85; height: 32
-                                                            radius: 14
-                                                            property bool active: Theme.glassPreset === modelData.id
-                                                            color: (active || gpMouse.containsMouse) ? Theme.accent : Theme.bg
-                                                            border.color: active ? Theme.accent : Theme.surface1
-                                                            border.width: 1
-                                                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                                                            Text {
-                                                                anchors.centerIn: parent
-                                                                width: 73
-                                                                horizontalAlignment: Text.AlignHCenter
-                                                                text: modelData.label
-                                                                color: active ? Theme.bg : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"
-                                                                font.pixelSize: 10
-                                                                font.bold: active
-                                                                elide: Text.ElideRight
-                                                            }
-
-                                                            MouseArea {
-                                                                id: gpMouse
-                                                                anchors.fill: parent
-                                                                hoverEnabled: true
-                                                                cursorShape: Qt.PointingHandCursor
-                                                                onClicked: Theme.applyGlassPreset(modelData.id)
-                                                            }
+                                                        MouseArea {
+                                                            id: gpMouse
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: Theme.applyGlassPreset(modelData.id)
                                                         }
                                                     }
                                                 }
@@ -337,63 +289,57 @@ Flickable {
 
                                             Item {
                                                 width: parent.width
-                                                readonly property int rows: Math.ceil(2 / toggleTiles.cols)
-                                                height: rows * 32 + Math.max(0, rows - 1) * 10
+                                                height: toggleGrid.implicitHeight
 
-                                                // qmllint disable Quick.layout-positioning
-                                                GridLayout {
-                                                    id: toggleTiles
+                                                CCTileGrid {
+                                                    id: toggleGrid
                                                     anchors.top: parent.top
                                                     width: parent.width
-                                                    readonly property int tileW: 125
-                                                    readonly property int tileH: 32
-                                                    readonly property int gap: 10
-                                                    readonly property int cols: Math.max(1, Math.min(2, Math.floor((width + gap) / (tileW + gap))))
-                                                    columns: cols
-                                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                                                    rowSpacing: gap
-
-                                                    Rectangle {
-                                                        width: 125; height: 32
+                                                    minTileWidth: 125
+                                                    tileHeight: 32
+                                                    model: [
+                                                        { id: "sheen", label: "Анимация" },
+                                                        { id: "blur", label: "Размытие" }
+                                                    ]
+                                                    tileDelegate: Rectangle {
+                                                        required property var modelData
+                                                        Layout.preferredWidth: toggleGrid.tileWidth
+                                                        Layout.preferredHeight: toggleGrid.tileHeight
+                                                        width: toggleGrid.tileWidth
+                                                        height: toggleGrid.tileHeight
                                                         radius: 14
-                                                        color: (Theme.sheenEnabled || sheenMouse.containsMouse) ? Theme.accent : Theme.bg
+                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : Theme.glassBlur
+                                                        color: (enabledFlag || toggleMouse.containsMouse) ? Theme.accent : Theme.bg
                                                         border.color: Theme.surface1
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
-                                                        Text {
-                                                            anchors.centerIn: parent
-                                                            width: 113
-                                                            horizontalAlignment: Text.AlignHCenter
-                                                            text: "Анимация: " + (Theme.sheenEnabled ? "вкл" : "выкл")
-                                                            color: Theme.sheenEnabled ? Theme.bg : Theme.fg
-                                                            font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 10
-                                                            elide: Text.ElideRight
-                                                        }
-                                                        MouseArea { id: sheenMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Theme.setSheenEnabled(!Theme.sheenEnabled) }
-                                                    }
 
-                                                    Rectangle {
-                                                        width: 125; height: 32
-                                                        radius: 14
-                                                        color: (Theme.glassBlur || blurMouse.containsMouse) ? Theme.accent : Theme.bg
-                                                        border.color: Theme.surface1
-                                                        border.width: 1
-                                                        Behavior on color { ColorAnimation { duration: 150 } }
                                                         Text {
-                                                            anchors.centerIn: parent
-                                                            width: 113
+                                                            anchors.fill: parent
+                                                            anchors.margins: 4
                                                             horizontalAlignment: Text.AlignHCenter
-                                                            text: "Размытие: " + (Theme.glassBlur ? "вкл" : "выкл")
-                                                            color: Theme.glassBlur ? Theme.bg : Theme.fg
+                                                            verticalAlignment: Text.AlignVCenter
+                                                            text: modelData.label + ": " + (enabledFlag ? "вкл" : "выкл")
+                                                            wrapMode: Text.Wrap
+                                                            maximumLineCount: 2
+                                                            elide: Text.ElideRight
+                                                            color: enabledFlag ? Theme.bg : Theme.fg
                                                             font.family: "JetBrainsMono Nerd Font"
                                                             font.pixelSize: 10
-                                                            elide: Text.ElideRight
                                                         }
-                                                        MouseArea { id: blurMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Theme.setGlassBlur(!Theme.glassBlur) }
+
+                                                        MouseArea {
+                                                            id: toggleMouse
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                if (modelData.id === "sheen") Theme.setSheenEnabled(!Theme.sheenEnabled)
+                                                                else Theme.setGlassBlur(!Theme.glassBlur)
+                                                            }
+                                                        }
                                                     }
                                                 }
-                                                // qmllint enable Quick.layout-positioning
                                             }
                                         }
                                     }
@@ -403,109 +349,105 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    readonly property int rows: Math.ceil(dynamicRep.count / dynamicTiles.cols)
-                                    height: rows * 80 + Math.max(0, rows - 1) * 10
+                                    height: dynamicGrid.implicitHeight
 
-                                    GridLayout {
-                                        id: dynamicTiles
+                                    CCTileGrid {
+                                        id: dynamicGrid
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 200
-                                        readonly property int tileH: 80
-                                        readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(dynamicRep.count, Math.floor((width + gap) / (tileW + gap))))
-                                        columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                                        rowSpacing: gap
+                                        minTileWidth: 200
+                                        tileHeight: 80
+                                        model: cc.colorPresetsByMode("dynamic")
+                                        tileDelegate: Rectangle {
+                                            required property var modelData
+                                            Layout.preferredWidth: dynamicGrid.tileWidth
+                                            Layout.preferredHeight: dynamicGrid.tileHeight
+                                            width: dynamicGrid.tileWidth
+                                            height: dynamicGrid.tileHeight
+                                            radius: 14
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 1
+                                            color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
+                                            border.width: kbdFocused ? 2 : 1
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                            Behavior on border.color { ColorAnimation { duration: 180 } }
 
-                                        Repeater {
-                                            id: dynamicRep
-                                            model: cc.colorPresetsByMode("dynamic")
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.margins: 8
+                                                spacing: 8
 
-                                            delegate: Rectangle {
-                                                required property var modelData
-                                                width: 200; height: 80
-                                                radius: 14
-                                                property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 1
-                                                color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.accent : Theme.surface1
-                                                border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
-                                                border.width: kbdFocused ? 2 : 1
-                                                Behavior on color { ColorAnimation { duration: 180 } }
-                                                Behavior on border.color { ColorAnimation { duration: 180 } }
+                                                Text {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    text: "󰸉"
+                                                    color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.accent
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 18
+                                                }
 
-                                                Column {
-                                                    anchors.fill: parent
-                                                    anchors.margins: 8
-                                                    spacing: 6
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 2
 
-                                                    Row {
-                                                        width: parent.width
-                                                        spacing: 8
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: modelData.name
+                                                        wrapMode: Text.Wrap
+                                                        maximumLineCount: 2
+                                                        elide: Text.ElideRight
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 12
+                                                        font.bold: true
+                                                    }
 
-                                                        Text {
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            text: "󰸉"
-                                                            color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.accent
-                                                            font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 18
-                                                        }
-
-                                                        Column {
-                                                            width: parent.width - 90
-                                                            spacing: 2
-                                                            Text {
-                                                                width: parent.width
-                                                                text: modelData.name
-                                                                color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"
-                                                                font.pixelSize: 12
-                                                                font.bold: true
-                                                                elide: Text.ElideRight
-                                                            }
-                                                            Text {
-                                                                width: parent.width
-                                                                text: "waypaper · matugen"
-                                                                color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
-                                                                font.family: "JetBrainsMono Nerd Font"
-                                                                font.pixelSize: 10
-                                                                elide: Text.ElideRight
-                                                            }
-                                                        }
-
-                                                        Rectangle {
-                                                            width: 52; height: 24; radius: 12
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 2
-                                                            color: cc.wallpaperColorMode === "dark" ? (cc.activeColorPreset === modelData.id ? Theme.bg : Theme.surface) : Theme.yellow
-                                                            border.color: kbdFocused ? Theme.accent : Theme.surface1
-                                                            border.width: kbdFocused ? 2 : 1
-                                                            Text {
-                                                                anchors.centerIn: parent
-                                                                text: cc.wallpaperColorMode === "dark" ? "Dark" : "Light"
-                                                                color: cc.activeColorPreset === modelData.id && cc.wallpaperColorMode === "dark" ? Theme.fg : (cc.wallpaperColorMode === "light" ? Theme.bg : Theme.fg)
-                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
-                                                            }
-                                                            MouseArea {
-                                                                anchors.fill: parent
-                                                                cursorShape: Qt.PointingHandCursor
-                                                                onClicked: {
-                                                                    cc.wallpaperColorMode = (cc.wallpaperColorMode === "dark" ? "light" : "dark")
-                                                                    cc.saveColorPresets()
-                                                                    if (cc.activeColorPreset === modelData.id) cc.applyColorPreset(modelData)
-                                                                }
-                                                            }
-                                                        }
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: "waypaper · matugen"
+                                                        wrapMode: Text.Wrap
+                                                        maximumLineCount: 2
+                                                        elide: Text.ElideRight
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 10
                                                     }
                                                 }
 
-                                                MouseArea {
-                                                    id: dynMouse
-                                                    anchors.fill: parent
-                                                    z: -1
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: cc.applyColorPreset(modelData)
+                                                Rectangle {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    width: 52
+                                                    height: 24
+                                                    radius: 12
+                                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 2
+                                                    color: cc.wallpaperColorMode === "dark" ? (cc.activeColorPreset === modelData.id ? Theme.bg : Theme.surface) : Theme.yellow
+                                                    border.color: kbdFocused ? Theme.accent : Theme.surface1
+                                                    border.width: kbdFocused ? 2 : 1
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: cc.wallpaperColorMode === "dark" ? "Dark" : "Light"
+                                                        color: cc.activeColorPreset === modelData.id && cc.wallpaperColorMode === "dark" ? Theme.fg : (cc.wallpaperColorMode === "light" ? Theme.bg : Theme.fg)
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 10
+                                                    }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            cc.wallpaperColorMode = (cc.wallpaperColorMode === "dark" ? "light" : "dark")
+                                                            cc.saveColorPresets()
+                                                            if (cc.activeColorPreset === modelData.id) cc.applyColorPreset(modelData)
+                                                        }
+                                                    }
                                                 }
+                                            }
+
+                                            MouseArea {
+                                                id: dynMouse
+                                                anchors.fill: parent
+                                                z: -1
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: cc.applyColorPreset(modelData)
                                             }
                                         }
                                     }
@@ -519,121 +461,119 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    readonly property int rows: Math.ceil(darkRep.count / darkTiles.cols)
-                                    height: rows * 72 + Math.max(0, rows - 1) * 10
+                                    height: darkGrid.implicitHeight
 
-                                    GridLayout {
-                                        id: darkTiles
+                                    CCTileGrid {
+                                        id: darkGrid
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 200
-                                        readonly property int tileH: 72
-                                        readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(darkRep.count, Math.floor((width + gap) / (tileW + gap))))
-                                        columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                                        rowSpacing: gap
+                                        minTileWidth: 200
+                                        tileHeight: 72
+                                        model: cc.colorPresetsByMode("dark")
+                                        tileDelegate: Rectangle {
+                                            required property var modelData
+                                            required property int index
+                                            Layout.preferredWidth: darkGrid.tileWidth
+                                            Layout.preferredHeight: darkGrid.tileHeight
+                                            width: darkGrid.tileWidth
+                                            height: darkGrid.tileHeight
+                                            radius: 14
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + 3
+                                            color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
+                                            border.width: kbdFocused ? 2 : 1
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                            Behavior on border.color { ColorAnimation { duration: 180 } }
 
-                                        Repeater {
-                                            id: darkRep
-                                            model: cc.colorPresetsByMode("dark")
-
-                                            delegate: Rectangle {
-                                                required property var modelData
-                                                required property int index
-                                                width: 200; height: 72
-                                                radius: 14
-                                                property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + 3
-                                                color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.accent : Theme.surface1
-                                                border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
-                                                border.width: kbdFocused ? 2 : 1
-                                                Behavior on color { ColorAnimation { duration: 180 } }
-                                                Behavior on border.color { ColorAnimation { duration: 180 } }
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
+                                                spacing: 8
 
                                                 Row {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    spacing: 8
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    visible: modelData.kind === "custom"
+                                                    spacing: 3
 
-                                                    Row {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        spacing: 3
-                                                        visible: modelData.kind === "custom"
-
-                                                        Repeater {
-                                                            model: modelData.kind === "custom" ? ["#949494", "#aba884", "#6f9eb0"] : []
-                                                            delegate: Rectangle {
-                                                                required property var modelData
-                                                                width: 14; height: 14; radius: 4
-                                                                color: modelData
-                                                                border.color: Theme.overlay; border.width: 1
-                                                            }
+                                                    Repeater {
+                                                        model: modelData.kind === "custom" ? ["#949494", "#aba884", "#6f9eb0"] : []
+                                                        delegate: Rectangle {
+                                                            required property var modelData
+                                                            width: 14
+                                                            height: 14
+                                                            radius: 4
+                                                            color: modelData
+                                                            border.color: Theme.overlay
+                                                            border.width: 1
                                                         }
                                                     }
+                                                }
 
-                                                    Rectangle {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 24
-                                                        height: 24
-                                                        radius: 7
-                                                        visible: modelData.kind !== "custom"
-                                                        color: modelData.seed
-                                                        border.color: Theme.overlay
-                                                        border.width: 1
-
-                                                        Text {
-                                                            anchors.centerIn: parent
-                                                            visible: cc.activeColorPreset === modelData.id
-                                                            text: "󰄬"
-                                                            color: "#ffffff"
-                                                            font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 12
-                                                        }
-                                                    }
-
-                                                    Column {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width - (modelData.kind === "custom" ? 60 : 40)
-                                                        spacing: 1
-
-                                                        Text {
-                                                            width: parent.width
-                                                            text: modelData.name
-                                                            color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
-                                                            font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 12
-                                                            font.bold: true
-                                                            elide: Text.ElideRight
-                                                        }
-
-                                                        Text {
-                                                            width: parent.width
-                                                            text: modelData.kind === "custom" ? "Тёмная · #949494 #aba884 #6f9eb0" : ("Тёмная · " + modelData.seed)
-                                                            color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
-                                                            font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 10
-                                                            elide: Text.ElideRight
-                                                        }
-                                                    }
+                                                Rectangle {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    width: 24
+                                                    height: 24
+                                                    radius: 7
+                                                    visible: modelData.kind !== "custom"
+                                                    color: modelData.seed
+                                                    border.color: Theme.overlay
+                                                    border.width: 1
 
                                                     Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        visible: modelData.kind === "custom" && cc.activeColorPreset === modelData.id
+                                                        anchors.centerIn: parent
+                                                        visible: cc.activeColorPreset === modelData.id
                                                         text: "󰄬"
-                                                        color: Theme.bg
+                                                        color: "#ffffff"
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 12
                                                     }
                                                 }
 
-                                                MouseArea {
-                                                    id: cpdMouse
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: cc.applyColorPreset(modelData)
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 1
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: modelData.name
+                                                        wrapMode: Text.Wrap
+                                                        maximumLineCount: 2
+                                                        elide: Text.ElideRight
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 12
+                                                        font.bold: true
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: modelData.kind === "custom" ? "Тёмная · #949494 #aba884 #6f9eb0" : ("Тёмная · " + modelData.seed)
+                                                        wrapMode: Text.Wrap
+                                                        maximumLineCount: 2
+                                                        elide: Text.ElideRight
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 10
+                                                    }
                                                 }
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    visible: modelData.kind === "custom" && cc.activeColorPreset === modelData.id
+                                                    text: "󰄬"
+                                                    color: Theme.bg
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 12
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: cpdMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: cc.applyColorPreset(modelData)
                                             }
                                         }
                                     }
@@ -647,96 +587,91 @@ Flickable {
 
                                 Item {
                                     width: parent.width
-                                    readonly property int rows: Math.ceil(lightRep.count / lightTiles.cols)
-                                    height: rows * 72 + Math.max(0, rows - 1) * 10
+                                    height: lightGrid.implicitHeight
 
-                                    GridLayout {
-                                        id: lightTiles
+                                    CCTileGrid {
+                                        id: lightGrid
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 200
-                                        readonly property int tileH: 72
-                                        readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(lightRep.count, Math.floor((width + gap) / (tileW + gap))))
-                                        columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
-                                        rowSpacing: gap
+                                        minTileWidth: 200
+                                        tileHeight: 72
+                                        model: cc.colorPresetsByMode("light")
+                                        tileDelegate: Rectangle {
+                                            required property var modelData
+                                            required property int index
+                                            Layout.preferredWidth: lightGrid.tileWidth
+                                            Layout.preferredHeight: lightGrid.tileHeight
+                                            width: lightGrid.tileWidth
+                                            height: lightGrid.tileHeight
+                                            radius: 14
+                                            property int kbdOffset: 3 + cc.colorPresetsByMode("dark").length
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + kbdOffset
+                                            color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
+                                            border.width: kbdFocused ? 2 : 1
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                            Behavior on border.color { ColorAnimation { duration: 180 } }
 
-                                        Repeater {
-                                            id: lightRep
-                                            model: cc.colorPresetsByMode("light")
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
+                                                spacing: 8
 
-                                            delegate: Rectangle {
-                                                required property var modelData
-                                                required property int index
-                                                width: 200; height: 72
-                                                radius: 14
-                                                property int kbdOffset: 3 + cc.colorPresetsByMode("dark").length
-                                                property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + kbdOffset
-                                                color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.accent : Theme.surface1
-                                                border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
-                                                border.width: kbdFocused ? 2 : 1
-                                                Behavior on color { ColorAnimation { duration: 180 } }
-                                                Behavior on border.color { ColorAnimation { duration: 180 } }
+                                                Rectangle {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    width: 24
+                                                    height: 24
+                                                    radius: 7
+                                                    color: modelData.seed
+                                                    border.color: Theme.overlay
+                                                    border.width: 1
 
-                                                Row {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    spacing: 8
-
-                                                    Rectangle {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 24
-                                                        height: 24
-                                                        radius: 7
-                                                        color: modelData.seed
-                                                        border.color: Theme.overlay
-                                                        border.width: 1
-
-                                                        Text {
-                                                            anchors.centerIn: parent
-                                                            visible: cc.activeColorPreset === modelData.id
-                                                            text: "󰄬"
-                                                            color: "#1e1e2e"
-                                                            font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 12
-                                                        }
-                                                    }
-
-                                                    Column {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width - 40
-                                                        spacing: 1
-
-                                                        Text {
-                                                            width: parent.width
-                                                            text: modelData.name
-                                                            color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
-                                                            font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 12
-                                                            font.bold: true
-                                                            elide: Text.ElideRight
-                                                        }
-
-                                                        Text {
-                                                            width: parent.width
-                                                            text: "Светлая · " + modelData.seed
-                                                            color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
-                                                            font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 10
-                                                            elide: Text.ElideRight
-                                                        }
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        visible: cc.activeColorPreset === modelData.id
+                                                        text: "󰄬"
+                                                        color: "#1e1e2e"
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 12
                                                     }
                                                 }
 
-                                                MouseArea {
-                                                    id: cplMouse
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: cc.applyColorPreset(modelData)
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 1
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: modelData.name
+                                                        wrapMode: Text.Wrap
+                                                        maximumLineCount: 2
+                                                        elide: Text.ElideRight
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 12
+                                                        font.bold: true
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: "Светлая · " + modelData.seed
+                                                        wrapMode: Text.Wrap
+                                                        maximumLineCount: 2
+                                                        elide: Text.ElideRight
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 10
+                                                    }
                                                 }
+                                            }
+
+                                            MouseArea {
+                                                id: cplMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: cc.applyColorPreset(modelData)
                                             }
                                         }
                                     }
