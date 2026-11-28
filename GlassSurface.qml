@@ -81,29 +81,7 @@ Item {
             GradientStop { position: 0.20; color: "transparent" }
             GradientStop { position: 1.0; color: "transparent" }
         }
-        opacity: Theme.glassPreset === "obsidian" ? 0.7 : 1.0
         visible: root.highlight && Theme.glassEnabled
-        z: 3
-    }
-
-    // 1 px top inset rim line, obsidian preset only. A full-height rounded
-    // rectangle with a one-pixel gradient stop follows the base silhouette;
-    // clip would only cut a rectangular hole and the corners would leak.
-    Rectangle {
-        id: rimLayer
-        anchors.fill: parent
-        anchors.margins: Math.min(1, root.borderWidth)
-        radius: Math.max(0, root.radius - 1)
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: Theme.glassEnabled && Theme.glassPreset === "obsidian" ? Theme.glassObsidianRimStrong : "transparent"
-            }
-            GradientStop { position: 1 / Math.max(1, rimLayer.height); color: "transparent" }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-        opacity: 0.5
-        visible: Theme.glassEnabled && Theme.glassPreset === "obsidian"
         z: 3
     }
 
@@ -129,7 +107,7 @@ Item {
                 GradientStop { position: 0.5; color: Theme.glassHighlightSoft }
                 GradientStop { position: 1.0; color: "transparent" }
             }
-            opacity: Theme.glassPreset === "obsidian" ? root.sheenOpacity * 0.7 : root.sheenOpacity
+            opacity: root.sheenOpacity
 
             SequentialAnimation on x {
                 running: root.sheenActive && sheenLayer.visible

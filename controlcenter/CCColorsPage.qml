@@ -240,8 +240,7 @@ Flickable {
                                                     model: [
                                                         { id: "light", label: "Лёгкое" },
                                                         { id: "balanced", label: "Сбаланс." },
-                                                        { id: "strong", label: "Яркое" },
-                                                        { id: "obsidian", label: "Обсидиан" }
+                                                        { id: "strong", label: "Яркое" }
                                                     ]
                                                     tileDelegate: Rectangle {
                                                         required property var modelData
