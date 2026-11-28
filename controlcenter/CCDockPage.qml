@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
@@ -59,70 +60,137 @@ Flickable {
             font.bold: true
         }
 
+        Rectangle {
+            width: parent.width
+            height: 52
+            radius: 14
+            color: Theme.surface
+            border.color: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0 ? Theme.accent2 : Theme.surface1
+            border.width: 1
+
+            Row {
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 10
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: DockConfig.iconSize + " px"
+                    color: Theme.fgMuted
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                }
+
+                Slider {
+                    id: sizeSlider
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 70
+                    from: 24
+                    to: 56
+                    stepSize: 2
+                    value: DockConfig.iconSize
+                    onMoved: DockConfig.setIconSize(Math.round(value))
+
+                    background: Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: sizeSlider.width
+                        height: 6
+                        radius: 3
+                        color: Theme.bg
+                        Rectangle {
+                            width: sizeSlider.visualPosition * parent.width
+                            height: parent.height
+                            radius: 3
+                            color: Theme.accent
+                        }
+                    }
+                    handle: Rectangle {
+                        x: sizeSlider.visualPosition * (sizeSlider.width - width)
+                        y: (sizeSlider.height - height) / 2
+                        width: 14
+                        height: 14
+                        radius: 7
+                        color: Theme.accent2
+                        border.color: Theme.bg
+                        border.width: 1
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: "Положение"
+            color: Theme.fg
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 12
+            font.bold: true
+        }
+
         Item {
             width: parent.width
-            readonly property int rows: Math.ceil(sizeRep.count / sizeTiles.cols)
-            height: rows * 76 + Math.max(0, rows - 1) * 10
+            readonly property int rows: Math.ceil(posRep.count / posTiles.cols)
+            height: rows * 68 + Math.max(0, rows - 1) * 10
             GridLayout {
-                id: sizeTiles
+                id: posTiles
                 anchors.top: parent.top
                 width: parent.width
                 readonly property int minTileW: 96
                 readonly property real tileW: (width - (cols - 1) * gap) / cols
-                readonly property int tileH: 76
+                readonly property int tileH: 68
                 readonly property int gap: 10
-                readonly property int cols: Math.max(1, Math.min(sizeRep.count, Math.floor((width + gap) / (minTileW + gap))))
+                readonly property int cols: Math.max(1, Math.min(posRep.count, Math.floor((width + gap) / (minTileW + gap))))
                 columns: cols
                 columnSpacing: gap
                 rowSpacing: gap
 
                 Repeater {
-                    id: sizeRep
-                    model: [28, 36, 44]
+                    id: posRep
+                    model: [
+                        { id: "bottom", label: "Внизу", icon: "󰅁" },
+                        { id: "left", label: "Слева", icon: "󰅂" },
+                        { id: "right", label: "Справа", icon: "󰅃" },
+                        { id: "top", label: "Сверху", icon: "󰅀" }
+                    ]
 
                     delegate: Rectangle {
-                        id: sizeTile
+                        id: posTile
                         required property var modelData
                         required property int index
-                        property bool selected: DockConfig.iconSize === sizeTile.modelData
-                        property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0
+                        property bool selected: DockConfig.position === posTile.modelData.id
 
-                        width: sizeTiles.tileW
-                        height: 76
+                        width: posTiles.tileW
+                        height: posTiles.tileH
                         radius: 14
-                        color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.accent : Theme.surface
-                        border.color: sizeTile.kbdFocused ? Theme.accent2 : Theme.surface1
-                        border.width: sizeTile.kbdFocused ? 2 : 1
+                        color: (posTile.selected || posMouse.containsMouse) ? Theme.accent : Theme.surface
+                        border.color: Theme.surface1
+                        border.width: 1
                         Behavior on color { ColorAnimation { duration: 130 } }
 
                         Column {
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 4
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: "󰣆"
-                                color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
+                                text: posTile.modelData.icon
+                                color: (posTile.selected || posMouse.containsMouse) ? Theme.bg : Theme.fg
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 22
+                                font.pixelSize: 18
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: 84
-                                horizontalAlignment: Text.AlignHCenter
-                                text: String(sizeTile.modelData) + " px"
-                                color: (sizeTile.selected || sizeMouse.containsMouse) ? Theme.bg : Theme.fg
+                                text: posTile.modelData.label
+                                color: (posTile.selected || posMouse.containsMouse) ? Theme.bg : Theme.fgMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
-                                elide: Text.ElideRight
                             }
                         }
 
                         MouseArea {
-                            id: sizeMouse
+                            id: posMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: DockConfig.setIconSize(sizeTile.modelData)
+                            onClicked: DockConfig.setPosition(posTile.modelData.id)
                         }
                     }
                 }

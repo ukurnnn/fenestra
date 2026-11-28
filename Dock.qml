@@ -1,17 +1,29 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Wayland
+import "dock-config.js" as DockConfigJs
 import "."
 
 PanelWindow {
     id: root
 
-    anchors { bottom: true; left: true; right: true }
+    readonly property string normalizedEdge: DockConfigJs.normalizePosition(DockConfig.position)
+    readonly property bool vertical: normalizedEdge === "left" || normalizedEdge === "right"
+    readonly property bool topEdge: normalizedEdge === "top"
+    readonly property int barOffset: topEdge ? 56 : 0
+    readonly property int iconGap: 4
+    readonly property int hiddenDirection: root.revealed ? 0 : (root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1)
+    readonly property int dockW: root.vertical ? DockConfig.iconSize + 16 : dockRow.implicitWidth + 32
+    readonly property int dockH: root.vertical ? dockRow.implicitHeight + 32 : DockConfig.iconSize + 16
+
+    anchors { top: true; bottom: true; left: true; right: true }
     property int stripHeight: 16
-    implicitHeight: stripHeight * 2 + DockConfig.iconSize + 16
+    implicitWidth: 0
+    implicitHeight: 0
     color: "transparent"
     visible: DockConfig.resolvedPins.length > 0
     exclusiveZone: 0
@@ -60,9 +72,17 @@ PanelWindow {
     // so both handlers defer the decision until the hover state has settled.
     MouseArea {
         id: stripMouse
-        anchors.bottom: parent.bottom
-        height: root.stripHeight
-        width: parent.width
+        x: {
+            if (root.normalizedEdge === "left") return 0
+            if (root.normalizedEdge === "right") return parent.width - root.stripHeight
+            return 0
+        }
+        y: {
+            if (root.vertical) return 0
+            return root.topEdge ? root.barOffset : parent.height - root.stripHeight
+        }
+        width: root.vertical ? root.stripHeight : parent.width
+        height: root.vertical ? parent.height : root.stripHeight
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
         onEntered: Qt.callLater(root.syncHover)
@@ -71,10 +91,16 @@ PanelWindow {
 
     MouseArea {
         id: dockMouse
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        width: dockRow.implicitWidth + 32
-        height: dockSurface.height + root.stripHeight
+        x: {
+            if (root.vertical) return root.normalizedEdge === "left" ? 0 : parent.width - root.dockW - root.stripHeight
+            return (parent.width - root.dockW) / 2
+        }
+        y: {
+            if (root.vertical) return (parent.height - root.dockH) / 2
+            return root.topEdge ? root.barOffset : parent.height - root.stripHeight - root.dockH
+        }
+        width: root.vertical ? root.dockW + root.stripHeight : root.dockW
+        height: root.vertical ? root.dockH : root.dockH + root.stripHeight
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
         cursorShape: {
@@ -119,11 +145,22 @@ PanelWindow {
 
     GlassSurface {
         id: dockSurface
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.revealed ? root.stripHeight : -dockSurface.height - 4
-        width: dockRow.implicitWidth + 32
-        height: DockConfig.iconSize + 16
+        x: {
+            if (root.vertical) {
+                var shift = root.hiddenDirection * (root.dockW + root.stripHeight + 4)
+                return root.normalizedEdge === "left" ? root.stripHeight + shift : parent.width - root.stripHeight - root.dockW + shift
+            }
+            return (parent.width - root.dockW) / 2
+        }
+        y: {
+            if (!root.vertical) {
+                var shift = root.hiddenDirection * (root.dockH + root.stripHeight + 4)
+                return root.topEdge ? root.barOffset + root.stripHeight + shift : parent.height - root.stripHeight - root.dockH + shift
+            }
+            return (parent.height - root.dockH) / 2
+        }
+        width: root.dockW
+        height: root.dockH
         radius: 16
         base: Theme.glassPanel
         edge: Theme.glassBorder
@@ -134,14 +171,19 @@ PanelWindow {
         opacity: root.revealed ? 1 : 0
         scale: root.revealed ? 1 : 0.96
 
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 180 } }
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-        Row {
+        GridLayout {
             id: dockRow
             anchors.centerIn: parent
-            spacing: 4
+            columns: root.vertical ? 1 : Math.max(1, dockIcons.count)
+            rows: root.vertical ? Math.max(1, dockIcons.count) : 1
+            flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+            rowSpacing: root.iconGap
+            columnSpacing: root.iconGap
 
             Repeater {
                 id: dockIcons
@@ -171,6 +213,11 @@ PanelWindow {
 
                     width: DockConfig.iconSize
                     height: DockConfig.iconSize
+                    Layout.preferredWidth: DockConfig.iconSize
+                    Layout.preferredHeight: DockConfig.iconSize
+                    Layout.maximumWidth: DockConfig.iconSize
+                    Layout.maximumHeight: DockConfig.iconSize
+                    Layout.alignment: Qt.AlignCenter
 
                     Rectangle {
                         anchors.fill: parent
@@ -219,7 +266,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: false
                         drag.target: iconDelegate
-                        drag.axis: Drag.XAxis
+                        drag.axis: root.vertical ? Drag.YAxis : Drag.XAxis
                         drag.threshold: 8
                         drag.onActiveChanged: {
                             root.dragging = drag.active
@@ -228,8 +275,9 @@ PanelWindow {
                         onPressed: iconDelegate.dragged = false
                         onPositionChanged: if (drag.active) iconDelegate.dragged = true
                         onReleased: {
-                            var step = DockConfig.iconSize + dockRow.spacing
-                            var target = Math.round(iconDelegate.x / step)
+                            var step = DockConfig.iconSize + root.iconGap
+                            var pos = root.vertical ? iconDelegate.y : iconDelegate.x
+                            var target = Math.round(pos / step)
                             if (target < 0) target = 0
                             if (target > dockIcons.count - 1) target = dockIcons.count - 1
                             var sourceIndex = iconDelegate.index
@@ -239,7 +287,8 @@ PanelWindow {
                                 DockConfig.movePinnedApp(sourceIndex, target)
                                 dockRow.forceLayout()
                             } else {
-                                iconDelegate.x = sourceIndex * step
+                                if (root.vertical) iconDelegate.y = sourceIndex * step
+                                else iconDelegate.x = sourceIndex * step
                             }
                             root.dragging = false
                             if (!root.hovered) root.scheduleHide()

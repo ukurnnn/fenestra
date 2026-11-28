@@ -129,6 +129,20 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 
 Known module ids from `BarConfig.qml`: `workspaces`, `mpris`, `clock`, `volume`, `sysmon`, `layout`, `network`, `tray`, `power`.
 
+### `dock-config.json`
+
+Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/dock-config.json` (defaults: `dock-config.default.json`).
+
+| Field | Type | Description |
+|---|---|---|
+| `configVersion` | number | Config schema version (current: `1`). |
+| `enabled` | boolean | Whether the dock feature is enabled. |
+| `iconSize` | number | Icon size in pixels, clamped to `24`–`56` (default `36`). |
+| `position` | string | Dock edge: `bottom`, `left`, `right`, or `top` (default `bottom`). |
+| `pinnedApps` | array | Pinned application ids (`.desktop` names). |
+
+Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working.
+
 ### Color presets
 
 Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):

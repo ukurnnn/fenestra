@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "dock-config.js" as DockConfigJs
 
 Item {
     id: root
@@ -11,6 +12,7 @@ Item {
 
     property bool enabled: false
     property int iconSize: 36
+    property string position: "bottom"
     property var pinnedApps: []
     property var resolvedPins: []
     property var availableApps: []
@@ -26,9 +28,7 @@ Item {
     readonly property int configVersion: 1
 
     function clampSize(v) {
-        var n = parseInt(v)
-        if (isNaN(n)) return 36
-        return Math.max(24, Math.min(56, n))
+        return DockConfigJs.clampIconSize(v)
     }
 
     function canonicalPin(id) {
@@ -57,6 +57,7 @@ Item {
             if (fromDefault !== true && obj.configVersion !== 1) return false
             root.enabled = obj.enabled === true
             root.iconSize = clampSize(obj.iconSize === undefined ? 36 : obj.iconSize)
+            root.position = DockConfigJs.normalizePosition(obj.position)
             var pins = []
             if (obj.pinnedApps instanceof Array) {
                 for (var i = 0; i < obj.pinnedApps.length; i++) {
@@ -112,6 +113,7 @@ Item {
                 configVersion: root.configVersion,
                 enabled: root.enabled === true,
                 iconSize: root.iconSize,
+                position: root.position,
                 pinnedApps: (root.pinnedApps || []).slice()
             }
             var json = JSON.stringify(obj).replace(/'/g, "'\\''")
@@ -175,6 +177,11 @@ Item {
 
     function setIconSize(v) {
         root.iconSize = clampSize(v)
+        save()
+    }
+
+    function setPosition(v) {
+        root.position = DockConfigJs.normalizePosition(v)
         save()
     }
 
