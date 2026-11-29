@@ -145,7 +145,7 @@ Item {
     property string uiStyle: "classic"
     readonly property bool obsidianActive: root.uiStyle === "obsidian"
     property bool glassEnabledSetting: true
-    readonly property bool glassEnabled: !root.obsidianActive && root.glassEnabledSetting
+    readonly property bool glassEnabled: root.uiStyle === "glass"
     property real glassOpacity: 1.0
     property real glassTint: 1.2
     property real glassHighlightStrength: 1.3

@@ -149,7 +149,7 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 |---|---|---|
 | `uiStyleVersion` | number | Config schema version (current: `3`). |
 | `uiStyle` | string | Interface style: `glass`, `classic`, or `obsidian`. |
-| `glassEnabled` | boolean | Glass effects preference; ignored in `obsidian`. |
+| `glassEnabled` | boolean | Legacy glass preference; glass is active only in the `glass` style. |
 | `glassOpacity`, `glassTint`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning. |
 | `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
