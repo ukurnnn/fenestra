@@ -124,22 +124,30 @@ Flickable {
                 anchors.top: parent.top
                 width: parent.width
                 minTileWidth: 96
-                tileHeight: 68
+                tileHeight: 82
                 model: WidgetConfig.positions
-                tileDelegate: CCTile {
+                tileDelegate: CCCornerTile {
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: clockPosGrid.tileWidth
                     Layout.preferredHeight: clockPosGrid.tileHeight
                     width: clockPosGrid.tileWidth
                     height: clockPosGrid.tileHeight
+                    corner: modelData
                     keyboardFocused: pageWidgets.isFocused(clockPosGrid, index)
                     active: WidgetConfig.clockPosition === modelData
-                    icon: "󰉢"
-                    text: modelData
                     onClicked: WidgetConfig.setClockPosition(modelData)
                 }
             }
+        }
+
+        Text {
+            width: parent.width
+            text: "Своё положение"
+            visible: WidgetConfig.clockPosition === "custom"
+            color: Theme.fgMuted
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 10
         }
 
         Text {
@@ -159,22 +167,30 @@ Flickable {
                 anchors.top: parent.top
                 width: parent.width
                 minTileWidth: 96
-                tileHeight: 68
+                tileHeight: 82
                 model: WidgetConfig.positions
-                tileDelegate: CCTile {
+                tileDelegate: CCCornerTile {
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: statsPosGrid.tileWidth
                     Layout.preferredHeight: statsPosGrid.tileHeight
                     width: statsPosGrid.tileWidth
                     height: statsPosGrid.tileHeight
+                    corner: modelData
                     keyboardFocused: pageWidgets.isFocused(statsPosGrid, index)
                     active: WidgetConfig.statsPosition === modelData
-                    icon: "󰉣"
-                    text: modelData
                     onClicked: WidgetConfig.setStatsPosition(modelData)
                 }
             }
+        }
+
+        Text {
+            width: parent.width
+            text: "Своё положение"
+            visible: WidgetConfig.statsPosition === "custom"
+            color: Theme.fgMuted
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 10
         }
 
         Text {

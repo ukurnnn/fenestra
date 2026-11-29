@@ -1,0 +1,75 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import ".."
+
+Rectangle {
+    id: tile
+
+    property string corner: "top-left"
+    property bool active: false
+    property bool keyboardFocused: false
+    readonly property bool hovered: cornerMouse.containsMouse
+    readonly property bool onAccent: tile.active || tile.keyboardFocused || (tile.hovered && !Theme.obsidianActive)
+    readonly property color highlight: Theme.emphasis(tile.active, tile.keyboardFocused, tile.hovered)
+
+    signal clicked()
+
+    function label(c) {
+        if (c === "top-left") return "Сверху слева"
+        if (c === "top-right") return "Сверху справа"
+        if (c === "bottom-left") return "Снизу слева"
+        if (c === "bottom-right") return "Снизу справа"
+        return c
+    }
+
+    radius: 14
+    color: tile.onAccent ? tile.highlight : Theme.surface
+    border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.surface1)
+    border.width: tile.keyboardFocused ? 2 : 1
+
+    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+    // Mini screen diagram: the small block marks the corner being selected.
+    Rectangle {
+        id: miniScreen
+        width: 46
+        height: 30
+        radius: 5
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 8
+        color: tile.onAccent ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.92) : Theme.bg
+        border.color: tile.onAccent ? Theme.bg : Theme.surface1
+        border.width: 1
+
+        Rectangle {
+            width: 14
+            height: 9
+            radius: 2
+            x: tile.corner.endsWith("right") ? parent.width - width - 4 : 4
+            y: tile.corner.startsWith("bottom") ? parent.height - height - 4 : 4
+            color: tile.onAccent ? Theme.bg : Theme.accent
+            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.InOutQuad } }
+            Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.InOutQuad } }
+        }
+    }
+
+    Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 8
+        text: tile.label(tile.corner)
+        color: tile.onAccent ? Theme.bg : Theme.fg
+        font.family: "JetBrainsMono Nerd Font"
+        font.pixelSize: 10
+    }
+
+    MouseArea {
+        id: cornerMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: tile.clicked()
+    }
+}
