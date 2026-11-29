@@ -46,7 +46,7 @@ Item {
                  Math.abs(root.animatedValue - root.value) > 0.01
         onTriggered: {
             var t = Math.min(1, (Date.now() - root.animationStart) / root.duration)
-            var eased = 1 - Math.pow(1 - t, 3)
+            var eased = t * t * t * (t * (t * 6 - 15) + 10)
             root.animatedValue = root.animationFrom + (root.animationTo - root.animationFrom) * eased
         }
     }
@@ -76,6 +76,8 @@ Item {
             strokeColor: root.valueColor
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap
+
+            Behavior on strokeColor { ColorAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
             PathAngleArc {
                 centerX: root.width / 2
