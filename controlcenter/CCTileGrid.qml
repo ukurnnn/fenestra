@@ -21,6 +21,8 @@ Item {
     readonly property int count: tiles.count
     readonly property int rows: Math.ceil(count / columns)
 
+    function itemAt(index) { return tiles.itemAt(index) }
+
     implicitWidth: layout.implicitWidth
     implicitHeight: layout.implicitHeight
 

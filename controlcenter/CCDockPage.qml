@@ -13,7 +13,7 @@ Flickable {
 
     function ensureFocusVisible() {
         if (!dockPage.cc || dockPage.cc.currentPage !== "dock" || dockPage.cc.navZone !== "content") return
-        var item = appCol.children[dockPage.cc.contentFocusIndex - 5]
+        var item = appGrid.itemAt(dockPage.cc.contentFocusIndex - 5)
         if (!item) return
         var top = dockPage.contentItem.mapFromItem(item, 0, 0).y
         var bottom = top + item.height
@@ -169,21 +169,34 @@ Flickable {
             font.bold: true
         }
 
-        Column {
-            id: appCol
+        Item {
+            id: appGridHost
             width: parent.width
-            spacing: 6
+            readonly property int maxColumns: Math.max(1, Math.min(
+                Math.floor((appGridHost.width + 10) / 110),
+                Math.max(1, dockPage.appRows.length)))
+            height: appGrid.implicitHeight
 
-            Repeater {
+            CCTileGrid {
+                id: appGrid
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width, appGridHost.maxColumns * 120 + (appGridHost.maxColumns - 1) * 10)
+                minTileWidth: 100
+                tileHeight: 84
+                spacing: 10
+                maxColumns: appGridHost.maxColumns
                 model: dockPage.appRows
 
-                delegate: Item {
-                    id: appRow
+                tileDelegate: Rectangle {
+                    id: appTile
                     required property var modelData
                     required property int index
-                    property bool pinned: DockConfig.isPinned(appRow.modelData.id)
-                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 5 + appRow.index
-                    property string iconName: String(appRow.modelData.icon || "")
+                    property bool pinned: DockConfig.isPinned(modelData.id)
+                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content"
+                                             && dockPage.cc.currentPage === "dock"
+                                             && dockPage.cc.contentFocusIndex === 5 + index
+                    property string iconName: String(modelData.icon || "")
                     property string iconSource: {
                         if (iconName === "") return ""
                         if (iconName.indexOf("/") !== -1 || iconName.indexOf("file://") === 0)
@@ -191,75 +204,71 @@ Flickable {
                         return Quickshell.iconPath(iconName, "application-x-executable")
                     }
 
-                    width: appCol.width
-                    height: 84
+                    Layout.preferredWidth: appGrid.tileWidth
+                    Layout.preferredHeight: appGrid.tileHeight
+                    width: appGrid.tileWidth
+                    height: appGrid.tileHeight
+                    radius: 14
+                    color: (pinned || kbdFocused || appMouse.containsMouse) ? Theme.emphasis(pinned, kbdFocused, appMouse.containsMouse) : Theme.surface
+                    border.color: kbdFocused ? Theme.accent2 : Theme.surface1
+                    border.width: 1
+                    Behavior on color { ColorAnimation { duration: 130 } }
 
-                    Rectangle {
-                        width: 112
-                        height: 84
-                        radius: 14
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        color: (appRow.pinned || appRow.kbdFocused || appMouse.containsMouse) ? Theme.emphasis(appRow.pinned, appRow.kbdFocused, appMouse.containsMouse) : Theme.surface
-                        border.color: appRow.kbdFocused ? Theme.accent2 : Theme.surface1
-                        border.width: 1
-                        Behavior on color { ColorAnimation { duration: 130 } }
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 4
 
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 4
+                        Item {
+                            width: 26
+                            height: 26
+                            anchors.horizontalCenter: parent.horizontalCenter
 
-                            Item {
-                                width: 26
-                                height: 26
-                                anchors.horizontalCenter: parent.horizontalCenter
-
-                                IconImage {
-                                    id: appIcon
-                                    anchors.fill: parent
-                                    source: appRow.iconSource
-                                    visible: appRow.iconSource !== "" && status !== Image.Error
-                                    asynchronous: true
-                                    mipmap: true
-                                    smooth: true
-                                }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    visible: appRow.iconSource === "" || appIcon.status === Image.Error
-                                    text: "󰣆"
-                                    color: (appRow.pinned || appRow.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 18
-                                }
+                            IconImage {
+                                id: appIcon
+                                anchors.fill: parent
+                                source: appTile.iconSource
+                                visible: appTile.iconSource !== "" && status !== Image.Error
+                                asynchronous: true
+                                mipmap: true
+                                smooth: true
                             }
 
                             Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                width: 96
-                                horizontalAlignment: Text.AlignHCenter
-                                text: String(appRow.modelData.name || appRow.modelData.id || "")
-                                color: (appRow.pinned || appRow.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
+                                anchors.centerIn: parent
+                                visible: appTile.iconSource === "" || appIcon.status === Image.Error
+                                text: "󰣆"
+                                color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: appRow.pinned ? "󰅒" : "󰅓"
-                                color: (appRow.pinned || appRow.kbdFocused || appMouse.containsMouse) ? Theme.bg : (appRow.pinned ? Theme.accent : Theme.fgMuted)
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 14
+                                font.pixelSize: 18
                             }
                         }
 
-                        MouseArea {
-                            id: appMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: DockConfig.togglePin(appRow.modelData.id)
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.max(20, parent.width - 16)
+                            horizontalAlignment: Text.AlignHCenter
+                            text: String(appTile.modelData.name || appTile.modelData.id || "")
+                            color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
                         }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: appTile.pinned ? "󰅒" : "󰅓"
+                            color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : (appTile.pinned ? Theme.accent : Theme.fgMuted)
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 14
+                        }
+                    }
+
+                    MouseArea {
+                        id: appMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: DockConfig.togglePin(appTile.modelData.id)
                     }
                 }
             }
