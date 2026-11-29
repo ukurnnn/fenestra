@@ -112,7 +112,9 @@ Flickable {
                                         anchors.top: parent.top
                                         width: parent.width
                                         minTileWidth: 114
+                                        maxColumns: 3
                                         tileHeight: 46
+                                        spacing: 10
                                         model: [
                                             { id: "glass", icon: "󰂵" },
                                             { id: "classic", icon: "󰘔" },
