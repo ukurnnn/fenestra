@@ -191,7 +191,7 @@ PanelWindow {
         if (pageId === "bluetooth") return bluetoothItemCount()
         if (pageId === "bar") return barItemCount()
         if (pageId === "dock") return 5 + (DockConfig.availableApps || []).length
-        if (pageId === "widgets") return 19
+        if (pageId === "widgets") return 17
         if (pageId === "colors") return colorsItemCount()
         if (pageId === "power") return 5
         if (pageId === "general") return 9
@@ -299,11 +299,9 @@ PanelWindow {
             else if (idx >= 8 && idx < 12) WidgetConfig.setStatsPosition(WidgetConfig.positions[idx - 8])
             else if (idx === 12) WidgetConfig.setStatsOrientation("row")
             else if (idx === 13) WidgetConfig.setStatsOrientation("column")
-            else if (idx === 14) WidgetConfig.setShowNetwork(!WidgetConfig.showNetwork)
-            else if (idx === 15) WidgetConfig.setShowTemperature(!WidgetConfig.showTemperature)
-            else if (idx === 16) WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
-            else if (idx === 17) WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
-            else if (idx === 18) WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
+            else if (idx === 14) WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
+            else if (idx === 15) WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
+            else if (idx === 16) WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
         } else if (currentPage === "colors") {
             var dyn = colorPresetsByMode("dynamic")
             var darks = colorPresetsByMode("dark")

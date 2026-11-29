@@ -22,7 +22,7 @@ PanelWindow {
 
     readonly property bool graphMode: WidgetConfig.statsMode === "graph"
     readonly property bool column: WidgetConfig.statsOrientation === "column"
-    readonly property int metricCount: 2 + (WidgetConfig.showNetwork ? 1 : 0) + (WidgetConfig.showTemperature ? 1 : 0)
+    readonly property int metricCount: 2
     readonly property int cardWidth: root.graphMode ? 160 : 116
     readonly property int cardHeight: 116
     readonly property int gap: 12
@@ -122,14 +122,6 @@ PanelWindow {
         WidgetConfig.setStatsScale(WidgetConfig.statsScale)
     }
 
-    function rateText() {
-        if (SystemStats.netRxBps >= 1048576) return (SystemStats.netRxBps / 1048576).toFixed(1) + " MB/s"
-        return Math.round(SystemStats.netRxBps / 1024) + " KB/s"
-    }
-    function tempText() {
-        return SystemStats.tempC < 0 ? "—" : Math.round(SystemStats.tempC) + "°C"
-    }
-
     anchors { top: true; bottom: true; left: true; right: true }
     implicitWidth: 0
     implicitHeight: 0
@@ -203,54 +195,6 @@ PanelWindow {
             }
         }
 
-        Component {
-            id: netRing
-            MetricRingWidget {
-                width: root.cardWidth
-                height: root.cardHeight
-                glyph: "󰖩"
-                detail: root.rateText()
-                value: SystemStats.netRxPct
-                animationsEnabled: WidgetConfig.statsEnabled
-            }
-        }
-
-        Component {
-            id: netGraph
-            MetricGraphWidget {
-                width: root.cardWidth
-                height: root.cardHeight
-                glyph: "󰖩"
-                detail: root.rateText()
-                value: SystemStats.netRxPct
-                history: SystemStats.netRxHistory
-            }
-        }
-
-        Component {
-            id: tempRing
-            MetricRingWidget {
-                width: root.cardWidth
-                height: root.cardHeight
-                glyph: "󰃬"
-                detail: root.tempText()
-                value: SystemStats.tempPct
-                animationsEnabled: WidgetConfig.statsEnabled
-            }
-        }
-
-        Component {
-            id: tempGraph
-            MetricGraphWidget {
-                width: root.cardWidth
-                height: root.cardHeight
-                glyph: "󰃬"
-                detail: root.tempText()
-                value: SystemStats.tempPct
-                history: SystemStats.tempHistory
-            }
-        }
-
         Item {
             width: root.baseSurfaceWidth
             height: root.baseSurfaceHeight
@@ -259,36 +203,22 @@ PanelWindow {
 
             Flow {
                 anchors.centerIn: parent
-            width: root.gridWidth
-            height: root.gridHeight
-            spacing: root.gap
-            flow: root.column ? Flow.TopToBottom : Flow.LeftToRight
+                width: root.gridWidth
+                height: root.gridHeight
+                spacing: root.gap
+                flow: root.column ? Flow.TopToBottom : Flow.LeftToRight
 
-            Loader {
-                width: root.cardWidth
-                height: root.cardHeight
-                sourceComponent: root.graphMode ? cpuGraph : cpuRing
-            }
+                Loader {
+                    width: root.cardWidth
+                    height: root.cardHeight
+                    sourceComponent: root.graphMode ? cpuGraph : cpuRing
+                }
 
-            Loader {
-                width: root.cardWidth
-                height: root.cardHeight
-                sourceComponent: root.graphMode ? ramGraph : ramRing
-            }
-
-            Loader {
-                visible: WidgetConfig.showNetwork
-                width: root.cardWidth
-                height: root.cardHeight
-                sourceComponent: root.graphMode ? netGraph : netRing
-            }
-
-            Loader {
-                visible: WidgetConfig.showTemperature
-                width: root.cardWidth
-                height: root.cardHeight
-                sourceComponent: root.graphMode ? tempGraph : tempRing
-            }
+                Loader {
+                    width: root.cardWidth
+                    height: root.cardHeight
+                    sourceComponent: root.graphMode ? ramGraph : ramRing
+                }
             }
         }
 

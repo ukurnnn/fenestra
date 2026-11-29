@@ -18,8 +18,6 @@ Item {
     property string statsMode: "rings"
     property string statsOrientation: "row"
     property string statsPosition: "top-left"
-    property bool showNetwork: true
-    property bool showTemperature: true
 
     // Transient while editing; geometry below is persisted in normalized screen coordinates.
     property bool editMode: false
@@ -43,7 +41,7 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/widget-config.json"
     readonly property string defaultConfigPath: repoDir + "/widget-config.default.json"
-    readonly property int configVersion: 5
+    readonly property int configVersion: 6
 
     function clamp01(v) { return Math.max(0, Math.min(1, v)) }
     function clampScale(v) { return Math.max(0.7, Math.min(1.8, v)) }
@@ -66,8 +64,6 @@ Item {
     function setStatsPosition(v) {
         if (root.positions.indexOf(v) !== -1) { root.statsPosition = v; save() }
     }
-    function setShowNetwork(v) { root.showNetwork = v === true; save() }
-    function setShowTemperature(v) { root.showTemperature = v === true; save() }
     function setEditMode(v) { root.editMode = v === true }
 
     function previewCustomPosition(which, nx, ny) {
@@ -115,6 +111,7 @@ Item {
         try {
             const obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
+            if (obj.configVersion !== root.configVersion) fromDefault = true
 
             // Migrate the old combined-widget schema without losing the user's choices.
             if (obj.enabled !== undefined) {
@@ -145,8 +142,6 @@ Item {
             if (typeof obj.statsY === "number") root.statsY = root.clamp01(obj.statsY)
             if (typeof obj.clockScale === "number") root.clockScale = root.clampScale(obj.clockScale)
             if (typeof obj.statsScale === "number") root.statsScale = root.clampScale(obj.statsScale)
-            if (obj.showNetwork !== undefined) root.showNetwork = obj.showNetwork === true
-            if (obj.showTemperature !== undefined) root.showTemperature = obj.showTemperature === true
 
             if (fromDefault) save()
             return true
@@ -199,9 +194,7 @@ Item {
                 statsX: root.statsX,
                 statsY: root.statsY,
                 clockScale: root.clockScale,
-                statsScale: root.statsScale,
-                showNetwork: root.showNetwork,
-                showTemperature: root.showTemperature
+                statsScale: root.statsScale
             }
             const json = JSON.stringify(obj).replace(/'/g, "'\\''")
             const dir = root.configDir.replace(/'/g, "'\\''")

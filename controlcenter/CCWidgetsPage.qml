@@ -395,47 +395,6 @@ Flickable {
         }
 
         Text {
-            text: "Дополнительные метрики"
-            color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 13
-            font.bold: true
-        }
-
-        Item {
-            width: parent.width
-            height: extraGrid.implicitHeight
-
-            CCTileGrid {
-                id: extraGrid
-                anchors.top: parent.top
-                width: parent.width
-                minTileWidth: 110
-                tileHeight: 76
-                model: ["network", "temperature"]
-                tileDelegate: CCTile {
-                    required property var modelData
-                    required property int index
-                    Layout.preferredWidth: extraGrid.tileWidth
-                    Layout.preferredHeight: extraGrid.tileHeight
-                    width: extraGrid.tileWidth
-                    height: extraGrid.tileHeight
-                    keyboardFocused: pageWidgets.isFocused(extraGrid, index)
-                    active: modelData === "network" ? WidgetConfig.showNetwork : WidgetConfig.showTemperature
-                    icon: modelData === "network" ? "󰖩" : "󰃬"
-                    text: modelData === "network" ? "Сеть" : "Температура"
-                    subtext: modelData === "network"
-                        ? (SystemStats.netRxBps / 1048576).toFixed(1) + " MB/s входящ."
-                        : (SystemStats.tempC < 0 ? "нет датчика" : Math.round(SystemStats.tempC) + "°C")
-                    onClicked: {
-                        if (modelData === "network") WidgetConfig.setShowNetwork(!WidgetConfig.showNetwork)
-                        else WidgetConfig.setShowTemperature(!WidgetConfig.showTemperature)
-                    }
-                }
-            }
-        }
-
-        Text {
             text: "Видимость и секунды"
             color: Theme.fg
             font.family: "JetBrainsMono Nerd Font"
