@@ -1,1 +1,1 @@
-{"configVersion":3,"clocksEnabled":true,"clockStyle":"digital","clockPosition":"top-right","clockShowSeconds":true,"statsEnabled":true,"statsMode":"rings","statsOrientation":"row","statsPosition":"top-left","showNetwork":true,"showTemperature":true}
+{"configVersion":4,"clocksEnabled":true,"clockStyle":"digital","clockPosition":"top-right","clockShowSeconds":true,"clockX":0.8,"clockY":0.06,"statsEnabled":true,"statsMode":"rings","statsOrientation":"row","statsPosition":"top-left","statsX":0.03,"statsY":0.06,"showNetwork":true,"showTemperature":true}

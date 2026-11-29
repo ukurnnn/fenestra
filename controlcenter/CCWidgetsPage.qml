@@ -34,6 +34,53 @@ Flickable {
             font.bold: true
         }
 
+        Rectangle {
+            width: parent.width
+            height: 42
+            radius: 12
+            color: WidgetConfig.editMode ? Theme.emphasis(true, false, false) : Theme.surface
+            border.color: WidgetConfig.editMode ? Theme.accent : Theme.surface1
+            border.width: 1
+
+            Text {
+                anchors.centerIn: parent
+                text: WidgetConfig.editMode ? "Завершить редактирование" : "Редактировать виджеты"
+                color: WidgetConfig.editMode ? Theme.bg : Theme.fg
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 11
+                font.bold: true
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: WidgetConfig.setEditMode(!WidgetConfig.editMode)
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 38
+            radius: 12
+            color: Theme.surface
+            border.color: Theme.surface1
+            border.width: 1
+
+            Text {
+                anchors.centerIn: parent
+                text: "Сбросить положение"
+                color: Theme.fgMuted
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 11
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: WidgetConfig.resetPositions()
+            }
+        }
+
         Item {
             width: parent.width
             height: clockStyleGrid.implicitHeight

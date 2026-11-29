@@ -21,6 +21,13 @@ Item {
     property bool showNetwork: true
     property bool showTemperature: true
 
+    // Transient while editing; geometry below is persisted in normalized screen coordinates.
+    property bool editMode: false
+    property real clockX: 0.8
+    property real clockY: 0.06
+    property real statsX: 0.03
+    property real statsY: 0.06
+
     readonly property var clockStyles: ["digital", "analog"]
     readonly property var statsModes: ["rings", "graph"]
     readonly property var orientations: ["row", "column"]
@@ -34,7 +41,9 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/widget-config.json"
     readonly property string defaultConfigPath: repoDir + "/widget-config.default.json"
-    readonly property int configVersion: 3
+    readonly property int configVersion: 4
+
+    function clamp01(v) { return Math.max(0, Math.min(1, v)) }
 
     function setClocksEnabled(v) { root.clocksEnabled = v === true; save() }
     function setClockStyle(v) {
@@ -56,6 +65,39 @@ Item {
     }
     function setShowNetwork(v) { root.showNetwork = v === true; save() }
     function setShowTemperature(v) { root.showTemperature = v === true; save() }
+    function setEditMode(v) { root.editMode = v === true }
+
+    function previewCustomPosition(which, nx, ny) {
+        if (which === "clock") {
+            root.clockPosition = "custom"
+            root.clockX = root.clamp01(nx)
+            root.clockY = root.clamp01(ny)
+        } else if (which === "stats") {
+            root.statsPosition = "custom"
+            root.statsX = root.clamp01(nx)
+            root.statsY = root.clamp01(ny)
+        }
+    }
+    function setCustomPosition(which, nx, ny) {
+        root.previewCustomPosition(which, nx, ny)
+        save()
+    }
+    function resetPositions() {
+        root.clockPosition = "top-right"
+        root.statsPosition = "top-left"
+        root.clockX = 0.8
+        root.clockY = 0.06
+        root.statsX = 0.03
+        root.statsY = 0.06
+        save()
+    }
+
+    IpcHandler {
+        target: "widgetedit"
+        function toggle(): void { root.setEditMode(!root.editMode) }
+        function setEnabled(v: bool): void { root.setEditMode(v) }
+        function reset(): void { root.resetPositions() }
+    }
 
     function applyConfigText(txt, fromDefault) {
         let text = (txt || "").trim()
@@ -82,11 +124,15 @@ Item {
             if (obj.clocksEnabled !== undefined) root.clocksEnabled = obj.clocksEnabled === true
             if (obj.statsEnabled !== undefined) root.statsEnabled = obj.statsEnabled === true
             if (root.clockStyles.indexOf(obj.clockStyle) !== -1) root.clockStyle = obj.clockStyle
-            if (root.positions.indexOf(obj.clockPosition) !== -1) root.clockPosition = obj.clockPosition
+            if (root.positions.indexOf(obj.clockPosition) !== -1 || obj.clockPosition === "custom") root.clockPosition = obj.clockPosition
             if (obj.clockShowSeconds !== undefined) root.clockShowSeconds = obj.clockShowSeconds === true
             if (root.statsModes.indexOf(obj.statsMode) !== -1) root.statsMode = obj.statsMode
             if (root.orientations.indexOf(obj.statsOrientation) !== -1) root.statsOrientation = obj.statsOrientation
-            if (root.positions.indexOf(obj.statsPosition) !== -1) root.statsPosition = obj.statsPosition
+            if (root.positions.indexOf(obj.statsPosition) !== -1 || obj.statsPosition === "custom") root.statsPosition = obj.statsPosition
+            if (typeof obj.clockX === "number") root.clockX = root.clamp01(obj.clockX)
+            if (typeof obj.clockY === "number") root.clockY = root.clamp01(obj.clockY)
+            if (typeof obj.statsX === "number") root.statsX = root.clamp01(obj.statsX)
+            if (typeof obj.statsY === "number") root.statsY = root.clamp01(obj.statsY)
             if (obj.showNetwork !== undefined) root.showNetwork = obj.showNetwork === true
             if (obj.showTemperature !== undefined) root.showTemperature = obj.showTemperature === true
 
@@ -136,6 +182,10 @@ Item {
                 statsMode: root.statsMode,
                 statsOrientation: root.statsOrientation,
                 statsPosition: root.statsPosition,
+                clockX: root.clockX,
+                clockY: root.clockY,
+                statsX: root.statsX,
+                statsY: root.statsY,
                 showNetwork: root.showNetwork,
                 showTemperature: root.showTemperature
             }
