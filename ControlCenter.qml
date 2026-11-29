@@ -179,7 +179,7 @@ PanelWindow {
     function audioItemCount() { return 5 + outputNodes().length + inputNodes().length }
     function notifItemCount() { return 2 + (NotificationService.history ? NotificationService.history.length : 0) }
     function bluetoothItemCount() { return 2 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
-    function barItemCount() { return 3 + BarConfig.allPresets().length + 1 }
+    function barItemCount() { return 3 }
     function colorsItemCount() { return 4 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
     function contentCount(pageId) {
@@ -265,12 +265,6 @@ PanelWindow {
             if (idx === 0) BarConfig.setStyle("islands")
             else if (idx === 1) BarConfig.setStyle("monolithic")
             else if (idx === 2) BarConfig.setStyle("full")
-            else {
-                var presets = BarConfig.allPresets()
-                var pi = idx - 3
-                if (pi >= 0 && pi < presets.length) BarConfig.applyPreset(presets[pi].id)
-                else if (pi === presets.length) BarConfig.saveCurrentAsMyPreset()
-            }
         } else if (currentPage === "dock") {
             var positions = ["bottom", "left", "right", "top"]
             if (idx === 0) {
@@ -973,7 +967,6 @@ PanelWindow {
                 else if (root.currentPage === "dock") idx = idx - 1
                 else if (root.currentPage === "network" && idx === 2) idx = 1
                 else if (root.currentPage === "bar" && idx > 0 && idx <= 2) idx = idx - 1
-                else if (root.currentPage === "bar" && idx >= 3) { root.navZone = "sidebar"; event.accepted = true; return }
                 else if (root.currentPage === "colors" && idx === 1) idx = 0
                 else if (root.currentPage === "colors" && idx === 2) idx = 1
                 else if (root.currentPage === "colors" && idx >= 3) {
@@ -1029,9 +1022,9 @@ PanelWindow {
                     if (idx <= 4) idx = 0
                     else idx = 4
                 } else if (root.currentPage === "bar") {
-                    if (idx <= 2) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else if (idx === 3) idx = 0
-                    else idx = idx - 1
+                    root.navZone = "sidebar"
+                    event.accepted = true
+                    return
                 } else if (root.currentPage === "colors") {
                     var dc3 = root.colorPresetsByMode("dark").length
                     if (idx <= 0) { root.navZone = "sidebar"; event.accepted = true; return }
@@ -1075,8 +1068,7 @@ PanelWindow {
                     else if (idx === 4) idx = count > 5 ? 5 : 4
                     else idx = clampIdx(idx + 1)
                 } else if (root.currentPage === "bar") {
-                    if (idx < 2) idx = 3
-                    else idx = clampIdx(idx + 1)
+                    idx = clampIdx(idx + 1)
                 } else if (root.currentPage === "colors") {
                     var dc4 = root.colorPresetsByMode("dark").length
                     var lc4 = root.colorPresetsByMode("light").length

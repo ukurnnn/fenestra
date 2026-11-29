@@ -11,8 +11,6 @@ Item {
 
     // "islands" | "monolithic" | "full"
     property string style: "islands"
-    property string activePreset: "my_islands"
-    property var userPresets: ({})
 
     readonly property var defaultModuleOrder: ({
         left: ["workspaces", "mpris"],
@@ -47,28 +45,6 @@ Item {
     readonly property string configPath: configDir + "/bar-config.json"
     readonly property string defaultConfigPath: repoDir + "/bar-config.default.json"
     readonly property int configVersion: 2
-
-    readonly property var builtinPresets: ({
-        my_islands: { name: "Островки", style: "islands" },
-        monolithic: { name: "Монолитный", style: "monolithic" },
-        full: { name: "Монолитный (на всю ширину)", style: "full" }
-    })
-
-    function allPresets() {
-        var list = []
-        var bkeys = Object.keys(builtinPresets)
-        for (var i = 0; i < bkeys.length; i++) {
-            var id = bkeys[i]
-            list.push({ id: id, name: builtinPresets[id].name, style: builtinPresets[id].style, builtin: true })
-        }
-        var up = userPresets || {}
-        var ukeys = Object.keys(up)
-        for (var j = 0; j < ukeys.length; j++) {
-            var uid = ukeys[j]
-            list.push({ id: uid, name: up[uid].name || uid, style: up[uid].style || "islands", builtin: false })
-        }
-        return list
-    }
 
     function cloneOrder(ord) {
         ord = ord || {}
@@ -165,35 +141,8 @@ Item {
         save()
     }
 
-    function applyPreset(id) {
-        var p = builtinPresets[id] || (userPresets ? userPresets[id] : null)
-        if (!p) return
-        root.style = p.style || "islands"
-        if (p.moduleOrder) root.moduleOrder = cloneOrder(p.moduleOrder)
-        if (p.hiddenModules) root.hiddenModules = p.hiddenModules.slice()
-        root.activePreset = id
-        save()
-    }
-
     function setStyle(s) {
         root.style = s
-        if (s === "islands") root.activePreset = "my_islands"
-        else if (s === "monolithic") root.activePreset = "monolithic"
-        else if (s === "full") root.activePreset = "full"
-        else root.activePreset = ""
-        save()
-    }
-
-    function saveCurrentAsMyPreset() {
-        var up = Object.assign({}, userPresets || {})
-        up["my_saved"] = {
-            name: "Сохранённый пресет",
-            style: root.style,
-            moduleOrder: cloneOrder(root.moduleOrder),
-            hiddenModules: (root.hiddenModules || []).slice()
-        }
-        root.userPresets = up
-        root.activePreset = "my_saved"
         save()
     }
 
@@ -209,8 +158,6 @@ Item {
             if (isNaN(v) || v < 1) v = 1
 
             if (obj.style) root.style = obj.style
-            if (obj.activePreset) root.activePreset = obj.activePreset
-            if (obj.userPresets && typeof obj.userPresets === "object") root.userPresets = obj.userPresets
             if (obj.moduleOrder) root.moduleOrder = root.cloneOrder(obj.moduleOrder)
             if (obj.hiddenModules && obj.hiddenModules.length !== undefined) root.hiddenModules = obj.hiddenModules
 
@@ -266,8 +213,6 @@ Item {
             var obj = {
                 configVersion: root.configVersion,
                 style: root.style,
-                activePreset: root.activePreset,
-                userPresets: root.userPresets || {},
                 moduleOrder: root.cloneOrder(root.moduleOrder),
                 hiddenModules: (root.hiddenModules || []).slice()
             }

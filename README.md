@@ -4,7 +4,7 @@ A Quickshell-based desktop shell configuration (bar, launcher, popups, control c
 
 ## Features
 
-- **Bar** with multiple styles: islands, monolithic (floating), and full-width (edge-to-edge), with presets and animated transitions.
+- **Bar** with multiple styles: islands, monolithic (floating), and full-width (edge-to-edge), with animated transitions.
 - **App launcher** with ranking/frecency (launcher-only usage history), keyboard navigation, and fast search.
 - **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
 - **Audio popup/page**: output/input control, device selection (PipeWire), and best-effort headphone battery indication (no synthetic values).
@@ -110,7 +110,7 @@ Common usage:
 
 - Run the shell with `qs -p /path/to/quickshell/shell.qml`.
 - Theming presets are managed from the Control Center (Matugen presets, wallpaper-derived theme, custom palettes). Matugen/wallpaper themes update `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` (the cache path is still read as a legacy fallback).
-- Bar style/presets, interface style (`glass`, `classic`, or `obsidian`), and color preset state are persisted in XDG config/state files (see Configuration files below).
+- Bar style, interface style (`glass`, `classic`, or `obsidian`), and color preset state are persisted in XDG config/state files (see Configuration files below).
 
 ## Configuration
 
@@ -122,8 +122,6 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 |---|---|---|
 | `configVersion` | number | Config schema version (current: `2`). |
 | `style` | string | Bar style: `islands`, `monolithic`, or `full`. |
-| `activePreset` | string | Active preset id (`my_islands`, `monolithic`, `full`, or user preset). |
-| `userPresets` | object | User-saved presets. |
 | `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. |
 | `hiddenModules` | array | Module ids hidden from the bar. |
 
@@ -257,7 +255,7 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 
 | File | Purpose | Default in repo | Runtime location |
 |---|---|---|---|
-| `bar-config.json` | Bar style, presets, module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
+| `bar-config.json` | Bar style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
 | `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` |
 | `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` |
 | `usage.json` | Launcher frecency/usage history | `usage.default.json` | `${XDG_STATE_HOME:-~/.local/state}/quickshell/usage.json` |
