@@ -34,52 +34,74 @@ Flickable {
             font.bold: true
         }
 
-        CCTileGrid {
-            id: clockStyleGrid
-            property int focusOffset: 0
+        Item {
             width: parent.width
-            minTileWidth: 110
-            tileHeight: 76
-            model: ["digital", "analog"]
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                width: clockStyleGrid.tileWidth
-                height: clockStyleGrid.tileHeight
-                keyboardFocused: pageWidgets.isFocused(clockStyleGrid, index)
-                active: WidgetConfig.clockStyle === modelData
-                icon: modelData === "analog" ? "󰥔" : "󰎆"
-                text: modelData === "analog" ? "Круглые" : "Обычные"
-                onClicked: WidgetConfig.setClockStyle(modelData)
+            height: clockStyleGrid.implicitHeight
+
+            CCTileGrid {
+                id: clockStyleGrid
+                anchors.top: parent.top
+                width: parent.width
+                minTileWidth: 110
+                tileHeight: 76
+                model: ["digital", "analog"]
+                tileDelegate: CCTile {
+                    required property var modelData
+                    required property int index
+                    Layout.preferredWidth: clockStyleGrid.tileWidth
+                    Layout.preferredHeight: clockStyleGrid.tileHeight
+                    width: clockStyleGrid.tileWidth
+                    height: clockStyleGrid.tileHeight
+                    keyboardFocused: pageWidgets.isFocused(clockStyleGrid, index)
+                    active: WidgetConfig.clockStyle === modelData
+                    icon: modelData === "analog" ? "󰥔" : "󰎆"
+                    text: modelData === "analog" ? "Круглые" : "Обычные"
+                    onClicked: WidgetConfig.setClockStyle(modelData)
+                }
             }
         }
 
         Text {
+            text: "Статистика"
+            color: Theme.fg
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 14
+            font.bold: true
+        }
+
+        Text {
             width: parent.width
-            text: "Статистика: кольца или живой график за последние 60 секунд."
+            text: "кольца или живой график за последние 60 секунд."
             color: Theme.fgMuted
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10
             wrapMode: Text.WordWrap
         }
 
-        CCTileGrid {
-            id: statsModeGrid
-            property int focusOffset: 2
+        Item {
             width: parent.width
-            minTileWidth: 110
-            tileHeight: 76
-            model: ["rings", "graph"]
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                width: statsModeGrid.tileWidth
-                height: statsModeGrid.tileHeight
-                keyboardFocused: pageWidgets.isFocused(statsModeGrid, index)
-                active: WidgetConfig.statsMode === modelData
-                icon: modelData === "graph" ? "󰈚" : "󰍛"
-                text: modelData === "graph" ? "График" : "Кольца"
-                onClicked: WidgetConfig.setStatsMode(modelData)
+            height: statsModeGrid.implicitHeight
+
+            CCTileGrid {
+                id: statsModeGrid
+                anchors.top: parent.top
+                width: parent.width
+                minTileWidth: 110
+                tileHeight: 76
+                model: ["rings", "graph"]
+                tileDelegate: CCTile {
+                    required property var modelData
+                    required property int index
+                    Layout.preferredWidth: statsModeGrid.tileWidth
+                    Layout.preferredHeight: statsModeGrid.tileHeight
+                    width: statsModeGrid.tileWidth
+                    height: statsModeGrid.tileHeight
+                    keyboardFocused: pageWidgets.isFocused(statsModeGrid, index)
+                    active: WidgetConfig.statsMode === modelData
+                    icon: modelData === "graph" ? "󰈚" : "󰍛"
+                    text: modelData === "graph" ? "График" : "Кольца"
+                    onClicked: WidgetConfig.setStatsMode(modelData)
+                }
             }
         }
 
@@ -93,23 +115,30 @@ Flickable {
             font.bold: true
         }
 
-        CCTileGrid {
-            id: clockPosGrid
-            property int focusOffset: 4
+        Item {
             width: parent.width
-            minTileWidth: 96
-            tileHeight: 68
-            model: WidgetConfig.positions
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                width: clockPosGrid.tileWidth
-                height: clockPosGrid.tileHeight
-                keyboardFocused: pageWidgets.isFocused(clockPosGrid, index)
-                active: WidgetConfig.clockPosition === modelData
-                icon: "󰉢"
-                text: modelData
-                onClicked: WidgetConfig.setClockPosition(modelData)
+            height: clockPosGrid.implicitHeight
+
+            CCTileGrid {
+                id: clockPosGrid
+                anchors.top: parent.top
+                width: parent.width
+                minTileWidth: 96
+                tileHeight: 68
+                model: WidgetConfig.positions
+                tileDelegate: CCTile {
+                    required property var modelData
+                    required property int index
+                    Layout.preferredWidth: clockPosGrid.tileWidth
+                    Layout.preferredHeight: clockPosGrid.tileHeight
+                    width: clockPosGrid.tileWidth
+                    height: clockPosGrid.tileHeight
+                    keyboardFocused: pageWidgets.isFocused(clockPosGrid, index)
+                    active: WidgetConfig.clockPosition === modelData
+                    icon: "󰉢"
+                    text: modelData
+                    onClicked: WidgetConfig.setClockPosition(modelData)
+                }
             }
         }
 
@@ -121,23 +150,30 @@ Flickable {
             font.bold: true
         }
 
-        CCTileGrid {
-            id: statsPosGrid
-            property int focusOffset: 8
+        Item {
             width: parent.width
-            minTileWidth: 96
-            tileHeight: 68
-            model: WidgetConfig.positions
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                width: statsPosGrid.tileWidth
-                height: statsPosGrid.tileHeight
-                keyboardFocused: pageWidgets.isFocused(statsPosGrid, index)
-                active: WidgetConfig.statsPosition === modelData
-                icon: "󰉣"
-                text: modelData
-                onClicked: WidgetConfig.setStatsPosition(modelData)
+            height: statsPosGrid.implicitHeight
+
+            CCTileGrid {
+                id: statsPosGrid
+                anchors.top: parent.top
+                width: parent.width
+                minTileWidth: 96
+                tileHeight: 68
+                model: WidgetConfig.positions
+                tileDelegate: CCTile {
+                    required property var modelData
+                    required property int index
+                    Layout.preferredWidth: statsPosGrid.tileWidth
+                    Layout.preferredHeight: statsPosGrid.tileHeight
+                    width: statsPosGrid.tileWidth
+                    height: statsPosGrid.tileHeight
+                    keyboardFocused: pageWidgets.isFocused(statsPosGrid, index)
+                    active: WidgetConfig.statsPosition === modelData
+                    icon: "󰉣"
+                    text: modelData
+                    onClicked: WidgetConfig.setStatsPosition(modelData)
+                }
             }
         }
 
@@ -149,23 +185,30 @@ Flickable {
             font.bold: true
         }
 
-        CCTileGrid {
-            id: orientationGrid
-            property int focusOffset: 12
+        Item {
             width: parent.width
-            minTileWidth: 110
-            tileHeight: 68
-            model: WidgetConfig.orientations
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                width: orientationGrid.tileWidth
-                height: orientationGrid.tileHeight
-                keyboardFocused: pageWidgets.isFocused(orientationGrid, index)
-                active: WidgetConfig.statsOrientation === modelData
-                icon: "󰡯"
-                text: modelData
-                onClicked: WidgetConfig.setStatsOrientation(modelData)
+            height: orientationGrid.implicitHeight
+
+            CCTileGrid {
+                id: orientationGrid
+                anchors.top: parent.top
+                width: parent.width
+                minTileWidth: 110
+                tileHeight: 68
+                model: WidgetConfig.orientations
+                tileDelegate: CCTile {
+                    required property var modelData
+                    required property int index
+                    Layout.preferredWidth: orientationGrid.tileWidth
+                    Layout.preferredHeight: orientationGrid.tileHeight
+                    width: orientationGrid.tileWidth
+                    height: orientationGrid.tileHeight
+                    keyboardFocused: pageWidgets.isFocused(orientationGrid, index)
+                    active: WidgetConfig.statsOrientation === modelData
+                    icon: "󰡯"
+                    text: modelData
+                    onClicked: WidgetConfig.setStatsOrientation(modelData)
+                }
             }
         }
 
@@ -177,28 +220,35 @@ Flickable {
             font.bold: true
         }
 
-        CCTileGrid {
-            id: extraGrid
-            property int focusOffset: 14
+        Item {
             width: parent.width
-            minTileWidth: 110
-            tileHeight: 76
-            model: ["network", "temperature"]
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                width: extraGrid.tileWidth
-                height: extraGrid.tileHeight
-                keyboardFocused: pageWidgets.isFocused(extraGrid, index)
-                active: modelData === "network" ? WidgetConfig.showNetwork : WidgetConfig.showTemperature
-                icon: modelData === "network" ? "󰖩" : "󰃬"
-                text: modelData === "network" ? "Сеть" : "Температура"
-                subtext: modelData === "network"
-                    ? (SystemStats.netRxBps / 1048576).toFixed(1) + " MB/s входящ."
-                    : (SystemStats.tempC < 0 ? "нет датчика" : Math.round(SystemStats.tempC) + "°C")
-                onClicked: {
-                    if (modelData === "network") WidgetConfig.setShowNetwork(!WidgetConfig.showNetwork)
-                    else WidgetConfig.setShowTemperature(!WidgetConfig.showTemperature)
+            height: extraGrid.implicitHeight
+
+            CCTileGrid {
+                id: extraGrid
+                anchors.top: parent.top
+                width: parent.width
+                minTileWidth: 110
+                tileHeight: 76
+                model: ["network", "temperature"]
+                tileDelegate: CCTile {
+                    required property var modelData
+                    required property int index
+                    Layout.preferredWidth: extraGrid.tileWidth
+                    Layout.preferredHeight: extraGrid.tileHeight
+                    width: extraGrid.tileWidth
+                    height: extraGrid.tileHeight
+                    keyboardFocused: pageWidgets.isFocused(extraGrid, index)
+                    active: modelData === "network" ? WidgetConfig.showNetwork : WidgetConfig.showTemperature
+                    icon: modelData === "network" ? "󰖩" : "󰃬"
+                    text: modelData === "network" ? "Сеть" : "Температура"
+                    subtext: modelData === "network"
+                        ? (SystemStats.netRxBps / 1048576).toFixed(1) + " MB/s входящ."
+                        : (SystemStats.tempC < 0 ? "нет датчика" : Math.round(SystemStats.tempC) + "°C")
+                    onClicked: {
+                        if (modelData === "network") WidgetConfig.setShowNetwork(!WidgetConfig.showNetwork)
+                        else WidgetConfig.setShowTemperature(!WidgetConfig.showTemperature)
+                    }
                 }
             }
         }
@@ -211,28 +261,35 @@ Flickable {
             font.bold: true
         }
 
-        CCTileGrid {
-            id: visibilityGrid
-            property int focusOffset: 16
+        Item {
             width: parent.width
-            minTileWidth: 96
-            tileHeight: 76
-            model: ["seconds", "clocks", "stats"]
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                width: visibilityGrid.tileWidth
-                height: visibilityGrid.tileHeight
-                keyboardFocused: pageWidgets.isFocused(visibilityGrid, index)
-                active: modelData === "seconds" ? WidgetConfig.clockShowSeconds
-                      : modelData === "clocks" ? WidgetConfig.clocksEnabled
-                      : WidgetConfig.statsEnabled
-                icon: modelData === "seconds" ? "󰥔" : (modelData === "clocks" ? "󰎆" : "󰍛")
-                text: modelData === "seconds" ? "Секунды" : (modelData === "clocks" ? "Часы" : "Статистика")
-                onClicked: {
-                    if (modelData === "seconds") WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
-                    else if (modelData === "clocks") WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
-                    else WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
+            height: visibilityGrid.implicitHeight
+
+            CCTileGrid {
+                id: visibilityGrid
+                anchors.top: parent.top
+                width: parent.width
+                minTileWidth: 96
+                tileHeight: 76
+                model: ["seconds", "clocks", "stats"]
+                tileDelegate: CCTile {
+                    required property var modelData
+                    required property int index
+                    Layout.preferredWidth: visibilityGrid.tileWidth
+                    Layout.preferredHeight: visibilityGrid.tileHeight
+                    width: visibilityGrid.tileWidth
+                    height: visibilityGrid.tileHeight
+                    keyboardFocused: pageWidgets.isFocused(visibilityGrid, index)
+                    active: modelData === "seconds" ? WidgetConfig.clockShowSeconds
+                          : modelData === "clocks" ? WidgetConfig.clocksEnabled
+                          : WidgetConfig.statsEnabled
+                    icon: modelData === "seconds" ? "󰥔" : (modelData === "clocks" ? "󰎆" : "󰍛")
+                    text: modelData === "seconds" ? "Секунды" : (modelData === "clocks" ? "Часы" : "Статистика")
+                    onClicked: {
+                        if (modelData === "seconds") WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
+                        else if (modelData === "clocks") WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
+                        else WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
+                    }
                 }
             }
         }
