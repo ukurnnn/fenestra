@@ -92,7 +92,7 @@ Flickable {
 
                                         Text {
                                             width: parent.width
-                                            text: "«Из обоев» и пресеты обновляют кэш matugen-colors.json (XDG cache)."
+                                            text: "«Автоподбор цветов» и пресеты обновляют кэш matugen-colors.json (XDG cache)."
                                             color: Theme.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 10
@@ -347,7 +347,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: "Matugen (из обоев)"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true }
+                                Text { text: "Matugen (автоподбор цветов)"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -358,6 +358,7 @@ Flickable {
                                         anchors.top: parent.top
                                         width: parent.width
                                         minTileWidth: 200
+                                        maxColumns: 1
                                         tileHeight: 80
                                         model: cc.colorPresetsByMode("dynamic")
                                         tileDelegate: Rectangle {
@@ -693,7 +694,7 @@ Flickable {
 
                                         Text {
                                             width: parent.width
-                                            text: "Стиль сохраняется в ui-style.json в XDG config. «Из обоев» берёт палитру из waypaper (matugen image, dark/light)."
+                                            text: "Стиль сохраняется в ui-style.json в XDG config. «Автоподбор цветов» берёт палитру из waypaper (matugen image, dark/light)."
                                             color: Theme.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 10

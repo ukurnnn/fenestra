@@ -13,7 +13,7 @@ A Quickshell-based desktop shell configuration (bar, launcher, popups, control c
 - **Clipboard menu**: history via `cliphist` + `wl-clipboard`.
 - **Calendar & weather** modules with periodic refresh.
 - **Media/MPRIS** integration (player info/controls) and Cava visualizer.
-- **Theming**: Matugen-based palettes, wallpaper-derived theme (via `waypaper` config + `matugen image`), and custom presets.
+- **Theming**: Matugen-based palettes, automatic color selection theme (via `waypaper` config + `matugen image`), and custom presets.
 - **Optional greeter** for `greetd` (Quickshell UI launched through Niri).
 
 ## Repository layout
@@ -41,7 +41,7 @@ Dependencies vary by module. The installer can print a full grouped list:
 | Audio & media | `pipewire`, `wireplumber`/`pipewire-pulse`, `wpctl`/Pulse tools, `cava`, MPRIS players | Volume, audio popup/page, media, Cava, headphone battery (best-effort) |
 | Network | `networkmanager` (`nmcli`), `ip` | Network module/popup/page |
 | Clipboard | `wl-clipboard` (`wl-copy`), `cliphist` | Clipboard menu/history |
-| Theming / wallpaper | `matugen`, `waypaper` (optional, for wallpaper-derived preset) | Color presets, wallpaper theme |
+| Theming / wallpaper | `matugen`, `waypaper` (optional, for automatic color selection preset) | Color presets, automatic color selection |
 | Fonts/icons | JetBrainsMono Nerd Font (+ emoji font recommended) | Icons/glyphs across UI |
 | Optional | `upower`, `headsetcontrol`, `playerctl`, `nm-connection-editor`, `polkit` | Best-effort battery fallbacks, media helper, Wi-Fi fallback, greeter/system actions |
 | Greeter | `greetd`, `niri`, `quickshell`, `systemd`, `polkit` | `greeter/` deployment and session/login UI |
@@ -109,7 +109,7 @@ Common usage:
 ## Usage
 
 - Run the shell with `qs -p /path/to/quickshell/shell.qml`.
-- Theming presets are managed from the Control Center (Matugen presets, wallpaper-derived theme, custom palettes). Matugen/wallpaper themes update `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` (the cache path is still read as a legacy fallback).
+- Theming presets are managed from the Control Center (Matugen presets, automatic color selection theme, custom palettes). Matugen presets and automatic color selection update `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` (the cache path is still read as a legacy fallback).
 - Bar style, interface style (`glass`, `classic`, or `obsidian`), and color preset state are persisted in XDG config/state files (see Configuration files below).
 
 ## Configuration
@@ -161,9 +161,9 @@ Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "o
 Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):
 
 - `active`: preset id selected in Control Center.
-- `wallpaperMode`: `dark` or `light` for wallpaper-derived Matugen mode.
+- `wallpaperMode`: `dark` or `light` for automatic color selection Matugen mode.
 
-Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custom palettes like Stone Trio, and wallpaper-derived preset).
+Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custom palettes like Stone Trio, and automatic color selection preset).
 
 ### Adding a module
 
