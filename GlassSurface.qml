@@ -18,7 +18,7 @@ Item {
     property bool sheenActive: true
     property int sheenDuration: 8000
     property int sheenPause: 4500
-    property real sheenOpacity: 0.55
+    property real sheenOpacity: 0.28
 
     // Bar islands opt out; panels/popups opt in to keep the theme color fades.
     property bool animateColor: false
@@ -79,7 +79,7 @@ Item {
         radius: Math.max(0, root.effectiveRadius - 1)
         gradient: Gradient {
             GradientStop { position: 0.0; color: root.innerGlow }
-            GradientStop { position: 0.20; color: "transparent" }
+            GradientStop { position: 0.16; color: "transparent" }
             GradientStop { position: 1.0; color: "transparent" }
         }
         visible: root.highlight && Theme.glassEnabled
