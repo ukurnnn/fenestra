@@ -8,6 +8,7 @@ Rectangle {
     property string text: ""
     property string subtext: ""
     property string icon: ""
+    property int iconPixelSize: 18
     property bool active: false
     property bool keyboardFocused: false
     readonly property bool hovered: tileMouse.containsMouse
@@ -35,7 +36,7 @@ Rectangle {
             visible: tile.icon !== ""
             color: tile.onAccent ? Theme.bg : Theme.fg
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 18
+            font.pixelSize: tile.iconPixelSize
         }
 
         Text {

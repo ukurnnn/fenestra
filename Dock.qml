@@ -15,13 +15,15 @@ PanelWindow {
     readonly property bool vertical: normalizedEdge === "left" || normalizedEdge === "right"
     readonly property bool topEdge: normalizedEdge === "top"
     readonly property int barOffset: topEdge ? (BarConfig.style === "full" ? 44 : 52) : 0
-    readonly property int iconGap: Math.max(4, Math.round(DockConfig.iconSize / 9))
-    readonly property int iconInset: Math.max(4, Math.round(DockConfig.iconSize / 4.5))
-    readonly property int dockPadding: Math.round(DockConfig.iconSize * 0.45)
-    readonly property int dockRadius: Math.max(10, Math.round(DockConfig.iconSize * 0.45))
+    readonly property int iconCellSize: DockConfig.iconSize
+    readonly property real iconFill: 0.76
+    readonly property int iconGap: Math.round(iconCellSize * 0.11)
+    readonly property int iconInset: Math.round(iconCellSize * (1 - root.iconFill))
+    readonly property int dockPadding: Math.round(iconCellSize * 0.45)
+    readonly property int dockRadius: Math.round(iconCellSize * 0.45)
     readonly property int hiddenDirection: root.revealed ? 0 : (root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1)
-    readonly property int dockW: root.vertical ? DockConfig.iconSize + root.dockPadding * 2 : dockRow.implicitWidth + root.dockPadding * 2
-    readonly property int dockH: root.vertical ? dockRow.implicitHeight + root.dockPadding * 2 : DockConfig.iconSize + root.dockPadding * 2
+    readonly property int dockW: root.vertical ? root.iconCellSize + root.dockPadding * 2 : dockRow.implicitWidth + root.dockPadding * 2
+    readonly property int dockH: root.vertical ? dockRow.implicitHeight + root.dockPadding * 2 : root.iconCellSize + root.dockPadding * 2
 
     anchors { top: true; bottom: true; left: true; right: true }
     property int stripHeight: 16
@@ -32,6 +34,7 @@ PanelWindow {
     exclusiveZone: 0
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
     mask: Region {
         Region { item: stripMouse }
         Region { item: dockMouse }
@@ -214,17 +217,17 @@ PanelWindow {
                     }
                     property string normalizedId: String(entry.id || "").replace(/\.desktop$/, "").toLowerCase()
 
-                    width: DockConfig.iconSize
-                    height: DockConfig.iconSize
-                    Layout.preferredWidth: DockConfig.iconSize
-                    Layout.preferredHeight: DockConfig.iconSize
-                    Layout.maximumWidth: DockConfig.iconSize
-                    Layout.maximumHeight: DockConfig.iconSize
+                    width: root.iconCellSize
+                    height: root.iconCellSize
+                    Layout.preferredWidth: root.iconCellSize
+                    Layout.preferredHeight: root.iconCellSize
+                    Layout.maximumWidth: root.iconCellSize
+                    Layout.maximumHeight: root.iconCellSize
                     Layout.alignment: Qt.AlignCenter
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: Math.max(6, Math.round(DockConfig.iconSize / 3.6))
+                        radius: Math.round(root.iconCellSize * 0.28)
                         color: iconDelegate.hovered ? Theme.glassCardHover : "transparent"
                     }
 
@@ -249,17 +252,17 @@ PanelWindow {
                             text: "󰣆"
                             color: Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: Math.max(12, DockConfig.iconSize / 2)
+                            font.pixelSize: Math.round(root.iconCellSize * root.iconFill * 0.82)
                         }
                     }
 
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: Math.max(2, Math.round(DockConfig.iconSize / 18))
-                        width: root.iconGap
-                        height: root.iconGap
-                        radius: root.iconGap / 2
+                        anchors.bottomMargin: Math.round(root.iconCellSize * 0.055)
+                        width: Math.round(root.iconCellSize * 0.11)
+                        height: Math.round(root.iconCellSize * 0.11)
+                        radius: width / 2
                         color: Theme.accent
                         visible: root.runningIds[iconDelegate.normalizedId] === true
                     }
@@ -278,7 +281,7 @@ PanelWindow {
                         onPressed: iconDelegate.dragged = false
                         onPositionChanged: if (drag.active) iconDelegate.dragged = true
                         onReleased: {
-                            var step = DockConfig.iconSize + root.iconGap
+                            var step = root.iconCellSize + root.iconGap
                             var pos = root.vertical ? iconDelegate.y : iconDelegate.x
                             var target = Math.round(pos / step)
                             if (target < 0) target = 0

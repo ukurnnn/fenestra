@@ -155,6 +155,7 @@ Flickable {
                                      && dockPage.cc.currentPage === "dock"
                                      && dockPage.cc.contentFocusIndex === 1 + modelData.index
                     icon: modelData.icon
+                    iconPixelSize: 24
                     text: modelData.label
                     onClicked: DockConfig.setPosition(modelData.id)
                 }
@@ -224,8 +225,8 @@ Flickable {
                         spacing: 4
 
                         Item {
-                            width: 26
-                            height: 26
+                            width: Math.round(appGrid.tileHeight * 0.35)
+                            height: Math.round(appGrid.tileHeight * 0.35)
                             anchors.horizontalCenter: parent.horizontalCenter
 
                             IconImage {
@@ -244,7 +245,7 @@ Flickable {
                                 text: "󰣆"
                                 color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 18
+                                font.pixelSize: Math.round(appGrid.tileHeight * 0.22)
                             }
                         }
 
