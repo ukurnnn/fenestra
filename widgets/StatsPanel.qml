@@ -227,8 +227,8 @@ PanelWindow {
             enabled: WidgetConfig.editMode
             z: 10
             cursorShape: Qt.SizeAllCursor
-            onPressed: root.beginDrag(mouse.globalX, mouse.globalY)
-            onPositionChanged: root.moveDrag(mouse.globalX, mouse.globalY)
+            onPressed: root.beginDrag(mouse.x, mouse.y)
+            onPositionChanged: root.moveDrag(mouse.x, mouse.y)
             onReleased: root.endDrag()
             onCanceled: root.endDrag()
         }
