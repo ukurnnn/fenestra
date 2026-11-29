@@ -53,7 +53,7 @@ Flickable {
         }
 
         Text {
-            text: "Размер иконок"
+            text: "Размер дока"
             color: Theme.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 12
@@ -85,6 +85,7 @@ Flickable {
                     id: sizeSlider
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 70
+                    height: 24
                     from: 24
                     to: 56
                     stepSize: 2

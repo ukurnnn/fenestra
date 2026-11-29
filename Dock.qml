@@ -15,10 +15,13 @@ PanelWindow {
     readonly property bool vertical: normalizedEdge === "left" || normalizedEdge === "right"
     readonly property bool topEdge: normalizedEdge === "top"
     readonly property int barOffset: topEdge ? (BarConfig.style === "full" ? 44 : 52) : 0
-    readonly property int iconGap: 4
+    readonly property int iconGap: Math.max(4, Math.round(DockConfig.iconSize / 9))
+    readonly property int iconInset: Math.max(4, Math.round(DockConfig.iconSize / 4.5))
+    readonly property int dockPadding: Math.round(DockConfig.iconSize * 0.45)
+    readonly property int dockRadius: Math.max(10, Math.round(DockConfig.iconSize * 0.45))
     readonly property int hiddenDirection: root.revealed ? 0 : (root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1)
-    readonly property int dockW: root.vertical ? DockConfig.iconSize + 16 : dockRow.implicitWidth + 32
-    readonly property int dockH: root.vertical ? dockRow.implicitHeight + 32 : DockConfig.iconSize + 16
+    readonly property int dockW: root.vertical ? DockConfig.iconSize + root.dockPadding * 2 : dockRow.implicitWidth + root.dockPadding * 2
+    readonly property int dockH: root.vertical ? dockRow.implicitHeight + root.dockPadding * 2 : DockConfig.iconSize + root.dockPadding * 2
 
     anchors { top: true; bottom: true; left: true; right: true }
     property int stripHeight: 16
@@ -161,7 +164,7 @@ PanelWindow {
         }
         width: root.dockW
         height: root.dockH
-        radius: 16
+        radius: root.dockRadius
         base: Theme.glassPanel
         edge: Theme.glassBorder
         borderWidth: 1
@@ -221,13 +224,13 @@ PanelWindow {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 10
+                        radius: Math.max(6, Math.round(DockConfig.iconSize / 3.6))
                         color: iconDelegate.hovered ? Theme.glassCardHover : "transparent"
                     }
 
                     Item {
-                        width: parent.width - 8
-                        height: parent.height - 8
+                        width: parent.width - root.iconInset
+                        height: parent.height - root.iconInset
                         anchors.centerIn: parent
 
                         IconImage {
@@ -253,10 +256,10 @@ PanelWindow {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 2
-                        width: 4
-                        height: 4
-                        radius: 2
+                        anchors.bottomMargin: Math.max(2, Math.round(DockConfig.iconSize / 18))
+                        width: root.iconGap
+                        height: root.iconGap
+                        radius: root.iconGap / 2
                         color: Theme.accent
                         visible: root.runningIds[iconDelegate.normalizedId] === true
                     }
