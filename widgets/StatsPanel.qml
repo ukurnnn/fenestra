@@ -29,14 +29,25 @@ PanelWindow {
     readonly property int pad: 12
     readonly property int gridWidth: root.column ? root.cardWidth : root.cardWidth * root.metricCount + root.gap * (root.metricCount - 1)
     readonly property int gridHeight: root.column ? root.cardHeight * root.metricCount + root.gap * (root.metricCount - 1) : root.cardHeight
-    readonly property int surfaceWidth: root.gridWidth + root.pad * 2
-    readonly property int surfaceHeight: root.gridHeight + root.pad * 2
+    readonly property int baseSurfaceWidth: root.gridWidth + root.pad * 2
+    readonly property int baseSurfaceHeight: root.gridHeight + root.pad * 2
+    readonly property real maxFitScale: root.width > 0 && root.height > 0 ? Math.min(
+        (root.width - root.leftReserve - root.rightReserve) / root.baseSurfaceWidth,
+        (root.height - root.topReserve - root.bottomReserve) / root.baseSurfaceHeight) : 1
+    readonly property real effectiveScale: Math.min(WidgetConfig.statsScale, root.maxFitScale)
+    readonly property int surfaceWidth: root.baseSurfaceWidth * root.effectiveScale
+    readonly property int surfaceHeight: root.baseSurfaceHeight * root.effectiveScale
 
     property bool dragging: false
     property real dragMouseX: 0
     property real dragMouseY: 0
     property real dragOriginX: 0
     property real dragOriginY: 0
+    property bool resizing: false
+    property string resizeCorner: ""
+    property real resizeStartScale: 1
+    property real resizeStartX: 0
+    property real resizeStartY: 0
 
     function snapTo(value, target) {
         return Math.abs(value - target) <= root.snapRadius ? target : value
@@ -86,6 +97,29 @@ PanelWindow {
         if (!root.dragging) return
         root.dragging = false
         WidgetConfig.setCustomPosition("stats", WidgetConfig.statsX, WidgetConfig.statsY)
+    }
+
+    function beginResize(corner, mx, my) {
+        root.resizing = true
+        root.resizeCorner = corner
+        root.resizeStartScale = WidgetConfig.statsScale
+        root.resizeStartX = mx
+        root.resizeStartY = my
+    }
+    function moveResize(mx, my) {
+        if (!root.resizing) return
+        var dx = mx - root.resizeStartX
+        var dy = my - root.resizeStartY
+        var horizontal = root.resizeCorner.indexOf("r") !== -1 ? dx : -dx
+        var vertical = root.resizeCorner.indexOf("b") !== -1 ? dy : -dy
+        var change = (horizontal / root.baseSurfaceWidth + vertical / root.baseSurfaceHeight) / 2
+        var next = Math.max(0.7, Math.min(1.8, root.resizeStartScale + change))
+        WidgetConfig.previewScale("stats", next)
+    }
+    function endResize() {
+        if (!root.resizing) return
+        root.resizing = false
+        WidgetConfig.setStatsScale(WidgetConfig.statsScale)
     }
 
     function rateText() {
@@ -213,8 +247,14 @@ PanelWindow {
             }
         }
 
-        Flow {
-            anchors.centerIn: parent
+        Item {
+            width: root.baseSurfaceWidth
+            height: root.baseSurfaceHeight
+            scale: root.effectiveScale
+            transformOrigin: Item.TopLeft
+
+            Flow {
+                anchors.centerIn: parent
             width: root.gridWidth
             height: root.gridHeight
             spacing: root.gap
@@ -245,6 +285,7 @@ PanelWindow {
                 height: root.cardHeight
                 sourceComponent: root.graphMode ? tempGraph : tempRing
             }
+            }
         }
 
         MouseArea {
@@ -256,6 +297,35 @@ PanelWindow {
             onPositionChanged: root.moveDrag(mouse.x, mouse.y)
             onReleased: root.endDrag()
             onCanceled: root.endDrag()
+        }
+
+        Repeater {
+            model: ["tl", "tr", "bl", "br"]
+            Rectangle {
+                id: resizeHandle
+                required property var modelData
+                width: 14
+                height: 14
+                radius: 4
+                x: resizeHandle.modelData.indexOf("l") !== -1 ? 2 : parent.width - 16
+                y: resizeHandle.modelData.indexOf("t") !== -1 ? 2 : parent.height - 16
+                visible: WidgetConfig.editMode
+                color: handleMouse.containsMouse ? Theme.accent2 : Theme.accent
+                border.color: Theme.bg
+                border.width: 1
+                z: 20
+
+                MouseArea {
+                    id: handleMouse
+                    anchors.fill: parent
+                    cursorShape: resizeHandle.modelData === "tl" || resizeHandle.modelData === "br"
+                                ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+                    onPressed: root.beginResize(resizeHandle.modelData, mouse.x, mouse.y)
+                    onPositionChanged: root.moveResize(mouse.x, mouse.y)
+                    onReleased: root.endResize()
+                    onCanceled: root.endResize()
+                }
+            }
         }
     }
 }

@@ -27,6 +27,8 @@ Item {
     property real clockY: 0.06
     property real statsX: 0.03
     property real statsY: 0.06
+    property real clockScale: 1
+    property real statsScale: 1
 
     readonly property var clockStyles: ["digital", "analog"]
     readonly property var statsModes: ["rings", "graph"]
@@ -41,9 +43,10 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/widget-config.json"
     readonly property string defaultConfigPath: repoDir + "/widget-config.default.json"
-    readonly property int configVersion: 4
+    readonly property int configVersion: 5
 
     function clamp01(v) { return Math.max(0, Math.min(1, v)) }
+    function clampScale(v) { return Math.max(0.7, Math.min(1.8, v)) }
 
     function setClocksEnabled(v) { root.clocksEnabled = v === true; save() }
     function setClockStyle(v) {
@@ -82,6 +85,13 @@ Item {
         root.previewCustomPosition(which, nx, ny)
         save()
     }
+    function previewScale(which, v) {
+        var scale = root.clampScale(v)
+        if (which === "clock") root.clockScale = scale
+        else if (which === "stats") root.statsScale = scale
+    }
+    function setClockScale(v) { root.previewScale("clock", v); save() }
+    function setStatsScale(v) { root.previewScale("stats", v); save() }
     function resetPositions() {
         root.clockPosition = "top-right"
         root.statsPosition = "top-left"
@@ -133,6 +143,8 @@ Item {
             if (typeof obj.clockY === "number") root.clockY = root.clamp01(obj.clockY)
             if (typeof obj.statsX === "number") root.statsX = root.clamp01(obj.statsX)
             if (typeof obj.statsY === "number") root.statsY = root.clamp01(obj.statsY)
+            if (typeof obj.clockScale === "number") root.clockScale = root.clampScale(obj.clockScale)
+            if (typeof obj.statsScale === "number") root.statsScale = root.clampScale(obj.statsScale)
             if (obj.showNetwork !== undefined) root.showNetwork = obj.showNetwork === true
             if (obj.showTemperature !== undefined) root.showTemperature = obj.showTemperature === true
 
@@ -186,6 +198,8 @@ Item {
                 clockY: root.clockY,
                 statsX: root.statsX,
                 statsY: root.statsY,
+                clockScale: root.clockScale,
+                statsScale: root.statsScale,
                 showNetwork: root.showNetwork,
                 showTemperature: root.showTemperature
             }

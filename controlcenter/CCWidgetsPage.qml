@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import Quickshell
 import ".."
 
@@ -78,6 +79,124 @@ Flickable {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: WidgetConfig.resetPositions()
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 42
+            radius: 12
+            color: Theme.surface
+            border.color: Theme.surface1
+            border.width: 1
+
+            Row {
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 10
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Размер часов"
+                    color: Theme.fgMuted
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                }
+
+                Slider {
+                    id: clockScaleSlider
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 110
+                    height: 24
+                    from: 0.7
+                    to: 1.8
+                    stepSize: 0.05
+                    value: WidgetConfig.clockScale
+                    onMoved: WidgetConfig.setClockScale(Math.round(value * 100) / 100)
+
+                    background: Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: clockScaleSlider.width
+                        height: 6
+                        radius: 3
+                        color: Theme.bg
+                        Rectangle {
+                            width: clockScaleSlider.visualPosition * parent.width
+                            height: parent.height
+                            radius: 3
+                            color: Theme.accent
+                        }
+                    }
+                    handle: Rectangle {
+                        x: clockScaleSlider.visualPosition * (clockScaleSlider.width - width)
+                        y: (clockScaleSlider.height - height) / 2
+                        width: 14
+                        height: 14
+                        radius: 7
+                        color: Theme.accent2
+                        border.color: Theme.bg
+                        border.width: 1
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 42
+            radius: 12
+            color: Theme.surface
+            border.color: Theme.surface1
+            border.width: 1
+
+            Row {
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 10
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Размер статистики"
+                    color: Theme.fgMuted
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                }
+
+                Slider {
+                    id: statsScaleSlider
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 140
+                    height: 24
+                    from: 0.7
+                    to: 1.8
+                    stepSize: 0.05
+                    value: WidgetConfig.statsScale
+                    onMoved: WidgetConfig.setStatsScale(Math.round(value * 100) / 100)
+
+                    background: Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: statsScaleSlider.width
+                        height: 6
+                        radius: 3
+                        color: Theme.bg
+                        Rectangle {
+                            width: statsScaleSlider.visualPosition * parent.width
+                            height: parent.height
+                            radius: 3
+                            color: Theme.accent
+                        }
+                    }
+                    handle: Rectangle {
+                        x: statsScaleSlider.visualPosition * (statsScaleSlider.width - width)
+                        y: (statsScaleSlider.height - height) / 2
+                        width: 14
+                        height: 14
+                        radius: 7
+                        color: Theme.accent2
+                        border.color: Theme.bg
+                        border.width: 1
+                    }
+                }
             }
         }
 

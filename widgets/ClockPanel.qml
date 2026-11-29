@@ -23,14 +23,25 @@ PanelWindow {
     readonly property int cardWidth: WidgetConfig.clockStyle === "analog" ? 120 : 184
     readonly property int cardHeight: WidgetConfig.clockStyle === "analog" ? 120 : 112
     readonly property int pad: 12
-    readonly property int surfaceWidth: root.cardWidth + root.pad * 2
-    readonly property int surfaceHeight: root.cardHeight + root.pad * 2
+    readonly property int baseSurfaceWidth: root.cardWidth + root.pad * 2
+    readonly property int baseSurfaceHeight: root.cardHeight + root.pad * 2
+    readonly property real maxFitScale: root.width > 0 && root.height > 0 ? Math.min(
+        (root.width - root.leftReserve - root.rightReserve) / root.baseSurfaceWidth,
+        (root.height - root.topReserve - root.bottomReserve) / root.baseSurfaceHeight) : 1
+    readonly property real effectiveScale: Math.min(WidgetConfig.clockScale, root.maxFitScale)
+    readonly property int surfaceWidth: root.baseSurfaceWidth * root.effectiveScale
+    readonly property int surfaceHeight: root.baseSurfaceHeight * root.effectiveScale
 
     property bool dragging: false
     property real dragMouseX: 0
     property real dragMouseY: 0
     property real dragOriginX: 0
     property real dragOriginY: 0
+    property bool resizing: false
+    property string resizeCorner: ""
+    property real resizeStartScale: 1
+    property real resizeStartX: 0
+    property real resizeStartY: 0
 
     function snapTo(value, target) {
         return Math.abs(value - target) <= root.snapRadius ? target : value
@@ -82,6 +93,29 @@ PanelWindow {
         WidgetConfig.setCustomPosition("clock", WidgetConfig.clockX, WidgetConfig.clockY)
     }
 
+    function beginResize(corner, mx, my) {
+        root.resizing = true
+        root.resizeCorner = corner
+        root.resizeStartScale = WidgetConfig.clockScale
+        root.resizeStartX = mx
+        root.resizeStartY = my
+    }
+    function moveResize(mx, my) {
+        if (!root.resizing) return
+        var dx = mx - root.resizeStartX
+        var dy = my - root.resizeStartY
+        var horizontal = root.resizeCorner.indexOf("r") !== -1 ? dx : -dx
+        var vertical = root.resizeCorner.indexOf("b") !== -1 ? dy : -dy
+        var change = (horizontal / root.baseSurfaceWidth + vertical / root.baseSurfaceHeight) / 2
+        var next = Math.max(0.7, Math.min(1.8, root.resizeStartScale + change))
+        WidgetConfig.previewScale("clock", next)
+    }
+    function endResize() {
+        if (!root.resizing) return
+        root.resizing = false
+        WidgetConfig.setClockScale(WidgetConfig.clockScale)
+    }
+
     anchors { top: true; bottom: true; left: true; right: true }
     implicitWidth: 0
     implicitHeight: 0
@@ -125,9 +159,16 @@ PanelWindow {
             }
         }
 
-        Loader {
-            anchors.centerIn: parent
-            sourceComponent: WidgetConfig.clockStyle === "analog" ? analogClock : digitalClock
+        Item {
+            width: root.baseSurfaceWidth
+            height: root.baseSurfaceHeight
+            scale: root.effectiveScale
+            transformOrigin: Item.TopLeft
+
+            Loader {
+                anchors.centerIn: parent
+                sourceComponent: WidgetConfig.clockStyle === "analog" ? analogClock : digitalClock
+            }
         }
 
         MouseArea {
@@ -139,6 +180,35 @@ PanelWindow {
             onPositionChanged: root.moveDrag(mouse.x, mouse.y)
             onReleased: root.endDrag()
             onCanceled: root.endDrag()
+        }
+
+        Repeater {
+            model: ["tl", "tr", "bl", "br"]
+            Rectangle {
+                id: resizeHandle
+                required property var modelData
+                width: 14
+                height: 14
+                radius: 4
+                x: resizeHandle.modelData.indexOf("l") !== -1 ? 2 : parent.width - 16
+                y: resizeHandle.modelData.indexOf("t") !== -1 ? 2 : parent.height - 16
+                visible: WidgetConfig.editMode
+                color: handleMouse.containsMouse ? Theme.accent2 : Theme.accent
+                border.color: Theme.bg
+                border.width: 1
+                z: 20
+
+                MouseArea {
+                    id: handleMouse
+                    anchors.fill: parent
+                    cursorShape: resizeHandle.modelData === "tl" || resizeHandle.modelData === "br"
+                                ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+                    onPressed: root.beginResize(resizeHandle.modelData, mouse.x, mouse.y)
+                    onPositionChanged: root.moveResize(mouse.x, mouse.y)
+                    onReleased: root.endResize()
+                    onCanceled: root.endResize()
+                }
+            }
         }
     }
 }
