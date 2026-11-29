@@ -138,10 +138,10 @@ Flickable {
                 minTileWidth: 96
                 tileHeight: 68
                 model: [
-                    { id: "bottom", label: "Внизу", icon: "󰅁" },
-                    { id: "left", label: "Слева", icon: "󰅂" },
-                    { id: "right", label: "Справа", icon: "󰅃" },
-                    { id: "top", label: "Сверху", icon: "󰅀" }
+                    { id: "bottom", label: "Внизу", icon: "󰅀" },
+                    { id: "left", label: "Слева", icon: "󰅁" },
+                    { id: "right", label: "Справа", icon: "󰅂" },
+                    { id: "top", label: "Сверху", icon: "󰅃" }
                 ]
                 tileDelegate: CCTile {
                     required property var modelData
