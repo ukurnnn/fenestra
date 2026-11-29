@@ -173,7 +173,7 @@ Flickable {
             id: appGridHost
             width: parent.width
             readonly property int maxColumns: Math.max(1, Math.min(
-                Math.floor((appGridHost.width + 10) / 110),
+                Math.floor((appGridHost.width + 10) / 130),
                 Math.max(1, dockPage.appRows.length)))
             height: appGrid.implicitHeight
 
@@ -182,8 +182,8 @@ Flickable {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(parent.width, appGridHost.maxColumns * 120 + (appGridHost.maxColumns - 1) * 10)
-                minTileWidth: 100
-                tileHeight: 84
+                minTileWidth: 120
+                tileHeight: 96
                 spacing: 10
                 maxColumns: appGridHost.maxColumns
                 model: dockPage.appRows
@@ -213,6 +213,11 @@ Flickable {
                     border.color: kbdFocused ? Theme.accent2 : Theme.surface1
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 130 } }
+
+                    ToolTip.text: String(appTile.modelData.name || appTile.modelData.id || "")
+                    ToolTip.visible: appMouse.containsMouse
+                    ToolTip.delay: 400
+                    ToolTip.timeout: 4000
 
                     Column {
                         anchors.centerIn: parent
@@ -245,9 +250,11 @@ Flickable {
 
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: Math.max(20, parent.width - 16)
+                            width: Math.max(20, appGrid.tileWidth - 16)
                             horizontalAlignment: Text.AlignHCenter
                             text: String(appTile.modelData.name || appTile.modelData.id || "")
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
                             color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
