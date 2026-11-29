@@ -111,6 +111,7 @@ Common usage:
 - Run the shell with `qs -p /path/to/quickshell/shell.qml`.
 - Theming presets are managed from the Control Center (Matugen presets, automatic color selection theme, custom palettes). Matugen presets and automatic color selection update `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` (the cache path is still read as a legacy fallback).
 - Bar style, interface style (`glass`, `classic`, or `obsidian`), and color preset state are persisted in XDG config/state files (see Configuration files below).
+- Desktop widgets sit on the desktop layer (top-right by default): digital clock, round clock, CPU ring and RAM ring. Right-click the widget panel to switch between the `combo`, `clocks` and `stats` variants, row/column orientation, corner position and seconds display. Settings are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/widget-config.json`.
 
 ## Configuration
 
