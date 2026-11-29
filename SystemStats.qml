@@ -15,6 +15,9 @@ Item {
     property int ramTotalMb: 0
     property var prevCpuStats: null
     property int sampleCount: 0
+    property var cpuHistory: []
+    property var ramHistory: []
+    readonly property int historyLimit: 60
 
     // One process for both counters, so the two gauges always agree.
     Process {
@@ -44,6 +47,17 @@ Item {
                     root.ramTotalMb = Math.round(memTotal / 1024)
                     root.ramUsedMb = Math.round((memTotal - memAvail) / 1024)
                 }
+                // Replace the arrays so graph bindings see the new sample.
+                const cpuSeries = root.cpuHistory.slice()
+                cpuSeries.push(root.cpuUsage)
+                if (cpuSeries.length > root.historyLimit) cpuSeries.shift()
+                root.cpuHistory = cpuSeries
+
+                const ramSeries = root.ramHistory.slice()
+                ramSeries.push(root.ramUsage)
+                if (ramSeries.length > root.historyLimit) ramSeries.shift()
+                root.ramHistory = ramSeries
+
                 root.sampleCount++
             }
         }

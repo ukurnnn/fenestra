@@ -562,7 +562,8 @@ ShellRoot {
 
     Dock { id: dock }
 
-    DesktopWidgets { id: desktopWidgets }
+    ClockPanel { id: clockPanel }
+    StatsPanel { id: statsPanel }
 
     PowerMenu {
         id: powerMenu

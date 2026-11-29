@@ -7,10 +7,12 @@ singleton PowerProfileService 1.0 PowerProfileService.qml
 singleton DockConfig 1.0 DockConfig.qml
 singleton WidgetConfig 1.0 WidgetConfig.qml
 singleton SystemStats 1.0 SystemStats.qml
-DesktopWidgets 1.0 DesktopWidgets.qml
+ClockPanel 1.0 widgets/ClockPanel.qml
+StatsPanel 1.0 widgets/StatsPanel.qml
 DigitalClockWidget 1.0 widgets/DigitalClockWidget.qml
 AnalogClockWidget 1.0 widgets/AnalogClockWidget.qml
 MetricRingWidget 1.0 widgets/MetricRingWidget.qml
+MetricGraphWidget 1.0 widgets/MetricGraphWidget.qml
 AppLauncher 1.0 AppLauncher.qml
 Dock 1.0 Dock.qml
 MprisModule 1.0 MprisModule.qml
