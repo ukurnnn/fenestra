@@ -163,6 +163,7 @@ PanelWindow {
                 glyph: "󰍛"
                 detail: "CPU"
                 value: SystemStats.cpuUsage
+                animationsEnabled: WidgetConfig.statsEnabled
             }
         }
 
@@ -186,6 +187,7 @@ PanelWindow {
                 glyph: "󰘚"
                 detail: SystemStats.ramUsedMb + "/" + SystemStats.ramTotalMb + " MB"
                 value: SystemStats.ramUsage
+                animationsEnabled: WidgetConfig.statsEnabled
             }
         }
 
@@ -209,6 +211,7 @@ PanelWindow {
                 glyph: "󰖩"
                 detail: root.rateText()
                 value: SystemStats.netRxPct
+                animationsEnabled: WidgetConfig.statsEnabled
             }
         }
 
@@ -232,6 +235,7 @@ PanelWindow {
                 glyph: "󰃬"
                 detail: root.tempText()
                 value: SystemStats.tempPct
+                animationsEnabled: WidgetConfig.statsEnabled
             }
         }
 

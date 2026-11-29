@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import ".."
 
 Item {
@@ -9,35 +10,80 @@ Item {
     property string glyph: "󰍛"
     property string detail: ""
     property real value: 0
+    property real animatedValue: 0
+    property bool animationsEnabled: true
+    property bool ready: false
+    property real animationFrom: 0
+    property real animationTo: 0
+    property real animationStart: 0
+    property int duration: 1000
+    property int frameInterval: 33
 
-    readonly property color valueColor: root.value > 80 ? Theme.red
-                                      : root.value > 50 ? Theme.yellow
-                                      : Theme.accent
+    readonly property real shownValue: Math.max(0, Math.min(100, root.animatedValue))
+    readonly property color valueColor: root.shownValue > 80 ? Theme.red
+                                       : root.shownValue > 50 ? Theme.yellow
+                                       : Theme.accent
 
-    Canvas {
-        id: arc
+    Component.onCompleted: {
+        root.animatedValue = root.value
+        root.ready = true
+    }
+    onValueChanged: {
+        if (!root.ready || !root.animationsEnabled || !root.visible) {
+            root.animatedValue = root.value
+            return
+        }
+        root.animationFrom = root.animatedValue
+        root.animationTo = root.value
+        root.animationStart = Date.now()
+    }
+
+    // PathAngleArc regenerates its geometry on every change, so cap updates at ~30 fps.
+    Timer {
+        interval: root.frameInterval
+        repeat: true
+        running: root.ready && root.animationsEnabled && root.visible &&
+                 Math.abs(root.animatedValue - root.value) > 0.01
+        onTriggered: {
+            var t = Math.min(1, (Date.now() - root.animationStart) / root.duration)
+            var eased = 1 - Math.pow(1 - t, 3)
+            root.animatedValue = root.animationFrom + (root.animationTo - root.animationFrom) * eased
+        }
+    }
+
+    Shape {
         anchors.fill: parent
+        antialiasing: true
 
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.clearRect(0, 0, width, height)
-            var cx = width / 2
-            var cy = height / 2
-            var r = Math.min(width, height) / 2 - 8
-            var progress = Math.max(0, Math.min(100, root.value)) / 100
+        ShapePath {
+            strokeWidth: 7
+            strokeColor: Theme.surface1
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
 
-            ctx.lineWidth = 7
-            ctx.lineCap = "round"
-            ctx.strokeStyle = Theme.surface1
-            ctx.beginPath()
-            ctx.arc(cx, cy, r, 0, Math.PI * 2)
-            ctx.stroke()
+            PathAngleArc {
+                centerX: root.width / 2
+                centerY: root.height / 2
+                radiusX: Math.min(root.width, root.height) / 2 - 8
+                radiusY: radiusX
+                startAngle: 0
+                sweepAngle: 360
+            }
+        }
 
-            if (progress > 0) {
-                ctx.strokeStyle = root.valueColor
-                ctx.beginPath()
-                ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress)
-                ctx.stroke()
+        ShapePath {
+            strokeWidth: root.shownValue > 0.01 ? 7 : 0
+            strokeColor: root.valueColor
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+
+            PathAngleArc {
+                centerX: root.width / 2
+                centerY: root.height / 2
+                radiusX: Math.min(root.width, root.height) / 2 - 8
+                radiusY: radiusX
+                startAngle: -90
+                sweepAngle: root.shownValue * 3.6
             }
         }
     }
@@ -56,7 +102,7 @@ Item {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Math.round(root.value) + "%"
+            text: Math.round(root.shownValue) + "%"
             color: Theme.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 18
@@ -71,13 +117,5 @@ Item {
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 9
         }
-    }
-
-    onValueChanged: arc.requestPaint()
-    Component.onCompleted: arc.requestPaint()
-
-    Connections {
-        target: Theme
-        function onMatugenColorsChanged() { arc.requestPaint() }
     }
 }
