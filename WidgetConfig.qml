@@ -18,6 +18,8 @@ Item {
     property string statsMode: "rings"
     property string statsOrientation: "row"
     property string statsPosition: "top-left"
+    property bool showNetwork: true
+    property bool showTemperature: true
 
     readonly property var clockStyles: ["digital", "analog"]
     readonly property var statsModes: ["rings", "graph"]
@@ -32,7 +34,7 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/widget-config.json"
     readonly property string defaultConfigPath: repoDir + "/widget-config.default.json"
-    readonly property int configVersion: 2
+    readonly property int configVersion: 3
 
     function setClocksEnabled(v) { root.clocksEnabled = v === true; save() }
     function setClockStyle(v) {
@@ -52,6 +54,8 @@ Item {
     function setStatsPosition(v) {
         if (root.positions.indexOf(v) !== -1) { root.statsPosition = v; save() }
     }
+    function setShowNetwork(v) { root.showNetwork = v === true; save() }
+    function setShowTemperature(v) { root.showTemperature = v === true; save() }
 
     function applyConfigText(txt, fromDefault) {
         let text = (txt || "").trim()
@@ -83,6 +87,8 @@ Item {
             if (root.statsModes.indexOf(obj.statsMode) !== -1) root.statsMode = obj.statsMode
             if (root.orientations.indexOf(obj.statsOrientation) !== -1) root.statsOrientation = obj.statsOrientation
             if (root.positions.indexOf(obj.statsPosition) !== -1) root.statsPosition = obj.statsPosition
+            if (obj.showNetwork !== undefined) root.showNetwork = obj.showNetwork === true
+            if (obj.showTemperature !== undefined) root.showTemperature = obj.showTemperature === true
 
             if (fromDefault) save()
             return true
@@ -129,7 +135,9 @@ Item {
                 statsEnabled: root.statsEnabled,
                 statsMode: root.statsMode,
                 statsOrientation: root.statsOrientation,
-                statsPosition: root.statsPosition
+                statsPosition: root.statsPosition,
+                showNetwork: root.showNetwork,
+                showTemperature: root.showTemperature
             }
             const json = JSON.stringify(obj).replace(/'/g, "'\\''")
             const dir = root.configDir.replace(/'/g, "'\\''")

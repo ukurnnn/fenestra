@@ -150,6 +150,7 @@ PanelWindow {
         { id: "notifications", icon: "󰂚", label: "Уведомления" },
         { id: "bar", icon: "󰕰", label: "Бар" },
         { id: "dock", icon: "󰅒", label: "Док" },
+        { id: "widgets", icon: "󰥔", label: "Виджеты" },
         { id: "colors", icon: "󰏘", label: "Цвета" },
         { id: "power", icon: "󰐥", label: "Питание" },
         { id: "general", icon: "󰒓", label: "Общие" }
@@ -190,6 +191,7 @@ PanelWindow {
         if (pageId === "bluetooth") return bluetoothItemCount()
         if (pageId === "bar") return barItemCount()
         if (pageId === "dock") return 5 + (DockConfig.availableApps || []).length
+        if (pageId === "widgets") return 19
         if (pageId === "colors") return colorsItemCount()
         if (pageId === "power") return 5
         if (pageId === "general") return 9
@@ -288,6 +290,20 @@ PanelWindow {
                     }
                 }
             }
+        } else if (currentPage === "widgets") {
+            if (idx === 0) WidgetConfig.setClockStyle("digital")
+            else if (idx === 1) WidgetConfig.setClockStyle("analog")
+            else if (idx === 2) WidgetConfig.setStatsMode("rings")
+            else if (idx === 3) WidgetConfig.setStatsMode("graph")
+            else if (idx >= 4 && idx < 8) WidgetConfig.setClockPosition(WidgetConfig.positions[idx - 4])
+            else if (idx >= 8 && idx < 12) WidgetConfig.setStatsPosition(WidgetConfig.positions[idx - 8])
+            else if (idx === 12) WidgetConfig.setStatsOrientation("row")
+            else if (idx === 13) WidgetConfig.setStatsOrientation("column")
+            else if (idx === 14) WidgetConfig.setShowNetwork(!WidgetConfig.showNetwork)
+            else if (idx === 15) WidgetConfig.setShowTemperature(!WidgetConfig.showTemperature)
+            else if (idx === 16) WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
+            else if (idx === 17) WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
+            else if (idx === 18) WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
         } else if (currentPage === "colors") {
             var dyn = colorPresetsByMode("dynamic")
             var darks = colorPresetsByMode("dark")
@@ -1412,6 +1428,13 @@ PanelWindow {
                             active: true
                             visible: root.currentPage === "dock"
                             source: "controlcenter/CCDockPage.qml"
+                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
+                        }
+                        Loader {
+                            anchors.fill: parent
+                            active: true
+                            visible: root.currentPage === "widgets"
+                            source: "controlcenter/CCWidgetsPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {

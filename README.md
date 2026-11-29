@@ -111,7 +111,7 @@ Common usage:
 - Run the shell with `qs -p /path/to/quickshell/shell.qml`.
 - Theming presets are managed from the Control Center (Matugen presets, automatic color selection theme, custom palettes). Matugen presets and automatic color selection update `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` (the cache path is still read as a legacy fallback).
 - Bar style, interface style (`glass`, `classic`, or `obsidian`), and color preset state are persisted in XDG config/state files (see Configuration files below).
-- Desktop widgets sit on the desktop layer as two independent panels: clocks (top-right by default) and CPU/RAM stats (top-left by default). Right-click the clock panel to choose `clockStyle` (`digital` or `analog`), a corner and seconds display. Right-click the stats panel to choose `statsMode` (`rings` or a live history `graph`), row/column orientation and a corner. Settings are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/widget-config.json`; older combined-widget configs are migrated automatically.
+- Desktop widgets sit on the desktop layer as two independent panels: clocks (top-right by default) and stats (top-left by default). All settings live in Control Center → "Виджеты": `clockStyle` (`digital` or `analog`), corner and seconds for the clock panel; `statsMode` (`rings` or a live 60-second history `graph`), corner and row/column layout for the stats panel. Дополнительные метрики: графики сети и температуры по thermal-zone рядом с CPU и RAM. Panels no longer intercept right clicks. Settings are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/widget-config.json`; older configs are migrated automatically.
 
 ## Configuration
 
