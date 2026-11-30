@@ -10,50 +10,23 @@ Item {
     property string glyph: "󰍛"
     property string detail: ""
     property real value: 0
-    property real animatedValue: 0
     property bool animationsEnabled: true
-    property bool ready: false
-    property real animationFrom: 0
-    property real animationTo: 0
-    property real animationStart: 0
-    property int duration: 1000
-    property int frameInterval: 33
 
-    readonly property real shownValue: Math.max(0, Math.min(100, root.animatedValue))
+    readonly property real ringRadius: Math.min(root.width, root.height) / 2 - 8
+
+    property real displayValue: value
+    Behavior on displayValue {
+        enabled: root.animationsEnabled && root.visible
+        SmoothedAnimation { velocity: 120 }
+    }
+    readonly property real shownValue: Math.max(0, Math.min(100, root.displayValue))
     readonly property color valueColor: root.shownValue > 80 ? Theme.red
                                        : root.shownValue > 50 ? Theme.yellow
                                        : Theme.accent
 
-    Component.onCompleted: {
-        root.animatedValue = root.value
-        root.ready = true
-    }
-    onValueChanged: {
-        if (!root.ready || !root.animationsEnabled || !root.visible) {
-            root.animatedValue = root.value
-            return
-        }
-        root.animationFrom = root.animatedValue
-        root.animationTo = root.value
-        root.animationStart = Date.now()
-    }
-
-    // PathAngleArc regenerates its geometry on every change, so cap updates at ~30 fps.
-    Timer {
-        interval: root.frameInterval
-        repeat: true
-        running: root.ready && root.animationsEnabled && root.visible &&
-                 Math.abs(root.animatedValue - root.value) > 0.01
-        onTriggered: {
-            var t = Math.min(1, (Date.now() - root.animationStart) / root.duration)
-            var eased = t * t * t * (t * (t * 6 - 15) + 10)
-            root.animatedValue = root.animationFrom + (root.animationTo - root.animationFrom) * eased
-        }
-    }
-
     Shape {
         anchors.fill: parent
-        antialiasing: true
+        preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             strokeWidth: 7
@@ -64,8 +37,8 @@ Item {
             PathAngleArc {
                 centerX: root.width / 2
                 centerY: root.height / 2
-                radiusX: Math.min(root.width, root.height) / 2 - 8
-                radiusY: radiusX
+                radiusX: root.ringRadius
+                radiusY: root.ringRadius
                 startAngle: 0
                 sweepAngle: 360
             }
@@ -82,8 +55,8 @@ Item {
             PathAngleArc {
                 centerX: root.width / 2
                 centerY: root.height / 2
-                radiusX: Math.min(root.width, root.height) / 2 - 8
-                radiusY: radiusX
+                radiusX: root.ringRadius
+                radiusY: root.ringRadius
                 startAngle: -90
                 sweepAngle: root.shownValue * 3.6
             }
