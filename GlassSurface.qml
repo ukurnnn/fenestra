@@ -142,7 +142,7 @@ Item {
         color: root.base
         border.color: root.edge
         border.width: root.borderWidth
-        visible: !root.useLiquid
+        visible: !root.useLiquid || liquidFx.status === ShaderEffect.Error
         z: 3
 
         Behavior on color {
