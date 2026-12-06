@@ -15,6 +15,7 @@ AnalogClockWidget 1.0 widgets/AnalogClockWidget.qml
 MetricRingWidget 1.0 widgets/MetricRingWidget.qml
 MetricGraphWidget 1.0 widgets/MetricGraphWidget.qml
 MinimalClockWidget 1.0 widgets/MinimalClockWidget.qml
+MinimalStatsWidget 1.0 widgets/MinimalStatsWidget.qml
 AppLauncher 1.0 AppLauncher.qml
 Dock 1.0 Dock.qml
 MprisModule 1.0 MprisModule.qml

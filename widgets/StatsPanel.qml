@@ -21,14 +21,20 @@ PanelWindow {
     readonly property real snapRadius: 12
 
     readonly property bool graphMode: WidgetConfig.statsMode === "graph"
+    readonly property bool minimal: WidgetConfig.statsMode === "minimal"
+    readonly property bool minimalRight: {
+        var p = WidgetConfig.statsPosition
+        if (p === "custom") return WidgetConfig.statsX > 0.5
+        return p === "top-right" || p === "bottom-right"
+    }
     readonly property bool column: WidgetConfig.statsOrientation === "column"
     readonly property int metricCount: 2
-    readonly property int cardWidth: root.graphMode ? 160 : 116
-    readonly property int cardHeight: 116
+    readonly property int cardWidth: root.minimal ? (root.column ? 180 : 360) : (root.graphMode ? 160 : 116)
+    readonly property int cardHeight: root.minimal ? (root.column ? 200 : 110) : 116
     readonly property int gap: 12
     readonly property int pad: 12
-    readonly property int gridWidth: root.column ? root.cardWidth : root.cardWidth * root.metricCount + root.gap * (root.metricCount - 1)
-    readonly property int gridHeight: root.column ? root.cardHeight * root.metricCount + root.gap * (root.metricCount - 1) : root.cardHeight
+    readonly property int gridWidth: root.minimal ? root.cardWidth : (root.column ? root.cardWidth : root.cardWidth * root.metricCount + root.gap * (root.metricCount - 1))
+    readonly property int gridHeight: root.minimal ? root.cardHeight : (root.column ? root.cardHeight * root.metricCount + root.gap * (root.metricCount - 1) : root.cardHeight)
     readonly property int baseSurfaceWidth: root.gridWidth + root.pad * 2
     readonly property int baseSurfaceHeight: root.gridHeight + root.pad * 2
     readonly property real maxFitScale: root.width > 0 && root.height > 0 ? Math.min(
@@ -132,7 +138,7 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-desktop-stats"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    mask: Region { item: surface }
+    mask: Region { item: root.minimal && minimalLoader.item ? minimalLoader.item.maskArea : surface }
 
     Rectangle {
         id: surface
@@ -141,9 +147,9 @@ PanelWindow {
         x: root.resolveX()
         y: root.resolveY()
         radius: 18
-        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.94)
-        border.color: WidgetConfig.editMode ? Theme.accent : Theme.surface1
-        border.width: WidgetConfig.editMode ? 2 : 1
+        color: root.minimal && !WidgetConfig.editMode ? "transparent" : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.94)
+        border.color: root.minimal && !WidgetConfig.editMode ? "transparent" : (WidgetConfig.editMode ? Theme.accent : Theme.surface1)
+        border.width: WidgetConfig.editMode ? 2 : (root.minimal ? 0 : 1)
 
         Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -196,6 +202,7 @@ PanelWindow {
         }
 
         Item {
+            visible: !root.minimal
             width: root.baseSurfaceWidth
             height: root.baseSurfaceHeight
             scale: root.effectiveScale
@@ -219,6 +226,26 @@ PanelWindow {
                     height: root.cardHeight
                     sourceComponent: root.graphMode ? ramGraph : ramRing
                 }
+            }
+        }
+
+        // Минимальная статистика — без масштабируемой обёртки (Region маски
+        // не угнаться за трансформом): масштаб запечён в размеры шрифта.
+        Loader {
+            id: minimalLoader
+            active: root.minimal
+            visible: root.minimal
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            sourceComponent: root.minimal ? minimalStats : null
+        }
+
+        Component {
+            id: minimalStats
+            MinimalStatsWidget {
+                alignRight: root.minimalRight
+                uiScale: root.effectiveScale
             }
         }
 

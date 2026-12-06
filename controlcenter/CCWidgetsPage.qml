@@ -258,7 +258,7 @@ Flickable {
                 width: parent.width
                 minTileWidth: 110
                 tileHeight: 76
-                model: ["rings", "graph"]
+                model: ["rings", "graph", "minimal"]
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
@@ -268,8 +268,8 @@ Flickable {
                     height: statsModeGrid.tileHeight
                     keyboardFocused: pageWidgets.isFocused(statsModeGrid, index)
                     active: WidgetConfig.statsMode === modelData
-                    icon: modelData === "graph" ? "󰄪" : "󰞯"
-                    text: modelData === "graph" ? "График" : "Кольца"
+                    icon: modelData === "graph" ? "󰄪" : (modelData === "minimal" ? "󰦪" : "󰞯")
+                    text: modelData === "graph" ? "График" : (modelData === "minimal" ? "Минимальные" : "Кольца")
                     onClicked: WidgetConfig.setStatsMode(modelData)
                 }
             }
