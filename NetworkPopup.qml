@@ -308,7 +308,7 @@ PopupWindow {
                 Rectangle {
                     width: parent.width
                     radius: 14
-                    color: Theme.surface
+                    color: Theme.chipFill
                     implicitHeight: statusCol.implicitHeight + 20
 
                     Column {
@@ -368,7 +368,7 @@ PopupWindow {
                             }
                         }
 
-                        Rectangle { width: parent.width; height: 1; color: Theme.surface1; visible: root.connType !== "none" }
+                        Rectangle { width: parent.width; height: 1; color: Theme.chipFillHover; visible: root.connType !== "none" }
 
                         Row {
                             width: parent.width
@@ -409,7 +409,7 @@ PopupWindow {
                                 anchors.fill: parent
                                 radius: 8
                                 color: Theme.bg
-                                border.color: Theme.surface1
+                                border.color: Theme.chipFillHover
                                 border.width: 1
                             }
 
@@ -421,7 +421,7 @@ PopupWindow {
                                     height: 1
                                     x: 5
                                     y: 6 + index * ((speedChart.height - 12) / 3)
-                                    color: Theme.surface1
+                                    color: Theme.chipFillHover
                                     opacity: 0.7
                                 }
                             }
@@ -527,8 +527,8 @@ PopupWindow {
                                     width: 150
                                     height: 80
                                     radius: 14
-                                    color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.surface1
-                                    border.color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.surface1
+                                    color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.chipFillHover
+                                    border.color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.chipFillHover
                                     border.width: 1
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                     Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -613,8 +613,8 @@ PopupWindow {
                     width: parent.width
                     height: 34
                     radius: 10
-                    color: settingsMouse.containsMouse ? Theme.accent : Theme.surface
-                    border.color: Theme.surface1
+                    color: settingsMouse.containsMouse ? Theme.accent : Theme.chipFill
+                    border.color: Theme.chipFillHover
                     Behavior on color { ColorAnimation { duration: 150 } }
                     Behavior on border.color { ColorAnimation { duration: 150 } }
 

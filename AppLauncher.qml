@@ -713,7 +713,7 @@ PanelWindow {
                                     Rectangle {
                                         visible: !!modelData.badge
                                         radius: 5
-                                        color: index === resultsList.currentIndex ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18) : Theme.surface1
+                                        color: index === resultsList.currentIndex ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18) : Theme.chipFillHover
                                         border.color: index === resultsList.currentIndex ? "transparent" : Theme.glassBorder
                                         implicitWidth: badgeText.implicitWidth + 8
                                         implicitHeight: 16

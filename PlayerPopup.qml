@@ -279,9 +279,9 @@ PopupWindow {
                 Layout.preferredHeight: 196
                 Layout.alignment: Qt.AlignVCenter
                 radius: 18
-                color: Theme.surface
+                color: Theme.chipFill
                 clip: true
-                border.color: root.albumArt !== "" ? Theme.surface1 : "transparent"
+                border.color: root.albumArt !== "" ? Theme.chipFillHover : "transparent"
                 border.width: 1
 
                 Rectangle {
@@ -290,7 +290,7 @@ PopupWindow {
                     gradient: Gradient {
                         GradientStop { position: 0.0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28) }
                         GradientStop { position: 0.55; color: Qt.rgba(Theme.accent2.r, Theme.accent2.g, Theme.accent2.b, 0.12) }
-                        GradientStop { position: 1.0; color: Theme.surface }
+                        GradientStop { position: 1.0; color: Theme.chipFill }
                     }
                 }
 
@@ -331,7 +331,7 @@ PopupWindow {
                     width: artStatusRow.implicitWidth + 14
                     radius: 12
                     color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.72)
-                    border.color: Theme.surface1
+                    border.color: Theme.chipFillHover
                     border.width: 1
                     visible: root.player !== null
 
@@ -375,8 +375,8 @@ PopupWindow {
                                 width: chipText.implicitWidth + 18
                                 height: 24
                                 radius: 12
-                                color: root.player === modelData ? Theme.accent : Theme.surface
-                                border.color: root.player === modelData ? Theme.accent : Theme.surface1
+                                color: root.player === modelData ? Theme.accent : Theme.chipFill
+                                border.color: root.player === modelData ? Theme.accent : Theme.chipFillHover
                                 border.width: 1
                                 Behavior on color { ColorAnimation { duration: 150 } }
                                 Text {
@@ -400,8 +400,8 @@ PopupWindow {
                         Layout.maximumWidth: 150
                         radius: 12
                         clip: true
-                        color: Theme.surface
-                        border.color: Theme.surface1
+                        color: Theme.chipFill
+                        border.color: Theme.chipFillHover
                         border.width: 1
                         Text {
                             id: idBadge
@@ -418,8 +418,8 @@ PopupWindow {
                         height: 24
                         width: statusRow.implicitWidth + 16
                         radius: 12
-                        color: root.player && root.player.isPlaying ? Qt.rgba(Theme.green.r, Theme.green.g, Theme.green.b, 0.18) : Theme.surface
-                        border.color: root.player && root.player.isPlaying ? Qt.rgba(Theme.green.r, Theme.green.g, Theme.green.b, 0.4) : Theme.surface1
+                        color: root.player && root.player.isPlaying ? Qt.rgba(Theme.green.r, Theme.green.g, Theme.green.b, 0.18) : Theme.chipFill
+                        border.color: root.player && root.player.isPlaying ? Qt.rgba(Theme.green.r, Theme.green.g, Theme.green.b, 0.4) : Theme.chipFillHover
                         border.width: 1
                         Row {
                             id: statusRow
@@ -462,7 +462,7 @@ PopupWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width; height: 6; radius: 3; color: Theme.surface
+                                width: parent.width; height: 6; radius: 3; color: Theme.chipFill
                                 Rectangle {
                                     width: parent.width * Math.max(0, Math.min(1, root.volume))
                                     height: parent.height; radius: 3; color: Theme.teal
@@ -548,7 +548,7 @@ PopupWindow {
                             width: parent.width
                             height: seekArea.containsMouse || root.dragging ? 8 : 6
                             radius: height / 2
-                            color: Theme.surface
+                            color: Theme.chipFill
                             Behavior on height { NumberAnimation { duration: 100 } }
 
                             Rectangle {
@@ -615,7 +615,7 @@ PopupWindow {
 
                     Rectangle {
                         width: 34; height: 34; radius: 17
-                        color: shuffleBtn.containsMouse ? Theme.surface1 : "transparent"
+                        color: shuffleBtn.containsMouse ? Theme.chipFillHover : "transparent"
                         border.color: root.shuffle ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : "transparent"
                         border.width: 1
                         opacity: (root.player && root.player.shuffleSupported === false) ? 0.35 : 1
@@ -636,7 +636,7 @@ PopupWindow {
                         Rectangle {
                             width: 40; height: 40; radius: 20
                             anchors.verticalCenter: parent.verticalCenter
-                            color: prevBtn.containsMouse ? Theme.surface1 : Theme.surface
+                            color: prevBtn.containsMouse ? Theme.chipFillHover : Theme.chipFill
                             opacity: (root.player && root.player.canGoPrevious === false) ? 0.4 : 1
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Text { anchors.centerIn: parent; text: "󰒮"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
@@ -669,7 +669,7 @@ PopupWindow {
                         Rectangle {
                             width: 40; height: 40; radius: 20
                             anchors.verticalCenter: parent.verticalCenter
-                            color: nextBtn.containsMouse ? Theme.surface1 : Theme.surface
+                            color: nextBtn.containsMouse ? Theme.chipFillHover : Theme.chipFill
                             opacity: (root.player && root.player.canGoNext === false) ? 0.4 : 1
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Text { anchors.centerIn: parent; text: "󰒭"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
@@ -685,7 +685,7 @@ PopupWindow {
 
                     Rectangle {
                         width: 34; height: 34; radius: 17
-                        color: loopBtn.containsMouse ? Theme.surface1 : "transparent"
+                        color: loopBtn.containsMouse ? Theme.chipFillHover : "transparent"
                         border.color: root.loopState !== 0 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : "transparent"
                         border.width: 1
                         opacity: (root.player && root.player.loopSupported === false) ? 0.35 : 1
@@ -735,8 +735,8 @@ PopupWindow {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 72; height: 72; radius: 36
-                color: Theme.surface
-                border.color: Theme.surface1; border.width: 1
+                color: Theme.chipFill
+                border.color: Theme.chipFillHover; border.width: 1
                 Text {
                     anchors.centerIn: parent
                     text: "󰎆"

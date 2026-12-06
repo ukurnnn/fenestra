@@ -337,6 +337,14 @@ Item {
     readonly property color glassDepthShadow: root.obsidianActive ? "transparent" : (root.glassEnabled ? Qt.rgba(0, 0, 0, Math.min(0.5, 0.30 * root.glassOpacity)) : "transparent")
     readonly property color glassPanelSoft: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? root.glassFill(surface, 0.06, 0.22) : surface)
 
+    // Подложки элементов на стекле (плитки и карточки ЦУ, попапы): лёгкий
+    // нейтральный белый без цветовой тонировки. В classic/obsidian — прежние цвета.
+    property color chipFill: root.obsidianActive ? root.surface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassAlpha(0.06)) : root.surface)
+    property color chipFillHover: root.obsidianActive ? root.surface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassAlpha(0.12)) : root.surface1)
+
+    Behavior on chipFill       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+    Behavior on chipFillHover  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+
     Behavior on bg       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
     Behavior on surface  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
     Behavior on surface1 { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }

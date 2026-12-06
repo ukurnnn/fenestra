@@ -197,7 +197,7 @@ ShellRoot {
                         width: 28
                         height: 28
                         radius: 14
-                        color: modelData.is_active ? Theme.accent : Theme.surface
+                        color: modelData.is_active ? Theme.accent : Theme.chipFill
 
                         Text {
                             anchors.centerIn: parent

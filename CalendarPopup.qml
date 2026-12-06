@@ -158,7 +158,7 @@ PanelWindow {
                     width: 28
                     height: 28
                     radius: 8
-                    color: prevArea.containsMouse ? Theme.surface : "transparent"
+                    color: prevArea.containsMouse ? Theme.chipFill : "transparent"
 
                     Text {
                         anchors.centerIn: parent
@@ -181,7 +181,7 @@ PanelWindow {
                     width: 28
                     height: 28
                     radius: 8
-                    color: nextArea.containsMouse ? Theme.surface : "transparent"
+                    color: nextArea.containsMouse ? Theme.chipFill : "transparent"
 
                     Text {
                         anchors.centerIn: parent
@@ -260,7 +260,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
                         radius: 8
-                        color: isCurrentDay ? Theme.accent : (dayArea.containsMouse ? Theme.surface : "transparent")
+                        color: isCurrentDay ? Theme.accent : (dayArea.containsMouse ? Theme.chipFill : "transparent")
 
                         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -288,7 +288,7 @@ PanelWindow {
                 Layout.preferredWidth: 120
                 Layout.preferredHeight: 30
                 radius: 8
-                color: todayArea.containsMouse ? Theme.accent : Theme.surface
+                color: todayArea.containsMouse ? Theme.accent : Theme.chipFill
                 Behavior on color { ColorAnimation { duration: 150 } }
 
                 Text {

@@ -27,7 +27,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 12
-                                    color: Theme.surface
+                                    color: Theme.chipFill
                                     visible: PowerProfileService.available
                                     implicitHeight: ppCol.implicitHeight + 20
 
@@ -59,7 +59,7 @@ Flickable {
                                             property int count: Math.max(1, profiles.length)
                                             property int currentIndex: { var idx = profiles.indexOf(PowerProfileService.current); return idx >= 0 ? idx : 0 }
 
-                                            Rectangle { anchors.fill: parent; radius: 12; color: Theme.bg; border.color: Theme.surface1; border.width: 1 }
+                                            Rectangle { anchors.fill: parent; radius: 12; color: Theme.bg; border.color: Theme.chipFillHover; border.width: 1 }
                                             Rectangle {
                                                 property real segW: ccProfileSlider.width / ccProfileSlider.count
                                                 x: ccProfileSlider.currentIndex * segW + 3; y: 3; width: segW - 6; height: parent.height - 6
@@ -126,8 +126,8 @@ Flickable {
                                                 width: 96
                                                 height: 80
                                                 radius: 14
-                                                color: pHoldArea.containsMouse ? Theme.surface1 : Theme.surface
-                                                border.color: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.surface1)
+                                                color: pHoldArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                                border.color: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.chipFillHover)
                                                 border.width: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? 2 : 1
                                                 Behavior on color { ColorAnimation { duration: 140 } }
                                                 clip: true

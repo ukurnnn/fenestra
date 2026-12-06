@@ -32,8 +32,8 @@ ColumnLayout {
 
                                     Rectangle {
                                         width: 88; height: 58; radius: 14
-                                        color: BluetoothService.powered ? Theme.accent : (btPowerMouse.containsMouse ? Theme.surface1 : Theme.surface)
-                                        border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.surface1
+                                        color: BluetoothService.powered ? Theme.accent : (btPowerMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill)
+                                        border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                         Column {
@@ -45,8 +45,8 @@ ColumnLayout {
                                     }
                                     Rectangle {
                                         width: 88; height: 58; radius: 14
-                                        color: refreshBtMouse.containsMouse ? Theme.surface1 : Theme.surface
-                                        border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.surface1
+                                        color: refreshBtMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                        border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                         Column {
@@ -85,9 +85,9 @@ ColumnLayout {
                                         width: 190
                                         height: 68
                                         radius: 14
-                                        color: btRowMouse.containsMouse ? Theme.surface1 : Theme.surface
+                                        color: btRowMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                         property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === index + 2
-                                        border.color: kbdFocused ? Theme.accent : (modelData.connected ? Theme.accent : Theme.surface1)
+                                        border.color: kbdFocused ? Theme.accent : (modelData.connected ? Theme.accent : Theme.chipFillHover)
                                         border.width: kbdFocused ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: 140 } }
 

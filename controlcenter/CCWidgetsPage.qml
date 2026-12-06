@@ -43,8 +43,8 @@ Flickable {
             width: parent.width
             height: 42
             radius: 12
-            color: WidgetConfig.editMode ? Theme.emphasis(true, false, false) : Theme.surface
-            border.color: WidgetConfig.editMode ? Theme.accent : Theme.surface1
+            color: WidgetConfig.editMode ? Theme.emphasis(true, false, false) : Theme.chipFill
+            border.color: WidgetConfig.editMode ? Theme.accent : Theme.chipFillHover
             border.width: 1
 
             Text {
@@ -67,8 +67,8 @@ Flickable {
             width: parent.width
             height: 38
             radius: 12
-            color: Theme.surface
-            border.color: Theme.surface1
+            color: Theme.chipFill
+            border.color: Theme.chipFillHover
             border.width: 1
 
             Text {
@@ -90,8 +90,8 @@ Flickable {
             width: parent.width
             height: 42
             radius: 12
-            color: Theme.surface
-            border.color: Theme.surface1
+            color: Theme.chipFill
+            border.color: Theme.chipFillHover
             border.width: 1
 
             Row {
@@ -149,8 +149,8 @@ Flickable {
             width: parent.width
             height: 42
             radius: 12
-            color: Theme.surface
-            border.color: Theme.surface1
+            color: Theme.chipFill
+            border.color: Theme.chipFillHover
             border.width: 1
 
             Row {
@@ -275,7 +275,7 @@ Flickable {
             }
         }
 
-        Rectangle { width: parent.width; height: 1; color: Theme.surface }
+        Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
 
         Text {
             text: "Угол часов"

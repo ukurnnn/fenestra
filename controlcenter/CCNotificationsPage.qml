@@ -41,8 +41,8 @@ ColumnLayout {
                                         Layout.preferredHeight: 62
                                         Rectangle {
                                             width: 112; height: 62; radius: 14
-                                            color: NotificationService.dnd ? Theme.accent : (dndMouse.containsMouse ? Theme.surface1 : Theme.surface)
-                                            border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? Theme.accent : Theme.surface1
+                                            color: NotificationService.dnd ? Theme.accent : (dndMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill)
+                                            border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? Theme.accent : Theme.chipFillHover
                                             border.width: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 0) ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -59,8 +59,8 @@ ColumnLayout {
                                         Layout.preferredHeight: 62
                                         Rectangle {
                                             width: 112; height: 62; radius: 14
-                                            color: clearAllMouse.containsMouse ? Theme.surface1 : Theme.surface
-                                            border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.surface1
+                                            color: clearAllMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                            border.color: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? Theme.accent : Theme.chipFillHover
                                             border.width: (cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === 1) ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -90,7 +90,7 @@ ColumnLayout {
                                     width: notifList.width
                                     height: nContent.implicitHeight + 20
                                     radius: 10
-                                    color: Theme.surface
+                                    color: Theme.chipFill
                                     property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "notifications" && cc.contentFocusIndex === index + 2
                                     border.color: kbdFocused ? Theme.accent : (modelData.urgency === 2 ? Theme.red : "transparent")
                                     border.width: kbdFocused ? 2 : (modelData.urgency === 2 ? 1 : 0)
@@ -133,8 +133,8 @@ ColumnLayout {
                                                         width: 84
                                                         height: 32
                                                         radius: 14
-                                                        color: aMouse.containsMouse ? Theme.emphasis(false, false, aMouse.containsMouse) : Theme.surface1
-                                                        border.color: Theme.surface1; border.width: 1
+                                                        color: aMouse.containsMouse ? Theme.emphasis(false, false, aMouse.containsMouse) : Theme.chipFillHover
+                                                        border.color: Theme.chipFillHover; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 140 } }
                                                         Text { id: aText; anchors.centerIn: parent; width: 72; horizontalAlignment: Text.AlignHCenter; text: modelData.text || modelData.identifier || "Action"; color: aMouse.containsMouse ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                                         MouseArea { id: aMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.invokeAction(notifId, modelData.identifier) }

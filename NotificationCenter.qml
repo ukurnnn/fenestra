@@ -22,7 +22,7 @@ PanelWindow {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? centerBox : null; radius: centerBox.radius }
     }
 
-    property color surfaceColor: Theme.surface1
+    property color surfaceColor: Theme.chipFillHover
     property color fgColor: Theme.fg
     property color accentColor: Theme.obsidianActive ? Theme.fg : Theme.accent
 

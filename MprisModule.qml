@@ -233,9 +233,9 @@ Item {
             width: 28
             height: 28
             radius: 8
-            color: Theme.surface
+            color: Theme.chipFill
             clip: true
-            border.color: (coverArea.containsMouse && root.player) ? Theme.accent : Theme.surface1
+            border.color: (coverArea.containsMouse && root.player) ? Theme.accent : Theme.chipFillHover
             border.width: 1
             Behavior on border.color { ColorAnimation { duration: 150 } }
 
@@ -345,7 +345,7 @@ Item {
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: 24; height: 24; radius: 12
-            color: playArea.containsMouse ? Theme.surface1 : "transparent"
+            color: playArea.containsMouse ? Theme.chipFillHover : "transparent"
             opacity: root.player ? 1 : 0.35
             Behavior on color { ColorAnimation { duration: 120 } }
             Text {
@@ -375,8 +375,8 @@ Item {
             width: Math.min(110, Math.max(50, sourceLabel.implicitWidth + 14))
             height: 22
             radius: 11
-            color: sourceArea.containsMouse ? Theme.surface1 : Theme.surface
-            border.color: Theme.surface1
+            color: sourceArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
+            border.color: Theme.chipFillHover
             border.width: 1
             Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -414,7 +414,7 @@ Item {
         anchors.bottomMargin: 1
         height: 3
         radius: 1.5
-        color: Theme.surface
+        color: Theme.chipFill
         visible: root.length > 0
 
         Rectangle {

@@ -228,7 +228,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
                 radius: 8
-                color: Theme.surface
+                color: Theme.chipFill
 
                 TextField {
                     id: searchField

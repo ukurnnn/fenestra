@@ -25,7 +25,7 @@ Flickable {
                                 spacing: 12
 
                                 Rectangle {
-                                    width: parent.width; radius: 12; color: Theme.surface
+                                    width: parent.width; radius: 12; color: Theme.chipFill
                                     implicitHeight: netStatusCol.implicitHeight + 24
                                     border.color: (cc.navZone === "content" && cc.contentFocusIndex === 0) ? Theme.accent : "transparent"
                                     border.width: (cc.navZone === "content" && cc.contentFocusIndex === 0) ? 1 : 0
@@ -66,7 +66,7 @@ Flickable {
                                                 width: 28; height: 28; radius: 8
                                                 readonly property bool kbFocus: cc.navZone === "content" && cc.contentFocusIndex === 1
                                                 color: Theme.emphasis(false, openNetBtn.kbFocus, openNetMouse.containsMouse)
-                                                border.color: openNetBtn.kbFocus ? Theme.accent : Theme.surface1
+                                                border.color: openNetBtn.kbFocus ? Theme.accent : Theme.chipFillHover
                                                 border.width: openNetBtn.kbFocus ? 2 : 1
                                                 Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -109,8 +109,8 @@ Flickable {
                                             Layout.preferredWidth: wifiTiles.tileWidth
                                             Layout.preferredHeight: wifiTiles.tileHeight
                                             radius: 14
-                                            color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.emphasis(modelData.inUse, false, netItemMouse.containsMouse) : Theme.surface1
-                                            border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 2) ? Theme.accent : Theme.surface1
+                                            color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.emphasis(modelData.inUse, false, netItemMouse.containsMouse) : Theme.chipFillHover
+                                            border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 2) ? Theme.accent : Theme.chipFillHover
                                             border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 2) ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 130 } }
 

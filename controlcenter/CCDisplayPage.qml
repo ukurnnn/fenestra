@@ -27,8 +27,8 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 14
-                                    color: Theme.surface
-                                    border.color: Theme.surface1
+                                    color: Theme.chipFill
+                                    border.color: Theme.chipFillHover
                                     border.width: 1
                                     implicitHeight: brightPageCol.implicitHeight + 24
 
@@ -84,7 +84,7 @@ Flickable {
                                                 height: 8
                                                 radius: 4
                                                 color: Theme.bg
-                                                border.color: Theme.surface1
+                                                border.color: Theme.chipFillHover
 
                                                 Rectangle {
                                                     width: parent.width * Math.max(0, Math.min(1, BrightnessService.percent / 100))

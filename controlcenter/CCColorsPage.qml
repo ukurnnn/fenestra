@@ -27,7 +27,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 12
-                                    color: Theme.surface
+                                    color: Theme.chipFill
                                     implicitHeight: curSchemeCol.implicitHeight + 20
 
                                     Column {
@@ -148,7 +148,7 @@ Flickable {
                                     Rectangle {
                                         width: parent.width
                                         radius: 10
-                                        color: Theme.surface
+                                        color: Theme.chipFill
                                         implicitHeight: glassTuneCol.implicitHeight + 16
 
                                         Column {
@@ -257,7 +257,7 @@ Flickable {
                                                         radius: 14
                                                         property bool active: Theme.glassPreset === modelData.id
                                                         color: (active || gpMouse.containsMouse) ? Theme.emphasis(active, false, gpMouse.containsMouse) : Theme.bg
-                                                        border.color: active ? Theme.accent : Theme.surface1
+                                                        border.color: active ? Theme.accent : Theme.chipFillHover
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -315,7 +315,7 @@ Flickable {
                                                         radius: 14
                                                         property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : Theme.glassBlur
                                                         color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.bg
-                                                        border.color: Theme.surface1
+                                                        border.color: Theme.chipFillHover
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -372,8 +372,8 @@ Flickable {
                                             height: dynamicGrid.tileHeight
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 3
-                                            color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, dynMouse.containsMouse) : Theme.surface1
-                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
+                                            color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, dynMouse.containsMouse) : Theme.chipFillHover
+                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 180 } }
                                             Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -425,8 +425,8 @@ Flickable {
                                                     height: 24
                                                     radius: 12
                                                     property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 4
-                                                    color: cc.wallpaperColorMode === "dark" ? (cc.activeColorPreset === modelData.id ? Theme.bg : Theme.surface) : Theme.yellow
-                                                    border.color: kbdFocused ? Theme.accent : Theme.surface1
+                                                    color: cc.wallpaperColorMode === "dark" ? (cc.activeColorPreset === modelData.id ? Theme.bg : Theme.chipFill) : Theme.yellow
+                                                    border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
                                                     border.width: kbdFocused ? 2 : 1
                                                     Text {
                                                         anchors.centerIn: parent
@@ -485,8 +485,8 @@ Flickable {
                                             height: darkGrid.tileHeight
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + 5
-                                            color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cpdMouse.containsMouse) : Theme.surface1
-                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
+                                            color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cpdMouse.containsMouse) : Theme.chipFillHover
+                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 180 } }
                                             Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -612,8 +612,8 @@ Flickable {
                                             radius: 14
                                             property int kbdOffset: 5 + cc.colorPresetsByMode("dark").length
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + kbdOffset
-                                            color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cplMouse.containsMouse) : Theme.surface1
-                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.surface1)
+                                            color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cplMouse.containsMouse) : Theme.chipFillHover
+                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: 180 } }
                                             Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -686,7 +686,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 10
-                                    color: Theme.surface
+                                    color: Theme.chipFill
                                     implicitHeight: noteCol.implicitHeight + 16
 
                                     Column {

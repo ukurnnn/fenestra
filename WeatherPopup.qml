@@ -117,7 +117,7 @@ PanelWindow {
 
                 Rectangle {
                     width: 28; height: 28; radius: 8
-                    color: refreshArea.containsMouse ? Theme.surface : "transparent"
+                    color: refreshArea.containsMouse ? Theme.chipFill : "transparent"
                     Behavior on color { ColorAnimation { duration: 150 } }
                     Text {
                         anchors.centerIn: parent
@@ -136,7 +136,7 @@ PanelWindow {
 
                 Rectangle {
                     width: 28; height: 28; radius: 8
-                    color: closeArea.containsMouse ? Theme.surface : "transparent"
+                    color: closeArea.containsMouse ? Theme.chipFill : "transparent"
                     Behavior on color { ColorAnimation { duration: 150 } }
                     Text {
                         anchors.centerIn: parent
@@ -157,7 +157,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 radius: 14
-                color: Theme.surface
+                color: Theme.chipFill
                 implicitHeight: mainInfo.implicitHeight + 24
 
                 RowLayout {
@@ -172,7 +172,7 @@ PanelWindow {
                         Layout.preferredWidth: 64
                         Layout.preferredHeight: 64
                         radius: 16
-                        color: Theme.surface1
+                        color: Theme.chipFillHover
 
                         Text {
                             anchors.centerIn: parent
@@ -230,8 +230,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 58
                         radius: 12
-                        color: Theme.surface
-                        border.color: Theme.surface1
+                        color: Theme.chipFill
+                        border.color: Theme.chipFillHover
                         border.width: 1
 
                         RowLayout {

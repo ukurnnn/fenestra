@@ -99,7 +99,7 @@ PanelWindow {
                 Layout.preferredWidth: 220
                 Layout.preferredHeight: 6
                 radius: 3
-                color: Theme.surface1
+                color: Theme.chipFillHover
 
                 Rectangle {
                     anchors.left: parent.left

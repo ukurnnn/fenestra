@@ -49,8 +49,8 @@ Flickable {
                                             radius: 16
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 1
                                             property bool active: actionMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.accent : Theme.surface
-                                            border.color: Theme.surface1
+                                            color: active ? Theme.accent : Theme.chipFill
+                                            border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -135,8 +135,8 @@ Flickable {
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
                                             property bool active: gMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.accent : Theme.surface
-                                            border.color: Theme.surface1
+                                            color: active ? Theme.accent : Theme.chipFill
+                                            border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -197,8 +197,8 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 12
-                                    color: Theme.surface
-                                    border.color: Theme.surface1
+                                    color: Theme.chipFill
+                                    border.color: Theme.chipFillHover
                                     border.width: 1
                                     implicitHeight: stRow.implicitHeight + 16
                                     Row {
@@ -229,8 +229,8 @@ Flickable {
                                     width: parent.width
                                     radius: 12
                                     property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 0
-                                    color: devHdrMouse.containsMouse ? Theme.surface1 : Theme.surface
-                                    border.color: kbdFocused ? Theme.accent : Theme.surface1
+                                    color: devHdrMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                    border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
                                     border.width: kbdFocused ? 2 : 1
                                     implicitHeight: devHdrRow.implicitHeight + 16
                                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -243,7 +243,7 @@ Flickable {
                                         spacing: 10
                                         Rectangle {
                                             width: 32; height: 32; radius: 8
-                                            color: Theme.surface1
+                                            color: Theme.chipFillHover
                                             anchors.verticalCenter: parent.verticalCenter
                                             Text { anchors.centerIn: parent; text: "󰌢"; color: Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
                                         }
@@ -295,8 +295,8 @@ Flickable {
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 46
                                             radius: 10
-                                            color: Theme.surface
-                                            border.color: Theme.surface1
+                                            color: Theme.chipFill
+                                            border.color: Theme.chipFillHover
                                             border.width: 1
                                             Row {
                                                 anchors.fill: parent
@@ -319,8 +319,8 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 12
-                                    color: Theme.surface
-                                    border.color: Theme.surface1
+                                    color: Theme.chipFill
+                                    border.color: Theme.chipFillHover
                                     border.width: 1
                                     implicitHeight: hwInfoCol.implicitHeight + 16
 
@@ -378,7 +378,7 @@ Flickable {
                                                 delegate: Rectangle {
                                                     required property var modelData
                                                     radius: 6
-                                                    color: Theme.surface1
+                                                    color: Theme.chipFillHover
                                                     implicitWidth: tLabel.implicitWidth + 10
                                                     implicitHeight: 18
                                                     Text {

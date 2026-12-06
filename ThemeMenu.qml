@@ -133,7 +133,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: Theme.surface
+                color: Theme.chipFill
             }
 
             Item {
@@ -158,8 +158,8 @@ PanelWindow {
                     // qmllint disable Quick.layout-positioning
                     Rectangle {
                         width: 120; height: 96; radius: 16
-                        color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.accent : Theme.surface
-                        border.color: Theme.surface1
+                        color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.accent : Theme.chipFill
+                        border.color: Theme.chipFillHover
                         border.width: 1
 
                         Behavior on color { ColorAnimation { duration: 150 } }
@@ -201,8 +201,8 @@ PanelWindow {
                     // qmllint disable Quick.layout-positioning
                     Rectangle {
                         width: 120; height: 96; radius: 16
-                        color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.accent : Theme.surface
-                        border.color: Theme.surface1
+                        color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.accent : Theme.chipFill
+                        border.color: Theme.chipFillHover
                         border.width: 1
 
                         Behavior on color { ColorAnimation { duration: 150 } }

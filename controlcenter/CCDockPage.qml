@@ -67,8 +67,8 @@ Flickable {
             width: parent.width
             height: 52
             radius: 14
-            color: Theme.surface
-            border.color: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0 ? Theme.accent2 : Theme.surface1
+            color: Theme.chipFill
+            border.color: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0 ? Theme.accent2 : Theme.chipFillHover
             border.width: 1
 
             Row {
@@ -213,8 +213,8 @@ Flickable {
                     width: appGrid.tileWidth
                     height: appGrid.tileHeight
                     radius: 14
-                    color: (pinned || kbdFocused || appMouse.containsMouse) ? Theme.emphasis(pinned, kbdFocused, appMouse.containsMouse) : Theme.surface
-                    border.color: kbdFocused ? Theme.accent2 : Theme.surface1
+                    color: (pinned || kbdFocused || appMouse.containsMouse) ? Theme.emphasis(pinned, kbdFocused, appMouse.containsMouse) : Theme.chipFill
+                    border.color: kbdFocused ? Theme.accent2 : Theme.chipFillHover
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: 130 } }
 

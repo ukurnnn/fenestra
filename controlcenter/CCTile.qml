@@ -18,8 +18,8 @@ Rectangle {
     signal clicked()
 
     radius: 14
-    color: (tile.active || tile.keyboardFocused || tile.hovered) ? tile.highlight : Theme.surface
-    border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.surface1)
+    color: (tile.active || tile.keyboardFocused || tile.hovered) ? tile.highlight : Theme.chipFill
+    border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? 2 : 1
 
     Behavior on color { ColorAnimation { duration: 140 } }

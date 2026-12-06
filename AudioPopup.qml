@@ -289,7 +289,7 @@ PopupWindow {
                 Rectangle {
                     width: parent.width
                     radius: 14
-                    color: Theme.surface
+                    color: Theme.chipFill
                     implicitHeight: outCol.implicitHeight + 20
 
                     Column {
@@ -468,8 +468,8 @@ PopupWindow {
                                             width: 100
                                             height: 64
                                             radius: 14
-                                            color: (root.sink && root.sink === modelData) ? Theme.accent : (devMouse.containsMouse ? Theme.accent : Theme.surface1)
-                                            border.color: Theme.surface1
+                                            color: (root.sink && root.sink === modelData) ? Theme.accent : (devMouse.containsMouse ? Theme.accent : Theme.chipFillHover)
+                                            border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -518,7 +518,7 @@ PopupWindow {
                 Rectangle {
                     width: parent.width
                     radius: 14
-                    color: Theme.surface
+                    color: Theme.chipFill
                     implicitHeight: inCol.implicitHeight + 20
 
                     Column {
@@ -654,8 +654,8 @@ PopupWindow {
                                             width: 100
                                             height: 64
                                             radius: 14
-                                            color: (root.source && root.source === modelData) ? Theme.accent : (inDevMouse.containsMouse ? Theme.accent : Theme.surface1)
-                                            border.color: Theme.surface1
+                                            color: (root.source && root.source === modelData) ? Theme.accent : (inDevMouse.containsMouse ? Theme.accent : Theme.chipFillHover)
+                                            border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                             Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -704,7 +704,7 @@ PopupWindow {
                 Rectangle {
                     width: parent.width
                     radius: 14
-                    color: Theme.surface
+                    color: Theme.chipFill
                     implicitHeight: appCol.implicitHeight + 20
 
                     Column {

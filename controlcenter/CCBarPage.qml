@@ -77,7 +77,7 @@ Flickable {
                                     font.pixelSize: 11
                                 }
 
-                                Rectangle { width: parent.width; height: 1; color: Theme.surface }
+                                Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
 
                                 Text {
                                     text: "Модули бара"
@@ -100,7 +100,7 @@ Flickable {
                                     width: parent.width
                                     radius: 12
                                     color: Theme.bg
-                                    border.color: Theme.surface1
+                                    border.color: Theme.chipFillHover
                                     implicitHeight: barPreviewHint.implicitHeight + 16
 
                                     Text {
@@ -134,8 +134,8 @@ Flickable {
                                             property string sectionId: modelData.id
                                             width: (modulesBoard.width - 24) / 3
                                             radius: 12
-                                            color: Theme.surface
-                                            border.color: Theme.surface1
+                                            color: Theme.chipFill
+                                            border.color: Theme.chipFillHover
                                             border.width: 1
                                             implicitHeight: secInner.implicitHeight + 16
 
@@ -151,7 +151,7 @@ Flickable {
                                                     width: parent.width
                                                     height: 30
                                                     radius: 8
-                                                    color: Theme.surface1
+                                                    color: Theme.chipFillHover
 
                                                     Row {
                                                         anchors.centerIn: parent
@@ -177,7 +177,7 @@ Flickable {
                                                         width: secInner.width
                                                         radius: 10
                                                         color: Theme.bg
-                                                        border.color: Theme.surface1
+                                                        border.color: Theme.chipFillHover
                                                         border.width: 1
                                                         implicitHeight: modCol.implicitHeight + 14
                                                         opacity: BarConfig.isModuleHidden(moduleId) ? 0.72 : 1
@@ -202,7 +202,7 @@ Flickable {
                                                                 Rectangle {
                                                                     width: 28; height: 28; radius: 7
                                                                     anchors.verticalCenter: parent.verticalCenter
-                                                                    color: visMouse.containsMouse ? Theme.surface : Theme.surface1
+                                                                    color: visMouse.containsMouse ? Theme.chipFill : Theme.chipFillHover
                                                                     border.color: isHidden ? Theme.fgMuted : Theme.accent
                                                                     border.width: 1
                                                                     Text {
@@ -239,7 +239,7 @@ Flickable {
                                                                 Rectangle {
                                                                     width: 26; height: 26; radius: 6
                                                                     anchors.verticalCenter: parent.verticalCenter
-                                                                    color: upMouse.containsMouse ? Theme.surface : "transparent"
+                                                                    color: upMouse.containsMouse ? Theme.chipFill : "transparent"
                                                                     opacity: index > 0 ? 1 : 0.35
                                                                     Text { anchors.centerIn: parent; text: "󰁝"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                                                                     MouseArea {
@@ -253,7 +253,7 @@ Flickable {
                                                                 Rectangle {
                                                                     width: 26; height: 26; radius: 6
                                                                     anchors.verticalCenter: parent.verticalCenter
-                                                                    color: downMouse.containsMouse ? Theme.surface : "transparent"
+                                                                    color: downMouse.containsMouse ? Theme.chipFill : "transparent"
                                                                     opacity: index < moduleCard.secLen - 1 ? 1 : 0.35
                                                                     Text { anchors.centerIn: parent; text: "󰁅"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
                                                                     MouseArea {
@@ -288,8 +288,8 @@ Flickable {
                                                                             height: sectionGrid.tileHeight
                                                                             radius: 14
                                                                             property bool active: moduleCard.sectionId === modelData.id
-                                                                            color: (active || secBtnMouse.containsMouse) ? Theme.emphasis(active, false, secBtnMouse.containsMouse) : Theme.surface1
-                                                                            border.color: active ? Theme.accent : Theme.surface1
+                                                                            color: (active || secBtnMouse.containsMouse) ? Theme.emphasis(active, false, secBtnMouse.containsMouse) : Theme.chipFillHover
+                                                                            border.color: active ? Theme.accent : Theme.chipFillHover
                                                                             border.width: 1
                                                                             Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -344,8 +344,8 @@ Flickable {
                                     width: parent.width
                                     height: 40
                                     radius: 10
-                                    color: resetModulesMouse.containsMouse ? Theme.surface1 : Theme.surface
-                                    border.color: Theme.surface1
+                                    color: resetModulesMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                    border.color: Theme.chipFillHover
                                     Behavior on color { ColorAnimation { duration: 150 } }
 
                                     Row {

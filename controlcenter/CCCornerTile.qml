@@ -23,8 +23,8 @@ Rectangle {
     }
 
     radius: 14
-    color: tile.onAccent ? tile.highlight : Theme.surface
-    border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.surface1)
+    color: tile.onAccent ? tile.highlight : Theme.chipFill
+    border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? 2 : 1
 
     Behavior on color { ColorAnimation { duration: 140 } }
@@ -40,7 +40,7 @@ Rectangle {
         anchors.top: parent.top
         anchors.topMargin: 8
         color: tile.onAccent ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.92) : Theme.bg
-        border.color: tile.onAccent ? Theme.bg : Theme.surface1
+        border.color: tile.onAccent ? Theme.bg : Theme.chipFillHover
         border.width: 1
 
         Rectangle {

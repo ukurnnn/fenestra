@@ -76,7 +76,7 @@ PanelWindow {
                 }
                 Rectangle {
                     width: 28; height: 28; radius: 8
-                    color: closeArea.containsMouse ? Theme.surface1 : "transparent"
+                    color: closeArea.containsMouse ? Theme.chipFillHover : "transparent"
                     Text { anchors.centerIn: parent; text: "󰅖"; color: closeArea.containsMouse ? Theme.red : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                     MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.visible = false }
                 }
@@ -130,7 +130,7 @@ PanelWindow {
                             anchors.fill: parent
                             radius: 12
                             color: Theme.bg
-                            border.color: Theme.surface1; border.width: 1
+                            border.color: Theme.chipFillHover; border.width: 1
                         }
 
                         Rectangle {
@@ -217,8 +217,8 @@ PanelWindow {
                         delegate: Rectangle {
                             required property var modelData
                             width: 88; height: 84; radius: 14
-                            color: holdArea.containsMouse ? Theme.emphasis(false, false, holdArea.containsMouse) : Theme.surface
-                            border.color: Theme.surface1
+                            color: holdArea.containsMouse ? Theme.emphasis(false, false, holdArea.containsMouse) : Theme.chipFill
+                            border.color: Theme.chipFillHover
                             border.width: 1
                             clip: true
                             Behavior on color { ColorAnimation { duration: 140 } }

@@ -26,9 +26,9 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 14
-                                    color: Theme.surface
+                                    color: Theme.chipFill
                                     implicitHeight: npContent.implicitHeight + 24
-                                    border.color: cc.mediaPlaying ? Theme.accent : Theme.surface1
+                                    border.color: cc.mediaPlaying ? Theme.accent : Theme.chipFillHover
                                     border.width: 1
 
                                     Row {
@@ -45,7 +45,7 @@ Flickable {
                                             radius: 12
                                             color: Theme.bg
                                             clip: true
-                                            border.color: Theme.surface1
+                                            border.color: Theme.chipFillHover
                                             border.width: cc.mediaArt === "" ? 1 : 0
 
                                             Image {
@@ -117,7 +117,7 @@ Flickable {
 
                                                 Rectangle {
                                                     width: 32; height: 32; radius: 16
-                                                    color: npPrevM.containsMouse ? Theme.surface1 : Theme.bg
+                                                    color: npPrevM.containsMouse ? Theme.chipFillHover : Theme.bg
                                                     Behavior on color { ColorAnimation { duration: 150 } }
                                                     Text { anchors.centerIn: parent; text: "󰒮"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                                                     MouseArea { id: npPrevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player && cc.player.canGoPrevious !== false) cc.player.previous() } }
@@ -133,7 +133,7 @@ Flickable {
 
                                                 Rectangle {
                                                     width: 32; height: 32; radius: 16
-                                                    color: npNextM.containsMouse ? Theme.surface1 : Theme.bg
+                                                    color: npNextM.containsMouse ? Theme.chipFillHover : Theme.bg
                                                     Behavior on color { ColorAnimation { duration: 150 } }
                                                     Text { anchors.centerIn: parent; text: "󰒭"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                                                     MouseArea { id: npNextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player && cc.player.canGoNext !== false) cc.player.next() } }
@@ -144,8 +144,8 @@ Flickable {
                                                     width: openPlayerLabel.implicitWidth + 18
                                                     radius: 15
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    color: npOpenM.containsMouse ? Theme.surface1 : "transparent"
-                                                    border.color: Theme.surface1
+                                                    color: npOpenM.containsMouse ? Theme.chipFillHover : "transparent"
+                                                    border.color: Theme.chipFillHover
                                                     border.width: 1
                                                     Behavior on color { ColorAnimation { duration: 150 } }
                                                     Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -167,7 +167,7 @@ Flickable {
                                 }
 
                                 Rectangle {
-                                    width: parent.width; radius: 12; color: Theme.surface
+                                    width: parent.width; radius: 12; color: Theme.chipFill
                                     implicitHeight: outCol.implicitHeight + 20
                                     Column {
                                         id: outCol
@@ -237,7 +237,7 @@ Flickable {
                                                         required property var modelData
                                                         width: 112; height: 68; radius: 14
                                                         color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.emphasis(cc.sink && cc.sink === modelData, false, devMouse.containsMouse) : Theme.bg
-                                                        border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.surface1; border.width: 1
+                                                        border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.chipFillHover; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Behavior on border.color { ColorAnimation { duration: 150 } }
                                                         Column {
@@ -266,7 +266,7 @@ Flickable {
                                 }
 
                                 Rectangle {
-                                    width: parent.width; radius: 12; color: Theme.surface
+                                    width: parent.width; radius: 12; color: Theme.chipFill
                                     implicitHeight: inCol.implicitHeight + 20
                                     Column {
                                         id: inCol
@@ -323,7 +323,7 @@ Flickable {
                                                         required property var modelData
                                                         width: 112; height: 68; radius: 14
                                                         color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.emphasis(cc.source && cc.source === modelData, false, inDevMouse.containsMouse) : Theme.bg
-                                                        border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.surface1; border.width: 1
+                                                        border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.chipFillHover; border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
                                                         Behavior on border.color { ColorAnimation { duration: 150 } }
                                                         Column {
@@ -352,7 +352,7 @@ Flickable {
                                 }
 
                                 Rectangle {
-                                    width: parent.width; radius: 12; color: Theme.surface
+                                    width: parent.width; radius: 12; color: Theme.chipFill
                                     implicitHeight: appMixCol.implicitHeight + 20
 
                                     Column {
@@ -452,8 +452,8 @@ Flickable {
 
                                 Rectangle {
                                     width: parent.width; height: 36; radius: 10
-                                    color: openAudioMouse.containsMouse ? Theme.surface1 : Theme.surface
-                                    border.color: Theme.surface1
+                                    color: openAudioMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                    border.color: Theme.chipFillHover
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                     Behavior on border.color { ColorAnimation { duration: 150 } }
                                     Text { anchors.centerIn: parent; text: "Открыть аудио-попап"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
