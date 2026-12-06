@@ -28,11 +28,11 @@ Item {
     // Включается для стиля «glass»: прозрачное стекло без цветной тонировки,
     // преломление и блики рисует шейдер, размытие фона делает композитор.
     // Имя не "enabled": Item.enabled занят обработкой ввода.
-    property bool liquidEnabled: true
+    property bool liquidEnabled: Theme.glassEnabledSetting
     property real glassStrength: 0.9      // 0..1: сила преломления и бликов
-    property real blurRadius: 12          // px: лёгкое размытие сэмпла обоев
-    property real refraction: 0.7         // 0..1: сила загиба фона через край
-    property real specular: 0.75          // 0..1: яркость кромки и блика
+    property real blurRadius: 16 * Theme.glassBlurStrength // px: лёгкое размытие сэмпла обоев
+    property real refraction: Theme.glassRefraction // 0..1: сила загиба фона через край
+    property real specular: Math.min(1.2, Theme.glassHighlightStrength) // 0..1.2: яркость кромки и блика
     property real edgeWidth: 18           // px: ширина полосы преломления у края
     property real shadowStrength: 0.35    // 0..1: внешняя мягкая тень
     property int shadowSpread: 36         // px: запас под тень вокруг панели

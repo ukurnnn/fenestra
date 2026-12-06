@@ -291,6 +291,8 @@ Flickable {
                                             GlassSlider { label: "Насыщенность"; value: Theme.glassTint; minVal: 0.4; maxVal: 1.8; onMoved: (v) => Theme.setGlassTint(v) }
                                             GlassSlider { label: "Блики"; value: Theme.glassHighlightStrength; minVal: 0.0; maxVal: 2.0; onMoved: (v) => Theme.setGlassHighlightStrength(v) }
                                             GlassSlider { label: "Рамки"; value: Theme.glassBorderStrength; minVal: 0.0; maxVal: 2.0; onMoved: (v) => Theme.setGlassBorderStrength(v) }
+                                            GlassSlider { label: "Преломление"; value: Theme.glassRefraction; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassRefraction(v) }
+                                            GlassSlider { label: "Сила размытия"; value: Theme.glassBlurStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassBlurStrength(v) }
 
                                             Item {
                                                 width: parent.width
@@ -303,6 +305,7 @@ Flickable {
                                                     minTileWidth: 125
                                                     tileHeight: 32
                                                     model: [
+                                                        { id: "liquid", label: "Стекло" },
                                                         { id: "sheen", label: "Анимация" },
                                                         { id: "blur", label: "Размытие" }
                                                     ]
@@ -313,7 +316,7 @@ Flickable {
                                                         width: toggleGrid.tileWidth
                                                         height: toggleGrid.tileHeight
                                                         radius: 14
-                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : Theme.glassBlur
+                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : (modelData.id === "liquid" ? Theme.glassEnabledSetting : Theme.glassBlur)
                                                         color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.bg
                                                         border.color: Theme.chipFillHover
                                                         border.width: 1
@@ -340,6 +343,7 @@ Flickable {
                                                             cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
                                                                 if (modelData.id === "sheen") Theme.setSheenEnabled(!Theme.sheenEnabled)
+                                                                else if (modelData.id === "liquid") Theme.setGlassEnabled(!Theme.glassEnabledSetting)
                                                                 else Theme.setGlassBlur(!Theme.glassBlur)
                                                             }
                                                         }

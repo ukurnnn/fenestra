@@ -150,6 +150,8 @@ Item {
     property real glassTint: 1.0
     property real glassHighlightStrength: 1.0
     property real glassBorderStrength: 1.0
+    property real glassRefraction: 0.7
+    property real glassBlurStrength: 0.7
     property bool glassBlur: true
     property bool sheenEnabled: true
     property int uiRevision: 0
@@ -186,6 +188,8 @@ Item {
             if (obj.glassTint !== undefined) root.glassTint = clampValue(obj.glassTint, 0.4, 1.8)
             if (obj.glassHighlightStrength !== undefined) root.glassHighlightStrength = clampValue(obj.glassHighlightStrength, 0.0, 2.0)
             if (obj.glassBorderStrength !== undefined) root.glassBorderStrength = clampValue(obj.glassBorderStrength, 0.0, 2.0)
+            if (obj.glassRefraction !== undefined) root.glassRefraction = clampValue(obj.glassRefraction, 0.0, 1.0)
+            if (obj.glassBlurStrength !== undefined) root.glassBlurStrength = clampValue(obj.glassBlurStrength, 0.0, 1.0)
             if (obj.glassBlur !== undefined) root.glassBlur = obj.glassBlur === true
             if (obj.sheenEnabled !== undefined) root.sheenEnabled = obj.sheenEnabled === true
             if (obj.glassPreset !== undefined) root.glassPreset = String(obj.glassPreset)
@@ -239,6 +243,8 @@ Item {
             glassTint: root.glassTint,
             glassHighlightStrength: root.glassHighlightStrength,
             glassBorderStrength: root.glassBorderStrength,
+            glassRefraction: root.glassRefraction,
+            glassBlurStrength: root.glassBlurStrength,
             glassBlur: root.glassBlur,
             sheenEnabled: root.sheenEnabled,
             glassPreset: root.glassPreset
@@ -278,6 +284,8 @@ Item {
     function setGlassTint(v) { root.glassTint = clampValue(v, 0.4, 1.8); root.glassPreset = ""; saveUiStyle() }
     function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 2.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 2.0); root.glassPreset = ""; saveUiStyle() }
+    function setGlassRefraction(v) { root.glassRefraction = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
+    function setGlassBlurStrength(v) { root.glassBlurStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
 
