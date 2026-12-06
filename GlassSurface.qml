@@ -40,7 +40,6 @@ Item {
 
     readonly property bool useLiquid: root.liquidEnabled && Theme.glassEnabled
                                       && !Theme.obsidianActive && Wallpaper.available
-
     default property alias content: contentLayer.data
 
     // Позиция панели в экранных координатах — для выравнивания сэмпла обоев.
@@ -78,7 +77,7 @@ Item {
         x: -5000
         width: Screen.width
         height: Screen.height
-        source: Wallpaper.url
+        source: Wallpaper.urlFor(Screen.name)
         sourceSize: Qt.size(Screen.width, Screen.height)
         fillMode: Image.Stretch
         cache: true
