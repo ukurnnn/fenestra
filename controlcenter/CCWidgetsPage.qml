@@ -11,8 +11,11 @@ Flickable {
     anchors.fill: parent
     opacity: cc && cc.currentPage === "widgets" ? 1 : 0
     visible: opacity > 0
-    transform: Translate { x: cc && cc.currentPage === "widgets" ? 0 : 12 }
-    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
+    transform: Translate {
+        y: cc && cc.currentPage === "widgets" ? 0 : 10
+        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    }
+    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "widgets" ? 200 : 120; easing.type: Easing.OutCubic } }
     clip: true
     contentWidth: width
     contentHeight: widgetsCol.implicitHeight
@@ -25,7 +28,8 @@ Flickable {
     Column {
         id: widgetsCol
         width: parent.width
-        spacing: 14
+        spacing: 12
+        bottomPadding: 16
 
         Text {
             text: "Часы на рабочем столе"
@@ -210,7 +214,7 @@ Flickable {
                 width: parent.width
                 minTileWidth: 110
                 tileHeight: 76
-                model: ["digital", "analog"]
+                model: ["digital", "analog", "minimal"]
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
@@ -220,8 +224,8 @@ Flickable {
                     height: clockStyleGrid.tileHeight
                     keyboardFocused: pageWidgets.isFocused(clockStyleGrid, index)
                     active: WidgetConfig.clockStyle === modelData
-                    icon: modelData === "analog" ? "󰥔" : "󰎆"
-                    text: modelData === "analog" ? "Круглые" : "Обычные"
+                    icon: modelData === "analog" ? "󱑂" : (modelData === "minimal" ? "󰦪" : "󰺗")
+                    text: modelData === "analog" ? "Круглые" : (modelData === "minimal" ? "Минимальные" : "Обычные")
                     onClicked: WidgetConfig.setClockStyle(modelData)
                 }
             }
@@ -237,7 +241,7 @@ Flickable {
 
         Text {
             width: parent.width
-            text: "кольца или живой график за последние 60 секунд."
+            text: "Кольца или живой график за последние 60 секунд."
             color: Theme.fgMuted
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10
@@ -264,7 +268,7 @@ Flickable {
                     height: statsModeGrid.tileHeight
                     keyboardFocused: pageWidgets.isFocused(statsModeGrid, index)
                     active: WidgetConfig.statsMode === modelData
-                    icon: modelData === "graph" ? "󰈚" : "󰍛"
+                    icon: modelData === "graph" ? "󰄪" : "󰞯"
                     text: modelData === "graph" ? "График" : "Кольца"
                     onClicked: WidgetConfig.setStatsMode(modelData)
                 }
@@ -387,8 +391,8 @@ Flickable {
                     height: orientationGrid.tileHeight
                     keyboardFocused: pageWidgets.isFocused(orientationGrid, index)
                     active: WidgetConfig.statsOrientation === modelData
-                    icon: "󰡯"
-                    text: modelData
+                    icon: modelData === "row" ? "󰡎" : "󰡏"
+                    text: modelData === "row" ? "Строка" : "Колонка"
                     onClicked: WidgetConfig.setStatsOrientation(modelData)
                 }
             }
@@ -424,7 +428,7 @@ Flickable {
                     active: modelData === "seconds" ? WidgetConfig.clockShowSeconds
                           : modelData === "clocks" ? WidgetConfig.clocksEnabled
                           : WidgetConfig.statsEnabled
-                    icon: modelData === "seconds" ? "󰥔" : (modelData === "clocks" ? "󰎆" : "󰍛")
+                    icon: modelData === "seconds" ? "󰔛" : (modelData === "clocks" ? "󰥔" : "󰄨")
                     text: modelData === "seconds" ? "Секунды" : (modelData === "clocks" ? "Часы" : "Статистика")
                     onClicked: {
                         if (modelData === "seconds") WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)

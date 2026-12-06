@@ -20,8 +20,14 @@ PanelWindow {
     readonly property int rightReserve: root.dockEdge === "right" ? root.dockThickness + 12 : 12
     readonly property real snapRadius: 12
 
-    readonly property int cardWidth: WidgetConfig.clockStyle === "analog" ? 120 : 184
-    readonly property int cardHeight: WidgetConfig.clockStyle === "analog" ? 120 : 112
+    readonly property bool minimal: WidgetConfig.clockStyle === "minimal"
+    readonly property bool minimalRight: {
+        var p = WidgetConfig.clockPosition
+        if (p === "custom") return WidgetConfig.clockX > 0.5
+        return p === "top-right" || p === "bottom-right"
+    }
+    readonly property int cardWidth: root.minimal ? 340 : (WidgetConfig.clockStyle === "analog" ? 120 : 184)
+    readonly property int cardHeight: root.minimal ? 170 : (WidgetConfig.clockStyle === "analog" ? 120 : 112)
     readonly property int pad: 12
     readonly property int baseSurfaceWidth: root.cardWidth + root.pad * 2
     readonly property int baseSurfaceHeight: root.cardHeight + root.pad * 2
@@ -119,25 +125,45 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     implicitWidth: 0
     implicitHeight: 0
-    visible: WidgetConfig.clocksEnabled
+
+    // Плавное появление/скрытие: окно держится открытым, пока играет fade.
+    readonly property bool shown: WidgetConfig.clocksEnabled
+    Component.onCompleted: root.visible = root.shown
+    onShownChanged: {
+        if (root.shown) root.visible = true
+        else hideDelayTimer.restart()
+    }
+    Timer {
+        id: hideDelayTimer
+        interval: 220
+        onTriggered: root.visible = false
+    }
+
     color: "transparent"
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop-clock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    mask: Region { item: surface }
+    // В минимальном стиле ввод проходит сквозь всё, кроме самого текста.
+    mask: Region {
+        item: root.minimal && minimalLoader.item ? minimalLoader.item.maskArea : surface
+    }
 
     Rectangle {
         id: surface
+        opacity: root.shown ? 1 : 0
+
+        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
         width: root.surfaceWidth
         height: root.surfaceHeight
         x: root.resolveX()
         y: root.resolveY()
         radius: 18
-        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.94)
-        border.color: WidgetConfig.editMode ? Theme.accent : Theme.surface1
-        border.width: WidgetConfig.editMode ? 2 : 1
+        color: root.minimal && !WidgetConfig.editMode ? "transparent" : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.94)
+        border.color: root.minimal && !WidgetConfig.editMode ? "transparent" : (WidgetConfig.editMode ? Theme.accent : Theme.surface1)
+        border.width: WidgetConfig.editMode ? 2 : (root.minimal ? 0 : 1)
 
         Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -159,7 +185,18 @@ PanelWindow {
             }
         }
 
+        Component {
+            id: minimalClock
+            MinimalClockWidget {
+                width: root.cardWidth
+                height: root.cardHeight
+                alignRight: root.minimalRight
+                uiScale: root.effectiveScale
+            }
+        }
+
         Item {
+            visible: !root.minimal
             width: root.baseSurfaceWidth
             height: root.baseSurfaceHeight
             scale: root.effectiveScale
@@ -167,8 +204,21 @@ PanelWindow {
 
             Loader {
                 anchors.centerIn: parent
+                active: !root.minimal
                 sourceComponent: WidgetConfig.clockStyle === "analog" ? analogClock : digitalClock
             }
+        }
+
+        // Минимальные часы — без масштабируемой обёртки (иначе Region маски
+        // не угнаться за трансформом): масштаб запечён в размеры шрифта.
+        Loader {
+            id: minimalLoader
+            active: root.minimal
+            visible: root.minimal
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            sourceComponent: root.minimal ? minimalClock : null
         }
 
         MouseArea {

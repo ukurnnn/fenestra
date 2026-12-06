@@ -13,6 +13,7 @@ DigitalClockWidget 1.0 widgets/DigitalClockWidget.qml
 AnalogClockWidget 1.0 widgets/AnalogClockWidget.qml
 MetricRingWidget 1.0 widgets/MetricRingWidget.qml
 MetricGraphWidget 1.0 widgets/MetricGraphWidget.qml
+MinimalClockWidget 1.0 widgets/MinimalClockWidget.qml
 AppLauncher 1.0 AppLauncher.qml
 Dock 1.0 Dock.qml
 MprisModule 1.0 MprisModule.qml
@@ -32,7 +33,6 @@ ClipboardMenu 1.0 ClipboardMenu.qml
 ThemeMenu 1.0 ThemeMenu.qml
 LayoutModule 1.0 LayoutModule.qml
 PlayerPopup 1.0 PlayerPopup.qml
-CaffeineModule 1.0 CaffeineModule.qml
 WeatherModule 1.0 WeatherModule.qml
 WeatherPopup 1.0 WeatherPopup.qml
 CloseHandler 1.0 CloseHandler.qml

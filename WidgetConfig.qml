@@ -28,7 +28,7 @@ Item {
     property real clockScale: 1
     property real statsScale: 1
 
-    readonly property var clockStyles: ["digital", "analog"]
+    readonly property var clockStyles: ["digital", "analog", "minimal"]
     readonly property var statsModes: ["rings", "graph"]
     readonly property var orientations: ["row", "column"]
     readonly property var positions: ["top-left", "top-right", "bottom-left", "bottom-right"]
