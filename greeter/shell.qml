@@ -508,7 +508,7 @@ ShellRoot {
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: root.username || "пользователь"
+                    text: root.username || "Пользователь"
                     color: root.cFgMuted
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 13
@@ -532,7 +532,7 @@ ShellRoot {
                         color: root.cSurface1
                         Text {
                             anchors.centerIn: parent
-                            text: "сменить"
+                            text: "Сменить"
                             color: root.cFgMuted
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
@@ -571,7 +571,7 @@ ShellRoot {
                         anchors.leftMargin: 16
                         verticalAlignment: Text.AlignVCenter
                         visible: root.username === ""
-                        text: "логин"
+                        text: "Логин"
                         color: root.cFgMuted
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 15

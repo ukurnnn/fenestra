@@ -9,8 +9,11 @@ Flickable {
                             anchors.fill: parent
                             opacity: cc.currentPage === "colors" ? 1 : 0
                             visible: opacity > 0
-                            transform: Translate { x: cc.currentPage === "colors" ? 0 : 12 }
-                            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
+                            transform: Translate {
+                                y: cc.currentPage === "colors" ? 0 : 10
+                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            }
+                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "colors" ? 200 : 120; easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: colorsCol.implicitHeight

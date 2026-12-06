@@ -6,10 +6,20 @@ import ".."
 ColumnLayout {
     property var cc: null
     anchors.fill: parent
-    visible: cc && cc.currentPage === "bluetooth"
+    opacity: cc && cc.currentPage === "bluetooth" ? 1 : 0
+    visible: opacity > 0
+    transform: Translate {
+        y: cc && cc.currentPage === "bluetooth" ? 0 : 10
+        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    }
+    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "bluetooth" ? 200 : 120; easing.type: Easing.OutCubic } }
                             spacing: 10
 
+    // Высота контента для адаптивной высоты панели: шапка + статус + список устройств.
+    readonly property real contentHeight: btHeader.implicitHeight + spacing + btStatus.implicitHeight + spacing + btList.contentHeight
+
                             RowLayout {
+                                id: btHeader
                                 Layout.fillWidth: true
                                 spacing: 8
                                 Text { text: "󰂯"; color: Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
@@ -50,12 +60,14 @@ ColumnLayout {
                             }
 
                             Text {
+                                id: btStatus
                                 Layout.fillWidth: true
                                 text: BluetoothService.statusMessage
                                 color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; wrapMode: Text.WordWrap
                             }
 
                             ListView {
+                                id: btList
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 clip: true

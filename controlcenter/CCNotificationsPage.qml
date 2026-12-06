@@ -6,13 +6,23 @@ import ".."
 ColumnLayout {
     property var cc: null
     anchors.fill: parent
-    visible: cc && cc.currentPage === "notifications"
+    opacity: cc && cc.currentPage === "notifications" ? 1 : 0
+    visible: opacity > 0
+    transform: Translate {
+        y: cc && cc.currentPage === "notifications" ? 0 : 10
+        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    }
+    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "notifications" ? 200 : 120; easing.type: Easing.OutCubic } }
                             spacing: 10
 
+    // Высота контента для адаптивной высоты панели: плитки + список уведомлений.
+    readonly property real contentHeight: tilesItem.implicitHeight + spacing + notifList.contentHeight
+
                             Item {
+                                id: tilesItem
                                 Layout.fillWidth: true
                                 readonly property int rows: Math.ceil(2 / tiles.cols)
-                                Layout.preferredHeight: rows * 62 + Math.max(0, rows - 1) * 10
+                                implicitHeight: rows * 62 + Math.max(0, rows - 1) * 10
 
                                 GridLayout {
                                     id: tiles
@@ -91,7 +101,7 @@ ColumnLayout {
                                         RowLayout {
                                             width: parent.width; spacing: 6
                                             Text { Layout.fillWidth: true; text: (modelData.appName || "") + ((modelData.count || 1) > 1 ? " • " + modelData.count : ""); color: Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
-                                            Text { text: "очистить"; color: clearAppMouse.containsMouse ? Theme.red : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9; MouseArea { id: clearAppMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissApp(modelData.appName) } }
+                                            Text { text: "Очистить"; color: clearAppMouse.containsMouse ? Theme.red : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9; MouseArea { id: clearAppMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissApp(modelData.appName) } }
                                             Text { text: "󰅖"; color: nCloseMouse.containsMouse ? Theme.red : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; MouseArea { id: nCloseMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismiss(notifId) } }
                                         }
                                         Text { width: parent.width; visible: (modelData.summary || "") !== ""; text: modelData.summary || ""; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true; elide: Text.ElideRight }

@@ -9,8 +9,11 @@ Flickable {
                             anchors.fill: parent
                             opacity: cc.currentPage === "general" ? 1 : 0
                             visible: opacity > 0
-                            transform: Translate { x: cc.currentPage === "general" ? 0 : 12 }
-                            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
+                            transform: Translate {
+                                y: cc.currentPage === "general" ? 0 : 10
+                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            }
+                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "general" ? 200 : 120; easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: genCol.implicitHeight
@@ -34,7 +37,6 @@ Flickable {
                                         minTileWidth: 120
                                         tileHeight: 84
                                         model: [
-                                            { id: "caffeine" },
                                             { id: "layout" }
                                         ]
                                         tileDelegate: Rectangle {
@@ -45,10 +47,9 @@ Flickable {
                                             width: actionGrid.tileWidth
                                             height: actionGrid.tileHeight
                                             radius: 16
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === (modelData.id === "caffeine" ? 1 : 2)
-                                            property bool inhibited: cc.caffeineModule && cc.caffeineModule.isInhibited
-                                            property bool active: actionMouse.containsMouse || kbdFocused || (modelData.id === "caffeine" && inhibited)
-                                            color: active ? ((modelData.id === "caffeine" && inhibited) ? Theme.yellow : Theme.accent) : Theme.surface
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 1
+                                            property bool active: actionMouse.containsMouse || kbdFocused
+                                            color: active ? Theme.accent : Theme.surface
                                             border.color: Theme.surface1
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -60,13 +61,13 @@ Flickable {
                                                 spacing: 6
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: modelData.id === "caffeine" ? (actionTile.inhibited ? "󰅶" : "󰾪") : "󰌌"
-                                                    color: actionTile.active ? Theme.bg : (modelData.id === "caffeine" ? Theme.fg : Theme.accent)
+                                                    text: "󰌌"
+                                                    color: actionTile.active ? Theme.bg : Theme.accent
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
                                                 }
                                                 Text {
                                                     width: parent.width
-                                                    text: modelData.id === "caffeine" ? (actionTile.inhibited ? "Кофеин: вкл" : "Кофеин: выкл") : ("Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU"))
+                                                    text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
                                                     color: actionTile.active ? Theme.bg : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                                     elide: Text.ElideRight
@@ -83,14 +84,14 @@ Flickable {
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
-                                                    text: modelData.id === "caffeine" ? (actionTile.inhibited ? "󰅶" : "󰾪") : "󰌌"
-                                                    color: actionTile.active ? Theme.bg : (modelData.id === "caffeine" ? Theme.fg : Theme.accent)
+                                                    text: "󰌌"
+                                                    color: actionTile.active ? Theme.bg : Theme.accent
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
-                                                    text: modelData.id === "caffeine" ? (actionTile.inhibited ? "Кофеин: вкл" : "Кофеин: выкл") : ("Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU"))
+                                                    text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
                                                     color: actionTile.active ? Theme.bg : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                                                     elide: Text.ElideRight
@@ -101,10 +102,7 @@ Flickable {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    if (modelData.id === "caffeine") { if (cc.caffeineModule) cc.caffeineModule.toggle() }
-                                                    else Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"])
-                                                }
+                                                onClicked: Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"])
                                             }
                                         }
                                     }
@@ -121,12 +119,12 @@ Flickable {
                                         minTileWidth: 96
                                         tileHeight: 84
                                         model: [
-                                            { icon: "󰀻", label: "Приложения", idx: 3, action: function() { cc.openAndClose(cc.appLauncher) } },
-                                            { icon: "󰅇", label: "Буфер", idx: 4, action: function() { cc.openAndClose(cc.clipboardMenu) } },
-                                            { icon: "󰃭", label: "Календарь", idx: 5, action: function() { cc.openAndClose(cc.calendarPopup) } },
-                                            { icon: "󰏘", label: "Цвета", idx: 6, action: function() { cc.currentPage = "colors" } },
-                                            { icon: "󰎆", label: "Плеер", idx: 7, action: function() { cc.openAndClose(cc.playerPopup) } },
-                                            { icon: "󰐥", label: "Питание", idx: 8, action: function() { cc.openAndClose(cc.powerMenu) } }
+                                            { icon: "󰀻", label: "Приложения", idx: 2, action: function() { cc.openAndClose(cc.appLauncher) } },
+                                            { icon: "󰅇", label: "Буфер", idx: 3, action: function() { cc.openAndClose(cc.clipboardMenu) } },
+                                            { icon: "󰃭", label: "Календарь", idx: 4, action: function() { cc.openAndClose(cc.calendarPopup) } },
+                                            { icon: "󰏘", label: "Тема", idx: 5, action: function() { cc.currentPage = "colors" } },
+                                            { icon: "󰎆", label: "Плеер", idx: 6, action: function() { cc.openAndClose(cc.playerPopup) } },
+                                            { icon: "󰐥", label: "Питание", idx: 7, action: function() { cc.openAndClose(cc.powerMenu) } }
                                         ]
                                         tileDelegate: Rectangle {
                                             required property var modelData

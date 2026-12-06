@@ -32,8 +32,11 @@ Flickable {
     anchors.fill: parent
     opacity: cc && cc.currentPage === "dock" ? 1 : 0
     visible: opacity > 0
-    transform: Translate { x: dockPage.cc && dockPage.cc.currentPage === "dock" ? 0 : 12 }
-    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
+    transform: Translate {
+        y: dockPage.cc && dockPage.cc.currentPage === "dock" ? 0 : 10
+        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    }
+    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "dock" ? 200 : 120; easing.type: Easing.OutCubic } }
     clip: true
     contentWidth: width
     contentHeight: dockCol.implicitHeight

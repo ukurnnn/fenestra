@@ -297,11 +297,6 @@ ShellRoot {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 8
 
-                    CaffeineModule {
-                        id: caffeineModule
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
                     SystemClock {
                         id: clock
                         precision: SystemClock.Seconds
@@ -627,7 +622,6 @@ ShellRoot {
         audioPopup: audioPopup
         networkPopup: networkPopup
         playerPopup: playerPopup
-        caffeineModule: caffeineModule
         networkModule: netRow
         weatherModule: weatherModule
         osd: osd

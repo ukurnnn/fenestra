@@ -33,10 +33,40 @@ PanelWindow {
     property var audioPopup: null
     property var networkPopup: null
     property var playerPopup: null
-    property var caffeineModule: null
     property var networkModule: null
     property var weatherModule: null
     property var osd: null
+
+    // Адаптивная высота панели: контент текущей страницы + «шапка» (заголовок,
+    // разделитель, плитки быстрого доступа, подсказка Esc), максимум 640.
+    readonly property var pageLoaders: [netLoader, audioLoader, displayLoader, notifLoader, btLoader, barLoader, dockLoader, widgetsLoader, colorsLoader, powerLoader, generalLoader]
+    readonly property Loader activeLoader: {
+        if (currentPage === "network") return netLoader
+        if (currentPage === "audio") return audioLoader
+        if (currentPage === "display") return displayLoader
+        if (currentPage === "notifications") return notifLoader
+        if (currentPage === "bluetooth") return btLoader
+        if (currentPage === "bar") return barLoader
+        if (currentPage === "dock") return dockLoader
+        if (currentPage === "widgets") return widgetsLoader
+        if (currentPage === "colors") return colorsLoader
+        if (currentPage === "power") return powerLoader
+        if (currentPage === "general") return generalLoader
+        return null
+    }
+    readonly property real activePageContentHeight: {
+        var it = root.activeLoader ? root.activeLoader.item : null
+        if (!it) return 0
+        if (it.contentHeight !== undefined) return it.contentHeight
+        return it.implicitHeight
+    }
+    readonly property real pageAreaMaxHeight: Math.max(0, 640 - 24 - 4 * 12 - headerRow.implicitHeight - 1 - quickGrid.implicitHeight - escHint.implicitHeight)
+    // Высота зоны страницы анимируется на самом pageArea (Behavior on height):
+    // панель привязана к contentRow.implicitHeight и следует за ней каждый кадр,
+    // поэтому контент и край панели двигаются синхронно и ничего не вылезает
+    // за скруглённые углы. Окно (PanelWindow) фиксированное на весь экран и
+    // прозрачное — layer-shell поверхность не ресайзится.
+    readonly property real pageAreaHeight: Math.max(0, Math.min(root.pageAreaMaxHeight, root.activePageContentHeight))
 
     property string currentPage: "network"
     property string navZone: "sidebar"
@@ -151,7 +181,7 @@ PanelWindow {
         { id: "bar", icon: "󰕰", label: "Бар" },
         { id: "dock", icon: "󰅒", label: "Док" },
         { id: "widgets", icon: "󰥔", label: "Виджеты" },
-        { id: "colors", icon: "󰏘", label: "Цвета" },
+        { id: "colors", icon: "󰏘", label: "Тема" },
         { id: "power", icon: "󰐥", label: "Питание" },
         { id: "general", icon: "󰒓", label: "Общие" }
     ]
@@ -176,7 +206,7 @@ PanelWindow {
         return 0
     }
 
-    function netItemCount() { return 3 + (netWifiNetworks ? netWifiNetworks.length : 0) }
+    function netItemCount() { return 2 + (netWifiNetworks ? netWifiNetworks.length : 0) }
     function audioItemCount() { return 5 + outputNodes().length + inputNodes().length }
     function notifItemCount() { return 2 + (NotificationService.history ? NotificationService.history.length : 0) }
     function bluetoothItemCount() { return 2 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
@@ -194,7 +224,7 @@ PanelWindow {
         if (pageId === "widgets") return 17
         if (pageId === "colors") return colorsItemCount()
         if (pageId === "power") return 5
-        if (pageId === "general") return 9
+        if (pageId === "general") return 8
         return 0
     }
 
@@ -218,10 +248,9 @@ PanelWindow {
         var idx = contentFocusIndex
         if (currentPage === "network") {
             if (idx === 0) refreshNetwork()
-            else if (idx === 1) toggleWifiRadio()
-            else if (idx === 2) openAndClose(networkPopup)
+            else if (idx === 1) openAndClose(networkPopup)
             else {
-                var ni = idx - 3
+                var ni = idx - 2
                 if (ni >= 0 && ni < netWifiNetworks.length) {
                     var n = netWifiNetworks[ni]
                     if (n.inUse) netActionProc.command = ["bash", "-lc", "nmcli device disconnect " + (root.netDevice || "wlan0")]
@@ -331,14 +360,13 @@ PanelWindow {
             if (idx >= 0 && idx < cmds.length && !cmds[idx].danger) { root.visible = false; Quickshell.execDetached(cmds[idx].cmd) }
         } else if (currentPage === "general") {
             if (idx === 0) refreshDeviceInfo()
-            else if (idx === 1) { if (caffeineModule) caffeineModule.toggle() }
-            else if (idx === 2) Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"])
-            else if (idx === 3) openAndClose(appLauncher)
-            else if (idx === 4) openAndClose(clipboardMenu)
-            else if (idx === 5) openAndClose(calendarPopup)
-            else if (idx === 6) currentPage = "colors"
-            else if (idx === 7) openAndClose(playerPopup)
-            else if (idx === 8) openAndClose(powerMenu)
+            else if (idx === 1) Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"])
+            else if (idx === 2) openAndClose(appLauncher)
+            else if (idx === 3) openAndClose(clipboardMenu)
+            else if (idx === 4) openAndClose(calendarPopup)
+            else if (idx === 5) currentPage = "colors"
+            else if (idx === 6) openAndClose(playerPopup)
+            else if (idx === 7) openAndClose(powerMenu)
         }
     }
 
@@ -979,7 +1007,7 @@ PanelWindow {
             if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
                 if (root.currentPage === "dock" && idx < 5) idx = (idx + 4) % 5
                 else if (root.currentPage === "dock") idx = idx - 1
-                else if (root.currentPage === "network" && idx === 2) idx = 1
+                else if (root.currentPage === "network" && idx === 1) idx = 0
                 else if (root.currentPage === "bar" && idx > 0 && idx <= 2) idx = idx - 1
                 else if (root.currentPage === "colors" && idx === 1) idx = 0
                 else if (root.currentPage === "colors" && idx === 2) idx = 1
@@ -1008,7 +1036,6 @@ PanelWindow {
             } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
                 if (root.currentPage === "dock" && idx < 5) idx = (idx + 1) % 5
                 else if (root.currentPage === "dock") idx = clampIdx(idx + 1)
-                else if (root.currentPage === "network" && idx === 1) idx = 2
                 else if (root.currentPage === "bar" && idx >= 0 && idx < 2) idx = idx + 1
                 else if (root.currentPage === "colors" && idx >= 0 && idx < 2) idx = idx + 1
                 else if (root.currentPage === "colors" && idx >= 3) {
@@ -1062,7 +1089,6 @@ PanelWindow {
                 } else if (root.currentPage === "network") {
                     if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
                     else if (idx <= 2) idx = 0
-                    else if (idx === 3) idx = 1
                     else idx = idx - 1
                 } else if (root.currentPage === "notifications") {
                     if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
@@ -1105,9 +1131,7 @@ PanelWindow {
                     else if (idx <= 5) idx = Math.min(count - 1, idx + 3)
                     else idx = clampIdx(idx + 1)
                 } else if (root.currentPage === "network") {
-                    if (idx === 0) idx = 1
-                    else if (idx <= 2) idx = 3 < count ? 3 : idx
-                    else idx = clampIdx(idx + 1)
+                    idx = clampIdx(idx + 1)
                 } else {
                     idx = clampIdx(idx + 1)
                 }
@@ -1136,7 +1160,7 @@ PanelWindow {
         x: Math.round((parent.width - width) / 2 + root.panelOffsetX)
         y: Math.round((parent.height - height) / 2 + root.panelOffsetY)
         width: Math.min(860, parent.width - 40)
-        height: Math.min(640, parent.height - 40)
+        height: Math.min(640, parent.height - 40, contentRow.implicitHeight + 24)
         radius: 20
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
@@ -1181,18 +1205,22 @@ PanelWindow {
         }
 
         RowLayout {
+            id: contentRow
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.margins: 12
             spacing: 12
             Rectangle {
+                id: sidebarRect
                 Layout.preferredWidth: 190
                 Layout.fillHeight: true
                 radius: 14
                 color: Theme.surface
+                implicitHeight: sidebarCol.implicitHeight + 24
 
                 Column {
+                    id: sidebarCol
                     anchors.fill: parent
-                    anchors.margins: 10
+                    anchors.margins: 12
                     spacing: 6
 
                     Text {
@@ -1217,12 +1245,12 @@ PanelWindow {
                             delegate: Rectangle {
                                 required property var modelData
                                 width: parent.width
-                                height: 46
-                                radius: 12
+                                height: 38
+                                radius: 10
                                 color: root.currentPage === modelData.id ? Theme.accent : (sideMouse.containsMouse ? Theme.surface1 : Theme.surface)
                                 border.color: Theme.surface1
                                 border.width: 1
-                                Behavior on color { ColorAnimation { duration: 130 } }
+                                Behavior on color { ColorAnimation { duration: 150 } }
 
                                 Row {
                                     anchors.fill: parent
@@ -1272,20 +1300,30 @@ PanelWindow {
                 }
             }
             Rectangle {
+                id: contentRect
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: 14
                 color: "transparent"
+                implicitHeight: contentCol.implicitHeight
 
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 10
+                Column {
+                    id: contentCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    // Симметричные внутренние отступы контента: слева и справа
+                    // одинаковый зазор от краёв контентной зоны.
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
+                    spacing: 12
 
                     RowLayout {
+                        id: headerRow
                         // Keep the header (including the close button) above
                         // the drag strip, which otherwise swallows its clicks.
                         z: 3
-                        Layout.fillWidth: true
+                        width: parent.width
                         spacing: 8
 
                         Text {
@@ -1315,11 +1353,11 @@ PanelWindow {
                         }
                     }
 
-                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.surface }
+                    Rectangle { width: parent.width; height: 1; color: Theme.surface }
 
                     Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: quickGrid.implicitHeight
+                        width: parent.width
+                        height: quickGrid.implicitHeight
 
                         CCTileGrid {
                             id: quickGrid
@@ -1327,8 +1365,9 @@ PanelWindow {
                             width: parent.width
                             minTileWidth: 96
                             tileHeight: 56
+                            spacing: 12
                             maxColumns: 6
-                            model: ["wifi", "bt", "dnd", "caffeine", "mic", "profile"]
+                            model: ["wifi", "bt", "dnd", "mic", "profile"]
                             tileDelegate: CCTile {
                                 required property string modelData
                                 Layout.preferredWidth: quickGrid.tileWidth
@@ -1339,7 +1378,6 @@ PanelWindow {
                                     if (modelData === "wifi") return root.netWifiEnabled ? "󰖩" : "󰖪"
                                     if (modelData === "bt") return BluetoothService.powered ? "󰂯" : "󰂲"
                                     if (modelData === "dnd") return NotificationService.dnd ? "󰂛" : "󰂚"
-                                    if (modelData === "caffeine") return (root.caffeineModule && root.caffeineModule.isInhibited) ? "󰅶" : "󰾪"
                                     if (modelData === "mic") return (root.sourceAudio && root.sourceAudio.muted) ? "󰍭" : "󰍬"
                                     return PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current) : "󰾅"
                                 }
@@ -1347,7 +1385,6 @@ PanelWindow {
                                     if (modelData === "wifi") return "Wi-Fi"
                                     if (modelData === "bt") return "BT"
                                     if (modelData === "dnd") return "DND"
-                                    if (modelData === "caffeine") return "Кофеин"
                                     if (modelData === "mic") return "Мик"
                                     return PowerProfileService.current === "performance" ? "Произв." : (PowerProfileService.current === "power-saver" ? "Эконом." : "Баланс")
                                 }
@@ -1355,7 +1392,6 @@ PanelWindow {
                                     if (modelData === "wifi") return root.netWifiEnabled
                                     if (modelData === "bt") return BluetoothService.powered
                                     if (modelData === "dnd") return NotificationService.dnd
-                                    if (modelData === "caffeine") return root.caffeineModule ? root.caffeineModule.isInhibited : false
                                     if (modelData === "mic") return !(root.sourceAudio && root.sourceAudio.muted)
                                     return PowerProfileService.available && PowerProfileService.current === "performance"
                                 }
@@ -1363,7 +1399,6 @@ PanelWindow {
                                     if (modelData === "wifi") root.toggleWifiRadio()
                                     else if (modelData === "bt") BluetoothService.togglePower()
                                     else if (modelData === "dnd") NotificationService.toggleDnd()
-                                    else if (modelData === "caffeine") { if (root.caffeineModule) root.caffeineModule.toggle() }
                                     else if (modelData === "mic") Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
                                     else {
                                         if (!PowerProfileService.available) return
@@ -1377,89 +1412,98 @@ PanelWindow {
                     }
 
                     Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        id: pageArea
+                        width: parent.width
+                        height: root.pageAreaHeight
+                        // Страницы не вылезают за пределы контентной зоны
+                        // при переходах.
+                        clip: true
+                        // Плавное изменение высоты при смене страницы и
+                        // изменении контента.
+                        Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
                         Loader {
+                            id: netLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "network"
                             source: "controlcenter/CCNetworkPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: audioLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "audio"
                             source: "controlcenter/CCAudioPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: displayLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "display"
                             source: "controlcenter/CCDisplayPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: notifLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "notifications"
                             source: "controlcenter/CCNotificationsPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: btLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "bluetooth"
                             source: "controlcenter/CCBluetoothPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: barLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "bar"
                             source: "controlcenter/CCBarPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: dockLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "dock"
                             source: "controlcenter/CCDockPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: widgetsLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "widgets"
                             source: "controlcenter/CCWidgetsPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: colorsLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "colors"
                             source: "controlcenter/CCColorsPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: powerLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "power"
                             source: "controlcenter/CCPowerPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
+                            id: generalLoader
                             anchors.fill: parent
                             active: true
-                            visible: root.currentPage === "general"
                             source: "controlcenter/CCGeneralPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                     }
 
                     Text {
-                        Layout.alignment: Qt.AlignHCenter
+                        id: escHint
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
                         text: "Esc — закрыть"
                         color: Theme.fgMuted
                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10

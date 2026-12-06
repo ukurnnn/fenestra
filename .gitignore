@@ -15,6 +15,9 @@ matugen-colors.json
 bar-config.json
 color-presets.json
 ui-style.json
+ui-style.json.bak-*
+widget-config.json
+dock-config.json
 .last-wallpaper-path
 
 # Superpowers SDD scratch

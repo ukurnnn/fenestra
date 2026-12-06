@@ -76,7 +76,7 @@ PanelWindow {
                             elide: Text.ElideRight
                         }
                         Text {
-                            text: "очистить"
+                            text: "Очистить"
                             color: clearAppArea.containsMouse ? Theme.red : Theme.fgMuted
                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
                             MouseArea { id: clearAppArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissApp(modelData.appName) }

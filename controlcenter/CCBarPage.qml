@@ -9,8 +9,11 @@ Flickable {
                             anchors.fill: parent
                             opacity: cc.currentPage === "bar" ? 1 : 0
                             visible: opacity > 0
-                            transform: Translate { x: cc.currentPage === "bar" ? 0 : 12 }
-                            Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
+                            transform: Translate {
+                                y: cc.currentPage === "bar" ? 0 : 10
+                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            }
+                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "bar" ? 200 : 120; easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: barCol.implicitHeight
@@ -19,7 +22,8 @@ Flickable {
                             Column {
                                 id: barCol
                                 width: parent.width
-                                spacing: 14
+                                spacing: 12
+                                bottomPadding: 16
 
                                 Text {
                                     text: "Стиль бара"
@@ -41,8 +45,8 @@ Flickable {
                                         tileHeight: 84
                                         model: [
                                             { id: "islands", icon: "󰕰", label: "Островки" },
-                                            { id: "monolithic", icon: "󰘔", label: "Монолитный", note: "плавающий" },
-                                            { id: "full", icon: "󰍹", label: "На всю ширину", note: "от края до края" }
+                                            { id: "monolithic", icon: "󰘔", label: "Монолитный", note: "Плавающий" },
+                                            { id: "full", icon: "󰍹", label: "На всю ширину", note: "От края до края" }
                                         ]
                                         tileDelegate: CCTile {
                                             required property var modelData
@@ -115,7 +119,7 @@ Flickable {
                                 Row {
                                     id: modulesBoard
                                     width: parent.width
-                                    spacing: 8
+                                    spacing: 12
 
                                     Repeater {
                                         model: [
@@ -128,7 +132,7 @@ Flickable {
                                             id: sectionCard
                                             required property var modelData
                                             property string sectionId: modelData.id
-                                            width: (modulesBoard.width - 16) / 3
+                                            width: (modulesBoard.width - 24) / 3
                                             radius: 12
                                             color: Theme.surface
                                             border.color: Theme.surface1
@@ -262,16 +266,15 @@ Flickable {
                                                             }
 
                                                             Item {
-                                                                Item {
-                                                                    width: parent.width
-                                                                    height: sectionGrid.implicitHeight
+                                                                width: parent.width
+                                                                height: sectionGrid.implicitHeight
 
-                                                                    CCTileGrid {
-                                                                        id: sectionGrid
-                                                                        anchors.top: parent.top
-                                                                        width: parent.width
-                                                                        minTileWidth: 60
-                                                                        tileHeight: 28
+                                                                CCTileGrid {
+                                                                    id: sectionGrid
+                                                                    anchors.top: parent.top
+                                                                    width: parent.width
+                                                                    minTileWidth: 48
+                                                                    tileHeight: 28
                                                                         model: [
                                                                             { id: "left", icon: "󰉢", label: "Слева" },
                                                                             { id: "center", icon: "󰘞", label: "Центр" },
@@ -308,7 +311,6 @@ Flickable {
                                                                             }
                                                                         }
                                                                     }
-                                                                }
                                                             }
 
                                                             Text {

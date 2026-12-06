@@ -141,7 +141,7 @@ Dependency groups (module coverage)
 [Core / required]
   - quickshell (qs), niri, Qt6 QML modules (base/declarative/wayland/svg/5compat)
   - shell/utils: bash, coreutils, grep/gawk/sed, findutils, procps-ng, iproute2, curl, git
-  Modules: shell/bar, launcher, workspaces/layout (NiriService), system monitor, clock/date, caffeine, weather, notifications base
+  Modules: shell/bar, launcher, workspaces/layout (NiriService), system monitor, clock/date, weather, notifications base
 
 [Audio & media]
   - pipewire, pipewire-pulse/wireplumber, pactl(wpctl/libpulse tools), cava

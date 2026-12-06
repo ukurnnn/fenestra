@@ -15,7 +15,11 @@ Item {
     readonly property int columns: {
         var cap = grid.maxColumns > 0 ? grid.maxColumns : 1000
         var fit = Math.floor((grid.width + grid.spacing) / (grid.minTileWidth + grid.spacing))
-        return Math.max(1, Math.min(cap, fit))
+        // Ряд всегда занимает всю ширину: число колонок ограничено и числом
+        // карточек, иначе GridLayout растягивает пустые колонки и разносит
+        // карточки по краям с огромными зазорами.
+        var byFit = Math.max(1, Math.min(cap, fit))
+        return tiles.count > 0 ? Math.min(byFit, tiles.count) : byFit
     }
     readonly property real tileWidth: (width - (columns - 1) * spacing) / columns
     readonly property int count: tiles.count
