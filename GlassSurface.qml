@@ -35,6 +35,7 @@ Item {
     property real specular: Math.min(1.2, Theme.glassHighlightStrength) // 0..1.2: яркость кромки и блика
     property real edgeWidth: 18           // px: ширина полосы преломления у края
     property real shadowStrength: 0.35    // 0..1: внешняя мягкая тень
+    property bool shadowEnabled: true     // бар у края экрана отключает: тени нет места затухнуть
     property int shadowSpread: 36         // px: запас под тень вокруг панели
     property bool darkMode: Theme.isDark
 
@@ -94,7 +95,7 @@ Item {
         height: parent.height
         radius: root.effectiveRadius + 2
         color: Qt.rgba(0, 0, 0, Theme.glassDepthShadow.a * 0.5)
-        visible: !root.useLiquid && root.elevated && Theme.glassEnabled
+        visible: !root.useLiquid && root.shadowEnabled && root.elevated && Theme.glassEnabled
         z: 0
     }
 
@@ -106,27 +107,28 @@ Item {
         height: parent.height
         radius: root.effectiveRadius + 2
         color: Theme.glassDepthShadow
-        visible: !root.useLiquid && root.elevated && Theme.glassEnabled
+        visible: !root.useLiquid && root.shadowEnabled && root.elevated && Theme.glassEnabled
         z: 1
     }
 
     // Liquid Glass: SDF-скругление, преломление обоев, направленный блик,
     // внутреннее свечение и внешняя тень — одним шейдером. Фон берётся из
     // копии обоев, выровненной по экранным координатам панели.
+    // Без тени эффект ровно по размеру панели — без лишней перерисовки.
     ShaderEffect {
         id: liquidFx
         anchors.fill: parent
-        anchors.margins: -root.shadowSpread
+        anchors.margins: -(root.shadowEnabled ? root.shadowSpread : 0)
         visible: root.useLiquid
         z: 2
 
         property var uWallpaper: wallpaperSource
         property vector4d uGeom: Qt.vector4d(root.width, root.height, root.surfacePos.x, root.surfacePos.y)
-        property vector4d uWall: Qt.vector4d(Screen.width, Screen.height, root.shadowSpread, 0)
+        property vector4d uWall: Qt.vector4d(Screen.width, Screen.height, root.shadowEnabled ? root.shadowSpread : 0, 0)
         property vector4d uLook: Qt.vector4d(root.effectiveRadius, root.edgeWidth,
                                              root.refraction * root.edgeWidth, root.blurRadius)
         property vector4d uLight: Qt.vector4d(root.specular, root.glassStrength, 1.0,
-                                              (root.elevated ? root.shadowStrength : 0) * (root.darkMode ? 1.25 : 1.0))
+                                              (root.elevated && root.shadowEnabled ? root.shadowStrength : 0) * (root.darkMode ? 1.25 : 1.0))
         property vector4d uGrade: Qt.vector4d(root.darkMode ? 0.045 : 0.06, 1.3, 0.02, 0)
 
         vertexShader: "shaders/LiquidGlass.vert.qsb"
