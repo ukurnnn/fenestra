@@ -9,7 +9,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 uWall;   // xy = wallpaper (screen) size (px), z = edge band width (px), w = max refraction offset (px)
     vec4 uLook;   // x = corner radius (px), y = blur radius (px), z = specular 0..1.2, w = aberration 0..1.5
     vec4 uLight;  // x = glass strength 0..1, y = shadow strength 0..1, zw = unused
-    vec4 uGrade;  // x = brightness add, y = saturation 0..2, z = neutral fill 0..0.2, w = unused
+    vec4 uGrade;  // x = brightness add, y = saturation 0..2, z = neutral fill 0..0.2, w = 1 in the shadow-only pass
+    vec4 uWin;    // xy = window (render target) size (px), zw = window origin on the monitor (px)
 } ubuf;
 layout(binding = 1) uniform sampler2D uWallpaper;
 
@@ -65,6 +66,16 @@ void main() {
     float sdf = sdfRR(px, hsize, r);
     float fill = 1.0 - smoothstep(-1.0, 1.0, sdf); // AA over ~1 px
 
+    // Soft outer shadow, offset slightly down. In the separated shadow pass
+    // (uGrade.w = 1) this is the ONLY output: no wallpaper sampling there.
+    float sdfs = sdfRR(px - vec2(0.0, 3.0), hsize, r);
+    float shadow = ubuf.uLight.y * exp(-max(sdfs, 0.0) / max(ubuf.uGeom.z * 0.45, 1.0));
+
+    if (ubuf.uGrade.w > 0.5) {
+        fragColor = vec4(vec3(0.0), shadow) * ubuf.qt_Opacity;
+        return;
+    }
+
     // Debug 2: SDF normals as color (r/g = x/y of the normal).
     if (ubuf.uGeom.w > 1.5 && ubuf.uGeom.w < 2.5) {
         vec2 n = sdfNormal(px, hsize, r);
@@ -72,21 +83,18 @@ void main() {
         return;
     }
 
-    // Soft outer shadow, offset slightly down.
-    float sdfs = sdfRR(px - vec2(0.0, 3.0), hsize, r);
-    float shadow = ubuf.uLight.y * exp(-max(sdfs, 0.0) / max(ubuf.uGeom.z * 0.45, 1.0));
-    float alpha = clamp(fill + shadow * (1.0 - fill), 0.0, 1.0);
-
     // Debug 1: edge band as color (center = dark blue, edge = yellow).
     if (ubuf.uGeom.w > 0.5 && ubuf.uGeom.w < 1.5) {
         float t = clamp(1.0 + sdf / max(ubuf.uWall.z, 1.0), 0.0, 1.0);
         vec3 band = mix(vec3(0.05, 0.10, 0.35), vec3(1.0, 0.85, 0.15), t);
-        fragColor = vec4(band * fill, alpha) * ubuf.qt_Opacity;
+        fragColor = vec4(band * fill, fill) * ubuf.qt_Opacity;
         return;
     }
 
     if (fill <= 0.0005) {
-        fragColor = vec4(0.0, 0.0, 0.0, alpha) * ubuf.qt_Opacity;
+        // Strictly zero outside the panel shape: the refraction layer never
+        // bleeds past the rounded rect (the shadow is a separate pass).
+        fragColor = vec4(0.0, 0.0, 0.0, 0.0);
         return;
     }
 
@@ -98,7 +106,7 @@ void main() {
     // Debug 3: raw wallpaper without offset/blur/grade (alignment and
     // y-flip check; also verifies zero seams around the panel).
     if (ubuf.uGeom.w > 2.5) {
-        fragColor = vec4(sampleWall(wuv), alpha) * ubuf.qt_Opacity;
+        fragColor = vec4(sampleWall(wuv), fill) * ubuf.qt_Opacity;
         return;
     }
 
@@ -153,5 +161,5 @@ void main() {
     float arcFade = 1.0 - smoothstep(0.45, 0.85, abs(px.x) / max(hsize.x, 1.0));
     col += vec3(exp(-max(-sdf, 0.0) / 6.0) * pow(topFace, 1.5) * arcFade * 0.12 * ubuf.uLook.z);
 
-    fragColor = vec4(col * fill, alpha) * ubuf.qt_Opacity;
+    fragColor = vec4(col * fill, fill) * ubuf.qt_Opacity;
 }

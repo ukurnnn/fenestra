@@ -154,6 +154,7 @@ Item {
     property real glassEdgeWidth: 20
     property real glassAberration: 1.0
     property real glassBlurStrength: 0.7
+    property real glassNoise: 0.0
     property bool glassBlur: true
     property bool sheenEnabled: true
     property int uiRevision: 0
@@ -194,6 +195,7 @@ Item {
             if (obj.glassEdgeWidth !== undefined) root.glassEdgeWidth = clampValue(obj.glassEdgeWidth, 8.0, 32.0)
             if (obj.glassAberration !== undefined) root.glassAberration = clampValue(obj.glassAberration, 0.0, 1.5)
             if (obj.glassBlurStrength !== undefined) root.glassBlurStrength = clampValue(obj.glassBlurStrength, 0.0, 1.0)
+            if (obj.glassNoise !== undefined) root.glassNoise = clampValue(obj.glassNoise, 0.0, 0.1)
             if (obj.glassBlur !== undefined) root.glassBlur = obj.glassBlur === true
             if (obj.sheenEnabled !== undefined) root.sheenEnabled = obj.sheenEnabled === true
             if (obj.glassPreset !== undefined) root.glassPreset = String(obj.glassPreset)
@@ -251,6 +253,7 @@ Item {
             glassEdgeWidth: root.glassEdgeWidth,
             glassAberration: root.glassAberration,
             glassBlurStrength: root.glassBlurStrength,
+            glassNoise: root.glassNoise,
             glassBlur: root.glassBlur,
             sheenEnabled: root.sheenEnabled,
             glassPreset: root.glassPreset
@@ -294,6 +297,21 @@ Item {
     function setGlassEdgeWidth(v) { root.glassEdgeWidth = clampValue(v, 8.0, 32.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassAberration(v) { root.glassAberration = clampValue(v, 0.0, 1.5); root.glassPreset = ""; saveUiStyle() }
     function setGlassBlurStrength(v) { root.glassBlurStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
+    // Зерно композиторного размытия (niri blur.noise): 0 — выключено.
+    // niri перечитывает конфиг сам при изменении файла.
+    function setGlassNoise(v) {
+        root.glassNoise = clampValue(v, 0.0, 0.1)
+        saveUiStyle()
+        applyNiriNoise()
+    }
+    function applyNiriNoise() {
+        var val = root.glassNoise.toFixed(3)
+        var cfg = root.configHome + "/niri/config.kdl"
+        niriNoiseProc.command = ["bash", "-c",
+            "sed -i -E 's/^([[:space:]]*noise[[:space:]]+)[0-9.]+[[:space:]]*$/\\1" + val + "/' '" + cfg + "'"]
+        niriNoiseProc.running = true
+    }
+    property Process niriNoiseProc: Process { command: ["bash", "-c", "true"]; running: false }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
 

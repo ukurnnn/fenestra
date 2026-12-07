@@ -1215,7 +1215,10 @@ PanelWindow {
                 Layout.fillHeight: true
                 radius: 14
                 color: Theme.surface
-                implicitHeight: sidebarCol.implicitHeight + 24
+                // Высоту панели задаёт контент страницы, а не список навигации:
+                // implicitHeight не прокидывается в contentRow, при нехватке
+                // места список кнопок скроллится.
+                implicitHeight: 0
 
                 Column {
                     id: sidebarCol
@@ -1224,6 +1227,7 @@ PanelWindow {
                     spacing: 6
 
                     Text {
+                        id: sideTitle
                         text: "Центр управления"
                         color: Theme.fg
                         font.family: "JetBrainsMono Nerd Font"
@@ -1236,9 +1240,35 @@ PanelWindow {
 
                     Rectangle { width: parent.width; height: 1; color: Theme.surface1 }
 
-                    Column {
+                    Flickable {
+                        id: navFlick
                         width: parent.width
-                        spacing: 6
+                        height: parent.height - sideTitle.height - 1 - 12
+                        clip: true
+                        contentWidth: width
+                        contentHeight: navCol.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        // Держим активную кнопку навигации в зоне видимости
+                        // (переключение страниц с клавиатуры).
+                        function ensureActiveVisible() {
+                            var idx = 0
+                            for (var i = 0; i < root.pages.length; i++)
+                                if (root.pages[i].id === root.currentPage) { idx = i; break }
+                            var top = idx * (38 + 6)
+                            if (top < navFlick.contentY) navFlick.contentY = top
+                            else if (top + 38 > navFlick.contentY + navFlick.height)
+                                navFlick.contentY = top + 38 - navFlick.height
+                        }
+                        Connections {
+                            target: root
+                            function onCurrentPageChanged() { navFlick.ensureActiveVisible() }
+                        }
+
+                        Column {
+                            id: navCol
+                            width: parent.width
+                            spacing: 6
 
                         Repeater {
                             model: root.pages
@@ -1293,6 +1323,7 @@ PanelWindow {
                                     onClicked: root.currentPage = modelData.id
                                 }
                             }
+                        }
                         }
                     }
 

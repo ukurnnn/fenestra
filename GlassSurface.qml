@@ -54,10 +54,51 @@ Item {
         return isNaN(v) ? 0 : Math.max(0, Math.min(3, v))
     }
 
+    // === Позиция окна на мониторе ===
+    // Шейдер считает monitor-px из qt_Matrix, но viewport — это ОКНО, а не
+    // монитор: бар 1920x52 в (0,0), ЦУ/док 1920x(экран−48) в (0,48) из-за
+    // эксклюзивной зоны бара, попапы — маленькие PopupWindow. QsWindow не
+    // отдаёт позицию (w.x = NaN), поэтому восстанавливаем её из якорей.
+    function windowOriginOf(w) {
+        if (!w) return Qt.point(0, 0)
+        var m = w.margins ? w.margins : null
+        var ml = m ? (m.left || 0) : 0
+        var mt = m ? (m.top || 0) : 0
+        var mr = m ? (m.right || 0) : 0
+        var mb = m ? (m.bottom || 0) : 0
+        var a = w.anchors
+        var x = 0
+        var y = 0
+        if (a) {
+            if (a.left) x = ml
+            else if (a.right) x = Screen.width - w.width - mr
+            if (a.top && a.bottom) y = Screen.height - w.height - mb
+            else if (a.top) y = mt
+            else if (a.bottom) y = Screen.height - w.height - mb
+        }
+        return Qt.point(x, y)
+    }
+    readonly property point winOrigin: {
+        var w = root.QsWindow ? root.QsWindow.window : null
+        if (!w) return Qt.point(0, 0)
+        // PopupWindow: якорится к родительскому окну через anchor.rect.
+        if (w.anchor !== undefined && w.anchor !== null && w.anchor.window) {
+            var po = root.windowOriginOf(w.anchor.window)
+            return Qt.point(po.x + (w.anchor.rect.x || 0), po.y + (w.anchor.rect.y || 0))
+        }
+        return root.windowOriginOf(w)
+    }
+    readonly property size winSize: {
+        var w = root.QsWindow ? root.QsWindow.window : null
+        return w ? Qt.size(w.width, w.height) : Qt.size(0, 0)
+    }
+
     // Обои-подложка: сэмплируется шейдером с выравниванием по экрану.
     // Видимый Item, вынесенный за пределы окна (x:-5000): у видимых элементов
     // scene graph гарантированно создаёт текстуру; за границами surface
-    // композитор её не рисует.
+    // композитор её не рисует. PreserveAspectCrop: обои больше экрана
+    // (например 4096x2160 на 1920x1080), демон рендерит их с обрезкой по
+    // краям — Stretch сжимал картинку и давал швы со стеклом.
     Image {
         id: wallpaperSource
         x: -5000
@@ -65,7 +106,7 @@ Item {
         height: Screen.height
         source: Wallpaper.urlFor(Screen.name)
         sourceSize: Qt.size(Screen.width, Screen.height)
-        fillMode: Image.Stretch
+        fillMode: Image.PreserveAspectCrop
         cache: true
         asynchronous: false
         visible: true
@@ -96,28 +137,48 @@ Item {
         z: 1
     }
 
-    // Liquid Glass: SDF-скругление, преломление обоев, направленный блик,
-    // внутреннее свечение и внешняя тень — одним шейдером. Фон берётся из
-    // копии обоев, выровненной по экранным координатам панели.
-    // Без тени эффект ровно по размеру панели — без лишней перерисовки.
+    // Liquid Glass: два прохода одним шейдером.
+    // 1) Рефракция — ровно по размеру панели, БЕЗ запаса наружу: за пределами
+    //    скруглённой формы альфа строго 0, ничего не торчит за края.
+    // 2) Тень — отдельный проход (uGrade.w=1) с запасом shadowSpread вокруг,
+    //    сэмплы обоев не берёт. Бар отключает тень целиком (shadowEnabled:
+    //    false): её некуда затухнуть в узком окне.
     ShaderEffect {
         id: liquidFx
         anchors.fill: parent
-        anchors.margins: -(root.shadowEnabled ? root.shadowSpread : 0)
         visible: root.useLiquid
         z: 2
 
         property var uWallpaper: wallpaperSource
-        property vector4d uGeom: Qt.vector4d(root.width, root.height,
-                                             root.shadowEnabled ? root.shadowSpread : 0, root.glassDebug)
+        property vector4d uGeom: Qt.vector4d(root.width, root.height, 0, root.glassDebug)
         property vector4d uWall: Qt.vector4d(Screen.width, Screen.height,
                                              root.edgeWidth, root.refraction * 24.0)
         property vector4d uLook: Qt.vector4d(root.effectiveRadius, root.blurRadius,
                                              root.specular, Theme.glassAberration)
-        property vector4d uLight: Qt.vector4d(root.glassStrength,
-                                              (root.elevated && root.shadowEnabled ? root.shadowStrength : 0) * (root.darkMode ? 1.25 : 1.0),
-                                              0, 0)
+        property vector4d uLight: Qt.vector4d(root.glassStrength, 0, 0, 0)
         property vector4d uGrade: Qt.vector4d(root.darkMode ? 0.045 : 0.06, 1.3, 0.02, 0)
+        property vector4d uWin: Qt.vector4d(root.winSize.width, root.winSize.height,
+                                            root.winOrigin.x, root.winOrigin.y)
+
+        vertexShader: "shaders/LiquidGlass.vert.qsb"
+        fragmentShader: "shaders/LiquidGlass.frag.qsb"
+    }
+
+    // Внешняя мягкая тень — отдельный проход того же шейдера.
+    ShaderEffect {
+        id: shadowFx
+        anchors.fill: parent
+        anchors.margins: -root.shadowSpread
+        visible: root.useLiquid && root.shadowEnabled && root.elevated && root.shadowStrength > 0
+        z: 1
+
+        property var uWallpaper: wallpaperSource
+        property vector4d uGeom: Qt.vector4d(root.width, root.height, root.shadowSpread, 0)
+        property vector4d uWall: Qt.vector4d(Screen.width, Screen.height, root.edgeWidth, 0)
+        property vector4d uLook: Qt.vector4d(root.effectiveRadius, 0, 0, 0)
+        property vector4d uLight: Qt.vector4d(0, root.shadowStrength * (root.darkMode ? 1.25 : 1.0), 0, 0)
+        property vector4d uGrade: Qt.vector4d(0, 0, 0, 1)
+        property vector4d uWin: liquidFx.uWin
 
         vertexShader: "shaders/LiquidGlass.vert.qsb"
         fragmentShader: "shaders/LiquidGlass.frag.qsb"

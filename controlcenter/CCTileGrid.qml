@@ -11,6 +11,11 @@ Item {
     property int tileHeight: 84
     property int spacing: 10
     property int maxColumns: 0
+    // true (по умолчанию): ряд из меньшего числа карточек занимает всю ширину
+    // (колонки сжимаются под их количество). false: ширина колонки считается
+    // без учёта числа карточек — плитки не растягиваются, когда сетей меньше,
+    // чем колонок (список Wi-Fi).
+    property bool shrinkToCount: true
 
     readonly property int columns: {
         var cap = grid.maxColumns > 0 ? grid.maxColumns : 1000
@@ -19,7 +24,7 @@ Item {
         // карточек, иначе GridLayout растягивает пустые колонки и разносит
         // карточки по краям с огромными зазорами.
         var byFit = Math.max(1, Math.min(cap, fit))
-        return tiles.count > 0 ? Math.min(byFit, tiles.count) : byFit
+        return tiles.count > 0 && grid.shrinkToCount ? Math.min(byFit, tiles.count) : byFit
     }
     readonly property real tileWidth: (width - (columns - 1) * spacing) / columns
     readonly property int count: tiles.count

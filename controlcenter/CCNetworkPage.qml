@@ -101,6 +101,7 @@ Flickable {
                                         tileHeight: 84
                                         spacing: 12
                                         maxColumns: 3
+                                        shrinkToCount: false
                                         model: cc.netWifiNetworks
 
                                         tileDelegate: Rectangle {

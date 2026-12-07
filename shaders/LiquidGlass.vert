@@ -10,30 +10,34 @@ layout(std140, binding = 0) uniform buf {
     vec4 uWall;   // xy = wallpaper (screen) size (px), z = edge band width (px), w = max refraction offset (px)
     vec4 uLook;   // x = corner radius (px), y = blur radius (px), z = specular 0..1.2, w = aberration 0..1.5
     vec4 uLight;  // x = glass strength 0..1, y = shadow strength 0..1, zw = unused
-    vec4 uGrade;  // x = brightness add, y = saturation 0..2, z = neutral fill 0..0.2, w = unused
+    vec4 uGrade;  // x = brightness add, y = saturation 0..2, z = neutral fill 0..0.2, w = 1 in the shadow-only pass
+    vec4 uWin;    // xy = window (render target) size (px), zw = window origin on the monitor (px)
 } ubuf;
 
-// clip space -> monitor px. GL convention: NDC y is up, screen y is down.
-// If a non-GL RHI backend were ever used, debug mode 3 (raw wallpaper)
-// would show a vertical flip - the marker for this formula.
-vec2 clipToPx(vec4 clip) {
+// clip space -> monitor px. The render target is the WINDOW, not the whole
+// monitor: the bar is a 1920x52 strip at (0,0), the control center is
+// 1920x1032 at (0,48) (the bar's exclusive zone), popups are small windows.
+// GL convention: NDC y is up, screen y is down. If a non-GL RHI backend were
+// ever used, debug mode 3 (raw wallpaper) would show a vertical flip.
+vec2 clipToMonitorPx(vec4 clip) {
     vec2 ndc = clip.xy / clip.w;
-    return vec2((ndc.x + 1.0) * 0.5 * ubuf.uWall.x, (1.0 - ndc.y) * 0.5 * ubuf.uWall.y);
+    return ubuf.uWin.zw + vec2((ndc.x + 1.0) * 0.5 * ubuf.uWin.x,
+                               (1.0 - ndc.y) * 0.5 * ubuf.uWin.y);
 }
 
 void main() {
     vec2 margin = vec2(ubuf.uGeom.z);
     vec2 lp = qt_Vertex.xy - margin; // panel-local px at this vertex
 
-    // The item -> screen map is affine. Extract its linear part right here,
+    // The item -> monitor map is affine. Extract its linear part right here,
     // per draw call: any scale/Translate animation is accounted for in the
     // very same frame, with no mapToItem polling and no one-frame lag.
-    vec2 s0 = clipToPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy, 0.0, 1.0));
-    vec2 sx = clipToPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy + vec2(1.0, 0.0), 0.0, 1.0)) - s0;
-    vec2 sy = clipToPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy + vec2(0.0, 1.0), 0.0, 1.0)) - s0;
+    vec2 s0 = clipToMonitorPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy, 0.0, 1.0));
+    vec2 sx = clipToMonitorPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy + vec2(1.0, 0.0), 0.0, 1.0)) - s0;
+    vec2 sy = clipToMonitorPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy + vec2(0.0, 1.0), 0.0, 1.0)) - s0;
     mat2 A = mat2(sx, sy);
 
-    vec2 origin = s0 - A * qt_Vertex.xy; // screen px of the panel top-left
+    vec2 origin = s0 - A * qt_Vertex.xy; // monitor px of the panel top-left
     vPanelPx = A * lp;
     vScreenPx = origin + vPanelPx;
 
