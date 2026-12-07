@@ -33,7 +33,7 @@ Item {
     property real blurRadius: 16 * Theme.glassBlurStrength // px: лёгкое размытие сэмпла обоев
     property real refraction: Theme.glassRefraction // 0..1: сила загиба фона через край
     property real specular: Math.min(1.2, Theme.glassHighlightStrength) // 0..1.2: яркость кромки и блика
-    property real edgeWidth: 18           // px: ширина полосы преломления у края
+    property real edgeWidth: Theme.glassEdgeWidth // px: ширина полосы преломления у края
     property real shadowStrength: 0.35    // 0..1: внешняя мягкая тень
     property bool shadowEnabled: true     // бар у края экрана отключает: тени нет места затухнуть
     property int shadowSpread: 36         // px: запас под тень вокруг панели
@@ -43,30 +43,15 @@ Item {
                                       && !Theme.obsidianActive && Wallpaper.available
     default property alias content: contentLayer.data
 
-    // Позиция панели в экранных координатах — для выравнивания сэмпла обоев.
-    property point surfacePos: Qt.point(0, 0)
-    function syncSurfacePos() {
-        var w = root.QsWindow ? root.QsWindow.window : null
-        if (!w) return
-        var p = root.mapToItem(null, 0, 0)
-        root.surfacePos = Qt.point((w.x || 0) + p.x, (w.y || 0) + p.y)
-    }
-    onXChanged: syncTimer.restart()
-    onYChanged: syncTimer.restart()
-    onWidthChanged: syncTimer.restart()
-    onHeightChanged: syncTimer.restart()
-    onVisibleChanged: syncTimer.restart()
-    onUseLiquidChanged: syncTimer.restart()
-    onParentChanged: syncTimer.restart()
-    Component.onCompleted: syncTimer.restart()
-    Timer {
-        id: syncTimer
-        interval: 60
-        onTriggered: root.syncSurfacePos()
-    }
-    Connections {
-        target: root.QsWindow ? root.QsWindow.window : null
-        function onVisibleChanged() { syncTimer.restart() }
+    // Позиция панели для шейдера НЕ нужна: вершинный шейдер считает экранную
+    // позицию из qt_Matrix per-draw — нулевой лаг при любых анимациях,
+    // включая scale и Translate, которые не меняют x/y.
+
+    // Скрытая отладка шейдера: LIQUIDGLASS_DEBUG=1 — краевая полоса цветом,
+    // 2 — нормали SDF цветом, 3 — сырые обои без смещения (проверка швов/флипа).
+    readonly property int glassDebug: {
+        var v = parseInt(Quickshell.env("LIQUIDGLASS_DEBUG") || "0")
+        return isNaN(v) ? 0 : Math.max(0, Math.min(3, v))
     }
 
     // Обои-подложка: сэмплируется шейдером с выравниванием по экрану.
@@ -123,12 +108,15 @@ Item {
         z: 2
 
         property var uWallpaper: wallpaperSource
-        property vector4d uGeom: Qt.vector4d(root.width, root.height, root.surfacePos.x, root.surfacePos.y)
-        property vector4d uWall: Qt.vector4d(Screen.width, Screen.height, root.shadowEnabled ? root.shadowSpread : 0, 0)
-        property vector4d uLook: Qt.vector4d(root.effectiveRadius, root.edgeWidth,
-                                             root.refraction * root.edgeWidth, root.blurRadius)
-        property vector4d uLight: Qt.vector4d(root.specular, root.glassStrength, 1.0,
-                                              (root.elevated && root.shadowEnabled ? root.shadowStrength : 0) * (root.darkMode ? 1.25 : 1.0))
+        property vector4d uGeom: Qt.vector4d(root.width, root.height,
+                                             root.shadowEnabled ? root.shadowSpread : 0, root.glassDebug)
+        property vector4d uWall: Qt.vector4d(Screen.width, Screen.height,
+                                             root.edgeWidth, root.refraction * 24.0)
+        property vector4d uLook: Qt.vector4d(root.effectiveRadius, root.blurRadius,
+                                             root.specular, Theme.glassAberration)
+        property vector4d uLight: Qt.vector4d(root.glassStrength,
+                                              (root.elevated && root.shadowEnabled ? root.shadowStrength : 0) * (root.darkMode ? 1.25 : 1.0),
+                                              0, 0)
         property vector4d uGrade: Qt.vector4d(root.darkMode ? 0.045 : 0.06, 1.3, 0.02, 0)
 
         vertexShader: "shaders/LiquidGlass.vert.qsb"

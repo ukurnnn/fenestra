@@ -293,6 +293,8 @@ Flickable {
                                             GlassSlider { label: "Рамки"; value: Theme.glassBorderStrength; minVal: 0.0; maxVal: 2.0; onMoved: (v) => Theme.setGlassBorderStrength(v) }
                                             GlassSlider { label: "Преломление"; value: Theme.glassRefraction; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassRefraction(v) }
                                             GlassSlider { label: "Сила размытия"; value: Theme.glassBlurStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassBlurStrength(v) }
+                                            GlassSlider { label: "Кромка"; value: Theme.glassEdgeWidth; minVal: 8.0; maxVal: 32.0; onMoved: (v) => Theme.setGlassEdgeWidth(v) }
+                                            GlassSlider { label: "Аберрация"; value: Theme.glassAberration; minVal: 0.0; maxVal: 1.5; onMoved: (v) => Theme.setGlassAberration(v) }
 
                                             Item {
                                                 width: parent.width

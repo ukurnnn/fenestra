@@ -1,18 +1,41 @@
 #version 440
 layout(location = 0) in vec4 qt_Vertex;
 layout(location = 1) in vec2 qt_Multiplier0;
-layout(location = 0) out vec2 vUv;
+layout(location = 0) out vec2 vPanelPx;   // panel-local px (0..size inside, negative in the shadow margin)
+layout(location = 1) out vec2 vScreenPx;  // position of this fragment on the monitor (px)
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    vec4 uGeom;   // xy = panel size (px), zw = panel origin on screen (px)
-    vec4 uWall;   // xy = wallpaper (screen) size (px), z = shadow margin (px), w = unused
-    vec4 uLook;   // x = radius (px), y = edge band width (px), z = max refraction (px), w = blur radius (px)
-    vec4 uLight;  // x = specular 0..1, y = strength 0..1, z = chromatic aberration (px), w = shadow strength 0..1
+    vec4 uGeom;   // xy = panel size (px), z = shadow margin (px), w = debug mode (0..3)
+    vec4 uWall;   // xy = wallpaper (screen) size (px), z = edge band width (px), w = max refraction offset (px)
+    vec4 uLook;   // x = corner radius (px), y = blur radius (px), z = specular 0..1.2, w = aberration 0..1.5
+    vec4 uLight;  // x = glass strength 0..1, y = shadow strength 0..1, zw = unused
     vec4 uGrade;  // x = brightness add, y = saturation 0..2, z = neutral fill 0..0.2, w = unused
 } ubuf;
 
+// clip space -> monitor px. GL convention: NDC y is up, screen y is down.
+// If a non-GL RHI backend were ever used, debug mode 3 (raw wallpaper)
+// would show a vertical flip - the marker for this formula.
+vec2 clipToPx(vec4 clip) {
+    vec2 ndc = clip.xy / clip.w;
+    return vec2((ndc.x + 1.0) * 0.5 * ubuf.uWall.x, (1.0 - ndc.y) * 0.5 * ubuf.uWall.y);
+}
+
 void main() {
-    vUv = qt_Multiplier0;
+    vec2 margin = vec2(ubuf.uGeom.z);
+    vec2 lp = qt_Vertex.xy - margin; // panel-local px at this vertex
+
+    // The item -> screen map is affine. Extract its linear part right here,
+    // per draw call: any scale/Translate animation is accounted for in the
+    // very same frame, with no mapToItem polling and no one-frame lag.
+    vec2 s0 = clipToPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy, 0.0, 1.0));
+    vec2 sx = clipToPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy + vec2(1.0, 0.0), 0.0, 1.0)) - s0;
+    vec2 sy = clipToPx(ubuf.qt_Matrix * vec4(qt_Vertex.xy + vec2(0.0, 1.0), 0.0, 1.0)) - s0;
+    mat2 A = mat2(sx, sy);
+
+    vec2 origin = s0 - A * qt_Vertex.xy; // screen px of the panel top-left
+    vPanelPx = A * lp;
+    vScreenPx = origin + vPanelPx;
+
     gl_Position = ubuf.qt_Matrix * qt_Vertex;
 }
