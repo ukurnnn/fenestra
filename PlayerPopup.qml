@@ -10,10 +10,8 @@ PopupWindow {
     id: root
 
     anchor.window: mainPanel
-    anchor.rect.x: anchorItem
-        ? Math.max(8, Math.min(mainPanel.width - width - 8,
-            anchorItem.mapToItem(mainPanel.contentItem, 0, 0).x + anchorItem.width / 2 - width / 2))
-        : (mainPanel.width - width) / 2
+    anchor.rect.x: Math.max(8, Math.min(mainPanel.width - width - 8,
+        (root.anchorCenterX >= 0 ? root.anchorCenterX : fallbackCenterX()) - width / 2))
     anchor.rect.y: 48
     anchor.rect.width: 1
     anchor.rect.height: 1
@@ -28,6 +26,10 @@ PopupWindow {
     }
 
     property var anchorItem: null
+    // Центр острова плеера в координатах панели (задаётся из shell.qml).
+    // Явное число вместо mapToItem: позиция попапа должна пересчитываться,
+    // когда остров меняет ширину/сдвигается. -1 — вычислить по anchorItem.
+    property real anchorCenterX: -1
     property var player: null
     property var playersList: []
     property string pinnedId: ""
@@ -48,7 +50,6 @@ PopupWindow {
     readonly property real progress: length > 0 ? Math.max(0, Math.min(1, shownPos / length)) : 0
     readonly property string playerName: player ? (player.identity || "Плеер") : ""
     readonly property bool canSeekNow: player !== null && length > 0 && player.canSeek !== false
-    readonly property string statusText: !player ? "Нет активного плеера" : (player.isPlaying ? "Сейчас играет" : "Пауза")
     readonly property string loopLabel: loopState === 1 ? "Трек" : (loopState === 2 ? "Плейлист" : "Выкл")
 
     function isFreshPlayer(candidate) {
@@ -60,6 +61,12 @@ PopupWindow {
     IpcHandler {
         target: "playerpopup"
         function toggle(): void { root.visible = !root.visible }
+    }
+
+    function fallbackCenterX() {
+        if (!root.anchorItem) return mainPanel.width / 2
+        var p = root.anchorItem.mapToItem(mainPanel.contentItem, 0, 0)
+        return p.x + root.anchorItem.width / 2
     }
 
     function formatTime(sec) {
@@ -109,12 +116,12 @@ PopupWindow {
 
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
-        root.playersList = players || []
 
         var selection = PlayerSelection.choose(players, root.pinnedId, function(p) { return root.isFreshPlayer(p) })
         var chosen = selection.player
+        root.playersList = PlayerSelection.candidates(players, function(p) { return root.isFreshPlayer(p) })
         root.pinnedId = selection.pinnedId
-        if (!chosen && players && players.length > 0) chosen = players[0]
+        if (selection.changing === true) switchTimer.restart()
 
         if (!chosen && root.trackText !== "") {
             retryTimer1.restart()
@@ -176,6 +183,19 @@ PopupWindow {
         function onValuesChanged() { root.updatePlayer() }
     }
 
+    Instantiator {
+        model: Mpris.players
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            ignoreUnknownSignals: true
+            function onIsPlayingChanged() { root.updatePlayer() }
+            function onPlaybackStateChanged() { root.updatePlayer() }
+            function onTrackTitleChanged() { root.updatePlayer() }
+            function onTrackArtistChanged() { root.updatePlayer() }
+        }
+    }
+
     Connections {
         target: root.player
         ignoreUnknownSignals: true
@@ -194,6 +214,13 @@ PopupWindow {
 
     Timer { id: retryTimer1; interval: 350; repeat: false; onTriggered: root.updatePlayer() }
     Timer { id: retryTimer2; interval: 900; repeat: false; onTriggered: root.updatePlayer() }
+
+    Timer {
+        id: switchTimer
+        interval: 320
+        repeat: false
+        onTriggered: root.updatePlayer()
+    }
 
     Timer {
         interval: 500
@@ -362,33 +389,44 @@ PopupWindow {
                 spacing: 8
 
                 RowLayout {
+                    id: topRow
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Row {
-                        spacing: 6
+                    ListView {
+                        id: chipsRow
                         visible: root.playersList.length > 1
-                        Repeater {
-                            model: root.playersList
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: chipText.implicitWidth + 18
-                                height: 24
-                                radius: 12
-                                color: root.player === modelData ? Theme.accent : Theme.chipFill
-                                border.color: root.player === modelData ? Theme.accent : Theme.chipFillHover
-                                border.width: 1
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                                Text {
-                                    id: chipText
-                                    anchors.centerIn: parent
-                                    text: modelData.identity || "player"
-                                    color: root.player === modelData ? Theme.bg : Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
-                                    font.bold: root.player === modelData
-                                }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectPlayer(modelData.identity || "") }
+                        Layout.preferredWidth: Math.min(contentWidth, topRow.width - volumeGroup.width - 16)
+                        Layout.preferredHeight: 24
+                        height: 24
+                        orientation: ListView.Horizontal
+                        spacing: 6
+                        clip: true
+                        interactive: contentWidth > width
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: root.playersList
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: Math.min(105, chipText.implicitWidth + 18)
+                            height: 24
+                            radius: 12
+                            color: root.player === modelData ? Theme.accent : Theme.chipFill
+                            border.color: root.player === modelData ? Theme.accent : Theme.chipFillHover
+                            border.width: 1
+                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Text {
+                                id: chipText
+                                anchors.centerIn: parent
+                                width: Math.min(implicitWidth, parent.width - 12)
+                                text: modelData.identity || "player"
+                                color: root.player === modelData ? Theme.bg : Theme.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                                font.bold: root.player === modelData
+                                elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignHCenter
                             }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectPlayer(modelData.identity || "") }
                         }
                     }
 
@@ -414,35 +452,10 @@ PopupWindow {
                         }
                     }
 
-                    Rectangle {
-                        height: 24
-                        width: statusRow.implicitWidth + 16
-                        radius: 12
-                        color: root.player && root.player.isPlaying ? Qt.rgba(Theme.green.r, Theme.green.g, Theme.green.b, 0.18) : Theme.chipFill
-                        border.color: root.player && root.player.isPlaying ? Qt.rgba(Theme.green.r, Theme.green.g, Theme.green.b, 0.4) : Theme.chipFillHover
-                        border.width: 1
-                        Row {
-                            id: statusRow
-                            anchors.centerIn: parent
-                            spacing: 5
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.player && root.player.isPlaying ? "󰝚" : "󰏤"
-                                color: root.player && root.player.isPlaying ? Theme.green : Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.statusText
-                                color: root.player && root.player.isPlaying ? Theme.green : Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
-                            }
-                        }
-                    }
-
                     Item { Layout.fillWidth: true }
 
                     Row {
+                        id: volumeGroup
                         spacing: 6
                         visible: root.player !== null && root.player.volumeSupported !== false
                         Text {
@@ -714,9 +727,11 @@ PopupWindow {
                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                         elide: Text.ElideRight
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                     }
-                    Item { Layout.fillWidth: true; visible: !(root.shuffle || root.loopState !== 0) }
                     Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: "Space — пауза  ·  ←/→ — перемотка  ·  Shift+←/→ — трек  ·  ↑/↓ — громкость"
                         color: Theme.overlay
                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9

@@ -23,6 +23,7 @@ Item {
     property int lastFreshAt: 0
     readonly property int staleGraceMs: 2500
     property bool pendingStale: false
+    property bool switchPending: false
     readonly property real progress: (length > 0 && position >= 0) ? Math.max(0, Math.min(1, position / length)) : 0
     readonly property bool playing: player ? player.isPlaying : false
     readonly property bool hasTrack: trackText !== "" || artistText !== ""
@@ -103,10 +104,12 @@ Item {
 
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
-        root.playersList = players || []
         var pinned = (root.popup && root.popup.pinnedId) ? root.popup.pinnedId : root.localPinnedId
         var selection = PlayerSelection.choose(players, pinned, function(p) { return root.isFreshPlayer(p) })
         var chosen = selection.player
+        root.playersList = PlayerSelection.candidates(players, function(p) { return root.isFreshPlayer(p) })
+        root.switchPending = selection.changing === true
+        if (root.switchPending) switchTimer.restart()
         if (root.popup && selection.pinnedId !== root.popup.pinnedId) root.popup.pinnedId = selection.pinnedId
         root.localPinnedId = selection.pinnedId
 
@@ -156,6 +159,22 @@ Item {
         function onValuesChanged() { root.updatePlayer() }
     }
 
+    // Mpris.players меняется только при появлении/исчезновении плеера.
+    // Старт/пауза в другом приложении — сигнал самого плеера, поэтому
+    // слушаем всех, иначе бар не узнает, что заиграл другой источник.
+    Instantiator {
+        model: Mpris.players
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            ignoreUnknownSignals: true
+            function onIsPlayingChanged() { root.updatePlayer() }
+            function onPlaybackStateChanged() { root.updatePlayer() }
+            function onTrackTitleChanged() { root.updatePlayer() }
+            function onTrackArtistChanged() { root.updatePlayer() }
+        }
+    }
+
     Connections {
         target: root.popup
         ignoreUnknownSignals: true
@@ -190,6 +209,15 @@ Item {
 
     Timer { id: retryTimer; interval: 350; repeat: false; onTriggered: root.updatePlayer() }
     Timer { id: retryTimer2; interval: 900; repeat: false; onTriggered: root.updatePlayer() }
+
+    // Правило выбора держит смену плеера 300 мс; переспрашиваем чуть позже,
+    // чтобы бар переключился сразу после истечения задержки.
+    Timer {
+        id: switchTimer
+        interval: 320
+        repeat: false
+        onTriggered: root.updatePlayer()
+    }
 
     Timer {
         id: freshnessTimer

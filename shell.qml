@@ -593,6 +593,7 @@ ShellRoot {
     PlayerPopup {
         id: playerPopup
         anchorItem: mprisContent
+        anchorCenterX: mprisIsland.x + mprisIsland.width / 2
     }
 
     SystemMonitorPopup {
