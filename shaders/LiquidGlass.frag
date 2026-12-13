@@ -5,7 +5,7 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    vec4 uGeom;   // xy = panel size (px), z = shadow margin (px), w = debug mode (0..3)
+    vec4 uGeom;   // xy = panel size (px), z = shadow margin (px), w = unused
     vec4 uWall;   // xy = wallpaper (screen) size (px), z = edge band width (px), w = max refraction offset (px)
     vec4 uLook;   // x = corner radius (px), y = blur radius (px), z = specular 0..1.2, w = aberration 0..1.5
     vec4 uLight;  // x = glass strength 0..1, y = shadow strength 0..1, zw = unused
@@ -76,21 +76,6 @@ void main() {
         return;
     }
 
-    // Debug 2: SDF normals as color (r/g = x/y of the normal).
-    if (ubuf.uGeom.w > 1.5 && ubuf.uGeom.w < 2.5) {
-        vec2 n = sdfNormal(px, hsize, r);
-        fragColor = vec4(n * 0.5 + 0.5, 0.0, fill) * ubuf.qt_Opacity;
-        return;
-    }
-
-    // Debug 1: edge band as color (center = dark blue, edge = yellow).
-    if (ubuf.uGeom.w > 0.5 && ubuf.uGeom.w < 1.5) {
-        float t = clamp(1.0 + sdf / max(ubuf.uWall.z, 1.0), 0.0, 1.0);
-        vec3 band = mix(vec3(0.05, 0.10, 0.35), vec3(1.0, 0.85, 0.15), t);
-        fragColor = vec4(band * fill, fill) * ubuf.qt_Opacity;
-        return;
-    }
-
     if (fill <= 0.0005) {
         // Strictly zero outside the panel shape: the refraction layer never
         // bleeds past the rounded rect (the shadow is a separate pass).
@@ -102,13 +87,6 @@ void main() {
     // position is the wallpaper position. With zero refraction and blur
     // this is pixel-identical to the desktop around the panel.
     vec2 wuv = vScreenPx / ubuf.uWall.xy;
-
-    // Debug 3: raw wallpaper without offset/blur/grade (alignment and
-    // y-flip check; also verifies zero seams around the panel).
-    if (ubuf.uGeom.w > 2.5) {
-        fragColor = vec4(sampleWall(wuv), fill) * ubuf.qt_Opacity;
-        return;
-    }
 
     // Edge refraction. t: 0 in the middle, 1 at the very edge.
     float t = clamp(1.0 + sdf / max(ubuf.uWall.z, 1.0), 0.0, 1.0);

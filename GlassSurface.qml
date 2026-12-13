@@ -41,18 +41,16 @@ Item {
 
     readonly property bool useLiquid: root.liquidEnabled && Theme.glassEnabled
                                       && !Theme.obsidianActive && Wallpaper.available
+    // Слой-копия обоев (liquidFx) рисует обои, а не то, что реально под панелью:
+    // он корректен только в режиме xray композитора. По умолчанию (Преломление
+    // = 0) не рисуется вообще — стекло показывается через композитный blur
+    // (non-xray) поверх полупрозрачной подложки baseLayer.
+    readonly property bool wallpaperFxActive: root.useLiquid && root.refraction > 0
     default property alias content: contentLayer.data
 
     // Позиция панели для шейдера НЕ нужна: вершинный шейдер считает экранную
     // позицию из qt_Matrix per-draw — нулевой лаг при любых анимациях,
     // включая scale и Translate, которые не меняют x/y.
-
-    // Скрытая отладка шейдера: LIQUIDGLASS_DEBUG=1 — краевая полоса цветом,
-    // 2 — нормали SDF цветом, 3 — сырые обои без смещения (проверка швов/флипа).
-    readonly property int glassDebug: {
-        var v = parseInt(Quickshell.env("LIQUIDGLASS_DEBUG") || "0")
-        return isNaN(v) ? 0 : Math.max(0, Math.min(3, v))
-    }
 
     // === Позиция окна на мониторе ===
     // Шейдер считает monitor-px из qt_Matrix, но viewport — это ОКНО, а не
@@ -146,11 +144,11 @@ Item {
     ShaderEffect {
         id: liquidFx
         anchors.fill: parent
-        visible: root.useLiquid
+        visible: root.wallpaperFxActive
         z: 2
 
         property var uWallpaper: wallpaperSource
-        property vector4d uGeom: Qt.vector4d(root.width, root.height, 0, root.glassDebug)
+        property vector4d uGeom: Qt.vector4d(root.width, root.height, 0, 0)
         property vector4d uWall: Qt.vector4d(Screen.width, Screen.height,
                                              root.edgeWidth, root.refraction * 24.0)
         property vector4d uLook: Qt.vector4d(root.effectiveRadius, root.blurRadius,
@@ -192,7 +190,7 @@ Item {
         color: root.base
         border.color: root.edge
         border.width: root.borderWidth
-        visible: !root.useLiquid || liquidFx.status === ShaderEffect.Error
+        visible: !root.wallpaperFxActive || liquidFx.status === ShaderEffect.Error
         z: 3
 
         Behavior on color {
@@ -217,7 +215,7 @@ Item {
             GradientStop { position: 0.16; color: "transparent" }
             GradientStop { position: 1.0; color: "transparent" }
         }
-        visible: !root.useLiquid && root.highlight && Theme.glassEnabled
+        visible: !root.wallpaperFxActive && root.highlight && Theme.glassEnabled
         z: 4
     }
 

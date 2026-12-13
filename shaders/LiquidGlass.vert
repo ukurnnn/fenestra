@@ -6,7 +6,7 @@ layout(location = 1) out vec2 vScreenPx;  // position of this fragment on the mo
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    vec4 uGeom;   // xy = panel size (px), z = shadow margin (px), w = debug mode (0..3)
+    vec4 uGeom;   // xy = panel size (px), z = shadow margin (px), w = unused
     vec4 uWall;   // xy = wallpaper (screen) size (px), z = edge band width (px), w = max refraction offset (px)
     vec4 uLook;   // x = corner radius (px), y = blur radius (px), z = specular 0..1.2, w = aberration 0..1.5
     vec4 uLight;  // x = glass strength 0..1, y = shadow strength 0..1, zw = unused
@@ -17,8 +17,7 @@ layout(std140, binding = 0) uniform buf {
 // clip space -> monitor px. The render target is the WINDOW, not the whole
 // monitor: the bar is a 1920x52 strip at (0,0), the control center is
 // 1920x1032 at (0,48) (the bar's exclusive zone), popups are small windows.
-// GL convention: NDC y is up, screen y is down. If a non-GL RHI backend were
-// ever used, debug mode 3 (raw wallpaper) would show a vertical flip.
+// GL convention: NDC y is up, screen y is down.
 vec2 clipToMonitorPx(vec4 clip) {
     vec2 ndc = clip.xy / clip.w;
     return ubuf.uWin.zw + vec2((ndc.x + 1.0) * 0.5 * ubuf.uWin.x,
@@ -38,8 +37,11 @@ void main() {
     mat2 A = mat2(sx, sy);
 
     vec2 origin = s0 - A * qt_Vertex.xy; // monitor px of the panel top-left
-    vPanelPx = A * lp;
-    vScreenPx = origin + vPanelPx;
+    // SDF expects CENTERED coords (sdfRR treats p=0 as the panel center).
+    // Wallpaper sampling keeps the uncentered position: lp=0 is the panel's
+    // top-left corner on the monitor.
+    vPanelPx = A * (lp - 0.5 * ubuf.uGeom.xy);
+    vScreenPx = origin + A * lp;
 
     gl_Position = ubuf.qt_Matrix * qt_Vertex;
 }
