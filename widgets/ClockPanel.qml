@@ -150,6 +150,16 @@ PanelWindow {
         item: root.minimal && minimalLoader.item ? minimalLoader.item.maskArea : surface
     }
 
+    // Фон панели — общий GlassSurface по текущему стилю темы (стекло/
+    // классика/обсидиан) + композитный blur. Локальный фон не рисуем.
+    readonly property bool showGlass: !(root.minimal && !WidgetConfig.editMode)
+
+    BackgroundEffect.blurRegion: Region {
+        radius: surface.radius
+        item: Theme.glassEnabled && Theme.glassBlur && root.showGlass
+              && root.shown ? surface : null
+    }
+
     Rectangle {
         id: surface
         opacity: root.shown ? 1 : 0
@@ -161,11 +171,17 @@ PanelWindow {
         x: root.resolveX()
         y: root.resolveY()
         radius: 18
-        color: root.minimal && !WidgetConfig.editMode ? "transparent" : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.94)
-        border.color: root.minimal && !WidgetConfig.editMode ? "transparent" : (WidgetConfig.editMode ? Theme.accent : Theme.surface1)
-        border.width: WidgetConfig.editMode ? 2 : (root.minimal ? 0 : 1)
+        color: "transparent"
 
-        Behavior on border.color { ColorAnimation { duration: 140 } }
+        GlassSurface {
+            id: backdrop
+            anchors.fill: parent
+            visible: root.showGlass
+            radius: surface.radius
+            base: Theme.glassPanel
+            edge: WidgetConfig.editMode ? Theme.accent : Theme.glassEdge
+            borderWidth: WidgetConfig.editMode ? 2 : 1
+        }
 
         Component {
             id: digitalClock
