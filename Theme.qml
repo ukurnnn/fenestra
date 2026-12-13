@@ -365,10 +365,8 @@ Item {
     property color glassBorderStrong: root.obsidianActive ? root.solidBorderStrong : (root.glassEnabled ? root.glassLine(0.34) : surface1)
     property color glassHighlight: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.30) : "transparent")
     property color glassHighlightSoft: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.16) : "transparent")
-    readonly property color glassShadow: root.obsidianActive ? "transparent" : (root.glassEnabled ? Qt.rgba(0, 0, 0, Math.max(0, Math.min(0.6, 0.26 * root.glassOpacity))) : "transparent")
     readonly property color glassEdge: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.28) : "transparent")
     readonly property color glassInnerGlow: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.22) : "transparent")
-    readonly property color glassDepthShadow: root.obsidianActive ? "transparent" : (root.glassEnabled ? Qt.rgba(0, 0, 0, Math.min(0.5, 0.30 * root.glassOpacity)) : "transparent")
     readonly property color glassPanelSoft: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? root.glassFill(surface, 0.06, 0.22) : surface)
 
     // Подложки элементов на стекле (плитки и карточки ЦУ, попапы): лёгкий

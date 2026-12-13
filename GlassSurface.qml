@@ -34,9 +34,6 @@ Item {
     property real refraction: Theme.glassRefraction // 0..1: сила загиба фона через край
     property real specular: Math.min(1.2, Theme.glassHighlightStrength) // 0..1.2: яркость кромки и блика
     property real edgeWidth: Theme.glassEdgeWidth // px: ширина полосы преломления у края
-    property real shadowStrength: 0.35    // 0..1: внешняя мягкая тень
-    property bool shadowEnabled: true     // бар у края экрана отключает: тени нет места затухнуть
-    property int shadowSpread: 36         // px: запас под тень вокруг панели
     property bool darkMode: Theme.isDark
 
     readonly property bool useLiquid: root.liquidEnabled && Theme.glassEnabled
@@ -110,37 +107,14 @@ Item {
         visible: true
     }
 
-    // 1. Depth shadow. Sits behind the translucent base and peeks out below it.
-    Rectangle {
-        id: softShadowLayer
-        x: 0
-        y: 3
-        width: parent.width
-        height: parent.height
-        radius: root.effectiveRadius + 2
-        color: Qt.rgba(0, 0, 0, Theme.glassDepthShadow.a * 0.5)
-        visible: !root.useLiquid && root.shadowEnabled && root.elevated && Theme.glassEnabled
-        z: 0
-    }
+    // Внешние тени убраны: при окне в размер панели они обрезались краем окна
+    // (прямоугольные пятна), а в стекле глубину дают кромка и композитный blur.
+    // Тень не рисуется и в fallback: surface отделяется кромкой и заливкой.
 
-    Rectangle {
-        id: shadowLayer
-        x: 0
-        y: 8
-        width: parent.width
-        height: parent.height
-        radius: root.effectiveRadius + 2
-        color: Theme.glassDepthShadow
-        visible: !root.useLiquid && root.shadowEnabled && root.elevated && Theme.glassEnabled
-        z: 1
-    }
-
-    // Liquid Glass: два прохода одним шейдером.
-    // 1) Рефракция — ровно по размеру панели, БЕЗ запаса наружу: за пределами
-    //    скруглённой формы альфа строго 0, ничего не торчит за края.
-    // 2) Тень — отдельный проход (uGrade.w=1) с запасом shadowSpread вокруг,
-    //    сэмплы обоев не берёт. Бар отключает тень целиком (shadowEnabled:
-    //    false): её некуда затухнуть в узком окне.
+    // Liquid Glass: копия обоев с рефракцией по краю. Ровно по размеру панели,
+    // БЕЗ запаса наружу: за пределами скруглённой формы альфа строго 0.
+    // Активен только при Преломление > 0 (см. wallpaperFxActive): в дефолте
+    // стекло = композитный blur + baseLayer, никаких обоев внутри панели.
     ShaderEffect {
         id: liquidFx
         anchors.fill: parent
@@ -157,26 +131,6 @@ Item {
         property vector4d uGrade: Qt.vector4d(root.darkMode ? 0.045 : 0.06, 1.3, 0.02, 0)
         property vector4d uWin: Qt.vector4d(root.winSize.width, root.winSize.height,
                                             root.winOrigin.x, root.winOrigin.y)
-
-        vertexShader: "shaders/LiquidGlass.vert.qsb"
-        fragmentShader: "shaders/LiquidGlass.frag.qsb"
-    }
-
-    // Внешняя мягкая тень — отдельный проход того же шейдера.
-    ShaderEffect {
-        id: shadowFx
-        anchors.fill: parent
-        anchors.margins: -root.shadowSpread
-        visible: root.useLiquid && root.shadowEnabled && root.elevated && root.shadowStrength > 0
-        z: 1
-
-        property var uWallpaper: wallpaperSource
-        property vector4d uGeom: Qt.vector4d(root.width, root.height, root.shadowSpread, 0)
-        property vector4d uWall: Qt.vector4d(Screen.width, Screen.height, root.edgeWidth, 0)
-        property vector4d uLook: Qt.vector4d(root.effectiveRadius, 0, 0, 0)
-        property vector4d uLight: Qt.vector4d(0, root.shadowStrength * (root.darkMode ? 1.25 : 1.0), 0, 0)
-        property vector4d uGrade: Qt.vector4d(0, 0, 0, 1)
-        property vector4d uWin: liquidFx.uWin
 
         vertexShader: "shaders/LiquidGlass.vert.qsb"
         fragmentShader: "shaders/LiquidGlass.frag.qsb"

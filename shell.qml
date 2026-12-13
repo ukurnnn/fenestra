@@ -136,7 +136,6 @@ ShellRoot {
             base: Theme.glassPanel
             edge: Theme.glassBorder
             elevated: true
-            shadowEnabled: false
             highlight: BarConfig.style !== "full"
             borderWidth: BarConfig.style === "full" ? 0 : 1
             opacity: BarConfig.style !== "islands" ? 1 : 0
@@ -169,7 +168,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -232,7 +230,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -278,7 +275,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -374,7 +370,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -408,7 +403,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -442,7 +436,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -476,7 +469,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -509,7 +501,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -543,7 +534,6 @@ ShellRoot {
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             elevated: BarConfig.style === "islands"
-            shadowEnabled: false
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
