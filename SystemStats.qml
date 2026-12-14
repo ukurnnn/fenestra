@@ -13,11 +13,14 @@ Item {
     property real ramUsage: 0
     property int ramUsedMb: 0
     property int ramTotalMb: 0
+    property real cpuTemp: -1
+    readonly property bool tempAvailable: root.cpuTemp >= 0
 
     property var prevCpuStats: null
     property int sampleCount: 0
     property var cpuHistory: []
     property var ramHistory: []
+    property var tempHistory: []
     readonly property int historyLimit: 60
 
     function pushHistory(list, value) {
@@ -27,10 +30,13 @@ Item {
         return next
     }
 
-    // One process for CPU and memory counters, so the gauges agree.
+    // One process for CPU, memory and temperature counters, so the gauges
+    // agree. The thermal file is optional; cat keeps the other two even when
+    // it is missing and stderr is collected only to keep the log clean.
     Process {
         id: statsProc
-        command: ["cat", "/proc/stat", "/proc/meminfo"]
+        command: ["cat", "/proc/stat", "/proc/meminfo", "/sys/class/thermal/thermal_zone0/temp"]
+        stderr: StdioCollector {}
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = this.text.split("\n")
@@ -56,6 +62,21 @@ Item {
                     root.ramUsedMb = Math.round((memTotal - memAvail) / 1024)
                 }
 
+                // thermal_zone0/temp is a bare millidegree value; /proc files
+                // never produce a line that is only digits.
+                let celsius = -1
+                for (const line of lines) {
+                    const token = line.trim()
+                    if (/^\d+$/.test(token)) {
+                        const value = parseInt(token) / 1000
+                        if (value >= 0 && value <= 150) celsius = value
+                    }
+                }
+                if (celsius >= 0) {
+                    root.cpuTemp = celsius
+                    root.tempHistory = root.pushHistory(root.tempHistory, celsius)
+                }
+
                 // Replace the arrays so graph bindings see the new sample.
                 root.cpuHistory = root.pushHistory(root.cpuHistory, root.cpuUsage)
                 root.ramHistory = root.pushHistory(root.ramHistory, root.ramUsage)
@@ -64,6 +85,9 @@ Item {
         }
     }
 
+    // 1 Hz is already a low background rate: one `cat` per second gives the
+    // popup a full 60-second history the moment it opens. At 5–10 s the graph
+    // would be visibly jagged, so the extra CPU cost is not worth it.
     Timer {
         interval: 1000
         running: true

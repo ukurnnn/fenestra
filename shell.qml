@@ -590,7 +590,6 @@ ShellRoot {
         id: sysPopup
         panelWindow: mainPanel
         anchorItem: sysRow
-        monitor: sysRow
     }
 
     AudioPopup {

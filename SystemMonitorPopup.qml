@@ -16,7 +16,7 @@ PopupWindow {
     anchor.rect.height: 1
 
     implicitWidth: 280
-    implicitHeight: 148
+    implicitHeight: contentColumn.implicitHeight + 28
     visible: false
     color: "transparent"
 
@@ -26,7 +26,6 @@ PopupWindow {
 
     property var panelWindow: null
     property var anchorItem: null
-    property var monitor: null
 
     function drawSparkline(canvas, history, color) {
         var ctx = canvas.getContext("2d")
@@ -47,14 +46,17 @@ PopupWindow {
     }
 
     Connections {
-        target: monitor
+        target: SystemStats
         function onCpuHistoryChanged() { cpuCanvas.requestPaint() }
         function onRamHistoryChanged() { ramCanvas.requestPaint() }
+        function onTempHistoryChanged() { tempCanvas.requestPaint() }
+        function onTempAvailableChanged() { tempCanvas.requestPaint() }
     }
 
-    onMonitorChanged: {
+    Component.onCompleted: {
         cpuCanvas.requestPaint()
         ramCanvas.requestPaint()
+        tempCanvas.requestPaint()
     }
 
     CloseHandler { target: root }
@@ -77,6 +79,7 @@ PopupWindow {
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         ColumnLayout {
+            id: contentColumn
             anchors.fill: parent
             anchors.margins: 14
             spacing: 8
@@ -119,7 +122,7 @@ PopupWindow {
                 }
                 Text {
                     Layout.minimumWidth: 34
-                    text: Math.round(monitor ? monitor.cpuUsage : 0) + "%"
+                    text: Math.round(SystemStats.cpuUsage) + "%"
                     color: Theme.fg
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
@@ -129,7 +132,7 @@ PopupWindow {
                     id: cpuCanvas
                     Layout.fillWidth: true
                     height: 32
-                    onPaint: root.drawSparkline(cpuCanvas, monitor ? monitor.cpuHistory : [], Theme.accent)
+                    onPaint: root.drawSparkline(cpuCanvas, SystemStats.cpuHistory, Theme.accent)
                 }
             }
 
@@ -145,7 +148,7 @@ PopupWindow {
                 }
                 Text {
                     Layout.minimumWidth: 34
-                    text: Math.round(monitor ? monitor.ramUsage : 0) + "%"
+                    text: Math.round(SystemStats.ramUsage) + "%"
                     color: Theme.fg
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 11
@@ -155,7 +158,34 @@ PopupWindow {
                     id: ramCanvas
                     Layout.fillWidth: true
                     height: 32
-                    onPaint: root.drawSparkline(ramCanvas, monitor ? monitor.ramHistory : [], Theme.accent2)
+                    onPaint: root.drawSparkline(ramCanvas, SystemStats.ramHistory, Theme.accent2)
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                visible: SystemStats.tempAvailable
+
+                Text {
+                    text: "Темп."
+                    color: Theme.fgMuted
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                }
+                Text {
+                    Layout.minimumWidth: 34
+                    text: Math.round(SystemStats.cpuTemp) + "°C"
+                    color: Theme.fg
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 11
+                    horizontalAlignment: Text.AlignRight
+                }
+                Canvas {
+                    id: tempCanvas
+                    Layout.fillWidth: true
+                    height: 32
+                    onPaint: root.drawSparkline(tempCanvas, SystemStats.tempHistory, Theme.orange)
                 }
             }
         }
