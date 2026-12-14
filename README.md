@@ -156,6 +156,23 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 
 Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 4 removes shader refraction/aberration and the wallpaper copy; obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`) are ignored without errors, and tuning values from older versions reset to defaults. Blur strength, vibrancy and grain are configured in niri (`blur { passes, noise }` and the `background-effect` layer rule for `^quickshell`).
 
+Keep the layer-rule `saturation` neutral (`1.00`). Values above `1.0` also affect full-screen transparent desktop-widget surfaces and tint the whole wallpaper blue. A working niri setup:
+
+```kdl
+blur { passes 3 }
+
+layer-rule {
+    match namespace="^quickshell"
+    background-effect {
+        xray false
+        saturation 1.00
+        noise 0.000
+    }
+}
+```
+
+`xray false` blurs what is actually under the surface; `noise 0.000` removes grain.
+
 ### Color presets
 
 Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):
