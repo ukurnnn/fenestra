@@ -60,13 +60,27 @@ PanelWindow {
         if (it.contentHeight !== undefined) return it.contentHeight
         return it.implicitHeight
     }
-    readonly property real pageAreaMaxHeight: Math.max(0, 640 - 24 - 4 * 12 - headerRow.implicitHeight - 1 - quickGrid.implicitHeight - escHint.implicitHeight)
+    // Всё, что в панели не является зоной страницы: внешние отступы, шапка,
+    // разделитель, быстрые плитки, подсказка Esc и промежутки между ними.
+    readonly property real pageChromeHeight: 24 + 4 * 12
+        + headerRow.implicitHeight + 1 + quickGrid.implicitHeight + escHint.implicitHeight
+    readonly property real pageAreaMaxHeight: Math.max(0, 640 - root.pageChromeHeight)
+    // Нижняя граница панели — фактическая высота сайдбара. Считаем её из
+    // реальных implicitHeight заголовка и списка страниц, а не из числа
+    // «примерно 500 px»: добавили страницу — панель выросла сама.
+    // 24 — внутренние отступы сайдбара, ещё 24 — внешние отступы contentRow.
+    readonly property real sidebarMinHeight: 24 + 24
+        + sideTitle.implicitHeight + 1 + navCol.implicitHeight + 8 + sidebarCol.spacing * 3
+    // Если контент страницы короче сайдбара, панель не «висит» с пустотой:
+    // зона страницы забирает разницу, а подсказка Esc остаётся у нижнего края.
+    readonly property real pageAreaMinHeight: Math.max(0, root.sidebarMinHeight - root.pageChromeHeight)
     // Высота зоны страницы анимируется на самом pageArea (Behavior on height):
     // панель привязана к contentRow.implicitHeight и следует за ней каждый кадр,
     // поэтому контент и край панели двигаются синхронно и ничего не вылезает
     // за скруглённые углы. Окно (PanelWindow) фиксированное на весь экран и
     // прозрачное — layer-shell поверхность не ресайзится.
-    readonly property real pageAreaHeight: Math.max(0, Math.min(root.pageAreaMaxHeight, root.activePageContentHeight))
+    readonly property real pageAreaHeight: Math.max(root.pageAreaMinHeight,
+        Math.min(root.pageAreaMaxHeight, root.activePageContentHeight))
 
     property string currentPage: "network"
     property string navZone: "sidebar"
@@ -1160,7 +1174,8 @@ PanelWindow {
         x: Math.round((parent.width - width) / 2 + root.panelOffsetX)
         y: Math.round((parent.height - height) / 2 + root.panelOffsetY)
         width: Math.min(860, parent.width - 40)
-        height: Math.min(640, parent.height - 40, contentRow.implicitHeight + 24)
+        height: Math.min(640, parent.height - 40,
+                         Math.max(contentRow.implicitHeight, root.sidebarMinHeight - 24) + 24)
         radius: 20
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
@@ -1214,9 +1229,8 @@ PanelWindow {
                 Layout.fillHeight: true
                 radius: 14
                 color: Theme.surface
-                // Высоту панели задаёт контент страницы, а не список навигации:
-                // implicitHeight не прокидывается в contentRow, при нехватке
-                // места список кнопок скроллится.
+                // Высоту панели задаёт контент страницы или sidebarMinHeight;
+                // сам список навигации при нехватке места скроллится.
                 implicitHeight: 0
 
                 Column {
