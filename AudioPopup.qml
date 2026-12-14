@@ -203,6 +203,35 @@ PopupWindow {
         return out
     }
 
+    function streamNodes() {
+        var out = []
+        var list = root.nodes || []
+        for (var i = 0; i < list.length; i++) {
+            var n = list[i]
+            if (!n || !n.audio || !n.isStream) continue
+            if (n.isSink || n.isSource) continue
+            var name = (n.name || "").toString().toLowerCase()
+            if (name.indexOf("monitor") !== -1) continue
+            out.push(n)
+        }
+        return out
+    }
+
+    function streamLabel(n) {
+        if (!n) return "Приложение"
+        try {
+            if (n.properties) {
+                var p = n.properties
+                var app = p["application.name"] || p["node.name"] || ""
+                var media = p["media.name"] || ""
+                if (app !== "" && media !== "" && app !== media) return app + " · " + media
+                if (app !== "") return app
+                if (media !== "") return media
+            }
+        } catch (e) {}
+        return n.description || n.nickname || n.name || "Приложение"
+    }
+
     function setDefaultSink(node) {
         if (!node) return
         try {
