@@ -14,7 +14,11 @@ PanelWindow {
     readonly property string normalizedEdge: DockConfigJs.normalizePosition(DockConfig.position)
     readonly property bool vertical: normalizedEdge === "left" || normalizedEdge === "right"
     readonly property bool topEdge: normalizedEdge === "top"
-    readonly property int barOffset: topEdge ? (BarConfig.style === "full" ? 44 : 52) : 0
+    // The bar is a normal exclusive-zone surface; the dock is an auto-hiding
+    // overlay, so it keeps exclusiveZone 0 and positions itself below the bar
+    // instead of reserving screen space while hidden.
+    readonly property int barReserve: BarConfig.style === "full" ? 44 : 52
+    readonly property int barOffset: topEdge ? root.barReserve : 0
     readonly property int iconCellSize: DockConfig.iconSize
     readonly property real iconFill: 0.76
     readonly property int iconGap: Math.round(iconCellSize * 0.11)
@@ -24,6 +28,10 @@ PanelWindow {
     readonly property int hiddenDirection: root.revealed ? 0 : (root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1)
     readonly property int dockW: root.vertical ? root.iconCellSize + root.dockPadding * 2 : dockRow.implicitWidth + root.dockPadding * 2
     readonly property int dockH: root.vertical ? dockRow.implicitHeight + root.dockPadding * 2 : root.iconCellSize + root.dockPadding * 2
+    // Center the vertical dock in the area below the bar; if it is taller than
+    // that area, pin it to the top of the usable region instead of clipping it
+    // under the bar.
+    readonly property real verticalDockY: root.barReserve + Math.max(0, (root.height - root.barReserve - root.dockH) / 2)
 
     anchors { top: true; bottom: true; left: true; right: true }
     property int stripHeight: 16
@@ -84,11 +92,11 @@ PanelWindow {
             return 0
         }
         y: {
-            if (root.vertical) return 0
+            if (root.vertical) return root.barReserve
             return root.topEdge ? root.barOffset : parent.height - root.stripHeight
         }
         width: root.vertical ? root.stripHeight : parent.width
-        height: root.vertical ? parent.height : root.stripHeight
+        height: root.vertical ? Math.max(0, parent.height - root.barReserve) : root.stripHeight
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
         onEntered: Qt.callLater(root.syncHover)
@@ -102,7 +110,7 @@ PanelWindow {
             return (parent.width - root.dockW) / 2
         }
         y: {
-            if (root.vertical) return (parent.height - root.dockH) / 2
+            if (root.vertical) return root.verticalDockY
             return root.topEdge ? root.barOffset : parent.height - root.stripHeight - root.dockH
         }
         width: root.vertical ? root.dockW + root.stripHeight : root.dockW
@@ -163,7 +171,7 @@ PanelWindow {
                 var shift = root.hiddenDirection * (root.dockH + root.stripHeight + 4)
                 return root.topEdge ? root.barOffset + root.stripHeight + shift : parent.height - root.stripHeight - root.dockH + shift
             }
-            return (parent.height - root.dockH) / 2
+            return root.verticalDockY
         }
         width: root.dockW
         height: root.dockH
