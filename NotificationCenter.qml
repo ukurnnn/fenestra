@@ -44,7 +44,6 @@ PanelWindow {
         radius: 16
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
-        elevated: true
         highlight: true
         animateColor: true
         opacity: root.visible ? 1 : 0

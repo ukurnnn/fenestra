@@ -171,7 +171,6 @@ PanelWindow {
         base: Theme.glassPanel
         edge: Theme.glassBorder
         borderWidth: 1
-        elevated: true
         highlight: true
         sheen: false
         opacity: root.revealed ? 1 : 0

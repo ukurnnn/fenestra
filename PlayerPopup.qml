@@ -243,7 +243,6 @@ PopupWindow {
         base: Theme.glassPanel
         edge: root.player && root.player.isPlaying ? (Theme.mediaAccentActive ? Theme.mediaAccent : Theme.accent) : Theme.glassBorderStrong
         borderWidth: 1
-        elevated: true
         highlight: true
 
         opacity: root.visible ? 1 : 0

@@ -1,9 +1,7 @@
 {
-  "uiStyleVersion": 3,
+  "uiStyleVersion": 4,
   "uiStyle": "obsidian",
-  "glassEnabled": true,
-  "glassOpacity": 1.0,
-  "glassTint": 1.0,
+  "glassOpacity": 0.75,
   "glassHighlightStrength": 1.0,
   "glassBorderStrength": 1.0,
   "glassBlur": true,

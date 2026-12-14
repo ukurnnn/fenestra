@@ -1,6 +1,11 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 
+// Стеклянная поверхность без чтения фона: композитный blur делает niri
+// (background-effect), а здесь рисуются только слои поверх него —
+// нейтральная заливка, направленная кромка, верхний блик и свечение.
+// Никаких копий обоев и ShaderEffect: стекло не зависит от того, что под ним.
 Item {
     id: root
 
@@ -12,7 +17,6 @@ Item {
     property real radius: 20
     readonly property real effectiveRadius: Theme.obsidianActive ? Theme.uiRadius : root.radius
     property int borderWidth: 1
-    property bool elevated: true
     property bool highlight: true
 
     property bool sheen: false
@@ -24,128 +28,51 @@ Item {
     // Bar islands opt out; panels/popups opt in to keep the theme color fades.
     property bool animateColor: false
 
-    // === Liquid Glass (шейдерная ветка) ===
-    // Включается для стиля «glass»: прозрачное стекло без цветной тонировки,
-    // преломление и блики рисует шейдер, размытие фона делает композитор.
-    // Имя не "enabled": Item.enabled занят обработкой ввода.
-    property bool liquidEnabled: Theme.glassEnabledSetting
-    property real glassStrength: 0.9      // 0..1: сила преломления и бликов
-    property real blurRadius: 16 * Theme.glassBlurStrength // px: лёгкое размытие сэмпла обоев
-    property real refraction: Theme.glassRefraction // 0..1: сила загиба фона через край
-    property real specular: Math.min(1.2, Theme.glassHighlightStrength) // 0..1.2: яркость кромки и блика
-    property real edgeWidth: Theme.glassEdgeWidth // px: ширина полосы преломления у края
-    property bool darkMode: Theme.isDark
+    // Стекло включается стилем темы; classic/obsidian остаются сплошными.
+    readonly property bool glass: Theme.glassEnabled && !Theme.obsidianActive
 
-    readonly property bool useLiquid: root.liquidEnabled && Theme.glassEnabled
-                                      && !Theme.obsidianActive && Wallpaper.available
-    // Слой-копия обоев (liquidFx) рисует обои, а не то, что реально под панелью:
-    // он корректен только в режиме xray композитора. По умолчанию (Преломление
-    // = 0) не рисуется вообще — стекло показывается через композитный blur
-    // (non-xray) поверх полупрозрачной подложки baseLayer.
-    readonly property bool wallpaperFxActive: root.useLiquid && root.refraction > 0
     default property alias content: contentLayer.data
 
-    // Позиция панели для шейдера НЕ нужна: вершинный шейдер считает экранную
-    // позицию из qt_Matrix per-draw — нулевой лаг при любых анимациях,
-    // включая scale и Translate, которые не меняют x/y.
-
-    // === Позиция окна на мониторе ===
-    // Шейдер считает monitor-px из qt_Matrix, но viewport — это ОКНО, а не
-    // монитор: бар 1920x52 в (0,0), ЦУ/док 1920x(экран−48) в (0,48) из-за
-    // эксклюзивной зоны бара, попапы — маленькие PopupWindow. QsWindow не
-    // отдаёт позицию (w.x = NaN), поэтому восстанавливаем её из якорей.
-    function windowOriginOf(w) {
-        if (!w) return Qt.point(0, 0)
-        var m = w.margins ? w.margins : null
-        var ml = m ? (m.left || 0) : 0
-        var mt = m ? (m.top || 0) : 0
-        var mr = m ? (m.right || 0) : 0
-        var mb = m ? (m.bottom || 0) : 0
-        var a = w.anchors
-        var x = 0
-        var y = 0
-        if (a) {
-            if (a.left) x = ml
-            else if (a.right) x = Screen.width - w.width - mr
-            if (a.top && a.bottom) y = Screen.height - w.height - mb
-            else if (a.top) y = mt
-            else if (a.bottom) y = Screen.height - w.height - mb
-        }
-        return Qt.point(x, y)
-    }
-    readonly property point winOrigin: {
-        var w = root.QsWindow ? root.QsWindow.window : null
-        if (!w) return Qt.point(0, 0)
-        // PopupWindow: якорится к родительскому окну через anchor.rect.
-        if (w.anchor !== undefined && w.anchor !== null && w.anchor.window) {
-            var po = root.windowOriginOf(w.anchor.window)
-            return Qt.point(po.x + (w.anchor.rect.x || 0), po.y + (w.anchor.rect.y || 0))
-        }
-        return root.windowOriginOf(w)
-    }
-    readonly property size winSize: {
-        var w = root.QsWindow ? root.QsWindow.window : null
-        return w ? Qt.size(w.width, w.height) : Qt.size(0, 0)
+    // Контур скруглённого прямоугольника для PathSvg.
+    function roundedRectPath(x, y, w, h, r) {
+        if (w <= 0 || h <= 0) return ""
+        r = Math.max(0, Math.min(r, Math.min(w, h) / 2))
+        return "M " + (x + r) + " " + y +
+               " H " + (x + w - r) +
+               " A " + r + " " + r + " 0 0 1 " + (x + w) + " " + (y + r) +
+               " V " + (y + h - r) +
+               " A " + r + " " + r + " 0 0 1 " + (x + w - r) + " " + (y + h) +
+               " H " + (x + r) +
+               " A " + r + " " + r + " 0 0 1 " + x + " " + (y + h - r) +
+               " V " + (y + r) +
+               " A " + r + " " + r + " 0 0 1 " + (x + r) + " " + y + " Z"
     }
 
-    // Обои-подложка: сэмплируется шейдером с выравниванием по экрану.
-    // Видимый Item, вынесенный за пределы окна (x:-5000): у видимых элементов
-    // scene graph гарантированно создаёт текстуру; за границами surface
-    // композитор её не рисует. PreserveAspectCrop: обои больше экрана
-    // (например 4096x2160 на 1920x1080), демон рендерит их с обрезкой по
-    // краям — Stretch сжимал картинку и давал швы со стеклом.
-    Image {
-        id: wallpaperSource
-        x: -5000
-        width: Screen.width
-        height: Screen.height
-        source: Wallpaper.urlFor(Screen.name)
-        sourceSize: Qt.size(Screen.width, Screen.height)
-        fillMode: Image.PreserveAspectCrop
-        cache: true
-        asynchronous: false
-        visible: true
+    // Кольцо шириной 1–1.5 px: внешний контур + внутренний вырез.
+    // Заливка odd-even, поэтому кромка повторяет скругление целиком.
+    function rimPath() {
+        var w = root.width
+        var h = root.height
+        if (w <= 0 || h <= 0) return ""
+        var r = root.effectiveRadius
+        var bw = Math.max(1.0, Math.min(1.5, root.borderWidth))
+        var inset = 0.5
+        var outer = roundedRectPath(inset, inset, w - 2 * inset, h - 2 * inset, r)
+        var inner = roundedRectPath(inset + bw, inset + bw,
+                                    w - 2 * (inset + bw), h - 2 * (inset + bw),
+                                    Math.max(0, r - bw))
+        return outer + " " + inner
     }
 
-    // Внешние тени убраны: при окне в размер панели они обрезались краем окна
-    // (прямоугольные пятна), а в стекле глубину дают кромка и композитный blur.
-    // Тень не рисуется и в fallback: surface отделяется кромкой и заливкой.
-
-    // Liquid Glass: копия обоев с рефракцией по краю. Ровно по размеру панели,
-    // БЕЗ запаса наружу: за пределами скруглённой формы альфа строго 0.
-    // Активен только при Преломление > 0 (см. wallpaperFxActive): в дефолте
-    // стекло = композитный blur + baseLayer, никаких обоев внутри панели.
-    ShaderEffect {
-        id: liquidFx
-        anchors.fill: parent
-        visible: root.wallpaperFxActive
-        z: 2
-
-        property var uWallpaper: wallpaperSource
-        property vector4d uGeom: Qt.vector4d(root.width, root.height, 0, 0)
-        property vector4d uWall: Qt.vector4d(Screen.width, Screen.height,
-                                             root.edgeWidth, root.refraction * 24.0)
-        property vector4d uLook: Qt.vector4d(root.effectiveRadius, root.blurRadius,
-                                             root.specular, Theme.glassAberration)
-        property vector4d uLight: Qt.vector4d(root.glassStrength, 0, 0, 0)
-        property vector4d uGrade: Qt.vector4d(root.darkMode ? 0.045 : 0.06, 1.3, 0.02, 0)
-        property vector4d uWin: Qt.vector4d(root.winSize.width, root.winSize.height,
-                                            root.winOrigin.x, root.winOrigin.y)
-
-        vertexShader: "shaders/LiquidGlass.vert.qsb"
-        fragmentShader: "shaders/LiquidGlass.frag.qsb"
-    }
-
-    // 2. Glass base and edge (fallback / obsidian).
+    // 1. Нейтральная заливка 4–8% без цветности (Theme.glassPanel).
     Rectangle {
         id: baseLayer
         anchors.fill: parent
         radius: root.effectiveRadius
         color: root.base
+        border.width: root.glass ? 0 : root.borderWidth
         border.color: root.edge
-        border.width: root.borderWidth
-        visible: !root.wallpaperFxActive || liquidFx.status === ShaderEffect.Error
-        z: 3
+        z: 1
 
         Behavior on color {
             enabled: root.animateColor
@@ -157,23 +84,66 @@ Item {
         }
     }
 
-    // 3. Soft top highlight fading into the panel. Keep the rectangle at full
-    // surface height so its radius is not clamped by a short band; the gradient
-    // makes only the top 20% visible and keeps the glow inside the base corners.
+    // 2. Кромка по всему контуру: светлая с верхне-левого края, гаснет,
+    //    снизу-справа тонкая тёмная. Градиент заливки кольца не сэмплирует
+    //    фон — работает одинаково на светлом и тёмном.
+    Shape {
+        id: rim
+        anchors.fill: parent
+        visible: root.glass && root.borderWidth > 0
+        z: 2
+
+        ShapePath {
+            fillRule: ShapePath.OddEvenFill
+            strokeWidth: 0
+            fillGradient: LinearGradient {
+                x1: 0
+                y1: 0
+                x2: rim.width
+                y2: rim.height
+                GradientStop { position: 0.0; color: Theme.glassLine(0.55) }
+                GradientStop { position: 0.42; color: Theme.glassLine(0.10) }
+                GradientStop { position: 0.62; color: Theme.glassDarkLine(0.10) }
+                GradientStop { position: 1.0; color: Theme.glassDarkLine(0.45) }
+            }
+            PathSvg { path: root.rimPath() }
+        }
+    }
+
+    // 3. Внутреннее свечение у края: 1–2% белого на 12–20 px вниз.
     Rectangle {
         anchors.fill: parent
         anchors.margins: Math.min(1, root.borderWidth)
         radius: Math.max(0, root.effectiveRadius - 1)
         gradient: Gradient {
             GradientStop { position: 0.0; color: root.innerGlow }
-            GradientStop { position: 0.16; color: "transparent" }
+            GradientStop { position: Math.min(0.5, 18 / Math.max(1, root.height)); color: "transparent" }
             GradientStop { position: 1.0; color: "transparent" }
         }
-        visible: !root.wallpaperFxActive && root.highlight && Theme.glassEnabled
+        visible: root.glass && root.highlight
+        z: 3
+    }
+
+    // 4. Короткая дуга-блик вдоль верхнего края.
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: Math.max(1, root.borderWidth)
+        width: Math.min(parent.width * 0.45, 260)
+        height: 2
+        radius: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.5; color: Theme.glassHighlight }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+        opacity: root.highlight ? 1 : 0
+        visible: root.glass && root.highlight
         z: 4
     }
 
-    // 4. Clipped diagonal sheen sweep.
+    // 5. Clipped diagonal sheen sweep.
     Item {
         id: sheenLayer
         anchors.fill: parent
@@ -211,7 +181,7 @@ Item {
         }
     }
 
-    // 5. Consumer content, always above the decorative layers.
+    // 6. Consumer content, always above the decorative layers.
     Item {
         id: contentLayer
         anchors.fill: parent

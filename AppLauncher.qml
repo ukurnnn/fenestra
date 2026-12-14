@@ -565,7 +565,6 @@ PanelWindow {
             radius: 14
             base: Theme.glassPanel
             edge: Theme.glassBorderStrong
-            elevated: true
             highlight: true
             opacity: launcher.visible ? 1 : 0
             scale: launcher.visible ? 1 : 0.985

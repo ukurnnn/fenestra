@@ -75,7 +75,6 @@ PanelWindow {
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
-        elevated: true
         highlight: true
         animateColor: true
 

@@ -287,15 +287,18 @@ Flickable {
                                                 }
                                             }
 
-                                            GlassSlider { label: "Прозрачность"; value: Theme.glassOpacity; minVal: 0.5; maxVal: 1.6; onMoved: (v) => Theme.setGlassOpacity(v) }
-                                            GlassSlider { label: "Насыщенность"; value: Theme.glassTint; minVal: 0.4; maxVal: 1.8; onMoved: (v) => Theme.setGlassTint(v) }
-                                            GlassSlider { label: "Блики"; value: Theme.glassHighlightStrength; minVal: 0.0; maxVal: 2.0; onMoved: (v) => Theme.setGlassHighlightStrength(v) }
-                                            GlassSlider { label: "Рамки"; value: Theme.glassBorderStrength; minVal: 0.0; maxVal: 2.0; onMoved: (v) => Theme.setGlassBorderStrength(v) }
-                                            GlassSlider { label: "Преломление"; value: Theme.glassRefraction; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassRefraction(v) }
-                                            GlassSlider { label: "Сила размытия"; value: Theme.glassBlurStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassBlurStrength(v) }
-                                            GlassSlider { label: "Зерно"; value: Theme.glassNoise; minVal: 0.0; maxVal: 0.1; onMoved: (v) => Theme.setGlassNoise(v) }
-                                            GlassSlider { label: "Кромка"; value: Theme.glassEdgeWidth; minVal: 8.0; maxVal: 32.0; onMoved: (v) => Theme.setGlassEdgeWidth(v) }
-                                            GlassSlider { label: "Аберрация"; value: Theme.glassAberration; minVal: 0.0; maxVal: 1.5; onMoved: (v) => Theme.setGlassAberration(v) }
+                                            GlassSlider { label: "Прозрачность"; value: Theme.glassOpacity; minVal: 0.5; maxVal: 1.0; onMoved: (v) => Theme.setGlassOpacity(v) }
+                                            GlassSlider { label: "Блики"; value: Theme.glassHighlightStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassHighlightStrength(v) }
+                                            GlassSlider { label: "Кромка"; value: Theme.glassBorderStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassBorderStrength(v) }
+
+                                            Text {
+                                                width: parent.width
+                                                text: "Размытие, насыщенность и зерно задаёт niri: blur { passes, noise } и layer-rule background-effect."
+                                                color: Theme.fgMuted
+                                                wrapMode: Text.Wrap
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 10
+                                            }
 
                                             Item {
                                                 width: parent.width
@@ -308,7 +311,6 @@ Flickable {
                                                     minTileWidth: 125
                                                     tileHeight: 32
                                                     model: [
-                                                        { id: "liquid", label: "Стекло" },
                                                         { id: "sheen", label: "Анимация" },
                                                         { id: "blur", label: "Размытие" }
                                                     ]
@@ -319,7 +321,7 @@ Flickable {
                                                         width: toggleGrid.tileWidth
                                                         height: toggleGrid.tileHeight
                                                         radius: 14
-                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : (modelData.id === "liquid" ? Theme.glassEnabledSetting : Theme.glassBlur)
+                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : Theme.glassBlur
                                                         color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.bg
                                                         border.color: Theme.chipFillHover
                                                         border.width: 1
@@ -346,7 +348,6 @@ Flickable {
                                                             cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
                                                                 if (modelData.id === "sheen") Theme.setSheenEnabled(!Theme.sheenEnabled)
-                                                                else if (modelData.id === "liquid") Theme.setGlassEnabled(!Theme.glassEnabledSetting)
                                                                 else Theme.setGlassBlur(!Theme.glassBlur)
                                                             }
                                                         }

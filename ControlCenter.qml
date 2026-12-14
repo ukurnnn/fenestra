@@ -1165,7 +1165,6 @@ PanelWindow {
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
-        elevated: true
         highlight: true
         opacity: root.visible ? 1 : 0
         scale: root.visible ? 1 : 0.97

@@ -135,7 +135,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 0 : 20
             base: Theme.glassPanel
             edge: Theme.glassBorder
-            elevated: true
             highlight: BarConfig.style !== "full"
             borderWidth: BarConfig.style === "full" ? 0 : 1
             opacity: BarConfig.style !== "islands" ? 1 : 0
@@ -167,7 +166,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -229,7 +227,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -274,7 +271,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -369,7 +365,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -402,7 +397,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -435,7 +429,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -468,7 +461,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -500,7 +492,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
@@ -533,7 +524,6 @@ ShellRoot {
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-            elevated: BarConfig.style === "islands"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false

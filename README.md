@@ -148,14 +148,13 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 
 | Field | Type | Description |
 |---|---|---|
-| `uiStyleVersion` | number | Config schema version (current: `3`). |
+| `uiStyleVersion` | number | Config schema version (current: `4`). |
 | `uiStyle` | string | Interface style: `glass`, `classic`, or `obsidian`. |
-| `glassEnabled` | boolean | Legacy glass preference; glass is active only in the `glass` style. |
-| `glassOpacity`, `glassTint`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning. |
+| `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
 | `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
-Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Existing numeric tuning keys are preserved during migration.
+Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 4 removes shader refraction/aberration and the wallpaper copy; obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`) are ignored without errors, and tuning values from older versions reset to defaults. Blur strength, vibrancy and grain are configured in niri (`blur { passes, noise }` and the `background-effect` layer rule for `^quickshell`).
 
 ### Color presets
 

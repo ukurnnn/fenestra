@@ -32,6 +32,7 @@ Item {
     function loadMatugenText(txt, fromDefault) {
         var text = (txt || "").trim()
         if (text === "") return false
+        root._uiStyleSanitized = false
         try {
             var obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
@@ -144,17 +145,10 @@ Item {
 
     property string uiStyle: "classic"
     readonly property bool obsidianActive: root.uiStyle === "obsidian"
-    property bool glassEnabledSetting: true
     readonly property bool glassEnabled: root.uiStyle === "glass"
-    property real glassOpacity: 1.0
-    property real glassTint: 1.0
+    property real glassOpacity: 0.75
     property real glassHighlightStrength: 1.0
     property real glassBorderStrength: 1.0
-    property real glassRefraction: 0.7
-    property real glassEdgeWidth: 20
-    property real glassAberration: 1.0
-    property real glassBlurStrength: 0.7
-    property real glassNoise: 0.0
     property bool glassBlur: true
     property bool sheenEnabled: true
     property int uiRevision: 0
@@ -165,10 +159,23 @@ Item {
 
     readonly property string uiStylePath: configDir + "/ui-style.json"
     readonly property string defaultUiStylePath: repoDir + "/ui-style.default.json"
-    readonly property int uiStyleVersion: 3
+    readonly property int uiStyleVersion: 4
 
     function clampValue(v, lo, hi) {
         return Math.max(lo, Math.min(hi, Number(v)))
+    }
+
+    // Число из конфига: не число/NaN/вне диапазона — дефолт (не «обрезаем»
+    // молча, иначе старые ключи вроде Кромки=800% превращаются в 100%).
+    property bool _uiStyleSanitized: false
+    function readGlassNumber(obj, key, def, lo, hi) {
+        var raw = obj[key]
+        if (raw === undefined) return def
+        if (typeof raw !== "number" || !isFinite(raw) || raw < lo || raw > hi) {
+            root._uiStyleSanitized = true
+            return def
+        }
+        return raw
     }
 
     function migrateUiStyle(obj) {
@@ -180,31 +187,57 @@ Item {
     function applyUiStyleText(txt, fromDefault) {
         var text = (txt || "").trim()
         if (text === "") return false
+        root._uiStyleSanitized = false
         try {
             var obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
             var v = obj.uiStyleVersion !== undefined ? parseInt(obj.uiStyleVersion) : 1
-            if (isNaN(v) || v < 1) v = 1
+            if (isNaN(v) || v < 1) {
+                v = 1
+                root._uiStyleSanitized = true
+            }
+            if (obj.uiStyle !== undefined && obj.uiStyle !== "glass"
+                    && obj.uiStyle !== "classic" && obj.uiStyle !== "obsidian")
+                root._uiStyleSanitized = true
 
-            if (obj.glassEnabled !== undefined) root.glassEnabledSetting = obj.glassEnabled === true
-            if (obj.glassOpacity !== undefined) root.glassOpacity = clampValue(obj.glassOpacity, 0.5, 1.6)
-            if (obj.glassTint !== undefined) root.glassTint = clampValue(obj.glassTint, 0.4, 1.8)
-            if (obj.glassHighlightStrength !== undefined) root.glassHighlightStrength = clampValue(obj.glassHighlightStrength, 0.0, 2.0)
-            if (obj.glassBorderStrength !== undefined) root.glassBorderStrength = clampValue(obj.glassBorderStrength, 0.0, 2.0)
-            if (obj.glassRefraction !== undefined) root.glassRefraction = clampValue(obj.glassRefraction, 0.0, 1.0)
-            if (obj.glassEdgeWidth !== undefined) root.glassEdgeWidth = clampValue(obj.glassEdgeWidth, 8.0, 32.0)
-            if (obj.glassAberration !== undefined) root.glassAberration = clampValue(obj.glassAberration, 0.0, 1.5)
-            if (obj.glassBlurStrength !== undefined) root.glassBlurStrength = clampValue(obj.glassBlurStrength, 0.0, 1.0)
-            if (obj.glassNoise !== undefined) root.glassNoise = clampValue(obj.glassNoise, 0.0, 0.1)
-            if (obj.glassBlur !== undefined) root.glassBlur = obj.glassBlur === true
-            if (obj.sheenEnabled !== undefined) root.sheenEnabled = obj.sheenEnabled === true
-            if (obj.glassPreset !== undefined) root.glassPreset = String(obj.glassPreset)
-            else root.glassPreset = "balanced"
+            // v3 → v4: шейдер и работа с копией обоев удалены. Преломление,
+            // аберрация, зерно, сила размытия и ширина кромки больше не
+            // существуют — старые ключи молча игнорируются, а параметры
+            // сбрасываются на дефолты, чтобы не тащить несовместимые значения
+            // (например «Кромка 800%» из старого px-слайдера).
+            if (v < 4) {
+                root.glassOpacity = 0.75
+                root.glassHighlightStrength = 1.0
+                root.glassBorderStrength = 1.0
+                root.glassPreset = "balanced"
+            } else {
+                root.glassOpacity = readGlassNumber(obj, "glassOpacity", 0.75, 0.5, 1.0)
+                root.glassHighlightStrength = readGlassNumber(obj, "glassHighlightStrength", 1.0, 0.0, 1.0)
+                root.glassBorderStrength = readGlassNumber(obj, "glassBorderStrength", 1.0, 0.0, 1.0)
+                var preset = obj.glassPreset !== undefined ? String(obj.glassPreset) : ""
+                var presetValid = (preset === "light" || preset === "balanced" || preset === "strong" || preset === "")
+                if (obj.glassPreset !== undefined && !presetValid) root._uiStyleSanitized = true
+                root.glassPreset = presetValid ? preset : "balanced"
+            }
+            if (obj.glassBlur !== undefined) {
+                if (typeof obj.glassBlur === "boolean") root.glassBlur = obj.glassBlur
+                else {
+                    root.glassBlur = true
+                    root._uiStyleSanitized = true
+                }
+            }
+            if (obj.sheenEnabled !== undefined) {
+                if (typeof obj.sheenEnabled === "boolean") root.sheenEnabled = obj.sheenEnabled
+                else {
+                    root.sheenEnabled = true
+                    root._uiStyleSanitized = true
+                }
+            }
 
             root.uiStyle = root.migrateUiStyle(obj)
             if (root.glassPreset === "obsidian") root.glassPreset = "balanced"
 
-            if (fromDefault || v < root.uiStyleVersion) root.saveUiStyle()
+            if (fromDefault || v < root.uiStyleVersion || root._uiStyleSanitized) root.saveUiStyle()
             return true
         } catch (e) {
             return false
@@ -244,16 +277,9 @@ Item {
         return {
             uiStyleVersion: root.uiStyleVersion,
             uiStyle: root.uiStyle,
-            glassEnabled: root.glassEnabledSetting,
             glassOpacity: root.glassOpacity,
-            glassTint: root.glassTint,
             glassHighlightStrength: root.glassHighlightStrength,
             glassBorderStrength: root.glassBorderStrength,
-            glassRefraction: root.glassRefraction,
-            glassEdgeWidth: root.glassEdgeWidth,
-            glassAberration: root.glassAberration,
-            glassBlurStrength: root.glassBlurStrength,
-            glassNoise: root.glassNoise,
             glassBlur: root.glassBlur,
             sheenEnabled: root.sheenEnabled,
             glassPreset: root.glassPreset
@@ -271,11 +297,6 @@ Item {
         }
     }
 
-    function setGlassEnabled(v) {
-        root.glassEnabledSetting = v === true
-        saveUiStyle()
-    }
-
     function setUiStyle(id) {
         root.uiStyle = (id === "glass" || id === "classic" || id === "obsidian") ? id : "glass"
         saveUiStyle()
@@ -289,90 +310,62 @@ Item {
 
     function hoverAccent() { return root.obsidianActive ? root.fg : root.accent }
 
-    function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.6); root.glassPreset = ""; saveUiStyle() }
-    function setGlassTint(v) { root.glassTint = clampValue(v, 0.4, 1.8); root.glassPreset = ""; saveUiStyle() }
-    function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 2.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 2.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassRefraction(v) { root.glassRefraction = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassEdgeWidth(v) { root.glassEdgeWidth = clampValue(v, 8.0, 32.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassAberration(v) { root.glassAberration = clampValue(v, 0.0, 1.5); root.glassPreset = ""; saveUiStyle() }
-    function setGlassBlurStrength(v) { root.glassBlurStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
-    // Зерно композиторного размытия (niri blur.noise): 0 — выключено.
-    // niri перечитывает конфиг сам при изменении файла.
-    function setGlassNoise(v) {
-        root.glassNoise = clampValue(v, 0.0, 0.1)
-        saveUiStyle()
-        applyNiriNoise()
-    }
-    function applyNiriNoise() {
-        var val = root.glassNoise.toFixed(3)
-        var cfg = root.configHome + "/niri/config.kdl"
-        niriNoiseProc.command = ["bash", "-c",
-            "sed -i -E 's/^([[:space:]]*noise[[:space:]]+)[0-9.]+[[:space:]]*$/\\1" + val + "/' '" + cfg + "'"]
-        niriNoiseProc.running = true
-    }
-    property Process niriNoiseProc: Process { command: ["bash", "-c", "true"]; running: false }
+    function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.0); root.glassPreset = ""; saveUiStyle() }
+    function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
+    function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
 
     function applyGlassPreset(id) {
         var known = (id === "light" || id === "balanced" || id === "strong")
         if (!known) id = "balanced"
-        var p = { opacity: 1.0, tint: 1.0, highlight: 1.0, border: 1.0 }
-        if (id === "light") p = { opacity: 0.75, tint: 0.65, highlight: 0.55, border: 0.6 }
-        else if (id === "strong") p = { opacity: 1.25, tint: 1.5, highlight: 1.6, border: 1.35 }
-        root.glassOpacity = clampValue(p.opacity, 0.5, 1.6)
-        root.glassTint = clampValue(p.tint, 0.4, 1.8)
-        root.glassHighlightStrength = clampValue(p.highlight, 0.0, 2.0)
-        root.glassBorderStrength = clampValue(p.border, 0.0, 2.0)
+        var p = { opacity: 0.75, highlight: 0.9, border: 0.9 }
+        if (id === "light") p = { opacity: 0.55, highlight: 0.5, border: 0.6 }
+        else if (id === "strong") p = { opacity: 1.0, highlight: 1.0, border: 1.0 }
+        root.glassOpacity = clampValue(p.opacity, 0.5, 1.0)
+        root.glassHighlightStrength = clampValue(p.highlight, 0.0, 1.0)
+        root.glassBorderStrength = clampValue(p.border, 0.0, 1.0)
         root.glassPreset = id
         if (known) saveUiStyle()
     }
 
-    function mix(a, b, t) {
-        t = Math.max(0, Math.min(1, t))
-        return Qt.rgba(a.r * (1 - t) + b.r * t, a.g * (1 - t) + b.g * t, a.b * (1 - t) + b.b * t, 1)
+    // Нейтральная заливка: только белый, без цветности. 0.08 * glassOpacity
+    // (0.5..1.0) даёт 4–8% — «объём» создают кромка и блики, не тон.
+    function glassFillAlpha(amount) {
+        return Math.max(0.02, Math.min(0.08, amount * root.glassOpacity))
     }
-
-    function glassAlpha(base, extra) {
-        var blurBoost = root.glassBlur ? 0.07 : 0
-        return Math.max(0.04, Math.min(0.92, base * root.glassOpacity + (extra || 0) + blurBoost))
-    }
-
-    // Neutral Liquid Glass approximation: translucent fill, thin white rim,
-    // specular top edge and soft depth. No accent tinting across styles.
     readonly property color glassNeutral: Qt.rgba(1, 1, 1, 1)
 
-    function glassFill(base, amount, alpha) {
-        var c = mix(base, glassNeutral, Math.min(0.55, amount * root.glassTint))
-        return Qt.rgba(c.r, c.g, c.b, glassAlpha(alpha))
-    }
     function glassLine(alpha) {
         return Qt.rgba(glassNeutral.r, glassNeutral.g, glassNeutral.b,
-            Math.max(0, Math.min(0.9, alpha * root.glassBorderStrength * root.glassOpacity)))
+            Math.max(0, Math.min(0.9, alpha * root.glassBorderStrength)))
+    }
+    function glassDarkLine(alpha) {
+        return Qt.rgba(0, 0, 0,
+            Math.max(0, Math.min(0.6, alpha * root.glassBorderStrength)))
     }
     function glassSpec(alpha) {
         return Qt.rgba(glassNeutral.r, glassNeutral.g, glassNeutral.b,
             Math.max(0, Math.min(0.8, alpha * root.glassHighlightStrength)))
     }
 
-    property color glassPanel: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? root.glassFill(surface, 0.10, 0.34) : bg)
-    property color glassPanelStrong: root.obsidianActive ? root.solidSurface1 : (root.glassEnabled ? root.glassFill(surface1, 0.14, 0.42) : bg)
-    property color glassCard: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? root.glassFill(surface1, 0.08, 0.24) : surface)
-    property color glassCardHover: root.obsidianActive ? root.solidSurface1 : (root.glassEnabled ? root.glassFill(surface1, 0.16, 0.32) : surface1)
-    property color glassIsland: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? root.glassFill(bg, 0.10, 0.30) : bg)
-    property color glassBorder: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.22) : "transparent")
-    property color glassBorderStrong: root.obsidianActive ? root.solidBorderStrong : (root.glassEnabled ? root.glassLine(0.34) : surface1)
-    property color glassHighlight: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.30) : "transparent")
-    property color glassHighlightSoft: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.16) : "transparent")
-    readonly property color glassEdge: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.28) : "transparent")
-    readonly property color glassInnerGlow: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.22) : "transparent")
-    readonly property color glassPanelSoft: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? root.glassFill(surface, 0.06, 0.22) : surface)
+    property color glassPanel: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
+    property color glassPanelStrong: root.obsidianActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
+    property color glassCard: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.07)) : surface)
+    property color glassCardHover: root.obsidianActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : surface1)
+    property color glassIsland: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
+    property color glassBorder: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.24) : "transparent")
+    property color glassBorderStrong: root.obsidianActive ? root.solidBorderStrong : (root.glassEnabled ? root.glassLine(0.40) : surface1)
+    property color glassHighlight: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.55) : "transparent")
+    property color glassHighlightSoft: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.18) : "transparent")
+    readonly property color glassEdge: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.32) : "transparent")
+    readonly property color glassInnerGlow: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.20) : "transparent")
+    readonly property color glassPanelSoft: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.06)) : surface)
 
     // Подложки элементов на стекле (плитки и карточки ЦУ, попапы): лёгкий
     // нейтральный белый без цветовой тонировки. В classic/obsidian — прежние цвета.
-    property color chipFill: root.obsidianActive ? root.surface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassAlpha(0.06)) : root.surface)
-    property color chipFillHover: root.obsidianActive ? root.surface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassAlpha(0.12)) : root.surface1)
+    property color chipFill: root.obsidianActive ? root.surface : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.06, 0.06 * root.glassOpacity)) : root.surface)
+    property color chipFillHover: root.obsidianActive ? root.surface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.10, 0.09 * root.glassOpacity)) : root.surface1)
 
     Behavior on chipFill       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
     Behavior on chipFillHover  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
