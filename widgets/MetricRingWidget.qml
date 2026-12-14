@@ -17,7 +17,7 @@ Item {
     property real displayValue: value
     Behavior on displayValue {
         enabled: root.animationsEnabled && root.visible
-        SmoothedAnimation { velocity: 120 }
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
     readonly property real shownValue: Math.max(0, Math.min(100, root.displayValue))
     readonly property color valueColor: root.shownValue > 80 ? Theme.red
