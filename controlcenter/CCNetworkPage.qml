@@ -212,7 +212,7 @@ Flickable {
                                                 readonly property bool pendingDisconnect: cc.netActionBusy && cc.netPendingSsid === modelData.ssid && cc.netPendingAction === "disconnect"
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: (pendingConnect || pendingDisconnect) ? "󰑓" : cc.netSignalIcon(modelData.signal)
+                                                    text: (parent.pendingConnect || parent.pendingDisconnect) ? "󰑓" : cc.netSignalIcon(modelData.signal)
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.green
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
                                                 }
@@ -230,7 +230,7 @@ Flickable {
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: pendingConnect ? "Подключение…" : (pendingDisconnect ? "Отключение…" : (modelData.inUse ? "Подключено · " + modelData.signal + "%" : modelData.signal + "%"))
+                                                    text: parent.pendingConnect ? "Подключение…" : (parent.pendingDisconnect ? "Отключение…" : (modelData.inUse ? "Подключено · " + modelData.signal + "%" : modelData.signal + "%"))
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.bg : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
                                                 }

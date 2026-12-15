@@ -1,16 +1,150 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
-QtObject {
+Item {
     id: root
+    visible: false
+    width: 0
+    height: 0
 
     property var history: []
     property var popups: []
-    property bool dnd: false
     property int nextId: 1
     property int maxHistory: 50
     property int popupTimeoutMs: 5000
+
+    // Настройки DND. dnd — эффективное состояние (вручную или по расписанию),
+    // manualDnd хранит ручной переключатель отдельно.
+    property bool manualDnd: false
+    property bool scheduleEnabled: false
+    property string scheduleStart: "22:00"
+    property string scheduleEnd: "08:00"
+    property bool allowUrgent: false
+    property bool scheduleActive: false
+    readonly property bool dnd: manualDnd || scheduleActive
+
+    readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
+    readonly property string configHome: {
+        var xdg = Quickshell.env("XDG_CONFIG_HOME")
+        return (xdg && xdg !== "") ? xdg : (Quickshell.env("HOME") + "/.config")
+    }
+    readonly property string configDir: configHome + "/quickshell"
+    readonly property string configPath: configDir + "/notification-config.json"
+    readonly property string defaultConfigPath: repoDir + "/notification-config.default.json"
+    readonly property int configVersion: 1
+
+    function validTime(t) {
+        return typeof t === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t)
+    }
+
+    function parseMinutes(t) {
+        if (!root.validTime(t)) return -1
+        var parts = t.split(":")
+        return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10)
+    }
+
+    function inSchedule(now) {
+        if (!root.scheduleEnabled) return false
+        var a = root.parseMinutes(root.scheduleStart)
+        var b = root.parseMinutes(root.scheduleEnd)
+        if (a < 0 || b < 0 || a === b) return false
+        var t = now.getHours() * 60 + now.getMinutes()
+        if (a < b) return t >= a && t < b
+        return t >= a || t < b
+    }
+
+    function msUntilNextBoundary(now) {
+        var a = root.parseMinutes(root.scheduleStart)
+        var b = root.parseMinutes(root.scheduleEnd)
+        if (a < 0 || b < 0 || a === b) return 0
+        var cur = now.getHours() * 60 + now.getMinutes()
+        var msInMinute = now.getSeconds() * 1000 + now.getMilliseconds()
+        var best = -1
+        var bounds = [a, b]
+        for (var i = 0; i < bounds.length; i++) {
+            var diff = bounds[i] - cur
+            if (diff <= 0) diff += 1440
+            var ms = diff * 60000 - msInMinute
+            if (ms <= 0) ms += 86400000
+            if (best < 0 || ms < best) best = ms
+        }
+        return best > 0 ? best : 60000
+    }
+
+    function reschedule() {
+        var now = new Date()
+        root.scheduleActive = root.inSchedule(now)
+        if (!root.scheduleEnabled) {
+            scheduleTimer.stop()
+            return
+        }
+        var ms = root.msUntilNextBoundary(now)
+        if (ms <= 0) {
+            scheduleTimer.stop()
+            return
+        }
+        scheduleTimer.interval = ms
+        scheduleTimer.restart()
+    }
+
+    Timer {
+        id: scheduleTimer
+        repeat: false
+        onTriggered: root.reschedule()
+    }
+
+    function isDndNow() {
+        return root.manualDnd || root.inSchedule(new Date())
+    }
+
+    // Группировка истории по приложениям в порядке последнего уведомления.
+    readonly property var groupedHistory: {
+        var h = root.history || []
+        var groups = []
+        var map = {}
+        for (var i = 0; i < h.length; i++) {
+            var it = h[i]
+            if (!it) continue
+            var name = String(it.appName || "Приложение")
+            var g = map[name]
+            if (!g) {
+                g = { appName: name, items: [], count: 0 }
+                map[name] = g
+                groups.push(g)
+            }
+            g.items.push(it)
+            g.count += Number(it.count || 1)
+        }
+        return groups
+    }
+
+    readonly property var flatHistory: {
+        var out = []
+        var groups = root.groupedHistory || []
+        for (var i = 0; i < groups.length; i++) {
+            var items = groups[i].items || []
+            for (var j = 0; j < items.length; j++) out.push(items[j])
+        }
+        return out
+    }
+
+    // Плоская модель для отрисовки: заголовок приложения + его уведомления.
+    readonly property var displayItems: {
+        var out = []
+        var groups = root.groupedHistory || []
+        var flat = 0
+        for (var i = 0; i < groups.length; i++) {
+            var g = groups[i]
+            out.push({ kind: "header", appName: g.appName, count: g.count, items: g.items.length, key: "h:" + g.appName })
+            for (var j = 0; j < g.items.length; j++) {
+                out.push({ kind: "item", item: g.items[j], flatIndex: flat, key: "i:" + g.items[j].id })
+                flat++
+            }
+        }
+        return out
+    }
 
     function _emit() { history = history.slice(); popups = popups.slice() }
 
@@ -35,13 +169,19 @@ QtObject {
     }
 
     function addNotification(notif) {
-        if (dnd) return
         var app = (notif && notif.appName) ? String(notif.appName) : "Приложение"
         var summary = (notif && notif.summary) ? String(notif.summary) : ""
         var body = (notif && notif.body) ? String(notif.body) : ""
-        var urgency = (notif && notif.urgency !== undefined) ? notif.urgency : 1
+        var urgency = Number((notif && notif.urgency !== undefined) ? notif.urgency : 1)
+        if (isNaN(urgency)) urgency = 1
         var actions = normalizeActions(notif ? notif.actions : null)
         var now = Date.now()
+
+        // В DND история всё равно пополняется (чтобы не терять уведомления),
+        // всплывающие карточки подавляются. Срочные (urgency=2) пропускаются,
+        // только если это разрешено настройкой.
+        var dndNow = root.isDndNow()
+        var allowPopup = !dndNow || (root.allowUrgent && urgency === 2)
 
         for (var i = 0; i < history.length; i++) {
             var it = history[i]
@@ -53,7 +193,7 @@ QtObject {
                 it.expiresAt = now + timeoutFor(urgency)
                 history.splice(i, 1)
                 history.unshift(it)
-                syncPopup(it)
+                if (allowPopup) syncPopup(it)
                 _emit()
                 return
             }
@@ -68,8 +208,10 @@ QtObject {
         }
         history.unshift(item)
         while (history.length > root.maxHistory) history.pop()
-        popups.unshift(item)
-        while (popups.length > 5) popups.pop()
+        if (allowPopup) {
+            popups.unshift(item)
+            while (popups.length > 5) popups.pop()
+        }
         _emit()
     }
 
@@ -142,5 +284,142 @@ QtObject {
         }
     }
 
-    function toggleDnd() { root.dnd = !root.dnd }
+    function toggleDnd() { root.setManualDnd(!root.manualDnd) }
+    function setManualDnd(v) {
+        root.manualDnd = v === true
+        root.save()
+    }
+    function setScheduleEnabled(v) {
+        root.scheduleEnabled = v === true
+        root.reschedule()
+        root.save()
+    }
+    function setAllowUrgent(v) {
+        root.allowUrgent = v === true
+        root.save()
+    }
+    function setScheduleRange(start, end) {
+        if (!root.validTime(start) || !root.validTime(end) || start === end) return false
+        root.scheduleStart = start
+        root.scheduleEnd = end
+        root.reschedule()
+        root.save()
+        return true
+    }
+
+    property bool _configSanitized: false
+
+    function applyConfigText(txt, fromDefault) {
+        var text = (txt || "").trim()
+        if (text === "") return false
+        root._configSanitized = false
+        try {
+            var obj = JSON.parse(text)
+            if (!obj || typeof obj !== "object") return false
+
+            var v = obj.configVersion !== undefined ? parseInt(obj.configVersion) : 1
+            if (isNaN(v) || v < 1) { v = 1; root._configSanitized = true }
+
+            if (typeof obj.manualDnd === "boolean") root.manualDnd = obj.manualDnd
+            else if (obj.manualDnd !== undefined) root._configSanitized = true
+            if (typeof obj.scheduleEnabled === "boolean") root.scheduleEnabled = obj.scheduleEnabled
+            else if (obj.scheduleEnabled !== undefined) root._configSanitized = true
+            if (typeof obj.allowUrgent === "boolean") root.allowUrgent = obj.allowUrgent
+            else if (obj.allowUrgent !== undefined) root._configSanitized = true
+
+            var st = root.scheduleStart
+            var en = root.scheduleEnd
+            if (root.validTime(obj.scheduleStart)) st = obj.scheduleStart
+            else if (obj.scheduleStart !== undefined) root._configSanitized = true
+            if (root.validTime(obj.scheduleEnd)) en = obj.scheduleEnd
+            else if (obj.scheduleEnd !== undefined) root._configSanitized = true
+            if (st === en) {
+                st = "22:00"
+                en = "08:00"
+                root._configSanitized = true
+            }
+            root.scheduleStart = st
+            root.scheduleEnd = en
+
+            root.reschedule()
+            if (fromDefault || v < root.configVersion || root._configSanitized) root.save()
+            return true
+        } catch (e) {
+            return false
+        }
+    }
+
+    function loadDefaults() {
+        // У FileView с preload:false один reload() не запускает чтение —
+        // включаем preload, чтобы дефолтный файл реально загрузился.
+        if (defaultCfgFile.preload) defaultCfgFile.reload()
+        else defaultCfgFile.preload = true
+    }
+
+    FileView {
+        id: cfgFile
+        path: root.configPath
+        preload: true
+        watchChanges: true
+        printErrors: false
+
+        onLoaded: {
+            var txt = cfgFile.text().trim()
+            if (root._writtenJson !== "" && txt === root._writtenJson) return
+            if (!root.applyConfigText(txt, false))
+                root.loadDefaults()
+        }
+        onLoadFailed: function(error) { root.loadDefaults() }
+        onFileChanged: cfgFile.reload()
+    }
+
+    FileView {
+        id: defaultCfgFile
+        path: root.defaultConfigPath
+        preload: false
+        printErrors: false
+        onLoaded: { root.applyConfigText(defaultCfgFile.text(), true) }
+    }
+
+    property bool _saveDirty: false
+    property string _writtenJson: ""
+
+    Process {
+        id: saveProc
+        command: ["bash", "-c", "true"]
+        running: false
+        onRunningChanged: {
+            if (running) return
+            if (root._saveDirty) root._writeConfig()
+        }
+    }
+
+    function save() {
+        if (saveProc.running) { root._saveDirty = true; return }
+        root._writeConfig()
+    }
+
+    function _writeConfig() {
+        try {
+            root._saveDirty = false
+            var obj = {
+                configVersion: root.configVersion,
+                manualDnd: root.manualDnd,
+                scheduleEnabled: root.scheduleEnabled,
+                scheduleStart: root.scheduleStart,
+                scheduleEnd: root.scheduleEnd,
+                allowUrgent: root.allowUrgent
+            }
+            var json = JSON.stringify(obj)
+            root._writtenJson = json
+            var q = json.replace(/'/g, "'\\''")
+            var dir = root.configDir.replace(/'/g, "'\\''")
+            var path = root.configPath.replace(/'/g, "'\\''")
+            saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + q + "' > '" + path + "'"]
+            saveProc.running = true
+        } catch (e) {
+        }
+    }
+
+    Component.onCompleted: root.reschedule()
 }

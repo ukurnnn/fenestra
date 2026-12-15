@@ -3,6 +3,7 @@ import copy
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -12,6 +13,7 @@ FILES = [
     "dock-config.json",
     "bar-config.json",
     "color-presets.json",
+    "notification-config.json",
 ]
 MODULES = ["workspaces", "mpris", "clock", "volume", "sysmon", "layout", "network", "tray", "power"]
 
@@ -170,6 +172,22 @@ def sanitize(name, obj, defaults):
             out["active"] = obj["active"]
         if obj.get("wallpaperMode") in ("dark", "light"):
             out["wallpaperMode"] = obj["wallpaperMode"]
+    elif name == "notification-config.json":
+        out["configVersion"] = 1
+        for key in ("manualDnd", "scheduleEnabled", "allowUrgent"):
+            if isinstance(obj.get(key), bool):
+                out[key] = obj[key]
+        time_re = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
+        start = out.get("scheduleStart", "22:00")
+        end = out.get("scheduleEnd", "08:00")
+        if isinstance(obj.get("scheduleStart"), str) and time_re.match(obj["scheduleStart"]):
+            start = obj["scheduleStart"]
+        if isinstance(obj.get("scheduleEnd"), str) and time_re.match(obj["scheduleEnd"]):
+            end = obj["scheduleEnd"]
+        if start == end:
+            start, end = "22:00", "08:00"
+        out["scheduleStart"] = start
+        out["scheduleEnd"] = end
     return out
 
 

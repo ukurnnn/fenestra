@@ -131,6 +131,10 @@ PanelWindow {
     property string settingsDialogError: ""
     property bool settingsBusy: false
     property string lastBackupPath: ""
+    property bool notifScheduleDialogOpen: false
+    property string notifScheduleStartEdit: "22:00"
+    property string notifScheduleEndEdit: "08:00"
+    property string notifScheduleError: ""
     property bool devInfoLoading: false
     property string devHost: ""
     property string devOs: ""
@@ -223,6 +227,7 @@ PanelWindow {
         function toggle(): void { root.visible = !root.visible }
     }
 
+
     function openAndClose(target) {
         if (target) target.visible = true
         root.visible = false
@@ -240,7 +245,7 @@ PanelWindow {
 
     function netItemCount() { return 2 + (netWifiNetworks ? netWifiNetworks.length : 0) }
     function audioItemCount() { return 5 + outputNodes().length + inputNodes().length }
-    function notifItemCount() { return 2 + (NotificationService.history ? NotificationService.history.length : 0) }
+    function notifItemCount() { return 5 + (NotificationService.flatHistory ? NotificationService.flatHistory.length : 0) }
     function bluetoothItemCount() { return 3 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
     function barItemCount() { return 3 }
     function colorsItemCount() { return 4 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
@@ -309,10 +314,13 @@ PanelWindow {
         } else if (currentPage === "notifications") {
             if (idx === 0) NotificationService.toggleDnd()
             else if (idx === 1) NotificationService.dismissAll()
+            else if (idx === 2) NotificationService.setScheduleEnabled(!NotificationService.scheduleEnabled)
+            else if (idx === 3) NotificationService.setAllowUrgent(!NotificationService.allowUrgent)
+            else if (idx === 4) openNotifScheduleDialog()
             else {
-                var ni = idx - 2
-                if (NotificationService.history && ni >= 0 && ni < NotificationService.history.length)
-                    NotificationService.dismiss(NotificationService.history[ni].id)
+                var ni = idx - 5
+                if (NotificationService.flatHistory && ni >= 0 && ni < NotificationService.flatHistory.length)
+                    NotificationService.dismiss(NotificationService.flatHistory[ni].id)
             }
         } else if (currentPage === "bluetooth") {
             if (idx === 0) BluetoothService.togglePower()
@@ -427,6 +435,11 @@ PanelWindow {
             if (settingsDialogMode !== "") {
                 settingsDialogMode = ""
                 settingsDialogError = ""
+            }
+            if (notifScheduleDialogOpen) {
+                notifScheduleDialogOpen = false
+                notifScheduleError = ""
+                keyHandler.focus = true
             }
         }
     }
@@ -702,6 +715,41 @@ PanelWindow {
         if (code === 5) return "Не удалось записать настройки"
         if (code === 6) return "Не удалось сохранить файл"
         return "Не удалось выполнить операцию"
+    }
+    function openNotifScheduleDialog() {
+        if (root.notifScheduleDialogOpen) return
+        root.notifScheduleStartEdit = NotificationService.scheduleStart
+        root.notifScheduleEndEdit = NotificationService.scheduleEnd
+        root.notifScheduleError = ""
+        root.notifScheduleDialogOpen = true
+        keyHandler.focus = false
+    }
+    function closeNotifScheduleDialog() {
+        if (!root.notifScheduleDialogOpen) return
+        root.notifScheduleDialogOpen = false
+        root.notifScheduleError = ""
+        keyHandler.focus = true
+        keyHandler.forceActiveFocus()
+    }
+    function confirmNotifScheduleDialog() {
+        var s = (root.notifScheduleStartEdit || "").trim()
+        var e = (root.notifScheduleEndEdit || "").trim()
+        if (!NotificationService.validTime(s) || !NotificationService.validTime(e)) {
+            root.notifScheduleError = "Укажите время в формате ЧЧ:ММ"
+            return
+        }
+        if (s === e) {
+            root.notifScheduleError = "Время начала и конца не должно совпадать"
+            return
+        }
+        if (!NotificationService.setScheduleRange(s, e)) {
+            root.notifScheduleError = "Не удалось сохранить расписание"
+            return
+        }
+        root.notifScheduleError = ""
+        root.notifScheduleDialogOpen = false
+        keyHandler.focus = true
+        keyHandler.forceActiveFocus()
     }
     function netPendingText() {
         if (!root.netActionBusy) return ""
@@ -1313,6 +1361,16 @@ PanelWindow {
                 }
                 return
             }
+            if (root.notifScheduleDialogOpen) {
+                if (event.key === Qt.Key_Escape) {
+                    root.closeNotifScheduleDialog()
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    root.confirmNotifScheduleDialog()
+                    event.accepted = true
+                }
+                return
+            }
             if (event.key === Qt.Key_Escape) {
                 root.visible = false
                 event.accepted = true
@@ -1381,7 +1439,11 @@ PanelWindow {
                     if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
                     else if (idx >= 1 && idx <= 1) idx = 0
                     else if (idx > 1) idx = idx - 1
-                } else if (root.currentPage === "notifications" && idx === 1) idx = 0
+                } else if (root.currentPage === "notifications") {
+                    if (idx >= 1 && idx <= 3) idx = idx - 1
+                    else if (idx >= 6) idx = idx - 1
+                    else { root.navZone = "sidebar"; event.accepted = true; return }
+                }
                 else { root.navZone = "sidebar"; event.accepted = true; return }
                 root.contentFocusIndex = clampIdx(idx)
                 event.accepted = true
@@ -1408,7 +1470,11 @@ PanelWindow {
                     }
                 } else if (root.currentPage === "audio") {
                     idx = clampIdx(idx + 1)
-                } else if (root.currentPage === "notifications" && idx === 0) idx = 1
+                } else if (root.currentPage === "notifications") {
+                    if (idx < 3) idx = idx + 1
+                    else if (idx === 4 && count > 5) idx = 5
+                    else if (idx >= 5) idx = clampIdx(idx + 1)
+                }
                 else idx = clampIdx(idx + 1)
                 root.contentFocusIndex = clampIdx(idx)
                 event.accepted = true
@@ -2325,6 +2391,219 @@ PanelWindow {
                                 enabled: !root.settingsBusy
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                 onClicked: root.confirmSettingsDialog()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Item {
+            id: notifScheduleDialogOverlay
+            anchors.fill: parent
+            z: 12
+            visible: root.notifScheduleDialogOpen
+
+            onVisibleChanged: {
+                if (!visible) return
+                notifStartField.text = root.notifScheduleStartEdit
+                notifEndField.text = root.notifScheduleEndEdit
+                Qt.callLater(function() {
+                    if (!root.notifScheduleDialogOpen) return
+                    notifStartField.forceActiveFocus()
+                    notifStartField.selectAll()
+                })
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.closeNotifScheduleDialog()
+            }
+
+            GlassSurface {
+                id: notifScheduleDialogCard
+                anchors.centerIn: parent
+                width: Math.min(420, parent.width - 48)
+                height: notifSchedCol.implicitHeight + 32
+                radius: 16
+                base: Theme.glassPanelStrong
+                edge: Theme.glassBorderStrong
+                borderWidth: 1
+                highlight: true
+
+                MouseArea { anchors.fill: parent; onClicked: {} }
+
+                Column {
+                    id: notifSchedCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 16
+                    spacing: 10
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 8
+                        Text {
+                            text: "󰅐"
+                            color: Theme.accent
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Расписание DND"
+                            color: Theme.fg
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        text: "Время начала и конца в формате ЧЧ:ММ. Если конец раньше начала, интервал переходит через полночь."
+                        color: Theme.fgMuted
+                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                    }
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 10
+
+                        Column {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Text {
+                                text: "Начало"
+                                color: Theme.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                            }
+                            Rectangle {
+                                width: parent.width
+                                height: 38
+                                radius: 10
+                                color: Theme.chipFill
+                                border.color: notifStartField.activeFocus ? Theme.accent : Theme.chipFillHover
+                                border.width: notifStartField.activeFocus ? 2 : 1
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                                TextField {
+                                    id: notifStartField
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    placeholderText: "22:00"
+                                    placeholderTextColor: Theme.fgMuted
+                                    color: Theme.fg
+                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                    background: null
+                                    selectByMouse: true
+                                    onTextEdited: root.notifScheduleStartEdit = text
+                                    onAccepted: root.confirmNotifScheduleDialog()
+                                    Keys.onPressed: (event) => {
+                                        if (event.key === Qt.Key_Escape) { root.closeNotifScheduleDialog(); event.accepted = true }
+                                        else if (event.key === Qt.Key_Tab) { notifEndField.forceActiveFocus(); notifEndField.selectAll(); event.accepted = true }
+                                    }
+                                }
+                            }
+                        }
+
+                        Column {
+                            Layout.fillWidth: true
+                            spacing: 4
+                            Text {
+                                text: "Конец"
+                                color: Theme.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                            }
+                            Rectangle {
+                                width: parent.width
+                                height: 38
+                                radius: 10
+                                color: Theme.chipFill
+                                border.color: notifEndField.activeFocus ? Theme.accent : Theme.chipFillHover
+                                border.width: notifEndField.activeFocus ? 2 : 1
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                                TextField {
+                                    id: notifEndField
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    placeholderText: "08:00"
+                                    placeholderTextColor: Theme.fgMuted
+                                    color: Theme.fg
+                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                    background: null
+                                    selectByMouse: true
+                                    onTextEdited: root.notifScheduleEndEdit = text
+                                    onAccepted: root.confirmNotifScheduleDialog()
+                                    Keys.onPressed: (event) => {
+                                        if (event.key === Qt.Key_Escape) { root.closeNotifScheduleDialog(); event.accepted = true }
+                                        else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                                            notifStartField.forceActiveFocus(); notifStartField.selectAll(); event.accepted = true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        visible: root.notifScheduleError !== ""
+                        text: root.notifScheduleError
+                        color: Theme.red
+                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                    }
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 8
+                        Item { Layout.fillWidth: true; height: 1 }
+
+                        Rectangle {
+                            Layout.preferredWidth: 86
+                            Layout.preferredHeight: 34
+                            radius: 10
+                            color: cancelNotifSchedMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                            border.color: Theme.chipFillHover; border.width: 1
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Отмена"
+                                color: Theme.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            }
+                            MouseArea {
+                                id: cancelNotifSchedMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.closeNotifScheduleDialog()
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 104
+                            Layout.preferredHeight: 34
+                            radius: 10
+                            color: saveNotifSchedMouse.containsMouse ? Theme.accent2 : Theme.accent
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Сохранить"
+                                color: Theme.bg
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true
+                            }
+                            MouseArea {
+                                id: saveNotifSchedMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.confirmNotifScheduleDialog()
                             }
                         }
                     }

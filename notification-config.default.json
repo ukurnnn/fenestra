@@ -1,0 +1,8 @@
+{
+  "configVersion": 1,
+  "manualDnd": false,
+  "scheduleEnabled": false,
+  "scheduleStart": "22:00",
+  "scheduleEnd": "08:00",
+  "allowUrgent": false
+}
