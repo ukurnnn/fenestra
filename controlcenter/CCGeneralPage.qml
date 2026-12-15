@@ -6,6 +6,8 @@ import ".."
 Flickable {
     id: pageGeneral
     property var cc: null
+    readonly property int quickColumns: quickGrid.columns
+    readonly property int settingsColumns: settingsGrid.columns
                             anchors.fill: parent
                             opacity: cc.currentPage === "general" ? 1 : 0
                             visible: opacity > 0
@@ -392,6 +394,120 @@ Flickable {
                                             }
                                         }
                                     }
+                                }
+
+                                Text {
+                                    text: "Настройки"
+                                    color: Theme.fg
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 13
+                                    font.bold: true
+                                }
+
+                                Item {
+                                    width: parent.width
+                                    height: settingsGrid.implicitHeight
+
+                                    CCTileGrid {
+                                        id: settingsGrid
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        minTileWidth: 120
+                                        maxColumns: 3
+                                        tileHeight: 84
+                                        model: [
+                                            { icon: "󰆓", label: "Экспорт", idx: 8, action: function() { cc.exportSettings() } },
+                                            { icon: "󰉋", label: "Импорт", idx: 9, action: function() { cc.openSettingsDialog("import") } },
+                                            { icon: "󰆴", label: "Сброс", idx: 10, action: function() { cc.openSettingsDialog("reset") } }
+                                        ]
+                                        tileDelegate: Rectangle {
+                                            required property var modelData
+                                            Layout.preferredWidth: settingsGrid.tileWidth
+                                            Layout.preferredHeight: settingsGrid.tileHeight
+                                            width: settingsGrid.tileWidth
+                                            height: settingsGrid.tileHeight
+                                            radius: 14
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
+                                            property bool active: settingsMouse.containsMouse || kbdFocused
+                                            color: active ? Theme.accent : Theme.chipFill
+                                            border.color: Theme.chipFillHover
+                                            border.width: 1
+                                            opacity: cc.settingsBusy ? 0.65 : 1
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                            Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                                            Column {
+                                                visible: settingsGrid.tileWidth < 150
+                                                anchors.centerIn: parent
+                                                width: parent.width - 12
+                                                spacing: 6
+                                                Text {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    text: modelData.icon
+                                                    color: active ? Theme.bg : Theme.accent
+                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                                }
+                                                Text {
+                                                    width: parent.width
+                                                    text: modelData.label
+                                                    color: active ? Theme.bg : Theme.fgMuted
+                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                    elide: Text.ElideRight
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                }
+                                            }
+
+                                            Row {
+                                                visible: settingsGrid.tileWidth >= 150
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 14
+                                                anchors.rightMargin: 14
+                                                spacing: 10
+                                                Text {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: 26
+                                                    text: modelData.icon
+                                                    color: active ? Theme.bg : (modelData.idx === 10 ? Theme.red : Theme.accent)
+                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
+                                                }
+                                                Text {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: parent.width - 36
+                                                    text: modelData.label
+                                                    color: active ? Theme.bg : Theme.fgMuted
+                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                            MouseArea {
+                                                id: settingsMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                enabled: !cc.settingsBusy
+                                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                onClicked: modelData.action()
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    visible: cc.settingsBusy && cc.settingsDialogMode === ""
+                                    text: "Сохранение резервной копии…"
+                                    color: Theme.accent
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    visible: !cc.settingsBusy && cc.settingsStatus !== ""
+                                    text: cc.settingsStatus
+                                    color: cc.settingsStatusOk ? Theme.fgMuted : Theme.red
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                 }
                             }
                         }

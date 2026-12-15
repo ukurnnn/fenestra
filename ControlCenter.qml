@@ -124,6 +124,13 @@ PanelWindow {
     property string wifiDialogPassword: ""
     property string wifiDialogError: ""
     property bool wifiDialogBusy: false
+    property string settingsStatus: ""
+    property bool settingsStatusOk: true
+    property string settingsDialogMode: ""
+    property string settingsImportPath: ""
+    property string settingsDialogError: ""
+    property bool settingsBusy: false
+    property string lastBackupPath: ""
     property bool devInfoLoading: false
     property string devHost: ""
     property string devOs: ""
@@ -238,6 +245,15 @@ PanelWindow {
     function barItemCount() { return 3 }
     function colorsItemCount() { return 4 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
+    function generalQuickColumns() {
+        var item = generalLoader.item
+        return item && item.quickColumns > 0 ? item.quickColumns : 5
+    }
+    function generalSettingsColumns() {
+        var item = generalLoader.item
+        return item && item.settingsColumns > 0 ? item.settingsColumns : 3
+    }
+
     function contentCount(pageId) {
         if (pageId === "network") return netItemCount()
         if (pageId === "audio") return audioItemCount()
@@ -249,7 +265,7 @@ PanelWindow {
         if (pageId === "widgets") return 17
         if (pageId === "colors") return colorsItemCount()
         if (pageId === "power") return 5
-        if (pageId === "general") return 8
+        if (pageId === "general") return 11
         return 0
     }
 
@@ -385,6 +401,9 @@ PanelWindow {
             else if (idx === 5) currentPage = "colors"
             else if (idx === 6) openAndClose(playerPopup)
             else if (idx === 7) openAndClose(powerMenu)
+            else if (idx === 8) exportSettings()
+            else if (idx === 9) openSettingsDialog("import")
+            else if (idx === 10) openSettingsDialog("reset")
         }
     }
 
@@ -405,6 +424,10 @@ PanelWindow {
                 wifiDialogBusy = false
             }
             if (BluetoothService.scanning) BluetoothService.stopScan()
+            if (settingsDialogMode !== "") {
+                settingsDialogMode = ""
+                settingsDialogError = ""
+            }
         }
     }
 
@@ -631,6 +654,54 @@ PanelWindow {
         netActionProc.fromDialog = fromDialog
         netActionProc.command = cmd
         netActionProc.running = true
+    }
+    function exportSettings() {
+        if (root.settingsBusy) return
+        root.settingsBusy = true
+        root.settingsStatus = ""
+        settingsProc.kind = "export"
+        settingsProc.command = ["python3", root.repoDir + "/tools/settings-backup.py", "export", root.configDir, root.repoDir]
+        settingsProc.running = true
+    }
+    function openSettingsDialog(mode) {
+        if (root.settingsBusy || root.wifiDialogOpen) return
+        root.settingsDialogMode = mode === "reset" ? "reset" : "import"
+        root.settingsDialogError = ""
+        root.settingsStatus = ""
+        if (root.settingsDialogMode === "import") root.settingsImportPath = root.lastBackupPath || ""
+    }
+    function closeSettingsDialog() {
+        if (root.settingsBusy) return
+        root.settingsDialogMode = ""
+        root.settingsDialogError = ""
+        keyHandler.focus = true
+        keyHandler.forceActiveFocus()
+    }
+    function confirmSettingsDialog() {
+        if (root.settingsBusy) return
+        if (root.settingsDialogMode === "import") {
+            var p = (root.settingsImportPath || "").trim()
+            if (p === "") { root.settingsDialogError = "Укажите путь к файлу"; return }
+            root.settingsDialogError = ""
+            root.settingsBusy = true
+            settingsProc.kind = "import"
+            settingsProc.command = ["python3", root.repoDir + "/tools/settings-backup.py", "import", p, root.configDir, root.repoDir]
+            settingsProc.running = true
+        } else if (root.settingsDialogMode === "reset") {
+            root.settingsDialogError = ""
+            root.settingsBusy = true
+            settingsProc.kind = "reset"
+            settingsProc.command = ["python3", root.repoDir + "/tools/settings-backup.py", "reset", root.configDir, root.repoDir]
+            settingsProc.running = true
+        }
+    }
+    function settingsImportErrorText(code) {
+        if (code === 2) return "Файл не найден"
+        if (code === 3) return "Файл повреждён: некорректный JSON"
+        if (code === 4) return "Это не резервная копия настроек zabava"
+        if (code === 5) return "Не удалось записать настройки"
+        if (code === 6) return "Не удалось сохранить файл"
+        return "Не удалось выполнить операцию"
     }
     function netPendingText() {
         if (!root.netActionBusy) return ""
@@ -969,6 +1040,59 @@ PanelWindow {
     Process { id: wifiToggleProc; command: ["bash", "-lc", "nmcli radio wifi on"]; running: false; onExited: root.refreshNetwork() }
 
     Process {
+        id: settingsProc
+        property string kind: ""
+        command: ["true"]
+        running: false
+        stdout: StdioCollector { id: settingsOut }
+        stderr: StdioCollector { id: settingsErr }
+        onExited: (code, status) => {
+            var kind = settingsProc.kind
+            var outText = (settingsOut.text || "").trim()
+            root.settingsBusy = false
+            if (kind === "export") {
+                if (code === 0 && outText !== "") {
+                    root.lastBackupPath = outText
+                    root.settingsStatusOk = true
+                    root.settingsStatus = "Экспорт сохранён: " + outText
+                } else {
+                    root.settingsStatusOk = false
+                    root.settingsStatus = "Не удалось сохранить резервную копию"
+                }
+            } else if (kind === "import") {
+                if (code === 0) {
+                    colorPresetsView.reload()
+                    root.settingsDialogMode = ""
+                    root.settingsDialogError = ""
+                    keyHandler.focus = true
+                    keyHandler.forceActiveFocus()
+                    root.settingsStatusOk = true
+                    root.settingsStatus = "Настройки импортированы"
+                } else {
+                    root.settingsDialogError = root.settingsImportErrorText(code)
+                }
+            } else if (kind === "reset") {
+                if (code === 0) {
+                    colorPresetsView.reload()
+                    root.settingsDialogMode = ""
+                    root.settingsDialogError = ""
+                    keyHandler.focus = true
+                    keyHandler.forceActiveFocus()
+                    root.settingsStatusOk = true
+                    root.settingsStatus = "Настройки сброшены к значениям по умолчанию"
+                } else {
+                    root.settingsDialogError = root.settingsImportErrorText(code)
+                    Qt.callLater(function() {
+                        if (root.settingsDialogMode === "" || root.settingsBusy) return
+                        if (root.settingsDialogMode === "import") importPathField.forceActiveFocus()
+                        else { keyHandler.focus = true; keyHandler.forceActiveFocus() }
+                    })
+                }
+            }
+        }
+    }
+
+    Process {
         id: deviceInfoProc
         command: ["bash", "-c",
             "printf 'HOST\\t%s\\n' \"$(cat /etc/hostname 2>/dev/null || hostnamectl hostname 2>/dev/null || uname -n 2>/dev/null)\"; " +
@@ -1179,6 +1303,16 @@ PanelWindow {
                 }
                 return
             }
+            if (root.settingsDialogMode !== "") {
+                if (event.key === Qt.Key_Escape) {
+                    root.closeSettingsDialog()
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    root.confirmSettingsDialog()
+                    event.accepted = true
+                }
+                return
+            }
             if (event.key === Qt.Key_Escape) {
                 root.visible = false
                 event.accepted = true
@@ -1233,13 +1367,15 @@ PanelWindow {
                     if (ci < dc) { if (ci % 2 === 1) idx = idx - 1; else { root.navZone = "sidebar"; event.accepted = true; return } }
                     else { var li = ci - dc; if (li % 2 === 1) idx = idx - 1; else { root.navZone = "sidebar"; event.accepted = true; return } }
                 } else if (root.currentPage === "general") {
-                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else if (idx === 2) idx = 1
-                    else if (idx >= 3) {
-                        var gi = idx - 3
-                        if (gi % 3 !== 0) idx = idx - 1
-                        else if (gi === 0) idx = 1
-                        else idx = 0
+                    var gqL = root.generalQuickColumns()
+                    var gsL = root.generalSettingsColumns()
+                    if (idx <= 1) { root.navZone = "sidebar"; event.accepted = true; return }
+                    else if (idx <= 7) {
+                        if ((idx - 2) % gqL === 0) { root.navZone = "sidebar"; event.accepted = true; return }
+                        idx = idx - 1
+                    } else {
+                        if ((idx - 8) % gsL === 0) { root.navZone = "sidebar"; event.accepted = true; return }
+                        idx = idx - 1
                     }
                 } else if (root.currentPage === "audio") {
                     if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
@@ -1261,11 +1397,14 @@ PanelWindow {
                     if (ci2 < dc2) { if (ci2 % 2 === 0 && ci2 + 1 < dc2) idx = idx + 1 }
                     else { var li2 = ci2 - dc2; if (li2 % 2 === 0 && li2 + 1 < lc2) idx = idx + 1 }
                 } else if (root.currentPage === "general") {
+                    var gqR = root.generalQuickColumns()
+                    var gsR = root.generalSettingsColumns()
                     if (idx === 0) idx = 1
-                    else if (idx === 1) idx = 2
-                    else if (idx >= 3) {
-                        var gi2 = idx - 3
-                        if (gi2 % 3 !== 2 && idx + 1 < count) idx = idx + 1
+                    else if (idx === 1) idx = count > 2 ? 2 : 1
+                    else if (idx <= 7) {
+                        if ((idx - 2) % gqR !== gqR - 1 && idx < 7) idx = idx + 1
+                    } else {
+                        if ((idx - 8) % gsR !== gsR - 1 && idx + 1 < count) idx = idx + 1
                     }
                 } else if (root.currentPage === "audio") {
                     idx = clampIdx(idx + 1)
@@ -1298,10 +1437,19 @@ PanelWindow {
                         }
                     }
                 } else if (root.currentPage === "general") {
+                    var gqU = root.generalQuickColumns()
+                    var gsU = root.generalSettingsColumns()
                     if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else if (idx <= 2) idx = 0
-                    else if (idx <= 5) idx = idx - 2
-                    else idx = idx - 3
+                    else if (idx === 1) idx = 0
+                    else if (idx <= 7) {
+                        var qiU = idx - 2
+                        if (qiU < gqU) idx = 1
+                        else idx = 2 + (qiU % gqU)
+                    } else {
+                        var siU = idx - 8
+                        var quickLastRow = 2 + Math.floor(5 / gqU) * gqU
+                        idx = Math.min(7, quickLastRow + Math.min(siU % gsU, gqU - 1))
+                    }
                 } else if (root.currentPage === "network") {
                     if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
                     else if (idx <= 2) idx = 0
@@ -1342,10 +1490,19 @@ PanelWindow {
                         }
                     }
                 } else if (root.currentPage === "general") {
+                    var gqD = root.generalQuickColumns()
+                    var gsD = root.generalSettingsColumns()
                     if (idx === 0) idx = 1
-                    else if (idx <= 2) idx = idx + 2
-                    else if (idx <= 5) idx = Math.min(count - 1, idx + 3)
-                    else idx = clampIdx(idx + 1)
+                    else if (idx === 1) idx = count > 2 ? 2 : 1
+                    else if (idx <= 7) {
+                        var qiD = idx - 2
+                        var nextQ = qiD + gqD
+                        if (nextQ <= 5) idx = 2 + nextQ
+                        else if (count > 8) {
+                            var qCol = qiD % gqD
+                            idx = 8 + Math.min(qCol, Math.min(gsD, count - 8) - 1)
+                        }
+                    }
                 } else if (root.currentPage === "network") {
                     idx = clampIdx(idx + 1)
                 } else {
@@ -1970,6 +2127,204 @@ PanelWindow {
                                 enabled: !root.wifiDialogBusy
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                 onClicked: root.submitWifiDialog()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Item {
+            id: settingsDialogOverlay
+            anchors.fill: parent
+            z: 11
+            visible: root.settingsDialogMode !== ""
+
+            onVisibleChanged: {
+                if (!visible) return
+                if (root.settingsDialogMode === "import") {
+                    Qt.callLater(function() {
+                        if (root.settingsDialogMode !== "import" || root.settingsBusy) return
+                        importPathField.forceActiveFocus()
+                        importPathField.selectAll()
+                    })
+                } else {
+                    keyHandler.focus = true
+                    keyHandler.forceActiveFocus()
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.closeSettingsDialog()
+            }
+
+            GlassSurface {
+                id: settingsDialogCard
+                anchors.centerIn: parent
+                width: Math.min(460, parent.width - 48)
+                height: settingsDialogCol.implicitHeight + 32
+                radius: 16
+                base: Theme.glassPanelStrong
+                edge: Theme.glassBorderStrong
+                borderWidth: 1
+                highlight: true
+
+                MouseArea { anchors.fill: parent; onClicked: {} }
+
+                Column {
+                    id: settingsDialogCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 16
+                    spacing: 10
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 8
+                        Text {
+                            text: root.settingsDialogMode === "reset" ? "󰆴" : "󰉋"
+                            color: root.settingsDialogMode === "reset" ? Theme.red : Theme.accent
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.settingsDialogMode === "reset" ? "Сброс настроек" : "Импорт настроек"
+                            color: Theme.fg
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        visible: root.settingsDialogMode === "reset"
+                        text: "Вернуть оформление, панель, док, виджеты и цвета к значениям по умолчанию? Текущие настройки будут заменены."
+                        color: Theme.fgMuted
+                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: 4
+                        visible: root.settingsDialogMode === "import"
+
+                        Text {
+                            text: "Путь к файлу резервной копии (.json)"
+                            color: Theme.fgMuted
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: 38
+                            radius: 10
+                            color: Theme.chipFill
+                            border.color: importPathField.activeFocus ? Theme.accent : Theme.chipFillHover
+                            border.width: importPathField.activeFocus ? 2 : 1
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                            TextField {
+                                id: importPathField
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                enabled: !root.settingsBusy
+                                text: root.settingsImportPath
+                                placeholderText: "Например, /home/user/Загрузки/zabava-backup.json"
+                                placeholderTextColor: Theme.fgMuted
+                                color: Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                background: null
+                                selectByMouse: true
+                                onTextEdited: root.settingsImportPath = text
+                                onAccepted: root.confirmSettingsDialog()
+                                Keys.onPressed: (event) => {
+                                    if (event.key === Qt.Key_Escape) { root.closeSettingsDialog(); event.accepted = true }
+                                }
+                            }
+                        }
+                        Text {
+                            width: parent.width
+                            text: "Настройки из файла заменят текущие. Поддерживаются копии, созданные кнопкой «Экспорт»."
+                            color: Theme.fgMuted
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        visible: root.settingsDialogError !== ""
+                        text: root.settingsDialogError
+                        color: Theme.red
+                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                    }
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 8
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: root.settingsBusy
+                            text: root.settingsDialogMode === "reset" ? "󰑓 Сброс…" : "󰑓 Импорт…"
+                            color: Theme.accent
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 86
+                            Layout.preferredHeight: 34
+                            radius: 10
+                            color: (cancelSettingsMouse.containsMouse && !root.settingsBusy) ? Theme.chipFillHover : Theme.chipFill
+                            border.color: Theme.chipFillHover; border.width: 1
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Отмена"
+                                color: Theme.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            }
+                            MouseArea {
+                                id: cancelSettingsMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !root.settingsBusy
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: root.closeSettingsDialog()
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 128
+                            Layout.preferredHeight: 34
+                            radius: 10
+                            color: {
+                                if (root.settingsBusy) return Theme.chipFillHover
+                                if (root.settingsDialogMode === "reset")
+                                    return confirmSettingsMouse.containsMouse ? Qt.darker(Theme.red, 1.12) : Theme.red
+                                return confirmSettingsMouse.containsMouse ? Theme.accent2 : Theme.accent
+                            }
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.settingsDialogMode === "reset"
+                                    ? (root.settingsBusy ? "Сброс…" : "Сбросить")
+                                    : (root.settingsBusy ? "Импорт…" : "Импортировать")
+                                color: root.settingsBusy ? Theme.fgMuted : Theme.bg
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true
+                            }
+                            MouseArea {
+                                id: confirmSettingsMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !root.settingsBusy
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: root.confirmSettingsDialog()
                             }
                         }
                     }

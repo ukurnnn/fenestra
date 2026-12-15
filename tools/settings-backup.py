@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+import copy
+import json
+import math
+import os
+import sys
+import time
+
+FILES = [
+    "ui-style.json",
+    "widget-config.json",
+    "dock-config.json",
+    "bar-config.json",
+    "color-presets.json",
+]
+MODULES = ["workspaces", "mpris", "clock", "volume", "sysmon", "layout", "network", "tray", "power"]
+
+
+def read_json(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def default_name(name):
+    return name[:-5] + ".default.json"
+
+
+def load_defaults(repo_dir, name):
+    try:
+        obj = read_json(os.path.join(repo_dir, default_name(name)))
+        if isinstance(obj, dict):
+            return obj
+    except Exception:
+        pass
+    return {}
+
+
+def number(v, lo, hi):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    v = float(v)
+    if not math.isfinite(v):
+        return None
+    return max(lo, min(hi, v))
+
+
+def sanitize(name, obj, defaults):
+    base = copy.deepcopy(defaults) if isinstance(defaults, dict) else {}
+    out = base
+    if name == "ui-style.json":
+        out["uiStyleVersion"] = 4
+        style = obj.get("uiStyle")
+        if style not in ("glass", "classic", "obsidian"):
+            if obj.get("glassPreset") == "obsidian":
+                style = "obsidian"
+            else:
+                style = "glass" if obj.get("glassEnabled") is True else "classic"
+        out["uiStyle"] = style
+        try:
+            ver = int(obj.get("uiStyleVersion", 1))
+        except Exception:
+            ver = 1
+        if ver < 4:
+            out["glassOpacity"] = 0.75
+            out["glassHighlightStrength"] = 1.0
+            out["glassBorderStrength"] = 1.0
+            out["glassPreset"] = "balanced"
+        else:
+            for key, lo, hi in [
+                ("glassOpacity", 0.5, 1.0),
+                ("glassHighlightStrength", 0.0, 1.0),
+                ("glassBorderStrength", 0.0, 1.0),
+            ]:
+                if key in obj:
+                    v = number(obj.get(key), lo, hi)
+                    if v is not None:
+                        out[key] = v
+            if obj.get("glassPreset") in ("", "light", "balanced", "strong"):
+                out["glassPreset"] = obj["glassPreset"]
+        for key in ("glassBlur", "sheenEnabled"):
+            if isinstance(obj.get(key), bool):
+                out[key] = obj[key]
+    elif name == "widget-config.json":
+        out["configVersion"] = 6
+        positions = ("top-left", "top-right", "bottom-left", "bottom-right")
+        # Старая совмещённая схема виджетов (enabled/variant/position/...).
+        if "enabled" in obj:
+            out["clocksEnabled"] = obj["enabled"] is True
+            out["statsEnabled"] = obj["enabled"] is True
+        if obj.get("variant") == "clocks":
+            out["statsEnabled"] = False
+        elif obj.get("variant") == "stats":
+            out["clocksEnabled"] = False
+            if obj.get("position") in positions:
+                out["statsPosition"] = obj["position"]
+        if "showSeconds" in obj:
+            out["clockShowSeconds"] = obj["showSeconds"] is True
+        if obj.get("position") in positions:
+            out["clockPosition"] = obj["position"]
+        if obj.get("orientation") in ("row", "column"):
+            out["statsOrientation"] = obj["orientation"]
+
+        # Новые ключи имеют приоритет над миграцией.
+        for key in ("clocksEnabled", "clockShowSeconds", "statsEnabled"):
+            if isinstance(obj.get(key), bool):
+                out[key] = obj[key]
+        if obj.get("clockStyle") in ("digital", "analog", "minimal"):
+            out["clockStyle"] = obj["clockStyle"]
+        if obj.get("statsMode") in ("rings", "graph", "minimal"):
+            out["statsMode"] = obj["statsMode"]
+        if obj.get("statsOrientation") in ("row", "column"):
+            out["statsOrientation"] = obj["statsOrientation"]
+        if obj.get("clockPosition") in positions + ("custom",):
+            out["clockPosition"] = obj["clockPosition"]
+        if obj.get("statsPosition") in positions + ("custom",):
+            out["statsPosition"] = obj["statsPosition"]
+        for key in ("clockX", "clockY", "statsX", "statsY"):
+            if key in obj:
+                v = number(obj.get(key), 0.0, 1.0)
+                if v is not None:
+                    out[key] = v
+        for key in ("clockScale", "statsScale"):
+            if key in obj:
+                v = number(obj.get(key), 0.7, 1.8)
+                if v is not None:
+                    out[key] = v
+    elif name == "dock-config.json":
+        out["configVersion"] = 1
+        if isinstance(obj.get("enabled"), bool):
+            out["enabled"] = obj["enabled"]
+        if "iconSize" in obj and not isinstance(obj.get("iconSize"), bool):
+            try:
+                n = int(float(obj.get("iconSize")))
+                out["iconSize"] = max(24, min(56, n))
+            except Exception:
+                pass
+        if obj.get("position") in ("bottom", "left", "right", "top"):
+            out["position"] = obj["position"]
+        if isinstance(obj.get("pinnedApps"), list):
+            pins = []
+            for item in obj["pinnedApps"]:
+                if not isinstance(item, str):
+                    continue
+                key = item.strip().lower()
+                if key == "":
+                    continue
+                if not key.endswith(".desktop"):
+                    key += ".desktop"
+                if key not in pins:
+                    pins.append(key)
+            out["pinnedApps"] = pins
+    elif name == "bar-config.json":
+        out["configVersion"] = 2
+        if obj.get("style") in ("islands", "monolithic", "full"):
+            out["style"] = obj["style"]
+        order = obj.get("moduleOrder")
+        if isinstance(order, dict):
+            merged = out.get("moduleOrder") if isinstance(out.get("moduleOrder"), dict) else {}
+            merged = copy.deepcopy(merged)
+            for section in ("left", "center", "right"):
+                val = order.get(section)
+                if isinstance(val, list):
+                    merged[section] = [m for m in val if isinstance(m, str) and m in MODULES]
+            out["moduleOrder"] = merged
+        hidden = obj.get("hiddenModules")
+        if isinstance(hidden, list):
+            out["hiddenModules"] = [m for m in hidden if isinstance(m, str) and m in MODULES]
+    elif name == "color-presets.json":
+        if isinstance(obj.get("active"), str) and obj["active"] != "":
+            out["active"] = obj["active"]
+        if obj.get("wallpaperMode") in ("dark", "light"):
+            out["wallpaperMode"] = obj["wallpaperMode"]
+    return out
+
+
+def downloads_dir():
+    home = os.path.expanduser("~")
+    env = os.environ.get("XDG_DOWNLOAD_DIR") or ""
+    if not env:
+        cfg = os.path.join(home, ".config", "user-dirs.dirs")
+        try:
+            with open(cfg, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line.startswith("XDG_DOWNLOAD_DIR="):
+                        val = line.split("=", 1)[1].strip().strip('"')
+                        env = os.path.expandvars(val.replace("$HOME", home))
+                        break
+        except OSError:
+            pass
+    if env:
+        env = os.path.expanduser(env)
+        if os.path.isdir(env):
+            return env
+    for cand in ("Загрузки", "Downloads"):
+        p = os.path.join(home, cand)
+        if os.path.isdir(p):
+            return p
+    return home
+
+
+def cmd_export(config_dir, repo_dir):
+    files = {}
+    for name in FILES:
+        cur = os.path.join(config_dir, name)
+        obj = None
+        try:
+            obj = read_json(cur)
+            if not isinstance(obj, dict):
+                obj = None
+        except Exception:
+            obj = None
+        if obj is None:
+            obj = load_defaults(repo_dir, name)
+        files[name] = obj
+    payload = {
+        "app": "zabava",
+        "version": 1,
+        "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "files": files,
+    }
+    try:
+        out_dir = downloads_dir()
+        os.makedirs(out_dir, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        path = os.path.join(out_dir, "zabava-backup-" + stamp + ".json")
+        n = 2
+        while os.path.exists(path):
+            path = os.path.join(out_dir, "zabava-backup-" + stamp + "-" + str(n) + ".json")
+            n += 1
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+    except OSError:
+        sys.exit(6)
+    print(path)
+
+
+def cmd_import(backup, config_dir, repo_dir):
+    path = os.path.expandvars(os.path.expanduser((backup or "").strip()))
+    if not path or not os.path.isfile(path):
+        sys.exit(2)
+    try:
+        data = read_json(path)
+    except Exception:
+        sys.exit(3)
+    if not isinstance(data, dict) or data.get("app") != "zabava" or not isinstance(data.get("files"), dict):
+        sys.exit(4)
+    files = data["files"]
+    known = [name for name in FILES if name in files]
+    if not known:
+        sys.exit(4)
+    prepared = {}
+    for name in known:
+        obj = files[name]
+        if not isinstance(obj, dict):
+            sys.exit(4)
+        prepared[name] = sanitize(name, obj, load_defaults(repo_dir, name))
+    try:
+        os.makedirs(config_dir, exist_ok=True)
+        for name, obj in prepared.items():
+            dst = os.path.join(config_dir, name)
+            with open(dst, "w", encoding="utf-8") as f:
+                json.dump(obj, f, ensure_ascii=False)
+                f.write("\n")
+    except OSError:
+        sys.exit(5)
+
+
+def cmd_reset(config_dir, repo_dir):
+    try:
+        os.makedirs(config_dir, exist_ok=True)
+        for name in FILES:
+            src = os.path.join(repo_dir, default_name(name))
+            with open(src, "r", encoding="utf-8") as f:
+                text = f.read()
+            json.loads(text)
+            with open(os.path.join(config_dir, name), "w", encoding="utf-8") as f:
+                f.write(text)
+    except Exception:
+        sys.exit(5)
+
+
+def main():
+    args = sys.argv
+    if len(args) < 4:
+        sys.exit(1)
+    mode = args[1]
+    if mode == "export":
+        cmd_export(args[2], args[3])
+    elif mode == "import":
+        if len(args) < 5:
+            sys.exit(1)
+        cmd_import(args[2], args[3], args[4])
+    elif mode == "reset":
+        cmd_reset(args[2], args[3])
+    else:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
