@@ -25,13 +25,13 @@ ColumnLayout {
                                 Text { text: "󰂯"; color: Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
                                 Text { Layout.fillWidth: true; text: "Bluetooth"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true }
                                 Flow {
-                                    Layout.preferredWidth: 188
+                                    Layout.preferredWidth: 256
                                     Layout.preferredHeight: 58
                                     Layout.alignment: Qt.AlignRight
-                                    spacing: 10
+                                    spacing: 8
 
                                     Rectangle {
-                                        width: 88; height: 58; radius: 14
+                                        width: 80; height: 58; radius: 14
                                         color: BluetoothService.powered ? Theme.accent : (btPowerMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? 2 : 1
@@ -39,20 +39,43 @@ ColumnLayout {
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: BluetoothService.powered ? "󰂯" : "󰂲"; color: BluetoothService.powered ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 76; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? "Вкл" : "Выкл"; color: BluetoothService.powered ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? "Вкл" : "Выкл"; color: BluetoothService.powered ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                         }
                                         MouseArea { id: btPowerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BluetoothService.togglePower() }
                                     }
                                     Rectangle {
-                                        width: 88; height: 58; radius: 14
-                                        color: refreshBtMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                        width: 80; height: 58; radius: 14
+                                        color: BluetoothService.scanning ? Theme.accent : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.chipFillHover : Theme.chipFill)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: BluetoothService.scanning ? "󰑓" : "󰂰"
+                                                color: BluetoothService.scanning ? Theme.bg : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : (BluetoothService.powered ? Theme.fg : Theme.fgMuted))
+                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter
+                                                text: BluetoothService.scanning ? "Остановить" : "Поиск"
+                                                color: BluetoothService.scanning ? Theme.bg : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : Theme.fgMuted)
+                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
+                                            }
+                                        }
+                                        MouseArea { id: scanBtMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BluetoothService.toggleScan() }
+                                    }
+                                    Rectangle {
+                                        width: 80; height: 58; radius: 14
+                                        color: refreshBtMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                        border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 2) ? Theme.accent2 : Theme.chipFillHover
+                                        border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 2) ? 2 : 1
+                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                        Column {
+                                            anchors.centerIn: parent; spacing: 4
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰡦"; color: refreshBtMouse.containsMouse ? Theme.hoverAccent() : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 76; horizontalAlignment: Text.AlignHCenter; text: "Обновить"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: "Обновить"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                         }
                                         MouseArea { id: refreshBtMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { BluetoothService.refresh(); BluetoothService.refreshDevices() } }
                                     }
@@ -86,7 +109,7 @@ ColumnLayout {
                                         height: 68
                                         radius: 14
                                         color: btRowMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                        property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === index + 2
+                                        property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === index + 3
                                         border.color: kbdFocused ? Theme.accent : (modelData.connected ? Theme.accent : Theme.chipFillHover)
                                         border.width: kbdFocused ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -96,7 +119,7 @@ ColumnLayout {
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.iconGlyph || "󰂯"; color: modelData.connected ? Theme.accent : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: modelData.name || modelData.mac; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: (modelData.connected ? "Подключено" : (modelData.paired ? "Сопряжено" : "Найдено")) + (modelData.battery >= 0 ? " • " + modelData.battery + "%" : ""); color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; opacity: BluetoothService.busy ? 0.6 : 1; text: modelData.connected ? "Отключить" : "Подключить"; color: modelData.connected ? Theme.red : Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; opacity: BluetoothService.busy ? 0.6 : 1; text: modelData.connected ? "Отключить" : (modelData.paired ? "Подключить" : "Сопрячь"); color: modelData.connected ? Theme.red : Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true }
                                         }
                                         MouseArea {
                                             id: btRowMouse
@@ -109,7 +132,7 @@ ColumnLayout {
                                 Text {
                                     anchors.centerIn: parent
                                     visible: !BluetoothService.available || (BluetoothService.powered && (BluetoothService.devices || []).length === 0)
-                                    text: !BluetoothService.available ? "Bluetooth недоступен" : "Нет устройств"
+                                    text: !BluetoothService.available ? "Bluetooth недоступен" : (BluetoothService.scanning ? "Идёт поиск устройств…" : "Нет устройств")
                                     color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                                 }
                             }

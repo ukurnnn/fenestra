@@ -234,7 +234,7 @@ PanelWindow {
     function netItemCount() { return 2 + (netWifiNetworks ? netWifiNetworks.length : 0) }
     function audioItemCount() { return 5 + outputNodes().length + inputNodes().length }
     function notifItemCount() { return 2 + (NotificationService.history ? NotificationService.history.length : 0) }
-    function bluetoothItemCount() { return 2 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
+    function bluetoothItemCount() { return 3 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
     function barItemCount() { return 3 }
     function colorsItemCount() { return 4 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
@@ -300,9 +300,10 @@ PanelWindow {
             }
         } else if (currentPage === "bluetooth") {
             if (idx === 0) BluetoothService.togglePower()
-            else if (idx === 1) { BluetoothService.refresh(); BluetoothService.refreshDevices() }
+            else if (idx === 1) BluetoothService.toggleScan()
+            else if (idx === 2) { BluetoothService.refresh(); BluetoothService.refreshDevices() }
             else {
-                var bi = idx - 2
+                var bi = idx - 3
                 var bds = BluetoothService.devices || []
                 if (bi >= 0 && bi < bds.length) {
                     if (bds[bi].connected) BluetoothService.disconnect(bds[bi].mac)
@@ -394,12 +395,16 @@ PanelWindow {
             keyHandler.forceActiveFocus()
             if (currentPage === "network") refreshNetwork()
             if (currentPage === "audio") refreshBatteries()
+            if (currentPage === "bluetooth") { BluetoothService.refresh(); BluetoothService.refreshDevices() }
             if (currentPage === "general") refreshDeviceInfo()
-        } else if (wifiDialogOpen) {
-            wifiDialogOpen = false
-            wifiDialogPassword = ""
-            wifiDialogError = ""
-            wifiDialogBusy = false
+        } else {
+            if (wifiDialogOpen) {
+                wifiDialogOpen = false
+                wifiDialogPassword = ""
+                wifiDialogError = ""
+                wifiDialogBusy = false
+            }
+            if (BluetoothService.scanning) BluetoothService.stopScan()
         }
     }
 
@@ -408,7 +413,8 @@ PanelWindow {
         if (!visible) return
         if (currentPage === "network") refreshNetwork()
         if (currentPage === "audio") refreshBatteries()
-        if (currentPage === "device") refreshDeviceInfo()
+        if (currentPage === "bluetooth") { BluetoothService.refresh(); BluetoothService.refreshDevices() }
+        if (currentPage === "general") refreshDeviceInfo()
     }
     function batteryIcon(percent) {
         var p = Math.max(0, Math.min(100, percent))

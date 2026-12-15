@@ -10,28 +10,78 @@ Item {
     property bool available: false
     property bool powered: false
     property bool busy: false
-    property var devices: [] // {mac,name,connected,paired,icon,battery}
+    property bool scanning: false
+    property var devices: [] // {mac,name,connected,paired,icon,battery,iconGlyph}
     property string statusMessage: ""
 
+    function validMac(mac) {
+        return /^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$/.test((mac || "") + "")
+    }
+    function refreshStatus() {
+        if (!available) {
+            statusMessage = "Bluetooth недоступен (bluetoothctl/bluez не найден)"
+            return
+        }
+        if (!powered) {
+            statusMessage = "Bluetooth выключен"
+            return
+        }
+        if (scanning) {
+            statusMessage = "Идёт поиск устройств…"
+            return
+        }
+        var n = devices ? devices.length : 0
+        statusMessage = "Bluetooth включён" + (n > 0 ? " · устройств: " + n : "")
+    }
     function refresh() { if (!detectProc.running) detectProc.running = true }
-    function refreshDevices() { if (available && !listProc.running) listProc.running = true }
+    function refreshDevices() { if (available && powered && !listProc.running) listProc.running = true }
 
     function togglePower() {
         if (!available || busy) return
         busy = true
-        setProc.command = ["bash", "-lc", "bluetoothctl power " + (powered ? "off" : "on")]
+        if (powered && scanning) {
+            scanning = false
+            if (scanProc.running) scanProc.running = false
+        }
+        setProc.command = ["bluetoothctl", "power", powered ? "off" : "on"]
         setProc.running = true
     }
+    function startScan() {
+        if (!available || !powered || busy || scanning || scanProc.running) return
+        scanning = true
+        refreshStatus()
+        scanProc.running = true
+    }
+    function stopScan() {
+        if (!scanning) return
+        scanning = false
+        refreshStatus()
+        if (scanProc.running) scanProc.running = false
+        if (available && powered) scanOffProc.running = true
+    }
+    function toggleScan() {
+        if (scanning) stopScan()
+        else startScan()
+    }
     function connect(mac) {
-        if (!available || busy || !mac) return
+        if (!available || busy || !validMac(mac)) return
         busy = true
-        setProc.command = ["bash", "-lc", "bluetoothctl connect " + mac]
+        var paired = false
+        for (var i = 0; i < devices.length; i++) {
+            if (devices[i].mac === mac) { paired = devices[i].paired; break }
+        }
+        if (paired) {
+            setProc.command = ["bluetoothctl", "connect", mac]
+        } else {
+            setProc.command = ["bash", "-lc",
+                "bluetoothctl pair '" + mac + "' >/dev/null 2>&1 && bluetoothctl connect '" + mac + "'"]
+        }
         setProc.running = true
     }
     function disconnect(mac) {
-        if (!available || busy || !mac) return
+        if (!available || busy || !validMac(mac)) return
         busy = true
-        setProc.command = ["bash", "-lc", "bluetoothctl disconnect " + mac]
+        setProc.command = ["bluetoothctl", "disconnect", mac]
         setProc.running = true
     }
 
@@ -52,16 +102,20 @@ Item {
             onStreamFinished: {
                 var txt = (this.text || "").trim()
                 if (txt === "" || txt === "unavailable") {
-                    root.available = false; root.powered = false; root.devices = []
-                    root.statusMessage = "Bluetooth недоступен (bluetoothctl/bluez не найден)"
+                    root.available = false; root.powered = false; root.devices = []; root.scanning = false
+                    root.refreshStatus()
                     return
                 }
                 var p = txt.split("\t")
                 root.available = p[0] === "ok"
                 root.powered = (p[1] || "").trim() === "yes"
-                root.statusMessage = root.available ? (root.powered ? "Bluetooth включён" : "Bluetooth выключен") : "Bluetooth недоступен"
-                if (root.available && root.powered) root.refreshDevices()
-                else if (!root.powered) root.devices = []
+                if (!root.available || !root.powered) {
+                    root.scanning = false
+                    root.devices = []
+                } else {
+                    root.refreshDevices()
+                }
+                root.refreshStatus()
             }
         }
     }
@@ -98,21 +152,39 @@ Item {
                 }
                 out.sort(function(a,b) { return (b.connected?1:0)-(a.connected?1:0) || (b.paired?1:0)-(a.paired?1:0) })
                 root.devices = out
+                root.refreshStatus()
             }
         }
+    }
+
+    Process {
+        id: scanProc
+        command: ["bluetoothctl", "--timeout", "10", "scan", "on"]
+        running: false
+        stdout: StdioCollector {}
+        stderr: StdioCollector {}
+        onExited: {
+            if (root.scanning) {
+                root.scanning = false
+                root.refreshStatus()
+                if (root.available && root.powered) root.refreshDevices()
+            }
+        }
+    }
+
+    Process {
+        id: scanOffProc
+        command: ["bluetoothctl", "scan", "off"]
+        running: false
+        stdout: StdioCollector {}
+        stderr: StdioCollector {}
+        onExited: { if (root.available && root.powered) root.refreshDevices() }
     }
 
     Process {
         id: setProc
         command: ["true"]; running: false
         onExited: { root.busy = false; root.refresh() }
-    }
-
-    Timer {
-        interval: 8000
-        running: root.available && root.powered
-        repeat: true
-        onTriggered: root.refreshDevices()
     }
 
     Component.onCompleted: refresh()
