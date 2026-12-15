@@ -26,6 +26,32 @@ PanelWindow {
 
     property date viewDate: new Date()
     property date today: new Date()
+    property var weatherModule: null
+
+    function weatherReady() {
+        if (!weatherModule) return false
+        var t = weatherModule.weatherText
+        return t && t !== "" && t !== "--" && t !== "N/A"
+    }
+
+    function weatherLabel() {
+        if (!weatherReady()) return "Нет данных о погоде"
+        var t = weatherModule.weatherText
+        var c = weatherModule.condition || ""
+        return (c !== "" ? c + " · " : "") + t
+    }
+
+    function refreshWeatherIfStale() {
+        if (!weatherModule) return
+        if (!weatherModule.lastUpdated || (Date.now() - weatherModule.lastUpdated > 10 * 60 * 1000))
+            weatherModule.refresh()
+    }
+
+    function weatherIcon(cond) {
+        if (weatherModule && typeof weatherModule.weatherIcon === "function")
+            return weatherModule.weatherIcon(cond)
+        return "󰖐"
+    }
 
     readonly property var monthNames: [
         "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
@@ -79,15 +105,12 @@ PanelWindow {
         viewDate = new Date(today.getFullYear(), today.getMonth(), 1)
     }
 
-    Timer {
-        interval: 15 * 60 * 1000
-        running: true
-        repeat: true
-        onTriggered: root.refreshToday()
-    }
-
     onVisibleChanged: {
-        if (visible) root.refreshToday()
+        if (visible) {
+            root.refreshToday()
+            root.viewDate = new Date(root.today.getFullYear(), root.today.getMonth(), 1)
+            root.refreshWeatherIfStale()
+        }
     }
 
     IpcHandler {
@@ -103,7 +126,7 @@ PanelWindow {
         id: calendarBox
         anchors.horizontalCenter: parent.horizontalCenter
         width: 336
-        height: 372
+        height: 420
         radius: 16
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
@@ -278,6 +301,45 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                         }
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 36
+                radius: 10
+                color: Theme.chipFill
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    Text {
+                        text: root.weatherIcon(root.weatherModule ? root.weatherModule.condition : "")
+                        color: Theme.accent
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 15
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: root.weatherLabel()
+                        color: root.weatherReady() ? Theme.fg : Theme.fgMuted
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        visible: root.weatherModule !== null && root.weatherModule.loading
+                        text: "󰑓"
+                        color: Theme.fgMuted
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 13
                     }
                 }
             }

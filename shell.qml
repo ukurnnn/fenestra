@@ -582,6 +582,7 @@ ShellRoot {
 
     CalendarPopup {
         id: calendarPopup
+        weatherModule: weatherModule
     }
 
     WeatherPopup {
