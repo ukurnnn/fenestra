@@ -91,6 +91,29 @@ PanelWindow {
                     Text { Layout.fillWidth: true; visible: (modelData.summary || "") !== ""; text: modelData.summary || ""; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                     Text { Layout.fillWidth: true; visible: (modelData.body || "") !== ""; text: modelData.body || ""; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
 
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 140
+                        visible: modelData.preview === true && (modelData.image || "") !== ""
+                        radius: 8
+                        color: Theme.chipFill
+                        clip: true
+
+                        Image {
+                            id: previewImage
+                            anchors.fill: parent
+                            source: {
+                                var p = modelData.image || ""
+                                if (p === "") return ""
+                                if (p.indexOf("://") !== -1) return p
+                                return encodeURI("file://" + p)
+                            }
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                        }
+                    }
+
                     Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10

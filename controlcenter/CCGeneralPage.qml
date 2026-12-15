@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import ".."
@@ -192,6 +193,110 @@ Flickable {
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: modelData.action()
                                             }
+                                        }
+                                    }
+                                }
+
+                                Text { text: "Скриншоты и запись"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
+
+                                Rectangle {
+                                    width: parent.width
+                                    radius: 12
+                                    color: Theme.chipFill
+                                    border.color: Theme.chipFillHover
+                                    border.width: 1
+                                    implicitHeight: shotCol.implicitHeight + 16
+
+                                    Column {
+                                        id: shotCol
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 8
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 8
+
+                                            Text {
+                                                width: 120
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "Папка скриншотов"
+                                                color: Theme.fgMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 10
+                                                elide: Text.ElideRight
+                                            }
+
+                                            TextField {
+                                                id: shotDirField
+                                                width: parent.width - 128
+                                                height: 30
+                                                text: ScreenshotService.directory
+                                                placeholderText: "~/Pictures/Screenshots"
+                                                placeholderTextColor: Theme.fgMuted
+                                                color: Theme.fg
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 10
+                                                selectByMouse: true
+                                                background: Rectangle {
+                                                    radius: 8
+                                                    color: Theme.chipFillHover
+                                                    border.color: shotDirField.activeFocus ? Theme.accent : Theme.chipFillHover
+                                                    border.width: 1
+                                                }
+                                                onEditingFinished: {
+                                                    ScreenshotService.setDirectory(text)
+                                                    text = ScreenshotService.directory
+                                                }
+                                            }
+                                        }
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 8
+
+                                            Text {
+                                                width: 120
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "Папка записей"
+                                                color: Theme.fgMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 10
+                                                elide: Text.ElideRight
+                                            }
+
+                                            TextField {
+                                                id: recordDirField
+                                                width: parent.width - 128
+                                                height: 30
+                                                text: ScreenshotService.recordingDirectory
+                                                placeholderText: "~/Videos/Screenrecords"
+                                                placeholderTextColor: Theme.fgMuted
+                                                color: Theme.fg
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 10
+                                                selectByMouse: true
+                                                background: Rectangle {
+                                                    radius: 8
+                                                    color: Theme.chipFillHover
+                                                    border.color: recordDirField.activeFocus ? Theme.accent : Theme.chipFillHover
+                                                    border.width: 1
+                                                }
+                                                onEditingFinished: {
+                                                    ScreenshotService.setRecordingDirectory(text)
+                                                    text = ScreenshotService.recordingDirectory
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            visible: ScreenshotService.message !== ""
+                                            text: ScreenshotService.message
+                                            color: Theme.accent
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                         }
                                     }
                                 }

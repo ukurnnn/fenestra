@@ -77,11 +77,35 @@ ShellRoot {
         function count(): int { return NotificationService.history ? NotificationService.history.length : 0 }
     }
 
+    IpcHandler {
+        target: "screenshot"
+        function captureArea(): void { ScreenshotService.captureArea() }
+        function captureScreen(): void { ScreenshotService.captureScreen() }
+        function captureWindow(): void { ScreenshotService.captureWindow() }
+        function recordStart(): void { ScreenshotService.startRecording() }
+        function recordStop(): void { ScreenshotService.stopRecording() }
+        function recordToggle(): string {
+            ScreenshotService.toggleRecording()
+            return ScreenshotService.recording ? "on" : "off"
+        }
+        function status(): string {
+            if (ScreenshotService.recording) return "recording"
+            if (ScreenshotService.busy) return "busy"
+            return "idle"
+        }
+        function setDirectory(path: string): bool { return ScreenshotService.setDirectory(path) }
+        function setRecordingDirectory(path: string): bool { return ScreenshotService.setRecordingDirectory(path) }
+    }
+
     NotificationServer {
         id: notifServer
         keepOnReload: true
 
         onNotification: (notif) => {
+            if (ScreenshotService.shouldSuppressNiriNotification(notif)) {
+                notif.tracked = true
+                return
+            }
             NotificationService.addNotification(notif)
             notif.tracked = true
         }
@@ -446,10 +470,21 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            PowerButton {
+            Row {
                 id: powerRow
                 anchors.centerIn: parent
-                target: powerMenu
+                spacing: 10
+
+                RecordingIndicator {
+                    id: recordingIndicator
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                PowerButton {
+                    id: powerButton
+                    anchors.verticalCenter: parent.verticalCenter
+                    target: powerMenu
+                }
             }
         }
 

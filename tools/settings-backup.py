@@ -14,6 +14,7 @@ FILES = [
     "bar-config.json",
     "color-presets.json",
     "notification-config.json",
+    "screenshot-config.json",
 ]
 MODULES = ["workspaces", "mpris", "clock", "volume", "sysmon", "layout", "network", "tray", "power"]
 
@@ -172,6 +173,31 @@ def sanitize(name, obj, defaults):
             out["active"] = obj["active"]
         if obj.get("wallpaperMode") in ("dark", "light"):
             out["wallpaperMode"] = obj["wallpaperMode"]
+    elif name == "screenshot-config.json":
+        out["configVersion"] = 1
+
+        def valid_dir(value):
+            if not isinstance(value, str):
+                return False
+            value = value.strip()
+            if value == "" or any(ch in value for ch in "\r\n\0"):
+                return False
+            return value.startswith("/") or value == "~" or value.startswith("~/")
+
+        for key, fallback in (
+            ("directory", "~/Pictures/Screenshots"),
+            ("recordingDirectory", "~/Videos/Screenrecords"),
+        ):
+            value = obj.get(key)
+            if valid_dir(value):
+                value = value.strip()
+                while len(value) > 1 and value.endswith("/") and value != "~":
+                    value = value[:-1]
+                out[key] = value
+            else:
+                out[key] = fallback
+        if isinstance(obj.get("showNotification"), bool):
+            out["showNotification"] = obj["showNotification"]
     elif name == "notification-config.json":
         out["configVersion"] = 1
         for key in ("manualDnd", "scheduleEnabled", "allowUrgent"):

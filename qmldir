@@ -1,6 +1,7 @@
 singleton Theme 1.0 Theme.qml
 singleton NiriService 1.0 NiriService.qml
 singleton NotificationService 1.0 NotificationService.qml
+singleton ScreenshotService 1.0 ScreenshotService.qml
 singleton BarConfig 1.0 BarConfig.qml
 singleton BrightnessService 1.0 BrightnessService.qml
 singleton PowerProfileService 1.0 PowerProfileService.qml
@@ -26,6 +27,7 @@ CCTileGrid 1.0 controlcenter/CCTileGrid.qml
 TrayModule 1.0 TrayModule.qml
 VolumeModule 1.0 VolumeModule.qml
 PowerButton 1.0 PowerButton.qml
+RecordingIndicator 1.0 RecordingIndicator.qml
 PowerMenu 1.0 PowerMenu.qml
 CalendarPopup 1.0 CalendarPopup.qml
 NetworkModule 1.0 NetworkModule.qml

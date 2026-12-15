@@ -111,6 +111,11 @@ DEPS_CLIPBOARD=(
   wl-clipboard
   cliphist
 )
+# Screenshots / screen recording
+DEPS_SCREENSHOT=(
+  grim
+  slurp
+)
 # Theming / wallpaper integration
 DEPS_THEMING=(
   "matugen|matugen-bin"
@@ -158,6 +163,11 @@ Dependency groups (module coverage)
   Modules: clipboard menu/history
   Note: cliphist needs a watcher, e.g. `wl-paste --watch cliphist store`
 
+[Screenshots & recording]
+  - grim, slurp (area/screen capture), wl-clipboard (copy image to clipboard)
+  - optional: wf-recorder or wl-screenrec for screen recording, xdg-utils (xdg-open for "Open" action)
+  Modules: screenshot service (IPC target `screenshot`), notification previews, bar recording indicator
+
 [Theming & wallpaper]
   - matugen (color generation)
   - waypaper (config source for wallpaper-derived theme, optional but used by "Из обоев")
@@ -179,7 +189,7 @@ Dependency groups (module coverage)
   Files/actions: installs to /etc/xdg/quickshell/greeter, polkit rule, uses /var/lib/greeter
 
 Arch Linux package hints:
-  pacman: niri pipewire pipewire-pulse wireplumber libpulse networkmanager wl-clipboard cliphist cava curl git qt6-base qt6-declarative qt6-wayland qt6-svg qt6-5compat ttf-jetbrains-mono-nerd noto-fonts-emoji upower playerctl network-manager-applet polkit greetd waypaper
+  pacman: niri pipewire pipewire-pulse wireplumber libpulse networkmanager wl-clipboard cliphist grim slurp cava curl git qt6-base qt6-declarative qt6-wayland qt6-svg qt6-5compat ttf-jetbrains-mono-nerd noto-fonts-emoji upower playerctl network-manager-applet polkit greetd waypaper
   AUR (examples): quickshell or quickshell-git, matugen or matugen-bin, headsetcontrol
 EOF
 }
@@ -306,7 +316,7 @@ install_deps_arch() {
   fi
   [[ -n "$helper" ]] && info "AUR helper: $helper" || warn "No AUR helper found (yay/paru). AUR-only packages may need manual install."
 
-  local groups=(DEPS_CORE DEPS_AUDIO DEPS_NETWORK DEPS_CLIPBOARD DEPS_THEMING DEPS_FONTS DEPS_OPTIONAL)
+  local groups=(DEPS_CORE DEPS_AUDIO DEPS_NETWORK DEPS_CLIPBOARD DEPS_SCREENSHOT DEPS_THEMING DEPS_FONTS DEPS_OPTIONAL)
   local all_pkgs=()
   local g
   for g in "${groups[@]}"; do

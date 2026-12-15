@@ -175,6 +175,8 @@ Item {
         var urgency = Number((notif && notif.urgency !== undefined) ? notif.urgency : 1)
         if (isNaN(urgency)) urgency = 1
         var actions = normalizeActions(notif ? notif.actions : null)
+        var image = (notif && notif.image) ? String(notif.image) : ""
+        var preview = !!(notif && notif.preview === true && image !== "")
         var now = Date.now()
 
         // В DND история всё равно пополняется (чтобы не терять уведомления),
@@ -190,6 +192,8 @@ Item {
                 it.count = (it.count || 1) + 1
                 it.urgency = urgency
                 it.actions = actions.length ? actions : it.actions
+                if (image !== "") it.image = image
+                if (preview) it.preview = true
                 it.expiresAt = now + timeoutFor(urgency)
                 history.splice(i, 1)
                 history.unshift(it)
@@ -204,6 +208,7 @@ Item {
             appName: app, summary: summary, body: body,
             urgency: urgency, timestamp: new Date(),
             actions: actions, count: 1,
+            image: image, preview: preview,
             expiresAt: now + timeoutFor(urgency)
         }
         history.unshift(item)

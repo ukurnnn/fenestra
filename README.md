@@ -42,6 +42,7 @@ Dependencies vary by module. The installer can print a full grouped list:
 | Audio & media | `pipewire`, `wireplumber`/`pipewire-pulse`, `wpctl`/Pulse tools, `cava`, MPRIS players | Volume, audio popup/page, media, Cava, headphone battery (best-effort) |
 | Network | `networkmanager` (`nmcli`), `ip` | Network module/popup/page |
 | Clipboard | `wl-clipboard` (`wl-copy`), `cliphist` | Clipboard menu/history |
+| Screenshots & recording | `grim`, `slurp`, `wl-clipboard`; optional `wf-recorder` or `wl-screenrec`, `xdg-utils` | Screenshot/recording IPC, notification previews, bar recording indicator |
 | Theming / wallpaper | `matugen`, `waypaper` (optional, for automatic color selection preset) | Color presets, automatic color selection |
 | Fonts/icons | JetBrainsMono Nerd Font (+ emoji font recommended) | Icons/glyphs across UI |
 | Optional | `upower`, `headsetcontrol`, `playerctl`, `nm-connection-editor`, `polkit` | Best-effort battery fallbacks, media helper, Wi-Fi fallback, greeter/system actions |
@@ -213,6 +214,7 @@ qs -p /path/to/quickshell ipc call <target> <function> [args...]
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
 | `style` | `set(glass\|classic\|obsidian)`, `cycle()`, `current()` | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
+| `screenshot` | `captureArea()`, `captureScreen()`, `captureWindow()`, `recordStart()`, `recordStop()`, `recordToggle()`, `status()`, `setDirectory(path)`, `setRecordingDirectory(path)` | `qs ipc call screenshot captureArea`<br>`qs ipc call screenshot recordToggle`<br>`qs ipc call screenshot status` |
 | `lock` | `lock()` | `qs ipc call lock lock` |
 | `clipboard` | `toggle()` | `qs ipc call clipboard toggle` |
 | `powermenu` | `toggle()` | `qs ipc call powermenu toggle` |
@@ -242,8 +244,20 @@ binds {
     Mod+Alt+L { spawn "qs" "ipc" "call" "lock" "lock"; }
     Mod+Shift+L { spawn "qs" "ipc" "call" "lock" "lock"; }
     Mod+Alt+C { spawn "qs" "ipc" "call" "calendar" "toggle"; }
+    Print { spawn "qs" "ipc" "call" "screenshot" "captureArea"; }
+    Mod+Print { spawn "qs" "ipc" "call" "screenshot" "captureScreen"; }
+    Mod+Shift+Print { spawn "qs" "ipc" "call" "screenshot" "captureWindow"; }
+    Mod+Alt+R { spawn "qs" "ipc" "call" "screenshot" "recordToggle"; }
 }
 ```
+
+### Screenshots and screen recording
+
+`ScreenshotService.qml` captures with `niri msg action screenshot-*` when available and falls back to `grim`/`slurp`. Files are written to the configured directory (absolute or `~/...`), copied to the clipboard, and announced with a notification that includes a preview and an "Открыть" action. Folder fields live in Control Center → General.
+
+- Config: `${XDG_CONFIG_HOME:-~/.config}/quickshell/screenshot-config.json` (defaults in `screenshot-config.default.json`), fields: `directory`, `recordingDirectory`, `showNotification`; invalid paths reset to defaults.
+- Window/area/screen screenshots use an explicit absolute `--path`, so niri's own `screenshot-path` setting is not required.
+- Screen recording uses `wf-recorder` if installed, otherwise `wl-screenrec`; when neither is present the shell reports a clear error. While recording, a red `REC` indicator appears in the bar — click it to stop. Stopping sends `SIGINT` so the file is finalized, with a hard-kill fallback.
 
 `lock` starts `LockScreen.qml` in a separate Quickshell process; it uses `WlSessionLock` and PAM (`/etc/pam.d/quickshell`, with `auth required pam_unix.so` and `account required pam_unix.so`). Configure a PAM service for your user if the file is not present. Keep an emergency TTY or a kill command available when testing lock screens.
 
@@ -306,6 +320,7 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 | `usage.json` | Launcher frecency/usage history | `usage.default.json` | `${XDG_STATE_HOME:-~/.local/state}/quickshell/usage.json` |
 | `matugen-colors.json` | Generated Matugen palette | `matugen-colors.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` |
 | `weather.json` | Weather city/language | `weather.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/weather.json` |
+| `screenshot-config.json` | Screenshot/recording folders and notification toggle | `screenshot-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/screenshot-config.json` |
 
 To reset a specific area, remove the corresponding runtime file and restart/reload Quickshell; defaults will be used again.
 
@@ -315,6 +330,7 @@ To reset a specific area, remove the corresponding runtime file and restart/relo
 - **No audio controls/devices**: verify PipeWire/WirePlumber user services are running. Current code uses `wpctl set-mute @DEFAULT_SOURCE@ toggle` for microphone mute toggles and `pactl get-default-sink`/`pactl info`/`pactl list sinks` for sink enumeration/default detection in audio UI (see `VolumeModule.qml`, `ControlCenter.qml`, `AudioPopup.qml`).
 - **No network info**: verify `NetworkManager` is running and `nmcli` is available.
 - **Clipboard history empty**: start a watcher such as `wl-paste --watch cliphist store`.
+- **Screenshots fail**: install `grim` and `slurp`; window/screen capture uses `niri msg action screenshot-*` when available. **Recording fails**: install `wf-recorder` or `wl-screenrec`.
 - **Wallpaper theme not applied**: check `waypaper` config (`~/.config/waypaper/config.ini`) and `matugen` availability.
 
 ## Uninstall
