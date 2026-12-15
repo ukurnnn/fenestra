@@ -393,7 +393,7 @@ PanelWindow {
             }
         } else if (currentPage === "power") {
             var cmds = [
-                { cmd: ["loginctl", "lock-session"], danger: false },
+                { cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
                 { cmd: ["niri", "msg", "action", "quit", "-s"], danger: false },
                 { cmd: ["systemctl", "suspend"], danger: false },
                 { cmd: ["systemctl", "reboot"], danger: true },

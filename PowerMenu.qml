@@ -22,7 +22,7 @@ PanelWindow {
     IpcHandler { target: "powermenu"; function toggle(): void { root.visible = !root.visible } }
 
     readonly property var actions: [
-        { icon: "󰌾", label: "Заблокировать", cmd: ["loginctl", "lock-session"], dangerous: false },
+        { icon: "󰌾", label: "Заблокировать", cmd: ["qs", "ipc", "call", "lock", "lock"], dangerous: false },
         { icon: "󰍃", label: "Выйти", cmd: ["niri", "msg", "action", "quit", "-s"], dangerous: true },
         { icon: "󰒲", label: "Сон", cmd: ["systemctl", "suspend"], dangerous: true },
         { icon: "󰜉", label: "Перезагрузка", cmd: ["systemctl", "reboot"], dangerous: true },

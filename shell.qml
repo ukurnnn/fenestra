@@ -3,11 +3,32 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import "."
 
 ShellRoot {
     id: rootShell
+
+    readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
+    readonly property string lockScreenPath: (repoDir.charAt(repoDir.length - 1) === "/" ? repoDir : repoDir + "/") + "LockScreen.qml"
+
+    Process {
+        id: lockScreenProc
+        command: ["qs", "-p", rootShell.lockScreenPath]
+        running: false
+    }
+
+    function lockNow() {
+        if (lockScreenProc.running) return
+        lockScreenProc.command = ["qs", "-p", rootShell.lockScreenPath]
+        lockScreenProc.running = true
+    }
+
+    IpcHandler {
+        target: "lock"
+        function lock(): void { rootShell.lockNow() }
+    }
 
     NotificationServer {
         id: notifServer

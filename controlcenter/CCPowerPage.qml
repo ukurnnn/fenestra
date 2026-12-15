@@ -114,7 +114,7 @@ Flickable {
 
                                         Repeater {
                                             model: [
-                                                { icon: "󰌾", label: "Заблокировать", cmd: ["loginctl", "lock-session"], danger: false },
+                                                { icon: "󰌾", label: "Заблокировать", cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
                                                 { icon: "󰍃", label: "Выйти из сессии", cmd: ["niri", "msg", "action", "quit", "-s"], danger: true },
                                                 { icon: "󰒲", label: "Сон", cmd: ["systemctl", "suspend"], danger: true },
                                                 { icon: "󰜉", label: "Перезагрузка", cmd: ["systemctl", "reboot"], danger: true },
