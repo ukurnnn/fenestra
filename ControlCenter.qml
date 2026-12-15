@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -113,6 +114,16 @@ PanelWindow {
     property var netWifiNetworks: []
     property bool netScanning: false
     property bool netWifiEnabled: true
+    property bool netActionBusy: false
+    property string netPendingAction: ""
+    property string netPendingSsid: ""
+    property string netActionError: ""
+    property bool wifiDialogOpen: false
+    property string wifiDialogMode: "password"
+    property string wifiDialogSsid: ""
+    property string wifiDialogPassword: ""
+    property string wifiDialogError: ""
+    property bool wifiDialogBusy: false
     property bool devInfoLoading: false
     property string devHost: ""
     property string devOs: ""
@@ -265,15 +276,7 @@ PanelWindow {
             else if (idx === 1) openAndClose(networkPopup)
             else {
                 var ni = idx - 2
-                if (ni >= 0 && ni < netWifiNetworks.length) {
-                    var n = netWifiNetworks[ni]
-                    if (n.inUse) netActionProc.command = ["bash", "-lc", "nmcli device disconnect " + (root.netDevice || "wlan0")]
-                    else {
-                        var ssid = (n.ssid || "").replace(/'/g, "'\\''")
-                        netActionProc.command = ["bash", "-lc", "nmcli dev wifi connect '" + ssid + "' || nm-connection-editor >/dev/null 2>&1 &"]
-                    }
-                    netActionProc.running = true
-                }
+                if (ni >= 0 && ni < netWifiNetworks.length) activateNetwork(netWifiNetworks[ni])
             }
         } else if (currentPage === "audio") {
             var outs = outputNodes()
@@ -392,6 +395,11 @@ PanelWindow {
             if (currentPage === "network") refreshNetwork()
             if (currentPage === "audio") refreshBatteries()
             if (currentPage === "general") refreshDeviceInfo()
+        } else if (wifiDialogOpen) {
+            wifiDialogOpen = false
+            wifiDialogPassword = ""
+            wifiDialogError = ""
+            wifiDialogBusy = false
         }
     }
 
@@ -536,6 +544,147 @@ PanelWindow {
     function toggleWifiRadio() {
         wifiToggleProc.command = ["bash", "-lc", "nmcli radio wifi " + (root.netWifiEnabled ? "off" : "on")]
         wifiToggleProc.running = true
+    }
+    function isOpenWifi(net) {
+        if (!net) return false
+        var sec = ((net.security || "") + "").trim().toLowerCase()
+        return sec === "" || sec === "--" || sec === "none"
+    }
+    function openWifiDialog(mode, ssid) {
+        root.wifiDialogMode = mode
+        root.wifiDialogSsid = mode === "hidden" ? "" : (ssid || "")
+        root.wifiDialogPassword = ""
+        root.wifiDialogError = ""
+        root.wifiDialogBusy = false
+        root.wifiDialogOpen = true
+        root.netActionError = ""
+        keyHandler.focus = false
+    }
+    function closeWifiDialog() {
+        if (root.wifiDialogBusy) return
+        root.wifiDialogOpen = false
+        root.wifiDialogPassword = ""
+        root.wifiDialogError = ""
+        keyHandler.focus = true
+        keyHandler.forceActiveFocus()
+    }
+    function submitWifiDialog() {
+        if (root.wifiDialogBusy) return
+        var ssid = (root.wifiDialogSsid || "").trim()
+        if (ssid === "") { root.wifiDialogError = "Введите имя сети"; return }
+        var pass = root.wifiDialogPassword
+        if (root.wifiDialogMode !== "hidden" && pass === "") { root.wifiDialogError = "Введите пароль"; return }
+        root.wifiDialogError = ""
+        root.runNetAction("connect", ssid, pass, root.wifiDialogMode === "hidden")
+    }
+    function activateNetwork(net) {
+        if (!net || root.netActionBusy) return
+        if (net.inUse) {
+            root.runNetAction("disconnect", net.savedName || net.ssid || root.netSsid, "", false)
+        } else if (net.saved) {
+            root.runNetAction("up", net.savedName || net.ssid, "", false)
+        } else if (root.isOpenWifi(net)) {
+            root.runNetAction("connect", net.ssid, "", false)
+        } else {
+            root.openWifiDialog("password", net.ssid)
+        }
+    }
+    function forgetCurrentNetwork() {
+        if (root.netActionBusy || root.netConnType !== "wifi" || root.netSsid === "") return
+        root.runNetAction("forget", root.netSsid, "", false)
+    }
+    function runNetAction(kind, ssid, password, hidden) {
+        if (root.netActionBusy) return
+        ssid = (ssid || "").trim()
+        if (ssid === "" && kind !== "disconnect") return
+        root.netActionBusy = true
+        root.netPendingAction = kind
+        root.netPendingSsid = ssid
+        root.netActionError = ""
+        var cmd
+        if (kind === "connect") {
+            cmd = ["nmcli", "-w", "20", "dev", "wifi", "connect", ssid]
+            if (password !== "") cmd = cmd.concat(["password", password])
+            if (hidden) cmd = cmd.concat(["hidden", "yes"])
+        } else if (kind === "up") {
+            cmd = ["nmcli", "-w", "20", "connection", "up", "id", ssid]
+        } else if (kind === "disconnect") {
+            cmd = ["nmcli", "device", "disconnect", root.netDevice || "wlan0"]
+        } else if (kind === "forget") {
+            cmd = ["nmcli", "connection", "delete", "id", ssid]
+        } else {
+            root.netActionBusy = false
+            root.netPendingAction = ""
+            root.netPendingSsid = ""
+            return
+        }
+        var fromDialog = root.wifiDialogOpen && kind === "connect"
+        if (fromDialog) root.wifiDialogBusy = true
+        netActionProc.kind = kind
+        netActionProc.targetSsid = ssid
+        netActionProc.fromDialog = fromDialog
+        netActionProc.command = cmd
+        netActionProc.running = true
+    }
+    function netPendingText() {
+        if (!root.netActionBusy) return ""
+        if (root.netPendingAction === "connect" || root.netPendingAction === "up")
+            return root.netPendingSsid !== "" ? "Подключение к «" + root.netPendingSsid + "»…" : "Подключение…"
+        if (root.netPendingAction === "disconnect") return "Отключение…"
+        if (root.netPendingAction === "forget") return "Удаление профиля сети…"
+        return ""
+    }
+    function netErrorText(raw, kind) {
+        var t = (raw || "").toLowerCase()
+        if (t.indexOf("secrets were required") !== -1 || t.indexOf("no secrets") !== -1 ||
+            t.indexOf("invalid") !== -1 || t.indexOf("password") !== -1 ||
+            t.indexOf("802.1x") !== -1 || t.indexOf("wpa") !== -1 || t.indexOf("psk") !== -1)
+            return "Неверный пароль"
+        if (t.indexOf("no network with ssid") !== -1 || t.indexOf("not found") !== -1 ||
+            t.indexOf("no such") !== -1)
+            return "Сеть не найдена"
+        if (t.indexOf("unknown connection") !== -1)
+            return kind === "forget" ? "Не удалось забыть сеть" : "Сеть не найдена"
+        if (t.indexOf("timeout") !== -1 || t.indexOf("timed out") !== -1)
+            return "Истекло время ожидания подключения"
+        if (t.indexOf("networkmanager is not running") !== -1 || t.indexOf("network manager is not running") !== -1)
+            return "Служба NetworkManager не запущена"
+        if (t.indexOf("not authorized") !== -1 || t.indexOf("permission") !== -1)
+            return "Недостаточно прав"
+        if (t.indexOf("no wi-fi device") !== -1 || t.indexOf("no wifi device") !== -1)
+            return "Wi-Fi адаптер не найден"
+        if (kind === "forget") return "Не удалось забыть сеть"
+        if (kind === "disconnect") return "Не удалось отключиться от сети"
+        if (kind === "up") return "Не удалось подключиться к сохранённой сети"
+        return "Не удалось подключиться к сети"
+    }
+    function finishNetAction(exitCode, raw) {
+        var kind = netActionProc.kind
+        var fromDialog = netActionProc.fromDialog
+        root.netActionBusy = false
+        root.netPendingAction = ""
+        root.netPendingSsid = ""
+        if (exitCode === 0) {
+            if (root.wifiDialogOpen) {
+                root.wifiDialogOpen = false
+                root.wifiDialogPassword = ""
+                root.wifiDialogError = ""
+                root.wifiDialogBusy = false
+                keyHandler.focus = true
+                keyHandler.forceActiveFocus()
+            }
+            root.netActionError = ""
+            root.refreshNetwork()
+            return
+        }
+        var msg = root.netErrorText(raw, kind)
+        if (fromDialog && root.wifiDialogOpen) {
+            root.wifiDialogBusy = false
+            root.wifiDialogError = msg
+        } else {
+            root.netActionError = msg
+            root.refreshNetwork()
+        }
     }
     function applyColorPreset(preset) {
         if (!preset) return
@@ -742,27 +891,54 @@ PanelWindow {
 
     Process {
         id: netScanProc
-        command: ["bash", "-c", "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan auto 2>/dev/null | head -n 12"]
+        command: ["bash", "-c",
+            "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan auto 2>/dev/null | head -n 12; " +
+            "echo '@@SAVED@@'; " +
+            "nmcli -t -f NAME,TYPE con show 2>/dev/null | while IFS=: read -r name type; do " +
+            "  [ \"$type\" = \"802-11-wireless\" ] || continue; " +
+            "  ssid=$(nmcli con show id \"$name\" 2>/dev/null | awk -F: '/^802-11-wireless.ssid:/{sub(/^802-11-wireless.ssid: */,\"\",$0); print $0; exit}'); " +
+            "  [ -n \"$ssid\" ] || ssid=\"$name\"; " +
+            "  printf '%s\\t%s\\n' \"$ssid\" \"$name\"; " +
+            "done"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
                 root.netScanning = false
-                var lines = this.text.split("\n")
-                var seen = {}, out = []
+                var chunks = (this.text || "").split("@@SAVED@@")
+                var lines = (chunks[0] || "").split("\n")
+                var savedMap = {}
+                var savedLines = ((chunks[1] || "") + "").trim().split("\n")
+                for (var s = 0; s < savedLines.length; s++) {
+                    var sl = (savedLines[s] || "").trim()
+                    if (sl === "") continue
+                    var sp = sl.split("\t")
+                    if ((sp[0] || "") !== "") savedMap[sp[0]] = sp[1] || sp[0]
+                }
+                var bySsid = {}
+                var out = []
                 for (var i = 0; i < lines.length; i++) {
                     var line = (lines[i] || "").trim()
                     if (line === "") continue
                     var parts = line.split(":")
                     var inUse = parts[0] === "*"
                     var ssid = parts[1] || ""
+                    if (ssid === "") continue
                     var sig = parseInt(parts[2] || "0")
                     if (isNaN(sig)) sig = 0
                     var sec = parts.slice(3).join(":") || ""
-                    if (ssid === "") ssid = "Hidden network"
-                    var key = ssid + "|" + sig + "|" + sec
-                    if (seen[key]) continue
-                    seen[key] = true
-                    out.push({ inUse: inUse, ssid: ssid, signal: sig, security: sec })
+                    var existing = bySsid[ssid]
+                    if (existing) {
+                        if (sig > existing.signal) existing.signal = sig
+                        if (inUse) existing.inUse = true
+                        continue
+                    }
+                    var savedName = savedMap[ssid]
+                    var net = {
+                        inUse: inUse, ssid: ssid, signal: sig, security: sec,
+                        saved: savedName !== undefined, savedName: savedName || ssid
+                    }
+                    bySsid[ssid] = net
+                    out.push(net)
                 }
                 out.sort(function(a, b) { if (a.inUse !== b.inUse) return a.inUse ? -1 : 1; return b.signal - a.signal })
                 root.netWifiNetworks = out
@@ -770,7 +946,20 @@ PanelWindow {
         }
     }
 
-    Process { id: netActionProc; command: ["bash", "-c", "true"]; running: false; onExited: root.refreshNetwork() }
+    Process {
+        id: netActionProc
+        property string kind: ""
+        property string targetSsid: ""
+        property bool fromDialog: false
+        command: ["true"]
+        running: false
+        stdout: StdioCollector { id: netActionOut }
+        stderr: StdioCollector { id: netActionErr }
+        onExited: (code, status) => {
+            var raw = (netActionErr.text || "") + "\n" + (netActionOut.text || "")
+            root.finishNetAction(code, raw)
+        }
+    }
     Process { id: wifiToggleProc; command: ["bash", "-lc", "nmcli radio wifi on"]; running: false; onExited: root.refreshNetwork() }
 
     Process {
@@ -977,6 +1166,13 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onPressed: (event) => {
+            if (root.wifiDialogOpen) {
+                if (event.key === Qt.Key_Escape) {
+                    root.closeWifiDialog()
+                    event.accepted = true
+                }
+                return
+            }
             if (event.key === Qt.Key_Escape) {
                 root.visible = false
                 event.accepted = true
@@ -1551,6 +1747,225 @@ PanelWindow {
                         text: "Esc — закрыть"
                         color: Theme.fgMuted
                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                    }
+                }
+            }
+        }
+
+        Item {
+            id: wifiDialogOverlay
+            anchors.fill: parent
+            z: 10
+            visible: root.wifiDialogOpen
+
+            onVisibleChanged: {
+                if (visible) {
+                    hiddenSsidField.text = root.wifiDialogMode === "hidden" ? root.wifiDialogSsid : ""
+                    passwordField.text = ""
+                    Qt.callLater(function() {
+                        if (!root.wifiDialogOpen) return
+                        if (root.wifiDialogMode === "hidden") hiddenSsidField.forceActiveFocus()
+                        else passwordField.forceActiveFocus()
+                    })
+                } else {
+                    passwordField.text = ""
+                    hiddenSsidField.text = ""
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.closeWifiDialog()
+            }
+
+            GlassSurface {
+                id: wifiDialogCard
+                anchors.centerIn: parent
+                width: Math.min(420, parent.width - 48)
+                height: dialogCol.implicitHeight + 32
+                radius: 16
+                base: Theme.glassPanelStrong
+                edge: Theme.glassBorderStrong
+                borderWidth: 1
+                highlight: true
+
+                MouseArea { anchors.fill: parent; onClicked: {} }
+
+                Column {
+                    id: dialogCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 16
+                    spacing: 10
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 8
+                        Text {
+                            text: root.wifiDialogMode === "hidden" ? "󰖩" : "󰤨"
+                            color: Theme.accent
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.wifiDialogMode === "hidden" ? "Скрытая сеть" : "Подключение к сети"
+                            color: Theme.fg
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        visible: root.wifiDialogMode !== "hidden"
+                        text: root.wifiDialogSsid
+                        color: Theme.accent2
+                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true
+                        elide: Text.ElideRight
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: 4
+                        visible: root.wifiDialogMode === "hidden"
+                        Text {
+                            text: "Имя сети (SSID)"
+                            color: Theme.fgMuted
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: 38
+                            radius: 10
+                            color: Theme.chipFill
+                            border.color: hiddenSsidField.activeFocus ? Theme.accent : Theme.chipFillHover
+                            border.width: hiddenSsidField.activeFocus ? 2 : 1
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                            TextField {
+                                id: hiddenSsidField
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                enabled: !root.wifiDialogBusy
+                                placeholderText: "Например, HomeWiFi"
+                                placeholderTextColor: Theme.fgMuted
+                                color: Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                background: null
+                                selectByMouse: true
+                                onTextEdited: root.wifiDialogSsid = text
+                                onAccepted: root.submitWifiDialog()
+                                Keys.onPressed: (event) => {
+                                    if (event.key === Qt.Key_Escape) { root.closeWifiDialog(); event.accepted = true }
+                                }
+                            }
+                        }
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: 4
+                        Text {
+                            text: root.wifiDialogMode === "hidden" ? "Пароль (если требуется)" : "Пароль"
+                            color: Theme.fgMuted
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: 38
+                            radius: 10
+                            color: Theme.chipFill
+                            border.color: passwordField.activeFocus ? Theme.accent : Theme.chipFillHover
+                            border.width: passwordField.activeFocus ? 2 : 1
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                            TextField {
+                                id: passwordField
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                enabled: !root.wifiDialogBusy
+                                echoMode: TextInput.Password
+                                placeholderText: root.wifiDialogMode === "hidden" ? "Необязательно" : "Введите пароль"
+                                placeholderTextColor: Theme.fgMuted
+                                color: Theme.fg
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                background: null
+                                selectByMouse: true
+                                onTextEdited: root.wifiDialogPassword = text
+                                onAccepted: root.submitWifiDialog()
+                                Keys.onPressed: (event) => {
+                                    if (event.key === Qt.Key_Escape) { root.closeWifiDialog(); event.accepted = true }
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        visible: root.wifiDialogError !== ""
+                        text: root.wifiDialogError
+                        color: Theme.red
+                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                    }
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: 8
+                        Text {
+                            Layout.fillWidth: true
+                            visible: root.wifiDialogBusy
+                            text: "󰑓 Подключение…"
+                            color: Theme.accent
+                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                        }
+                        Rectangle {
+                            id: cancelNetBtn
+                            Layout.preferredWidth: 86
+                            Layout.preferredHeight: 34
+                            radius: 10
+                            color: (cancelNetMouse.containsMouse && !root.wifiDialogBusy) ? Theme.chipFillHover : Theme.chipFill
+                            border.color: Theme.chipFillHover; border.width: 1
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Отмена"
+                                color: Theme.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            }
+                            MouseArea {
+                                id: cancelNetMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !root.wifiDialogBusy
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: root.closeWifiDialog()
+                            }
+                        }
+                        Rectangle {
+                            id: submitNetBtn
+                            Layout.preferredWidth: 112
+                            Layout.preferredHeight: 34
+                            radius: 10
+                            color: root.wifiDialogBusy ? Theme.chipFillHover : (submitNetMouse.containsMouse ? Theme.accent2 : Theme.accent)
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.wifiDialogBusy ? "Подключение…" : "Подключиться"
+                                color: Theme.bg
+                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true
+                            }
+                            MouseArea {
+                                id: submitNetMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !root.wifiDialogBusy
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: root.submitWifiDialog()
+                            }
+                        }
                     }
                 }
             }
