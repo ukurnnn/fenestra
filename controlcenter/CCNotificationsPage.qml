@@ -184,21 +184,11 @@ Flickable {
             border.color: Theme.chipFillHover
             border.width: 1
 
-            Column {
+            StatusMessage {
                 anchors.centerIn: parent
-                spacing: 2
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "󰂜"
-                    color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Нет уведомлений"
-                    color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
-                }
+                compact: true
+                icon: "󰂜"
+                title: "Нет уведомлений"
             }
         }
 

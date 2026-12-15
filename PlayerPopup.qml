@@ -740,36 +740,15 @@ PopupWindow {
             }
         }
 
-        Column {
+        StatusMessage {
             anchors.centerIn: parent
-            spacing: 10
             visible: root.player === null
             z: 10
-
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 72; height: 72; radius: 36
-                color: Theme.chipFill
-                border.color: Theme.chipFillHover; border.width: 1
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰎆"
-                    color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 30
-                }
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "Ничего не играет"
-                color: Theme.fg
-                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16; font.bold: true
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "Запустите музыку или видео в любом MPRIS-плеере"
-                color: Theme.fgMuted
-                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
-            }
+            icon: "󰎆"
+            iconSize: 30
+            maxWidth: 300
+            title: "Ничего не играет"
+            hint: "Запустите музыку или видео в любом MPRIS-плеере"
         }
     }
 }

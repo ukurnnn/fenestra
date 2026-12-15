@@ -2143,13 +2143,13 @@ PanelWindow {
                         }
                     }
 
-                    Text {
+                    StatusMessage {
                         width: parent.width
                         visible: root.wifiDialogError !== ""
-                        text: root.wifiDialogError
-                        color: Theme.red
-                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
-                        wrapMode: Text.WordWrap
+                        kind: "error"
+                        compact: true
+                        centered: false
+                        title: root.wifiDialogError
                     }
 
                     RowLayout {
@@ -2331,13 +2331,13 @@ PanelWindow {
                         }
                     }
 
-                    Text {
+                    StatusMessage {
                         width: parent.width
                         visible: root.settingsDialogError !== ""
-                        text: root.settingsDialogError
-                        color: Theme.red
-                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
-                        wrapMode: Text.WordWrap
+                        kind: "error"
+                        compact: true
+                        centered: false
+                        title: root.settingsDialogError
                     }
 
                     RowLayout {
@@ -2560,13 +2560,13 @@ PanelWindow {
                         }
                     }
 
-                    Text {
+                    StatusMessage {
                         width: parent.width
                         visible: root.notifScheduleError !== ""
-                        text: root.notifScheduleError
-                        color: Theme.red
-                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
-                        wrapMode: Text.WordWrap
+                        kind: "error"
+                        compact: true
+                        centered: false
+                        title: root.notifScheduleError
                     }
 
                     RowLayout {

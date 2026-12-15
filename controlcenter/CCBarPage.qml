@@ -324,16 +324,12 @@ Flickable {
                                                     }
                                                 }
 
-                                                Text {
+                                                StatusMessage {
                                                     width: parent.width
                                                     visible: ((BarConfig.moduleOrder && BarConfig.moduleOrder[sectionCard.sectionId]) ? BarConfig.moduleOrder[sectionCard.sectionId].length : 0) === 0
-                                                    text: "Нет модулей"
-                                                    color: Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 10
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                    topPadding: 6
-                                                    bottomPadding: 6
+                                                    compact: true
+                                                    centered: true
+                                                    title: "Нет модулей"
                                                 }
                                             }
                                         }

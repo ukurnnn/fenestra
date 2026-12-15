@@ -356,13 +356,13 @@ PanelWindow {
                     }
                 }
 
-                Text {
+                StatusMessage {
                     anchors.centerIn: parent
                     visible: root.filteredItems.length === 0
-                    text: root.searchText === "" ? "История пуста" : "Ничего не найдено"
-                    color: Theme.overlay
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 13
+                    maxWidth: 300
+                    icon: "󰅇"
+                    title: root.searchText === "" ? "История пуста" : "Ничего не найдено"
+                    hint: root.searchText === "" ? "Скопируйте что-нибудь — записи появятся здесь" : "Измените запрос или очистите поиск"
                 }
             }
         }

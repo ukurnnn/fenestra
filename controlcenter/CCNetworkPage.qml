@@ -242,11 +242,12 @@ Flickable {
                                             }
                                         }
                                     }
-                                    Text {
-                                        width: parent.width; horizontalAlignment: Text.AlignHCenter
+                                    StatusMessage {
+                                        width: parent.width
                                         visible: cc.netWifiNetworks.length === 0
-                                        text: cc.netScanning ? "Поиск сетей..." : "Сети не найдены"
-                                        color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                        kind: cc.netScanning ? "info" : "empty"
+                                        icon: cc.netScanning ? "" : "󰖪"
+                                        title: cc.netScanning ? "Поиск сетей…" : "Сети не найдены"
                                     }
                                 }
                             }

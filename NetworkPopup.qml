@@ -599,12 +599,12 @@ PopupWindow {
                         }
                     }
 
-                    Text {
+                    StatusMessage {
+                        width: parent.width
                         visible: root.wifiNetworks.length === 0
-                        text: root.scanning ? "Поиск сетей..." : "Сети не найдены"
-                        color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 12
+                        kind: root.scanning ? "info" : "empty"
+                        icon: root.scanning ? "" : "󰖪"
+                        title: root.scanning ? "Поиск сетей…" : "Сети не найдены"
                     }
                 }
 

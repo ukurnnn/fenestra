@@ -749,12 +749,12 @@ PopupWindow {
                             font.bold: true
                         }
 
-                        Text {
+                        StatusMessage {
+                            width: parent.width
                             visible: root.streamNodes().length === 0
-                            text: "Нет активных потоков"
-                            color: Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            compact: true
+                            centered: false
+                            title: "Нет активных потоков"
                         }
 
                         Repeater {

@@ -129,11 +129,13 @@ ColumnLayout {
                                     }
                                 }
 
-                                Text {
+                                StatusMessage {
                                     anchors.centerIn: parent
                                     visible: !BluetoothService.available || (BluetoothService.powered && (BluetoothService.devices || []).length === 0)
-                                    text: !BluetoothService.available ? "Bluetooth недоступен" : (BluetoothService.scanning ? "Идёт поиск устройств…" : "Нет устройств")
-                                    color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                    kind: BluetoothService.scanning ? "info" : "empty"
+                                    icon: BluetoothService.scanning ? "" : "󰂲"
+                                    title: !BluetoothService.available ? "Bluetooth недоступен" : (BluetoothService.scanning ? "Идёт поиск устройств…" : "Нет устройств")
+                                    hint: BluetoothService.available && !BluetoothService.scanning ? "Включите адаптер или запустите поиск" : ""
                                 }
                             }
                         }
