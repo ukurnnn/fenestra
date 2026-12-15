@@ -30,6 +30,53 @@ ShellRoot {
         function lock(): void { rootShell.lockNow() }
     }
 
+    IpcHandler {
+        target: "style"
+        function set(name: string): string {
+            var v = String(name).toLowerCase()
+            if (v === "glass" || v === "classic" || v === "obsidian") Theme.setUiStyle(v)
+            return Theme.uiStyle
+        }
+        function cycle(): string {
+            var order = ["glass", "classic", "obsidian"]
+            var i = order.indexOf(Theme.uiStyle)
+            Theme.setUiStyle(order[(i + 1) % order.length])
+            return Theme.uiStyle
+        }
+        function current(): string { return Theme.uiStyle }
+    }
+
+    IpcHandler {
+        target: "dnd"
+        function toggle(): string {
+            NotificationService.toggleDnd()
+            return NotificationService.dnd ? "on" : "off"
+        }
+        function enable(): string {
+            NotificationService.setManualDnd(true)
+            return NotificationService.dnd ? "on" : "off"
+        }
+        function disable(): string {
+            NotificationService.setManualDnd(false)
+            return NotificationService.dnd ? "on" : "off"
+        }
+        function set(state: string): string {
+            var v = String(state).toLowerCase()
+            if (v === "on" || v === "true" || v === "1") NotificationService.setManualDnd(true)
+            else if (v === "off" || v === "false" || v === "0") NotificationService.setManualDnd(false)
+            else if (v === "toggle") NotificationService.toggleDnd()
+            return NotificationService.dnd ? "on" : "off"
+        }
+        function status(): string { return NotificationService.dnd ? "on" : "off" }
+    }
+
+    IpcHandler {
+        target: "notifications"
+        function open(): void { controlCenter.openPage("notifications") }
+        function clear(): void { NotificationService.dismissAll() }
+        function count(): int { return NotificationService.history ? NotificationService.history.length : 0 }
+    }
+
     NotificationServer {
         id: notifServer
         keepOnReload: true

@@ -222,9 +222,21 @@ PanelWindow {
         { id: "general", icon: "󰒓", label: "Общие" }
     ]
 
+    function openPage(id) {
+        for (var i = 0; i < pages.length; i++) {
+            if (pages[i].id === id) {
+                currentPage = id
+                visible = true
+                return true
+            }
+        }
+        return false
+    }
+
     IpcHandler {
         target: "controlcenter"
         function toggle(): void { root.visible = !root.visible }
+        function open(page: string): void { root.openPage(page) }
     }
 
 

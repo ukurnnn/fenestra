@@ -5,15 +5,16 @@ A Quickshell-based desktop shell configuration (bar, launcher, popups, control c
 ## Features
 
 - **Bar** with multiple styles: islands, monolithic (floating), and full-width (edge-to-edge), with animated transitions.
-- **App launcher** with ranking/frecency (launcher-only usage history), keyboard navigation, and fast search.
+- **App launcher** with ranking/frecency (launcher-only usage history), keyboard navigation, and fast search: niri windows (focus on Enter), applications, calculator with percentages/functions, offline unit converter, and clipboard history (`cliphist`).
 - **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
 - **Audio popup/page**: output/input control, device selection (PipeWire), and best-effort headphone battery indication (no synthetic values).
 - **Network popup/page**: Wi-Fi/network status, scan/connect/disconnect, radio toggle (NetworkManager/`nmcli`).
-- **Notifications**: popup and history/controls (including DND/clear, where supported by services).
+- **Notifications**: popup and grouped history by application, “Очистить всё”, manual and scheduled DND (cross-midnight ranges), optional urgent notifications during DND, and per-application clearing.
 - **Clipboard menu**: history via `cliphist` + `wl-clipboard`.
-- **Calendar & weather** modules with periodic refresh.
+- **Calendar & weather**: month grid (Monday first) with month navigation and today highlight from the bar clock, plus brief weather from the existing weather source; weather popup with details and periodic refresh.
 - **Media/MPRIS** integration (player info/controls) and Cava visualizer.
 - **Theming**: Matugen-based palettes, automatic color selection theme (via `waypaper` config + `matugen image`), and custom presets.
+- **Lock screen** based on `WlSessionLock` with clock/date, PAM password authentication, error feedback and per-output surfaces (works on multi-monitor setups); launched via IPC or power menu and controllable from `shell.qml`.
 - **Optional greeter** for `greetd` (Quickshell UI launched through Niri).
 
 ## Repository layout
@@ -192,32 +193,59 @@ Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custo
 
 ## IPC
 
-Quickshell IPC targets exposed by `IpcHandler`:
+Quickshell IPC targets are registered with `IpcHandler`. Inspect available targets and signatures at runtime:
 
-| Target | Function | Example |
+```bash
+qs ipc show
+```
+
+For the default configuration (`~/.config/quickshell/shell.qml`) call functions directly with `qs ipc call`. If the shell was started from another path/config, pass the same `-p` before `ipc`:
+
+```bash
+qs ipc call <target> <function> [args...]
+qs -p /path/to/quickshell ipc call <target> <function> [args...]
+```
+
+| Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call controlcenter toggle` |
-| `launcher` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call launcher toggle` |
-| `clipboard` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call clipboard toggle` |
-| `powermenu` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call powermenu toggle` |
-| `networkpopup` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call networkpopup toggle` |
-| `audiopopup` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call audiopopup toggle` |
-| `playerpopup` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call playerpopup toggle` |
-| `calendar` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call calendar toggle` |
-| `weather` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call weather toggle` |
-| `thememenu` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call thememenu toggle` |
+| `controlcenter` | `toggle()`, `open(page)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bluetooth`, `bar`, `dock`, `widgets`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications` |
+| `launcher` | `toggle()` | `qs ipc call launcher toggle` |
+| `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
+| `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
+| `style` | `set(glass\|classic\|obsidian)`, `cycle()`, `current()` | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
+| `lock` | `lock()` | `qs ipc call lock lock` |
+| `clipboard` | `toggle()` | `qs ipc call clipboard toggle` |
+| `powermenu` | `toggle()` | `qs ipc call powermenu toggle` |
+| `networkpopup` | `toggle()` | `qs ipc call networkpopup toggle` |
+| `audiopopup` | `toggle()` | `qs ipc call audiopopup toggle` |
+| `playerpopup` | `toggle()` | `qs ipc call playerpopup toggle` |
+| `calendar` | `toggle()` | `qs ipc call calendar toggle` |
+| `weather` | `toggle()` | `qs ipc call weather toggle` |
+| `thememenu` | `toggle()` | `qs ipc call thememenu toggle` |
+| `widgetedit` | `toggle()`, `setEnabled(bool)`, `reset()` | `qs ipc call widgetedit toggle` |
+
+Functions that return a value (for example `style current`, `dnd status`, `notifications count`) print the result to stdout.
 
 ### Niri keybinds (example)
 
+Replace `qs` with an absolute path if needed. If the shell is not the default Quickshell configuration, pass `-p /path/to/quickshell` before `ipc` in every binding.
+
 ```kdl
 binds {
-    Mod+A { spawn "qs" "-p" "~/.config/quickshell" "ipc" "call" "controlcenter" "toggle"; }
-    Mod+Space { spawn "qs" "-p" "~/.config/quickshell" "ipc" "call" "launcher" "toggle"; }
-    Mod+V { spawn "qs" "-p" "~/.config/quickshell" "ipc" "call" "clipboard" "toggle"; }
+    Mod+A { spawn "qs" "ipc" "call" "controlcenter" "toggle"; }
+    Mod+Shift+A { spawn "qs" "ipc" "call" "controlcenter" "open" "general"; }
+    Mod+Space { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+V { spawn "qs" "ipc" "call" "clipboard" "toggle"; }
+    Mod+Shift+N { spawn "qs" "ipc" "call" "notifications" "open"; }
+    Mod+Shift+D { spawn "qs" "ipc" "call" "dnd" "toggle"; }
+    Mod+Shift+S { spawn "qs" "ipc" "call" "style" "cycle"; }
+    Mod+Alt+L { spawn "qs" "ipc" "call" "lock" "lock"; }
+    Mod+Shift+L { spawn "qs" "ipc" "call" "lock" "lock"; }
+    Mod+Alt+C { spawn "qs" "ipc" "call" "calendar" "toggle"; }
 }
 ```
 
-Adjust paths/binds to your local setup.
+`lock` starts `LockScreen.qml` in a separate Quickshell process; it uses `WlSessionLock` and PAM (`/etc/pam.d/quickshell`, with `auth required pam_unix.so` and `account required pam_unix.so`). Configure a PAM service for your user if the file is not present. Keep an emergency TTY or a kill command available when testing lock screens.
 
 ## Weather
 
