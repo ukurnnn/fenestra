@@ -64,7 +64,7 @@ Item {
             id: dateText
             width: textCol.width
             horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
-            text: clock.date.toLocaleDateString(Qt.locale("ru_RU"), "dddd, d MMMM")
+            text: I18n.dateFull(clock.date)
             color: Theme.fg
             opacity: 0.8
             font.family: "JetBrainsMono Nerd Font"

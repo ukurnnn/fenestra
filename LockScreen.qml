@@ -28,8 +28,7 @@ ShellRoot {
     }
 
     function dateLabel() {
-        var d = clock.date
-        return d.toLocaleDateString(Qt.locale("ru_RU"), "dddd, d MMMM yyyy")
+        return I18n.dateLong(clock.date)
     }
 
     function submitPassword() {

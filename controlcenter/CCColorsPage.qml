@@ -438,7 +438,7 @@ Flickable {
                                                     border.width: kbdFocused ? 2 : 1
                                                     Text {
                                                         anchors.centerIn: parent
-                                                        text: cc.wallpaperColorMode === "dark" ? "Dark" : "Light"
+                                                        text: cc.wallpaperColorMode === "dark" ? I18n.dark : I18n.light
                                                         color: cc.activeColorPreset === modelData.id && cc.wallpaperColorMode === "dark" ? Theme.fg : (cc.wallpaperColorMode === "light" ? Theme.bg : Theme.fg)
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 10

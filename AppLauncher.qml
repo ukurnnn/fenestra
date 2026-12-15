@@ -373,7 +373,7 @@ PanelWindow {
             base.sort(compareApps)
             var out0 = []
             for (var i = 0; i < base.length; i++)
-                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? "RUN" : "" })
+                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? "ЗАП" : "" })
             return out0
         }
         var scored = []
@@ -399,7 +399,7 @@ PanelWindow {
         })
         var out = []
         for (var j = 0; j < scored.length && j < launcher.maxSearchResults; j++)
-            out.push({ type: "app", app: scored[j].app, badge: launcher.isRunningByUser(scored[j].app) ? "RUN" : "" })
+            out.push({ type: "app", app: scored[j].app, badge: launcher.isRunningByUser(scored[j].app) ? "ЗАП" : "" })
         return out
     }
 
@@ -491,7 +491,7 @@ PanelWindow {
             type: "conv", icon: "󰑗",
             title: shown + " " + u2,
             subtitle: String(raw).trim() + " → " + u2,
-            value: shown, badge: "CONV"
+            value: shown, badge: "КОНВ"
         }
     }
 
@@ -605,7 +605,7 @@ PanelWindow {
         return {
             type: "calc", icon: "󰃬", title: shown,
             subtitle: orig + " • Enter копировать",
-            value: shown, badge: "CALC"
+            value: shown, badge: "КАЛЬК"
         }
     }
 
@@ -644,7 +644,7 @@ PanelWindow {
         for (var j = 0; j < scored.length && j < 5; j++) {
             var win = scored[j].w
             out.push({
-                type: "window", icon: "󰖯", badge: "WIN",
+                type: "window", icon: "󰖯", badge: "ОКНО",
                 title: win.title || win.appId || "Окно",
                 subtitle: (win.appId || "Окно") + (win.workspaceId ? " · рабочий стол " + win.workspaceId : ""),
                 windowId: win.id
@@ -665,7 +665,7 @@ PanelWindow {
             var preview = launcher.clipPreview(it.text)
             if (preview.length > 120) preview = preview.substring(0, 120) + "…"
             out.push({
-                type: "clip", icon: "󰅇", badge: "CLIP",
+                type: "clip", icon: "󰅇", badge: "БУФ",
                 title: preview,
                 subtitle: "Буфер обмена",
                 clipId: it.id
@@ -684,8 +684,8 @@ PanelWindow {
             mode = "command"
             var cmd = t.substring(1).trim()
             displayItems = cmd.length === 0
-                ? [{ type: "info", icon: "󰆍", title: "Команда", subtitle: "> команда • Enter для запуска", badge: "CMD" }]
-                : [{ type: "command", icon: "󰆍", title: cmd, subtitle: "Запустить в shell", cmd: cmd, badge: "CMD" }]
+                ? [{ type: "info", icon: "󰆍", title: "Команда", subtitle: "> команда • Enter для запуска", badge: "КОМ" }]
+                : [{ type: "command", icon: "󰆍", title: cmd, subtitle: "Запустить в shell", cmd: cmd, badge: "КОМ" }]
             resultsList.currentIndex = 0
             return
         }
@@ -694,11 +694,11 @@ PanelWindow {
             mode = "calc"
             var expr = t.substring(1).trim()
             if (expr.length === 0) {
-                displayItems = [{ type: "info", icon: "󰃬", title: "Калькулятор", subtitle: "= 2+2 • %, sqrt(), sin()", badge: "CALC" }]
+                displayItems = [{ type: "info", icon: "󰃬", title: "Калькулятор", subtitle: "= 2+2 • %, sqrt(), sin()", badge: "КАЛЬК" }]
             } else {
                 var res = launcher.computeCalc(expr, true)
                 if (res) displayItems = [res]
-                else displayItems = [{ type: "info", icon: "󰃬", title: "Ошибка", subtitle: expr, badge: "CALC" }]
+                else displayItems = [{ type: "info", icon: "󰃬", title: "Ошибка", subtitle: expr, badge: "КАЛЬК" }]
             }
             resultsList.currentIndex = 0
             return
@@ -708,8 +708,8 @@ PanelWindow {
             mode = "web"
             var q = t.substring(1).trim()
             displayItems = q.length === 0
-                ? [{ type: "info", icon: "󰜏", title: "Поиск в вебе", subtitle: "? запрос • откроется в браузере", badge: "WEB" }]
-                : [{ type: "web", icon: "󰜏", title: q, subtitle: "Искать в DuckDuckGo", query: q, badge: "WEB" }]
+                ? [{ type: "info", icon: "󰜏", title: "Поиск в вебе", subtitle: "? запрос • откроется в браузере", badge: "ВЕБ" }]
+                : [{ type: "web", icon: "󰜏", title: q, subtitle: "Искать в DuckDuckGo", query: q, badge: "ВЕБ" }]
             resultsList.currentIndex = 0
             return
         }
@@ -718,11 +718,11 @@ PanelWindow {
             mode = "files"
             var fq = t.substring(1).trim()
             if (fq.length === 0) {
-                displayItems = [{ type: "info", icon: "󰈞", title: "Поиск файлов", subtitle: "/ имя или часть пути", badge: "FILE" }]
+                displayItems = [{ type: "info", icon: "󰈞", title: "Поиск файлов", subtitle: "/ имя или часть пути", badge: "ФАЙЛ" }]
                 resultsList.currentIndex = 0
                 return
             }
-            displayItems = [{ type: "info", icon: "󰈞", title: "Поиск файлов...", subtitle: fq, badge: "FILE" }]
+            displayItems = [{ type: "info", icon: "󰈞", title: "Поиск файлов...", subtitle: fq, badge: "ФАЙЛ" }]
             fileProc.query = fq
             var qEsc = shellQuote(fq)
             fileProc.command = ["bash", "-lc",
@@ -867,9 +867,9 @@ PanelWindow {
                     if (p === "") continue
                     var parts = p.split("/")
                     var name = parts[parts.length - 1] || p
-                    out.push({ type: "file", icon: "󰈔", title: name, subtitle: p, path: p, badge: "FILE" })
+                    out.push({ type: "file", icon: "󰈔", title: name, subtitle: p, path: p, badge: "ФАЙЛ" })
                 }
-                if (out.length === 0) out.push({ type: "info", icon: "󰈞", title: "Ничего не найдено", subtitle: fileProc.query, badge: "FILE" })
+                if (out.length === 0) out.push({ type: "info", icon: "󰈞", title: "Ничего не найдено", subtitle: fileProc.query, badge: "ФАЙЛ" })
                 launcher.displayItems = out
                 resultsList.currentIndex = 0
             }

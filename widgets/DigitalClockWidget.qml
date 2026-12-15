@@ -28,7 +28,7 @@ Item {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: clock.date.toLocaleDateString(Qt.locale("ru_RU"), "ddd, d MMM")
+            text: I18n.dateShort(clock.date)
             color: Theme.fgMuted
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 11

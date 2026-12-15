@@ -86,7 +86,7 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: {
-                if (root.connType === "none") return "Offline"
+                if (root.connType === "none") return I18n.offline
                 if (root.connType === "ethernet") return "Ethernet"
                 return root.ssid !== "" ? root.ssid : "Wi-Fi"
             }

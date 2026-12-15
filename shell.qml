@@ -430,12 +430,9 @@ ShellRoot {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    // Русская локаль: «Вт, 8 дек» (день с заглавной, месяц строчными).
+                    // Русская локаль: «Вт, 8 дек».
                     // Привязка к clock.date — иначе new Date() не реактивен.
-                    text: {
-                        var s = clock.date.toLocaleDateString(Qt.locale("ru_RU"), "ddd, d MMM")
-                        return s.charAt(0).toUpperCase() + s.slice(1)
-                    }
+                    text: I18n.dateShort(clock.date)
                     color: Theme.fgMuted
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 9

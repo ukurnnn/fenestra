@@ -115,7 +115,7 @@ Item {
                 root.profiles = out
                 root.available = root.backend !== "" && out.length > 0
                 if (root.available) {
-                    root.statusMessage = "Backend: " + root.backendLabel() + (root.backend === "governor" ? " (может потребоваться pkexec)" : "")
+                    root.statusMessage = I18n.backend + ": " + root.backendLabel() + (root.backend === "governor" ? " (может потребоваться pkexec)" : "")
                 } else {
                     root.statusMessage = "Профили питания недоступны"
                 }

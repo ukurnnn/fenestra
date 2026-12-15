@@ -560,7 +560,7 @@ PopupWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.security && modelData.security !== "--" ? modelData.security : "Open"
+                                            text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.openNetwork
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 10

@@ -53,26 +53,15 @@ PanelWindow {
         return "󰖐"
     }
 
-    readonly property var monthNames: [
-        "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-        "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-    ]
-
-    readonly property var monthNamesGen: [
-        "января", "февраля", "марта", "апреля", "мая", "июня",
-        "июля", "августа", "сентября", "октября", "ноября", "декабря"
-    ]
-
-    readonly property var dayNames: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-    readonly property var weekdayFull: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"]
+    readonly property var monthNames: I18n.months
+    readonly property var dayNames: I18n.weekdaysShort
 
     function refreshToday() {
         root.today = new Date()
     }
 
     function todayLabel() {
-        var d = root.today
-        return weekdayFull[d.getDay()] + ", " + d.getDate() + " " + monthNamesGen[d.getMonth()]
+        return I18n.dateFull(root.today)
     }
 
     function firstWeekday(year, month) {

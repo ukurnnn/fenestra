@@ -516,8 +516,8 @@ PanelWindow {
         return Theme.accent
     }
     function nodeName(node) {
-        if (!node) return "Unknown device"
-        return node.description || node.nickname || node.name || "Unknown device"
+        if (!node) return I18n.unknownDevice
+        return node.description || node.nickname || node.name || I18n.unknownDevice
     }
     function isOutputNode(node) {
         if (!node) return false
@@ -977,7 +977,7 @@ PanelWindow {
                     var line = (lines[i] || "").trim()
                     if (line === "") continue
                     var parts = line.split("\t")
-                    var name = (parts[0] || "Headphones").trim()
+                    var name = (parts[0] || I18n.headphones).trim()
                     var label = ""
                     var pct = NaN
                     if (parts.length >= 3) { label = (parts[1] || "").trim(); pct = parseInt(parts[2]) }

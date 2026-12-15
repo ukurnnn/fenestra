@@ -69,7 +69,7 @@ PanelWindow {
                         spacing: 6
                         Text {
                             Layout.fillWidth: true
-                            text: (modelData.appName || "App") + ((modelData.count || 1) > 1 ? " • " + modelData.count : "")
+                            text: (modelData.appName || I18n.appFallback) + ((modelData.count || 1) > 1 ? " • " + modelData.count : "")
                             color: Theme.accent
                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true
                             elide: Text.ElideRight
@@ -155,7 +155,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 88
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.text || modelData.identifier || "Action"
+                                            text: modelData.text || modelData.identifier || I18n.actionFallback
                                             color: actionArea.containsMouse ? Theme.bg : Theme.fg
                                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
                                             elide: Text.ElideRight

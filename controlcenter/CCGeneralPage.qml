@@ -322,7 +322,7 @@ Flickable {
                                         }
                                         Text {
                                             width: (parent.width - 12) / 2
-                                            text: "󰖩 " + (cc.netConnType === "wifi" ? (cc.netSsid || "Wi-Fi") : (cc.netConnType === "ethernet" ? "Ethernet" : "Offline")) + (cc.netIpAddr ? " · " + cc.netIpAddr : "")
+                                            text: "󰖩 " + (cc.netConnType === "wifi" ? (cc.netSsid || "Wi-Fi") : (cc.netConnType === "ethernet" ? "Ethernet" : I18n.offline)) + (cc.netIpAddr ? " · " + cc.netIpAddr : "")
                                             color: Theme.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
                                             elide: Text.ElideRight
@@ -392,7 +392,7 @@ Flickable {
                                         model: [
                                             { icon: "󰍛", label: "RAM", value: cc.devRamTotalKb > 0 ? (cc.devRamPct + "% · " + cc.formatKb(cc.devRamUsedKb) + "/" + cc.formatKb(cc.devRamTotalKb)) : "—", tint: cc.deviceUsageColor(cc.devRamPct) },
                                             { icon: "󰋊", label: "Диск /", value: cc.devDiskTotalKb > 0 ? (cc.devDiskPct + "% · " + cc.formatKb(cc.devDiskUsedKb) + "/" + cc.formatKb(cc.devDiskTotalKb)) : "—", tint: cc.deviceUsageColor(cc.devDiskPct) },
-                                            { icon: "󰾴", label: "Swap", value: cc.devSwapTotalKb > 0 ? (cc.devSwapPct + "% · " + cc.formatKb(cc.devSwapUsedKb) + "/" + cc.formatKb(cc.devSwapTotalKb)) : "Не настроен", tint: cc.deviceUsageColor(cc.devSwapPct) },
+                                            { icon: "󰾴", label: "Подкачка", value: cc.devSwapTotalKb > 0 ? (cc.devSwapPct + "% · " + cc.formatKb(cc.devSwapUsedKb) + "/" + cc.formatKb(cc.devSwapTotalKb)) : "Не настроен", tint: cc.deviceUsageColor(cc.devSwapPct) },
                                             { icon: "󰏔", label: "Обновления", value: cc.devUpdatesCount < 0 ? "Недоступно" : (cc.devUpdatesCount + " доступно"), tint: cc.devUpdatesCount > 0 ? Theme.yellow : Theme.accent },
                                             { icon: "󰌽", label: "Ядро", value: cc.devKernel !== "" ? cc.devKernel : "—", tint: Theme.accent },
                                             { icon: "󰍹", label: "Сессия", value: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("DESKTOP_SESSION") || "—") + (Quickshell.env("XDG_SESSION_TYPE") ? " · " + Quickshell.env("XDG_SESSION_TYPE") : ""), tint: Theme.accent }
@@ -491,7 +491,7 @@ Flickable {
                                                     Text {
                                                         id: tLabel
                                                         anchors.centerIn: parent
-                                                        text: (modelData.label || "Sensor") + " " + Math.round(Number(modelData.value || 0)) + "°C"
+                                                        text: (modelData.label || "Датчик") + " " + Math.round(Number(modelData.value || 0)) + "°C"
                                                         color: (Number(modelData.value || 0) >= 85) ? Theme.red : ((Number(modelData.value || 0) >= 70) ? Theme.orange : Theme.fg)
                                                         font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
                                                     }
