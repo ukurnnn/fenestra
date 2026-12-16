@@ -133,6 +133,8 @@ Item {
         property real mouseStrength: root._pointerOpacity
         property real notchMode: root.notch ? 1.0 : 0.0
         property real notchFlare: root.notch ? root.notchFlare : 0.0
+        property color baseColor: root.base
+        property real fillMode: root.notch ? 1.0 : 0.0
 
         fragmentShader: Qt.resolvedUrl("shaders/liquidglass.frag.qsb")
     }
@@ -158,11 +160,11 @@ Item {
         }
     }
 
-    // Заливка капли-чёлки.
+    // Заливка капли-чёлки без стекла (в стекле её рисует шейдер по своему SDF).
     Shape {
         id: notchBase
         anchors.fill: parent
-        visible: root.notch
+        visible: root.notch && !root.glass
         z: 1
 
         ShapePath {

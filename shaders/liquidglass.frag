@@ -14,6 +14,8 @@ layout(std140, binding = 0) uniform buf {
     float mouseStrength;     // сила блика за курсором 0..1
     float notchMode;         // 1 — капля/чёлка, притопленная к верхней кромке
     float notchFlare;        // радиус вогнутых скруглений у верхней кромки, px
+    vec4 baseColor;          // заливка капли (рисуется шейдером по его SDF)
+    float fillMode;          // 1 — шейдер сам заливает форму (капля)
 };
 
 // SDF скруглённого прямоугольника (отрицателен внутри).
@@ -62,7 +64,7 @@ void main() {
     float flare = isNotch ? clamp(notchFlare, 0.0, min(halfSize.x * 0.45, halfSize.y * 0.45)) : 0.0;
     if (isNotch)
         r = clamp(cornerRadius, 0.0, min(max(0.0, halfSize.x - flare),
-                                         max(0.0, halfSize.y - flare)));
+                                         max(0.0, halfSize.y)));
 
     float dist = isNotch ? notchField(p, halfSize, flare, r)
                          : sdRoundedBox(p, halfSize, r);
@@ -109,6 +111,15 @@ void main() {
 
     // Оверлей поверх системного blur niri: только блики и свет курсора,
     // реальный фон под стеклом размывает композитор.
-    float rimA = clamp(totalSpec * 0.65 + diagGloss * 0.9, 0.0, 0.85) * shapeMask;
-    fragColor = vec4(vec3(1.0) * rimA, rimA) * qt_Opacity;
+    float rawRim = clamp(totalSpec * 0.65 + diagGloss * 0.9, 0.0, 0.85);
+    if (fillMode > 0.5) {
+        float ba = baseColor.a * shapeMask;
+        float ra = rawRim * shapeMask;
+        vec3 rgb = baseColor.rgb * ba * (1.0 - ra) + vec3(1.0) * ra;
+        float alpha = ba * (1.0 - ra) + ra;
+        fragColor = vec4(rgb, alpha) * qt_Opacity;
+    } else {
+        float rimA = rawRim * shapeMask;
+        fragColor = vec4(vec3(1.0) * rimA, rimA) * qt_Opacity;
+    }
 }
