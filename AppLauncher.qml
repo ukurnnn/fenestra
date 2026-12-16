@@ -93,10 +93,12 @@ PanelWindow {
     property var runningApps: ({})
     property var exeCounts: ({})
 
+    // Список окон нужен только при открытом лаунчере: при открытии его
+    // обновляет onVisibleChanged, а в скрытом состоянии опрос niri не нужен.
     Timer {
         id: runningAppsTimer
         interval: 10000
-        running: true
+        running: launcher.visible
         repeat: true
         onTriggered: launcher.refreshRunningApps()
     }

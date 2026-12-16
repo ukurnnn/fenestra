@@ -47,12 +47,8 @@ Item {
         }
     }
 
-    Timer {
-        interval: 100
-        running: root.active && cavaProc.running
-        repeat: true
-        onTriggered: canvas.requestPaint()   // шум, чтобы кадры не замирали при тишине
-    }
+    // Отдельный таймер «шума» не нужен: сглаживание выше само просит
+    // перерисовку, пока значения меняются, и молчит в тишине.
 
     Process {
         id: writeCfg
