@@ -159,6 +159,10 @@ ShellRoot {
             item.anchors.bottom = undefined
             item.anchors.horizontalCenter = undefined
             item.anchors.verticalCenter = undefined
+            // Снятые anchors не сбрасывают y: без этого модуль остаётся
+            // смещённым вниз на прежний topMargin и обрезается в острове.
+            item.x = 0
+            item.y = 0
         }
 
         function applyBarLayout() {
@@ -169,17 +173,23 @@ ShellRoot {
             var itemIds = Object.keys(moduleItems)
 
             if (style === "dynamic") {
-                // Один центрированный остров: все модули в Row, ширина которого
-                // равна содержимому; центр закреплён — рост идёт в обе стороны.
+                // Один центрированный остров. Секции раскладываются как в
+                // островках: left прижат к левому краю, center — по центру
+                // экрана, right — к правому; список right визуально зеркален
+                // (в островках он якорится справа налево). Ширина симметрична
+                // относительно центра, поэтому рост идёт в обе стороны.
                 for (var d = 0; d < itemIds.length; d++) {
                     var dit = moduleItems[itemIds[d]]
                     if (dit && dit.parent !== mainPanel.contentItem)
                         dit.parent = mainPanel.contentItem
                 }
+                var groups = { left: dynamicLeftRow, center: dynamicCenterRow, right: dynamicRightRow }
                 var sections = ["left", "center", "right"]
                 var visibleIds = []
                 for (var s = 0; s < sections.length; s++) {
-                    var dorder = BarConfig.visibleOrder(sections[s]) || []
+                    var sec = sections[s]
+                    var dorder = (BarConfig.visibleOrder(sec) || []).slice()
+                    if (sec === "right") dorder.reverse()
                     for (var k = 0; k < dorder.length; k++) {
                         var did = dorder[k]
                         var ditem = moduleItems[did]
@@ -187,7 +197,8 @@ ShellRoot {
                         visibleIds.push(did)
                         resetItemAnchors(ditem)
                         ditem.visible = true
-                        ditem.parent = dynamicRow
+                        ditem.parent = groups[sec]
+                        ditem.y = 0
                     }
                 }
                 for (var u = 0; u < itemIds.length; u++) {
@@ -297,34 +308,61 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
         }
 
-        // Dynamic Island: единая пилюля по центру экрана. Ширина следует
-        // за содержимым (Row), а за счёт привязки к центру остров растёт
-        // симметрично в обе стороны.
+        // Dynamic Island: единая пилюля по центру экрана. Появляется
+        // «выпадением» сверху и уезжает обратно при смене стиля; секции
+        // расположены как на островках, а ширина симметрично следует за
+        // заполнением (растёт в обе стороны от центра).
         GlassSurface {
             id: dynamicBar
+            readonly property bool active: BarConfig.style === "dynamic"
+            readonly property real contentWidth: dynamicLeftRow.implicitWidth
+                                                  + dynamicCenterRow.implicitWidth
+                                                  + dynamicRightRow.implicitWidth
+            readonly property bool hasContent: contentWidth > 0
+            property real dropShift: active ? 0 : -(height + 12)
+
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: 6
+            anchors.topMargin: 6 + dropShift
             height: 40
-            width: dynamicRow.implicitWidth + 20
+            width: hasContent ? dynamicCenterRow.implicitWidth
+                                + 2 * (10 + 6 + Math.max(dynamicLeftRow.implicitWidth,
+                                                         dynamicRightRow.implicitWidth))
+                              : 0
             radius: 20
             base: Theme.glassIsland
             edge: Theme.glassEdge
             highlight: true
             borderWidth: 1
             animateColor: false
-            opacity: BarConfig.style === "dynamic" ? 1 : 0
-            visible: opacity > 0
+            visible: hasContent && (active || dropShift > -(height + 11))
             z: -1
 
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
+            Behavior on dropShift { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
 
             Row {
-                id: dynamicRow
-                anchors.centerIn: parent
+                id: dynamicLeftRow
+                anchors.left: parent.left
+                anchors.leftMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+            }
+
+            Row {
+                id: dynamicCenterRow
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+            }
+
+            Row {
+                id: dynamicRightRow
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
             }
         }
