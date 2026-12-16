@@ -23,8 +23,8 @@ PanelWindow {
     readonly property real iconFill: 0.76
     readonly property int iconGap: Math.round(iconCellSize * 0.11)
     readonly property int iconInset: Math.round(iconCellSize * (1 - root.iconFill))
-    readonly property int dockPadding: Math.round(iconCellSize * 0.45)
-    readonly property int dockRadius: Math.round(iconCellSize * 0.45)
+    readonly property int dockPadding: Math.round(iconCellSize * 0.22)
+    readonly property int dockRadius: Math.round(iconCellSize * 0.3)
     readonly property int hiddenDirection: root.revealed ? 0 : (root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1)
     readonly property int dockW: root.vertical ? root.iconCellSize + root.dockPadding * 2 : dockRow.implicitWidth + root.dockPadding * 2
     readonly property int dockH: root.vertical ? dockRow.implicitHeight + root.dockPadding * 2 : root.iconCellSize + root.dockPadding * 2
@@ -34,7 +34,8 @@ PanelWindow {
     readonly property real verticalDockY: root.barReserve + Math.max(0, (root.height - root.barReserve - root.dockH) / 2)
 
     anchors { top: true; bottom: true; left: true; right: true }
-    property int stripHeight: 16
+    property int stripHeight: 12
+    readonly property int stripExtra: 24
     implicitWidth: 0
     implicitHeight: 0
     color: "transparent"
@@ -45,8 +46,8 @@ PanelWindow {
 
     mask: Region {
         Region { item: stripMouse }
-        Region { item: dockMouse }
-        Region { item: dockSurface }
+        Region { item: root.revealed ? dockMouse : null }
+        Region { item: root.revealed ? dockSurface : null }
     }
 
     BackgroundEffect.blurRegion: Region {
@@ -84,19 +85,23 @@ PanelWindow {
 
     // Qt sends `entered` to the new MouseArea before `exited` to the old one,
     // so both handlers defer the decision until the hover state has settled.
+    // Зона показа дока — только у его собственной позиции, а не по всему краю.
     MouseArea {
         id: stripMouse
         x: {
             if (root.normalizedEdge === "left") return 0
             if (root.normalizedEdge === "right") return parent.width - root.stripHeight
-            return 0
+            return Math.max(0, (parent.width - root.dockW) / 2 - root.stripExtra)
         }
         y: {
-            if (root.vertical) return root.barReserve
+            if (root.vertical) return Math.max(root.barReserve, root.verticalDockY - root.stripExtra)
             return root.topEdge ? root.barOffset : parent.height - root.stripHeight
         }
-        width: root.vertical ? root.stripHeight : parent.width
-        height: root.vertical ? Math.max(0, parent.height - root.barReserve) : root.stripHeight
+        width: root.vertical ? root.stripHeight
+                             : Math.min(parent.width, root.dockW + root.stripExtra * 2)
+        height: root.vertical
+                    ? Math.min(Math.max(0, parent.height - root.barReserve), root.dockH + root.stripExtra * 2)
+                    : root.stripHeight
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
         onEntered: Qt.callLater(root.syncHover)
@@ -115,6 +120,7 @@ PanelWindow {
         }
         width: root.vertical ? root.dockW + root.stripHeight : root.dockW
         height: root.vertical ? root.dockH : root.dockH + root.stripHeight
+        enabled: root.revealed
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
         cursorShape: {
