@@ -19,11 +19,16 @@ A Quickshell-based desktop shell configuration (bar, launcher, popups, control c
 
 ## Repository layout
 
-- `shell.qml` — main shell entrypoint (bar, popups, windows wiring)
+- `shell.qml` — main shell entrypoint (bar, popups, windows wiring, IPC handlers)
 - `ControlCenter.qml`, `*Popup.qml`, `*Module.qml` — UI components/modules
-- `Theme.qml`, `BarConfig.qml`, `NiriService.qml`, `NotificationService.qml` — singletons/services
+- `controlcenter/CC*Page.qml` + `CCTile.qml`, `CCTileGrid.qml` — страницы и плитки центра управления
+- `widgets/` — настольные виджеты (часы, статистика) и их панели
+- `GlassSurface.qml`, `StatusMessage.qml`, `I18n.qml` — общие поверхности, пустые состояния/ошибки и локализация
+- `Theme.qml`, `BarConfig.qml`, `DockConfig.qml`, `WidgetConfig.qml`, `NiriService.qml`, `NotificationService.qml`, `ScreenshotService.qml`, `Dependencies.qml` — singletons/services
+- `ConfigGuard.qml` — проверка конфигов при старте, бэкапы `.bak` и одно уведомление о проблемах
 - `greeter/` — greetd greeter (`shell.qml`, `launch.sh`, `deploy.sh`, polkit rule)
 - `install.sh` — dependency/config/greeter installer
+- `docs/screenshots/` — скриншоты трёх стилей интерфейса
 - Defaults in repo: `*.default.json`; runtime state/config/cache are created in XDG directories on first run
 
 ## Dependencies
@@ -33,6 +38,20 @@ Dependencies vary by module. The installer can print a full grouped list:
 ```bash
 ./install.sh --print-deps
 ```
+
+### Arch Linux: быстрый набор
+
+```bash
+# Основной набор (часть пакетов может быть в AUR — используйте yay/paru)
+sudo pacman -S niri quickshell-git grim slurp wl-clipboard cliphist \
+  networkmanager cava brightnessctl ddcutil lm_sensors power-profiles-daemon \
+  pipewire pipewire-pulse wireplumber matugen ttf-jetbrains-mono-nerd \
+  jq python curl xdg-utils
+# Опционально
+yay -S wf-recorder headsetcontrol waypaper
+```
+
+Точный список групп и проверку установленного печатает `./install.sh --print-deps`.
 
 ### Summary
 
@@ -184,13 +203,24 @@ Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/co
 
 Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custom palettes like Stone Trio, and automatic color selection preset).
 
+### Добавление настроек и страниц Control Center
+
+Порядок для новой настройки:
+
+1. **Хранение.** Если настройка относится к сервису, создайте/расширьте singleton (например `FooConfig.qml`) с дефолтами в `foo-config.default.json` и полями `configVersion`, плюс runtime-файл `${XDG_CONFIG_HOME:-~/.config}/quickshell/foo-config.json` (не коммитится, см. `.gitignore`). Валидируйте значения при загрузке (clamp/сброс битых) и подключите `ConfigGuard.reportBroken(...)` / `reportSanitized(...)`, как в `BarConfig.qml` и `NotificationService.qml`. Зарегистрируйте singleton в `qmldir`.
+2. **Сохранение.** Пишите JSON через `FileView`/временный `Process` (атомарно: временный файл + `mv`) и сохраняйте `watchChanges` для внешних правок. Не используйте внешние тени и постоянные таймеры: анимация только по событию, поверхности — через `GlassSurface`, цвета/шрифты/радиусы — из `Theme`, пустые состояния и ошибки — через `StatusMessage`.
+3. **Страница ЦУ.** Добавьте `controlcenter/CCFooPage.qml` на `Item` с `property var cc: null`; внутри используйте `CCTile`/`CCTileGrid`, `GlassSurface`, `Theme` и существующие элементы. Добавьте запись `{ id: "foo", icon: "…", label: "…" }` в `ControlCenter.qml` → `pages`, `Loader` с `source: "controlcenter/CCFooPage.qml"` в `pageArea` и ветку в `contentCount`/переходах клавиатуры, если страница нестандартная. Доступ из IPC: `qs ipc call controlcenter open foo`.
+4. **Тексты.** Пользовательские строки — на русском; даты/время и склонения — через `I18n`.
+5. **Проверка.** `timeout 8 qs -p shell.qml` (без QML-предупреждений), затем живой IPC-вызов и `git status`.
+
 ### Adding a module
 
 1. Create a module component (usually `*Module.qml`) and expose a compact bar API (`implicitWidth/implicitHeight`, popup hooks/properties as needed).
 2. Register it in `shell.qml` as a bar island/item with a `moduleId` and layout anchoring compatible with `BarConfig.visibleOrder(...)`.
 3. Add module metadata/id to `BarConfig.qml` (`defaultModuleOrder`, `moduleMeta`, and any layout expectations).
 4. If it needs Control Center controls, add a page/section in `ControlCenter.qml` and wire service/singleton state.
-5. Run `qmllint` for touched QML files and verify in a running `qs` session.
+5. External commands проверяйте через `Dependencies` (`Dependencies.available("id")` / `Dependencies.has("cmd")`), а не отдельными `command -v` в каждом сервисе.
+6. Run `qmllint` for touched QML files and verify in a running `qs` session.
 
 ## IPC
 
@@ -209,7 +239,7 @@ qs -p /path/to/quickshell ipc call <target> <function> [args...]
 
 | Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()`, `open(page)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bluetooth`, `bar`, `dock`, `widgets`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications` |
+| `controlcenter` | `toggle()`, `open(page)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications` |
 | `launcher` | `toggle()` | `qs ipc call launcher toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
@@ -312,6 +342,8 @@ This removes only the known greeter files/rule managed by `deploy.sh`. If you en
 
 Defaults are shipped in the repository as `*.default.json`. On first run, the shell falls back to defaults and creates runtime files in XDG directories.
 
+При старте `ConfigGuard` проверяет конфиги: битый JSON сохраняется рядом как `<имя>.bak` (например `bar-config.json.bak`), значения сбрасываются на безопасные дефолты, а пользователь получает одно уведомление «Настройки проверены». Отсутствующие внешние команды проверяет singleton `Dependencies` — он один раз за сессию показывает уведомление со списком того, что стоит установить, а сервисы не запускают бесполезные процессы.
+
 | File | Purpose | Default in repo | Runtime location |
 |---|---|---|---|
 | `bar-config.json` | Bar style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
@@ -351,8 +383,9 @@ If you used `--copy`, remove the copied target; if you used `--link`, removing t
 
 ## Verified versions
 
-- Quickshell: TODO (not determinable from repository code; please provide tested version).
-- Niri: TODO (not determinable from repository code; please provide tested version).
+- Quickshell: `0.3.2` (revision `9b0f339b19057f4731bf3b48293307d7ef241671`, AUR `quickshell-git`).
+- Niri: `26.04` (`8ed0da4`).
+- Wayland-композитор: Niri; проверено на экране 1920×1080, масштаб 1.
 
 ## Credits
 
@@ -363,14 +396,13 @@ If you used `--copy`, remove the copied target; if you used `--link`, removing t
 
 ## Screenshots
 
-<!-- TODO: Capture screenshot: full desktop bar in islands style -->
-![Bar - islands style](docs/screenshots/bar-islands.png)
+Три стиля интерфейса (один и тот же бар в стилях `glass`, `classic`, `obsidian`; переключение — `qs ipc call style set <имя>` или Control Center → «Тема»):
 
-<!-- TODO: Capture screenshot: Control Center open on Sound/Colors page -->
-![Control Center](docs/screenshots/control-center.png)
+| Стекло (`glass`) | Классика (`classic`) | Обсидиан (`obsidian`) |
+|---|---|---|
+| ![Бар в стиле glass](docs/screenshots/style-glass.png) | ![Бар в стиле classic](docs/screenshots/style-classic.png) | ![Бар в стиле obsidian](docs/screenshots/style-obsidian.png) |
 
-<!-- TODO: Capture screenshot: App launcher with search/result badges -->
-![Launcher](docs/screenshots/launcher.png)
+Скриншоты сняты через `grim -g "0,0 1920x64"`; файлы лежат в `docs/screenshots/`.
 
 ## Notes
 
