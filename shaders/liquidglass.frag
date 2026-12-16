@@ -12,6 +12,8 @@ layout(std140, binding = 0) uniform buf {
     float edgeThickness;     // ширина фаски у кромки, px
     float specularStrength;  // яркость бликов 0..1
     float mouseStrength;     // сила блика за курсором 0..1
+    float notchMode;         // 1 — капля/чёлка, притопленная к верхней кромке
+    float notchFlare;        // радиус вогнутых скруглений у верхней кромки, px
 };
 
 // SDF скруглённого прямоугольника (отрицателен внутри).
@@ -29,13 +31,41 @@ vec2 sdRoundedBoxNormal(vec2 p, vec2 b, float r) {
     return (d.x > d.y) ? vec2(s.x, 0.0) : vec2(0.0, s.y);
 }
 
+// Правая граница капли-чёлки в точке y (координаты от центра, y вниз).
+float notchRight(float y, vec2 halfSize, float flare, float r) {
+    float top = -halfSize.y;
+    float bot = halfSize.y;
+    float bodyHalf = halfSize.x - flare;
+    if (y < top + flare) {
+        float dy = y - (top + flare);
+        return halfSize.x - sqrt(max(0.0, flare * flare - dy * dy));
+    }
+    if (y > bot - r) {
+        float dy = y - (bot - r);
+        return max(0.0, bodyHalf - r) + sqrt(max(0.0, r * r - dy * dy));
+    }
+    return bodyHalf;
+}
+
+float notchField(vec2 p, vec2 halfSize, float flare, float r) {
+    float xr = notchRight(p.y, halfSize, flare, r);
+    return max(abs(p.x) - xr, p.y - halfSize.y);
+}
+
 void main() {
     vec2 safeSize = max(itemSize, vec2(2.0));
     vec2 halfSize = safeSize * 0.5;
     vec2 p = (qt_TexCoord0 - vec2(0.5)) * safeSize;
 
     float r = clamp(cornerRadius, 0.0, min(halfSize.x, halfSize.y) - 0.5);
-    float dist = sdRoundedBox(p, halfSize, r);
+    bool isNotch = notchMode > 0.5;
+    float flare = isNotch ? clamp(notchFlare, 0.0, min(halfSize.x * 0.45, halfSize.y * 0.45)) : 0.0;
+    if (isNotch)
+        r = clamp(cornerRadius, 0.0, min(max(0.0, halfSize.x - flare),
+                                         max(0.0, halfSize.y - flare)));
+
+    float dist = isNotch ? notchField(p, halfSize, flare, r)
+                         : sdRoundedBox(p, halfSize, r);
 
     float shapeMask = 1.0 - smoothstep(-0.8, 0.8, dist);
     if (shapeMask <= 0.001) {
@@ -43,7 +73,17 @@ void main() {
         return;
     }
 
-    vec2 n2 = sdRoundedBoxNormal(p, halfSize, r);
+    vec2 n2;
+    if (isNotch) {
+        vec2 e = vec2(0.75);
+        float gx = notchField(p + vec2(e.x, 0.0), halfSize, flare, r)
+                 - notchField(p - vec2(e.x, 0.0), halfSize, flare, r);
+        float gy = notchField(p + vec2(0.0, e.y), halfSize, flare, r)
+                 - notchField(p - vec2(0.0, e.y), halfSize, flare, r);
+        n2 = normalize(vec2(gx, gy) + vec2(1e-5));
+    } else {
+        n2 = sdRoundedBoxNormal(p, halfSize, r);
+    }
     float depth = max(0.0, -dist);
     float bezel = max(2.0, edgeThickness);
     float t = clamp(depth / bezel, 0.0, 1.0);

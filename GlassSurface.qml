@@ -18,6 +18,10 @@ Item {
     readonly property real effectiveRadius: Theme.obsidianActive ? Theme.uiRadius : root.radius
     property int borderWidth: 1
     property bool highlight: true
+    // Чёлка/капля: поверхность притоплена к верхней кромке, верхние углы
+    // вогнутые (вытекает сверху), нижние — обычное скругление.
+    property bool notch: false
+    property real notchFlare: 12
 
     property bool sheen: false
     property bool sheenActive: true
@@ -78,6 +82,45 @@ Item {
                " A " + r + " " + r + " 0 0 1 " + (x + r) + " " + y + " Z"
     }
 
+    // Замкнутый контур капли-чёлки (top attached к y=0, вогнутые верхние
+    // скругления радиуса flare, нижние — радиуса r).
+    function dropletPath(w, h, flare, r) {
+        w = w === undefined ? root.width : w
+        h = h === undefined ? root.height : h
+        if (w <= 0 || h <= 0) return ""
+        var f = Math.max(0, Math.min(flare === undefined ? root.notchFlare : flare,
+                                    Math.min(w / 4, h / 2)))
+        var rr = Math.max(0, Math.min(r === undefined ? root.effectiveRadius : r,
+                                     Math.min(w / 2 - f, h / 2)))
+        return "M 0 0 H " + w +
+               " A " + f + " " + f + " 0 0 0 " + (w - f) + " " + f +
+               " V " + (h - rr) +
+               " A " + rr + " " + rr + " 0 0 1 " + (w - f - rr) + " " + h +
+               " H " + (f + rr) +
+               " A " + rr + " " + rr + " 0 0 1 " + f + " " + (h - rr) +
+               " V " + f +
+               " A " + f + " " + f + " 0 0 0 0 0 Z"
+    }
+
+    // Открытый контур капли без верхней кромки — для обводки.
+    function dropletOutlinePath(w, h, flare, r) {
+        w = w === undefined ? root.width : w
+        h = h === undefined ? root.height : h
+        if (w <= 0 || h <= 0) return ""
+        var f = Math.max(0, Math.min(flare === undefined ? root.notchFlare : flare,
+                                    Math.min(w / 4, h / 2)))
+        var rr = Math.max(0, Math.min(r === undefined ? root.effectiveRadius : r,
+                                     Math.min(w / 2 - f, h / 2)))
+        return "M 0 0" +
+               " A " + f + " " + f + " 0 0 1 " + f + " " + f +
+               " V " + (h - rr) +
+               " A " + rr + " " + rr + " 0 0 0 " + (f + rr) + " " + h +
+               " H " + (w - f - rr) +
+               " A " + rr + " " + rr + " 0 0 0 " + (w - f) + " " + (h - rr) +
+               " V " + f +
+               " A " + f + " " + f + " 0 0 1 " + w + " 0"
+    }
+
     // Кольцо шириной 1–1.5 px: внешний контур + внутренний вырез.
     // Заливка odd-even, поэтому кромка повторяет скругление целиком.
     function rimPath() {
@@ -107,6 +150,8 @@ Item {
         property real edgeThickness: Math.max(2, Math.min(20, Math.min(root.width, root.height) * 0.45))
         property real specularStrength: Theme.glassHighlightStrength * (0.35 + 0.65 * Theme.glassBorderStrength)
         property real mouseStrength: root._pointerOpacity
+        property real notchMode: root.notch ? 1.0 : 0.0
+        property real notchFlare: root.notch ? root.notchFlare : 0.0
 
         fragmentShader: Qt.resolvedUrl("shaders/liquidglass.frag.qsb")
     }
@@ -115,6 +160,7 @@ Item {
     Rectangle {
         id: baseLayer
         anchors.fill: parent
+        visible: !root.notch
         radius: root.effectiveRadius
         color: root.base
         border.width: root.glass ? 0 : root.borderWidth
@@ -131,13 +177,29 @@ Item {
         }
     }
 
+    // Заливка капли-чёлки.
+    Shape {
+        id: notchBase
+        anchors.fill: parent
+        visible: root.notch
+        z: 1
+
+        ShapePath {
+            fillColor: root.base
+            strokeColor: root.edge
+            strokeWidth: root.glass ? 0 : root.borderWidth
+            joinStyle: ShapePath.RoundJoin
+            PathSvg { path: root.notch ? root.dropletPath() : "" }
+        }
+    }
+
     // 2. Кромка по всему контуру: светлая с верхне-левого края, гаснет,
     //    снизу-справа тонкая тёмная. Градиент заливки кольца не сэмплирует
     //    фон — работает одинаково на светлом и тёмном.
     Shape {
         id: rim
         anchors.fill: parent
-        visible: root.glass && root.borderWidth > 0
+        visible: root.glass && root.borderWidth > 0 && !root.notch
         z: 2
 
         ShapePath {
@@ -157,6 +219,23 @@ Item {
         }
     }
 
+    // Кромка капли-чёлки: только боковины и низ, без линии по верхнему краю.
+    Shape {
+        id: rimNotch
+        anchors.fill: parent
+        visible: root.glass && root.notch && root.borderWidth > 0
+        z: 2
+
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Theme.glassEdge
+            strokeWidth: Math.max(1, Math.min(1.5, root.borderWidth))
+            capStyle: ShapePath.FlatCap
+            joinStyle: ShapePath.RoundJoin
+            PathSvg { path: root.notch ? root.dropletOutlinePath() : "" }
+        }
+    }
+
     // 3. Внутреннее свечение у края: 1–2% белого на 12–20 px вниз.
     Rectangle {
         anchors.fill: parent
@@ -167,8 +246,29 @@ Item {
             GradientStop { position: Math.min(0.5, 18 / Math.max(1, root.height)); color: "transparent" }
             GradientStop { position: 1.0; color: "transparent" }
         }
-        visible: root.glass && root.highlight
+        visible: root.glass && root.highlight && !root.notch
         z: 3
+    }
+
+    // Внутреннее свечение капли-чёлки.
+    Shape {
+        id: notchGlow
+        anchors.fill: parent
+        visible: root.glass && root.notch && root.highlight
+        z: 3
+
+        ShapePath {
+            fillGradient: LinearGradient {
+                x1: 0
+                y1: 0
+                x2: 0
+                y2: notchGlow.height
+                GradientStop { position: 0.0; color: root.innerGlow }
+                GradientStop { position: Math.min(0.5, 18 / Math.max(1, root.height)); color: "transparent" }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            PathSvg { path: root.notch ? root.dropletPath() : "" }
+        }
     }
 
     // 4. Короткая дуга-блик вдоль верхнего края.
@@ -186,7 +286,7 @@ Item {
             GradientStop { position: 1.0; color: "transparent" }
         }
         opacity: root.highlight ? 1 : 0
-        visible: root.glass && root.highlight
+        visible: root.glass && root.highlight && !root.notch
         z: 4
     }
 

@@ -308,10 +308,10 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
         }
 
-        // Dynamic Island: единая пилюля по центру экрана. Появляется
-        // «выпадением» сверху и уезжает обратно при смене стиля; секции
-        // расположены как на островках, а ширина симметрично следует за
-        // заполнением (растёт в обе стороны от центра).
+        // Dynamic Island: капля-чёлка, вытекающая из верхней кромки по
+        // центру экрана (вогнутые верхние скругления, скруглённый низ).
+        // Появляется и уезжает сверху; секции расположены как на островках,
+        // ширина симметрично следует за заполнением в обе стороны.
         GlassSurface {
             id: dynamicBar
             readonly property bool active: BarConfig.style === "dynamic"
@@ -323,13 +323,15 @@ ShellRoot {
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: 6 + dropShift
+            anchors.topMargin: dropShift
             height: 40
             width: hasContent ? dynamicCenterRow.implicitWidth
-                                + 2 * (10 + 6 + Math.max(dynamicLeftRow.implicitWidth,
-                                                         dynamicRightRow.implicitWidth))
+                                + 2 * (notchFlare + 10 + 6 + Math.max(dynamicLeftRow.implicitWidth,
+                                                                      dynamicRightRow.implicitWidth))
                               : 0
             radius: 20
+            notch: true
+            notchFlare: 12
             base: Theme.glassIsland
             edge: Theme.glassEdge
             highlight: true
@@ -346,7 +348,7 @@ ShellRoot {
             Row {
                 id: dynamicLeftRow
                 anchors.left: parent.left
-                anchors.leftMargin: 10
+                anchors.leftMargin: dynamicBar.notchFlare + 10
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
             }
@@ -361,7 +363,7 @@ ShellRoot {
             Row {
                 id: dynamicRightRow
                 anchors.right: parent.right
-                anchors.rightMargin: 10
+                anchors.rightMargin: dynamicBar.notchFlare + 10
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
             }
