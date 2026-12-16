@@ -400,7 +400,7 @@ ShellRoot {
             Row {
                 id: wsRow
                 anchors.centerIn: parent
-                spacing: BarConfig.style === "dynamic" ? 3 : 6
+                spacing: BarConfig.style === "dynamic" ? 4 : 6
 
                 Repeater {
                     model: NiriService.allWorkspaces
@@ -409,22 +409,53 @@ ShellRoot {
                         id: wsDot
                         required property var modelData
                         required property int index
+                        readonly property bool active: modelData.is_active === true
+                        readonly property bool urgent: modelData.is_urgent === true
+                        readonly property bool occupied: NiriService.workspaceOccupied(modelData.id)
+                        readonly property bool hovered: wsMouse.containsMouse
 
-                        width: 28
-                        height: 28
-                        radius: 14
-                        color: modelData.is_active ? Theme.accent : Theme.chipFill
+                        width: active ? 36 : 26
+                        height: 26
+                        radius: 13
+                        color: active ? Theme.accent
+                               : urgent ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.18)
+                               : hovered ? Theme.chipFillHover : Theme.chipFill
+                        border.width: active ? 1 : (urgent ? 1 : 0)
+                        border.color: active ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18)
+                                    : urgent ? Theme.red : "transparent"
+                        scale: hovered ? 1.06 : 1.0
+
+                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                        Behavior on border.color { ColorAnimation { duration: 160 } }
+                        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
 
                         Text {
                             anchors.centerIn: parent
+                            anchors.verticalCenterOffset: wsDot.occupied ? -2 : 0
                             text: wsDot.modelData.idx
-                            color: wsDot.modelData.is_active ? Theme.bg : Theme.fg
+                            color: wsDot.active ? Theme.bg : (wsDot.urgent ? Theme.red : Theme.fg)
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
+                            font.pixelSize: wsDot.active ? 13 : 12
+                            font.bold: wsDot.active
+                        }
+
+                        Rectangle {
+                            visible: wsDot.occupied
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 3
+                            width: 4
+                            height: 4
+                            radius: 2
+                            color: wsDot.active ? Theme.bg : (wsDot.urgent ? Theme.red : Theme.accent)
+                            opacity: wsDot.active ? 0.65 : 0.85
                         }
 
                         MouseArea {
+                            id: wsMouse
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: NiriService.focusWorkspace(wsDot.modelData.idx)
                         }
