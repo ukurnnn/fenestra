@@ -290,10 +290,12 @@ Flickable {
                                             GlassSlider { label: "Прозрачность"; value: Theme.glassOpacity; minVal: 0.5; maxVal: 1.0; onMoved: (v) => Theme.setGlassOpacity(v) }
                                             GlassSlider { label: "Блики"; value: Theme.glassHighlightStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassHighlightStrength(v) }
                                             GlassSlider { label: "Кромка"; value: Theme.glassBorderStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassBorderStrength(v) }
+                                            GlassSlider { label: "Преломление"; value: Theme.glassRefraction; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassRefraction(v) }
+                                            GlassSlider { label: "Аберрация"; value: Theme.glassAberration; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassAberration(v) }
 
                                             Text {
                                                 width: parent.width
-                                                text: "Размытие, насыщенность и зерно задаёт niri: blur { passes, noise } и layer-rule background-effect."
+                                                text: "Линза бара преломляет обои; размытие панелей, насыщенность и зерно задаёт niri: blur { passes, noise } и layer-rule background-effect."
                                                 color: Theme.fgMuted
                                                 wrapMode: Text.Wrap
                                                 font.family: "JetBrainsMono Nerd Font"

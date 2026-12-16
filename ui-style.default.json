@@ -1,9 +1,11 @@
 {
-  "uiStyleVersion": 4,
+  "uiStyleVersion": 5,
   "uiStyle": "obsidian",
   "glassOpacity": 0.75,
   "glassHighlightStrength": 1.0,
   "glassBorderStrength": 1.0,
+  "glassRefraction": 0.75,
+  "glassAberration": 0.25,
   "glassBlur": true,
   "sheenEnabled": true,
   "glassPreset": "balanced"
