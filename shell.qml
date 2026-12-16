@@ -324,12 +324,12 @@ ShellRoot {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: dropShift
-            height: 36
+            height: 40
             width: hasContent ? dynamicCenterRow.implicitWidth
                                 + 2 * (notchFlare + 6 + 4 + Math.max(dynamicLeftRow.implicitWidth,
                                                                     dynamicRightRow.implicitWidth))
                               : 0
-            radius: 18
+            radius: 20
             notch: true
             notchFlare: 10
             base: Theme.glassIsland
@@ -376,7 +376,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.leftMargin: BarConfig.style === "full" ? 4 : 8
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic" ? wsRow.implicitWidth + 8
                    : wsRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
@@ -438,7 +438,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.leftMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic"
                    ? mprisContent.implicitWidth + 12 + (cavaRow.active ? cavaRow.implicitWidth + 6 : 0)
                    : mprisContent.implicitWidth + 28 + (cavaRow.active ? cavaRow.implicitWidth + 10 : 0)
@@ -484,7 +484,7 @@ ShellRoot {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: centerRow.implicitWidth + (BarConfig.style === "dynamic" ? 10 : 24)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -575,7 +575,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "full" ? 4 : 8
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic" ? powerRow.implicitWidth + 8
                    : powerRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
@@ -619,7 +619,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic" ? trayRow.implicitWidth + 8
                    : trayRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
@@ -652,7 +652,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic" ? netRow.implicitWidth + 8
                    : netRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
@@ -685,7 +685,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic" ? layoutRow.implicitWidth + 8
                    : layoutRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
@@ -717,7 +717,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic" ? sysRow.implicitWidth + 8
                    : sysRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
@@ -750,7 +750,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic" ? volRow.implicitWidth + 8
                    : volRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
