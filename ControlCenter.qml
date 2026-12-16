@@ -188,26 +188,26 @@ PanelWindow {
     readonly property string matugenColorsPath: configDir + "/matugen-colors.json"
     readonly property var stonePalette: {"bg": "#2d3033", "surface": "#36393d", "surface1": "#41454a", "overlay": "#949494", "fg": "#e8e8e6", "fgMuted": "#bdbdb8", "accent": "#6f9eb0", "accent2": "#aba884", "green": "#8faa84", "yellow": "#aba884", "orange": "#949494", "red": "#c07a7a", "mauve": "#6f9eb0"}
     readonly property var colorPresets: [
-        { id: "wallpaper",        name: "Автоподбор цветов",  mode: "dynamic", kind: "wallpaper", seed: "#7aa2f7" },
+        { id: "wallpaper",        name: "Автоподбор цветов",  mode: "dynamic", kind: "wallpaper", seed: "#7aa2f7", swatches: ["#6c7086", "#b4befe", "#89b4fa"] },
         { id: "stone-trio",       name: "Stone Trio",         mode: "dark",    kind: "custom",   seed: "#6f9eb0", palette: {"bg": "#2d3033", "surface": "#36393d", "surface1": "#41454a", "overlay": "#949494", "fg": "#e8e8e6", "fgMuted": "#bdbdb8", "accent": "#6f9eb0", "accent2": "#aba884", "green": "#8faa84", "yellow": "#aba884", "orange": "#949494", "red": "#c07a7a", "mauve": "#6f9eb0"} },
-        { id: "catppuccin-mocha", name: "Catppuccin Mocha",   mode: "dark",    seed: "#89b4fa" },
-        { id: "nord",             name: "Nord",               mode: "dark",    seed: "#88c0d0" },
+        { id: "catppuccin-mocha", name: "Catppuccin Mocha",   mode: "dark",    seed: "#89b4fa", swatches: ["#6c7086", "#cba6f7", "#89b4fa"] },
+        { id: "nord",             name: "Nord",               mode: "dark",    seed: "#88c0d0", swatches: ["#4c566a", "#b48ead", "#88c0d0"] },
         { id: "kanagawa",         name: "Kanagawa",           mode: "dark",    kind: "custom", seed: "#7E9CD8", palette: {"bg": "#1F1F28", "surface": "#2A2A37", "surface1": "#363646", "overlay": "#54546D", "fg": "#DCD7BA", "fgMuted": "#C8C093", "accent": "#7E9CD8", "accent2": "#957FB8", "green": "#98BB6C", "yellow": "#E6C384", "orange": "#FFA066", "red": "#E46876", "mauve": "#957FB8", "pink": "#D27E99", "teal": "#7AA89F", "sky": "#7FB4CA"} },
-        { id: "gruvbox",          name: "Gruvbox",            mode: "dark",    seed: "#d79921" },
-        { id: "rose-pine",        name: "Rosé Pine",          mode: "dark",    seed: "#c4a7e7" },
-        { id: "dracula",          name: "Dracula",            mode: "dark",    seed: "#bd93f9" },
-        { id: "tokyo-night",      name: "Tokyo Night",        mode: "dark",    seed: "#7aa2f7" },
-        { id: "everforest",       name: "Everforest",         mode: "dark",    seed: "#a7c080" },
-        { id: "solarized-dark",   name: "Solarized",          mode: "dark",    seed: "#268bd2" },
-        { id: "peach",            name: "Peach",              mode: "dark",    seed: "#fab387" },
-        { id: "red",              name: "Red",                mode: "dark",    seed: "#f38ba8" },
-        { id: "mono",             name: "Monochrome",         mode: "dark",    seed: "#808080", type: "scheme-monochrome" },
-        { id: "catppuccin-latte", name: "Catppuccin Latte",   mode: "light",   seed: "#1e66f5" },
-        { id: "rose-pine-dawn",   name: "Rosé Pine Dawn",     mode: "light",   seed: "#907aa9" },
-        { id: "gruvbox-light",    name: "Gruvbox Light",      mode: "light",   seed: "#d79921" },
-        { id: "solarized-light",  name: "Solarized Light",    mode: "light",   seed: "#268bd2" },
-        { id: "nord-light",       name: "Nord Light",         mode: "light",   seed: "#5e81ac" },
-        { id: "peach-light",      name: "Peach Light",        mode: "light",   seed: "#fe640b" }
+        { id: "gruvbox",          name: "Gruvbox",            mode: "dark",    seed: "#d79921", swatches: ["#928374", "#b8bb26", "#d79921"] },
+        { id: "rose-pine",        name: "Rosé Pine",          mode: "dark",    seed: "#c4a7e7", swatches: ["#6e6a86", "#ebbcba", "#c4a7e7"] },
+        { id: "dracula",          name: "Dracula",            mode: "dark",    seed: "#bd93f9", swatches: ["#6272a4", "#ff79c6", "#bd93f9"] },
+        { id: "tokyo-night",      name: "Tokyo Night",        mode: "dark",    seed: "#7aa2f7", swatches: ["#565f89", "#bb9af7", "#7aa2f7"] },
+        { id: "everforest",       name: "Everforest",         mode: "dark",    seed: "#a7c080", swatches: ["#5c6a72", "#a7c080", "#7fbbb3"] },
+        { id: "solarized-dark",   name: "Solarized",          mode: "dark",    seed: "#268bd2", swatches: ["#586e75", "#2aa198", "#268bd2"] },
+        { id: "peach",            name: "Peach",              mode: "dark",    seed: "#fab387", swatches: ["#9399b2", "#f5c2e7", "#fab387"] },
+        { id: "red",              name: "Red",                mode: "dark",    seed: "#f38ba8", swatches: ["#9399b2", "#f9e2af", "#f38ba8"] },
+        { id: "mono",             name: "Monochrome",         mode: "dark",    seed: "#808080", type: "scheme-monochrome", swatches: ["#585858", "#a0a0a0", "#808080"] },
+        { id: "catppuccin-latte", name: "Catppuccin Latte",   mode: "light",   seed: "#1e66f5", swatches: ["#9ca0b0", "#8839ef", "#1e66f5"] },
+        { id: "rose-pine-dawn",   name: "Rosé Pine Dawn",     mode: "light",   seed: "#907aa9", swatches: ["#9893a5", "#907aa9", "#d7827e"] },
+        { id: "gruvbox-light",    name: "Gruvbox Light",      mode: "light",   seed: "#d79921", swatches: ["#928374", "#b57614", "#d79921"] },
+        { id: "solarized-light",  name: "Solarized Light",    mode: "light",   seed: "#268bd2", swatches: ["#93a1a1", "#2aa198", "#268bd2"] },
+        { id: "nord-light",       name: "Nord Light",         mode: "light",   seed: "#5e81ac", swatches: ["#4c566a", "#5e81ac", "#88c0d0"] },
+        { id: "peach-light",      name: "Peach Light",        mode: "light",   seed: "#fe640b", swatches: ["#8c8fa1", "#f5c2e7", "#fe640b"] }
     ]
 
     readonly property var pages: [
@@ -884,6 +884,14 @@ PanelWindow {
             colorPresetSaveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
             colorPresetSaveProc.running = true
         } catch (e) {}
+    }
+
+    function presetSwatches(preset) {
+        if (!preset) return []
+        if (preset.palette)
+            return [preset.palette.overlay || "#6c7086", preset.palette.accent2 || "#b4befe", preset.palette.accent || "#89b4fa"]
+        if (preset.swatches && preset.swatches.length >= 3) return preset.swatches
+        return [preset.seed || "#6c7086", preset.seed || "#b4befe", preset.seed || "#89b4fa"]
     }
 
     function colorPresetsByMode(m) {

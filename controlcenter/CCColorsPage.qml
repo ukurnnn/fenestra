@@ -507,11 +507,10 @@ Flickable {
 
                                                 Row {
                                                     Layout.alignment: Qt.AlignVCenter
-                                                    visible: modelData.kind === "custom"
                                                     spacing: 3
 
                                                     Repeater {
-                                                        model: modelData.kind === "custom" ? ["#949494", "#aba884", "#6f9eb0"] : []
+                                                        model: cc.presetSwatches(modelData)
                                                         delegate: Rectangle {
                                                             required property var modelData
                                                             width: 14
@@ -521,26 +520,6 @@ Flickable {
                                                             border.color: Theme.overlay
                                                             border.width: 1
                                                         }
-                                                    }
-                                                }
-
-                                                Rectangle {
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    width: 24
-                                                    height: 24
-                                                    radius: 7
-                                                    visible: modelData.kind !== "custom"
-                                                    color: modelData.seed
-                                                    border.color: Theme.overlay
-                                                    border.width: 1
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        visible: cc.activeColorPreset === modelData.id
-                                                        text: "󰄬"
-                                                        color: "#ffffff"
-                                                        font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 12
                                                     }
                                                 }
 
@@ -562,7 +541,7 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: modelData.kind === "custom" ? "Тёмная · #949494 #aba884 #6f9eb0" : ("Тёмная · " + modelData.seed)
+                                                        text: "Тёмная · " + cc.presetSwatches(modelData).join(" ")
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
@@ -574,7 +553,7 @@ Flickable {
 
                                                 Text {
                                                     Layout.alignment: Qt.AlignVCenter
-                                                    visible: modelData.kind === "custom" && cc.activeColorPreset === modelData.id
+                                                    visible: cc.activeColorPreset === modelData.id
                                                     text: "󰄬"
                                                     color: Theme.bg
                                                     font.family: "JetBrainsMono Nerd Font"
@@ -632,22 +611,21 @@ Flickable {
                                                 anchors.rightMargin: 8
                                                 spacing: 8
 
-                                                Rectangle {
+                                                Row {
                                                     Layout.alignment: Qt.AlignVCenter
-                                                    width: 24
-                                                    height: 24
-                                                    radius: 7
-                                                    color: modelData.seed
-                                                    border.color: Theme.overlay
-                                                    border.width: 1
+                                                    spacing: 3
 
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        visible: cc.activeColorPreset === modelData.id
-                                                        text: "󰄬"
-                                                        color: "#1e1e2e"
-                                                        font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 12
+                                                    Repeater {
+                                                        model: cc.presetSwatches(modelData)
+                                                        delegate: Rectangle {
+                                                            required property var modelData
+                                                            width: 14
+                                                            height: 14
+                                                            radius: 4
+                                                            color: modelData
+                                                            border.color: Theme.overlay
+                                                            border.width: 1
+                                                        }
                                                     }
                                                 }
 
@@ -669,7 +647,7 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: "Светлая · " + modelData.seed
+                                                        text: "Светлая · " + cc.presetSwatches(modelData).join(" ")
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
@@ -677,6 +655,15 @@ Flickable {
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 10
                                                     }
+                                                }
+
+                                                Text {
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    visible: cc.activeColorPreset === modelData.id
+                                                    text: "󰄬"
+                                                    color: Theme.bg
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 12
                                                 }
                                             }
 
