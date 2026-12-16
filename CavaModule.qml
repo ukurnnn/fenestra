@@ -16,10 +16,11 @@ Item {
 
     // Cava живёт только когда реально нужен (остров виден и плеер играет)
     property bool active: true
-    visible: active
+    readonly property bool toolAvailable: Dependencies.available("cava")
+    visible: active && toolAvailable
 
     onActiveChanged: {
-        if (active) {
+        if (active && toolAvailable) {
             writeCfg.running = true   // перезапишет конфиг и запустит cava по выходу
         } else {
             cavaProc.running = false
@@ -29,7 +30,7 @@ Item {
     // ==== СГЛАЖИВАНИЕ + ПИКИ ====
     Timer {
         interval: 16   // ~60 fps
-        running: root.active && cavaProc.running
+        running: root.active && root.toolAvailable && cavaProc.running
         repeat: true
 
         onTriggered: {
@@ -73,8 +74,8 @@ Item {
             "channels = mono\n" +
             "CFG"
         ]
-        running: true
-        onExited: if (root.active) cavaProc.running = true
+        running: root.toolAvailable
+        onExited: if (root.active && root.toolAvailable) cavaProc.running = true
     }
 
     Process {

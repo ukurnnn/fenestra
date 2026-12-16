@@ -35,6 +35,7 @@ PopupWindow {
     property var wifiNetworks: []
     property bool scanning: false
     property bool wifiEnabled: true
+    readonly property bool toolAvailable: Dependencies.available("network")
 
     property double rxBytes: -1
     property double txBytes: -1
@@ -78,6 +79,7 @@ PopupWindow {
     }
 
     function refresh() {
+        if (!root.toolAvailable) { root.scanning = false; return }
         statusProc.running = true
         scanProc.running = true
         root.scanning = true
@@ -87,8 +89,10 @@ PopupWindow {
         if (visible) {
             root.rxBytes = -1; root.txBytes = -1; root.rxSpeed = 0; root.txSpeed = 0
             root.rxHistory = []; root.txHistory = []
-            refresh()
-            speedProc.running = true
+            if (root.toolAvailable) {
+                refresh()
+                speedProc.running = true
+            }
         }
     }
 
@@ -226,7 +230,7 @@ PopupWindow {
 
     Timer {
         interval: 1500
-        running: root.visible
+        running: root.visible && root.toolAvailable
         repeat: true
         onTriggered: speedProc.running = true
     }
@@ -304,8 +308,18 @@ PopupWindow {
                     }
                 }
 
+                StatusMessage {
+                    width: parent.width
+                    visible: !root.toolAvailable
+                    kind: "error"
+                    icon: "󰖪"
+                    title: "nmcli не найден"
+                    hint: "Установите networkmanager, чтобы управлять сетью."
+                }
+
                 Rectangle {
                     width: parent.width
+                    visible: root.toolAvailable
                     radius: 14
                     color: Theme.chipFill
                     implicitHeight: statusCol.implicitHeight + 20
@@ -477,6 +491,7 @@ PopupWindow {
 
                 Row {
                     width: parent.width
+                    visible: root.toolAvailable
                     spacing: 8
 
                     Text {
@@ -498,6 +513,7 @@ PopupWindow {
 
                 Column {
                     width: parent.width
+                    visible: root.toolAvailable
                     spacing: 10
 
                     Item {
@@ -610,6 +626,7 @@ PopupWindow {
 
                 Rectangle {
                     width: parent.width
+                    visible: root.toolAvailable
                     height: 34
                     radius: 10
                     color: settingsMouse.containsMouse ? Theme.accent : Theme.chipFill

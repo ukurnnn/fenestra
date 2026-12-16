@@ -302,6 +302,10 @@ Item {
     }
 
     function captureArea() {
+        if (!Dependencies.has("slurp") || !Dependencies.has("grim")) {
+            root.notifyError("Не найдены slurp или grim. Установите: pacman -S slurp grim")
+            return false
+        }
         var path = root.makeScreenshotPath()
         var dir = root.expandDirectory(root.directory)
         var script = "mkdir -p " + root.quote(dir) + " || exit 4\n"
@@ -319,6 +323,10 @@ Item {
     }
 
     function captureScreen() {
+        if (!Dependencies.has("grim") && !Dependencies.has("niri")) {
+            root.notifyError("Не найдены grim или niri. Установите: pacman -S grim niri")
+            return false
+        }
         var path = root.makeScreenshotPath()
         var dir = root.expandDirectory(root.directory)
         root._niriNotifyUntil = Date.now() + 10000
@@ -334,6 +342,10 @@ Item {
     }
 
     function captureWindow() {
+        if (!Dependencies.has("niri")) {
+            root.notifyError("Не найден niri для снимка окна. Установите: pacman -S niri")
+            return false
+        }
         var path = root.makeScreenshotPath()
         var dir = root.expandDirectory(root.directory)
         root._niriNotifyUntil = Date.now() + 10000
@@ -416,6 +428,10 @@ Item {
 
     function startRecording() {
         if (root.recording || recordProc.running) return false
+        if (!Dependencies.available("record")) {
+            root.notifyError("Не найден wf-recorder или wl-screenrec. Установите один из них: pacman -S wf-recorder")
+            return false
+        }
         var path = root.makeRecordingPath()
         var dir = root.expandDirectory(root.recordingDirectory)
         root.recordingPath = path

@@ -10,6 +10,8 @@ import "."
 ShellRoot {
     id: rootShell
 
+    Component.onCompleted: Dependencies.reportMissing()
+
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string lockScreenPath: (repoDir.charAt(repoDir.length - 1) === "/" ? repoDir : repoDir + "/") + "LockScreen.qml"
 
@@ -346,7 +348,7 @@ ShellRoot {
                 CavaModule {
                     id: cavaRow
                     anchors.verticalCenter: parent.verticalCenter
-                    active: mprisContent.player !== null && mprisContent.player.isPlaying === true
+                    active: mprisContent.player !== null && mprisContent.player.isPlaying === true && Dependencies.available("cava")
                 }
             }
         }

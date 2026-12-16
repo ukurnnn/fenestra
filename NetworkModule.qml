@@ -12,6 +12,7 @@ Item {
     property string connType: "none"
     property string ssid: ""
     property int signal: -1
+    readonly property bool toolAvailable: Dependencies.available("network")
 
     // Один вызов вместо двух отдельных nmcli-процессов
     Process {
@@ -19,7 +20,7 @@ Item {
         command: ["bash", "-c",
             "nmcli -t -f TYPE,CONNECTION,STATE device | grep ':connected$' | head -1; " +
             "nmcli -t -f IN-USE,SIGNAL dev wifi | grep '^\\*' | head -1 | cut -d: -f2"]
-        running: true
+        running: root.toolAvailable
         stdout: StdioCollector {
             onStreamFinished: {
                 var lines = this.text.trim().split("\n").filter(l => l !== "")
@@ -49,7 +50,7 @@ Item {
 
     Timer {
         interval: 3000
-        running: true
+        running: root.toolAvailable
         repeat: true
         onTriggered: netProc.running = true
     }

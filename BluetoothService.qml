@@ -13,6 +13,7 @@ Item {
     property bool scanning: false
     property var devices: [] // {mac,name,connected,paired,icon,battery,iconGlyph}
     property string statusMessage: ""
+    readonly property bool toolAvailable: Dependencies.available("bluetooth")
 
     function validMac(mac) {
         return /^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$/.test((mac || "") + "")
@@ -33,7 +34,14 @@ Item {
         var n = devices ? devices.length : 0
         statusMessage = "Bluetooth включён" + (n > 0 ? " · устройств: " + n : "")
     }
-    function refresh() { if (!detectProc.running) detectProc.running = true }
+    function refresh() {
+        if (!toolAvailable) {
+            available = false; powered = false; devices = []; scanning = false
+            refreshStatus()
+            return
+        }
+        if (!detectProc.running) detectProc.running = true
+    }
     function refreshDevices() { if (available && powered && !listProc.running) listProc.running = true }
 
     function togglePower() {
@@ -97,7 +105,7 @@ Item {
     Process {
         id: detectProc
         command: ["bash", "-lc", "command -v bluetoothctl >/dev/null 2>&1 || { echo unavailable; exit 0; }; bluetoothctl show 2>/dev/null | awk -F': ' '/Powered:/{p=$2} END{if(p==\"\") print \"unavailable\"; else print \"ok\\t\" p}'"]
-        running: true
+        running: root.toolAvailable
         stdout: StdioCollector {
             onStreamFinished: {
                 var txt = (this.text || "").trim()
