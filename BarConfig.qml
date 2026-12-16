@@ -9,7 +9,7 @@ Item {
     width: 0
     height: 0
 
-    // "islands" | "monolithic" | "full"
+    // "islands" | "dynamic" | "monolithic" | "full"
     property string style: "islands"
 
     readonly property var defaultModuleOrder: ({
@@ -155,7 +155,7 @@ Item {
     }
 
     function validStyle(s) {
-        return s === "islands" || s === "monolithic" || s === "full"
+        return s === "islands" || s === "dynamic" || s === "monolithic" || s === "full"
     }
 
     function normalizeOrder(ord) {

@@ -44,7 +44,8 @@ Flickable {
                                         minTileWidth: 112
                                         tileHeight: 84
                                         model: [
-                                            { id: "islands", icon: "󰕰", label: "Островки" },
+                                            { id: "islands", icon: "󰕰", label: "Островки", note: "По секциям" },
+                                            { id: "dynamic", icon: "󰝰", label: "Dynamic Island", note: "Центр, растёт в обе стороны" },
                                             { id: "monolithic", icon: "󰘔", label: "Монолитный", note: "Плавающий" },
                                             { id: "full", icon: "󰍹", label: "На всю ширину", note: "От края до края" }
                                         ]
@@ -58,20 +59,16 @@ Flickable {
                                             keyboardFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === index
                                             active: BarConfig.style === modelData.id
                                             icon: modelData.icon
-                                            text: modelData.id === "islands" ? "Островки" : (modelData.id === "monolithic" ? "Монолитный" : "На всю ширину")
+                                            text: modelData.label
                                             subtext: modelData.note || ""
-                                            onClicked: {
-                                                if (modelData.id === "islands") BarConfig.setStyle("islands")
-                                                else if (modelData.id === "monolithic") BarConfig.setStyle("monolithic")
-                                                else BarConfig.setStyle("full")
-                                            }
+                                            onClicked: BarConfig.setStyle(modelData.id)
                                         }
                                     }
                                 }
 
                                 Text {
                                     width: parent.width
-                                    text: "Текущий режим: " + (BarConfig.style === "full" ? "монолитный на всю ширину (от края до края)" : (BarConfig.style === "monolithic" ? "монолитный (плавающий)" : "островки"))
+                                    text: "Текущий режим: " + (BarConfig.style === "full" ? "монолитный на всю ширину (от края до края)" : (BarConfig.style === "monolithic" ? "монолитный (плавающий)" : (BarConfig.style === "dynamic" ? "Dynamic Island (по центру, растёт в обе стороны)" : "островки")))
                                     color: Theme.fgMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11

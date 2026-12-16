@@ -128,15 +128,16 @@ ShellRoot {
 
         BackgroundEffect.blurRegion: Region {
             Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && wsIsland.visible ? wsIsland : null; radius: wsIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && mprisIsland.visible ? mprisIsland : null; radius: mprisIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && centerIsland.visible ? centerIsland : null; radius: centerIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && powerIsland.visible ? powerIsland : null; radius: powerIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && trayIsland.visible ? trayIsland : null; radius: trayIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && netIsland.visible ? netIsland : null; radius: netIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && layoutIsland.visible ? layoutIsland : null; radius: layoutIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && sysIsland.visible ? sysIsland : null; radius: sysIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && volIsland.visible ? volIsland : null; radius: volIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && dynamicBar.visible ? dynamicBar : null; radius: dynamicBar.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && wsIsland.visible ? wsIsland : null; radius: wsIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && mprisIsland.visible ? mprisIsland : null; radius: mprisIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && centerIsland.visible ? centerIsland : null; radius: centerIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && powerIsland.visible ? powerIsland : null; radius: powerIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && trayIsland.visible ? trayIsland : null; radius: trayIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && netIsland.visible ? netIsland : null; radius: netIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && layoutIsland.visible ? layoutIsland : null; radius: layoutIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && sysIsland.visible ? sysIsland : null; radius: sysIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && volIsland.visible ? volIsland : null; radius: volIsland.radius }
         }
 
         property var moduleItems: ({
@@ -151,29 +152,83 @@ ShellRoot {
             power: powerIsland
         })
 
+        function resetItemAnchors(item) {
+            item.anchors.left = undefined
+            item.anchors.right = undefined
+            item.anchors.top = undefined
+            item.anchors.bottom = undefined
+            item.anchors.horizontalCenter = undefined
+            item.anchors.verticalCenter = undefined
+        }
+
         function applyBarLayout() {
             var style = BarConfig.style
             var edgeMargin = (style === "full") ? 4 : 8
             var gap = (style === "islands") ? 6 : 0
             var topMargin = (style === "full") ? 4 : 6
+            var itemIds = Object.keys(moduleItems)
+
+            if (style === "dynamic") {
+                // Один центрированный остров: все модули в Row, ширина которого
+                // равна содержимому; центр закреплён — рост идёт в обе стороны.
+                for (var d = 0; d < itemIds.length; d++) {
+                    var dit = moduleItems[itemIds[d]]
+                    if (dit && dit.parent !== mainPanel.contentItem)
+                        dit.parent = mainPanel.contentItem
+                }
+                var sections = ["left", "center", "right"]
+                var visibleIds = []
+                for (var s = 0; s < sections.length; s++) {
+                    var dorder = BarConfig.visibleOrder(sections[s]) || []
+                    for (var k = 0; k < dorder.length; k++) {
+                        var did = dorder[k]
+                        var ditem = moduleItems[did]
+                        if (!ditem) continue
+                        visibleIds.push(did)
+                        resetItemAnchors(ditem)
+                        ditem.visible = true
+                        ditem.parent = dynamicRow
+                    }
+                }
+                for (var u = 0; u < itemIds.length; u++) {
+                    var uid = itemIds[u]
+                    var uit = moduleItems[uid]
+                    if (!uit) continue
+                    if (visibleIds.indexOf(uid) === -1) {
+                        resetItemAnchors(uit)
+                        uit.visible = false
+                    }
+                }
+                return
+            }
+
+            // Остальные стили: модули снова на панели, острова не в Row.
+            for (var r = 0; r < itemIds.length; r++) {
+                var rit = moduleItems[itemIds[r]]
+                if (rit && rit.parent !== mainPanel.contentItem)
+                    rit.parent = mainPanel.contentItem
+            }
 
             function applySection(section, side) {
                 var order = BarConfig.visibleOrder(section) || []
                 var allIds = (BarConfig.defaultModuleOrder[section] || []).slice()
                 for (var h = 0; h < allIds.length; h++) {
                     var hid = allIds[h]
-                    if (moduleItems[hid]) moduleItems[hid].visible = false
+                    if (moduleItems[hid]) {
+                        resetItemAnchors(moduleItems[hid])
+                        moduleItems[hid].visible = false
+                    }
                 }
                 var prev = null
                 for (var i = 0; i < order.length; i++) {
                     var id = order[i]
                     var item = moduleItems[id]
                     if (!item) continue
+                    resetItemAnchors(item)
                     item.visible = true
+                    item.anchors.top = mainPanel.contentItem.top
                     item.anchors.topMargin = topMargin
                     if (side === "left") {
-                        item.anchors.right = undefined
-                        item.anchors.horizontalCenter = undefined
                         if (prev === null) {
                             item.anchors.left = mainPanel.contentItem.left
                             item.anchors.leftMargin = edgeMargin
@@ -182,8 +237,6 @@ ShellRoot {
                             item.anchors.leftMargin = gap
                         }
                     } else if (side === "right") {
-                        item.anchors.left = undefined
-                        item.anchors.horizontalCenter = undefined
                         if (prev === null) {
                             item.anchors.right = mainPanel.contentItem.right
                             item.anchors.rightMargin = edgeMargin
@@ -192,10 +245,6 @@ ShellRoot {
                             item.anchors.rightMargin = gap
                         }
                     } else if (side === "center") {
-                        item.anchors.left = undefined
-                        item.anchors.right = undefined
-                        item.anchors.leftMargin = 0
-                        item.anchors.rightMargin = 0
                         item.anchors.horizontalCenter = mainPanel.contentItem.horizontalCenter
                     }
                     prev = item
@@ -231,7 +280,7 @@ ShellRoot {
             edge: Theme.glassBorder
             highlight: BarConfig.style !== "full"
             borderWidth: BarConfig.style === "full" ? 0 : 1
-            opacity: BarConfig.style !== "islands" ? 1 : 0
+            opacity: (BarConfig.style === "monolithic" || BarConfig.style === "full") ? 1 : 0
             visible: opacity > 0
             z: -1
             animateColor: false
@@ -246,6 +295,38 @@ ShellRoot {
             Behavior on radius { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
             Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
             // color/border animations removed to avoid glass-mode flicker
+        }
+
+        // Dynamic Island: единая пилюля по центру экрана. Ширина следует
+        // за содержимым (Row), а за счёт привязки к центру остров растёт
+        // симметрично в обе стороны.
+        GlassSurface {
+            id: dynamicBar
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 6
+            height: 40
+            width: dynamicRow.implicitWidth + 20
+            radius: 20
+            base: Theme.glassIsland
+            edge: Theme.glassEdge
+            highlight: true
+            borderWidth: 1
+            animateColor: false
+            opacity: BarConfig.style === "dynamic" ? 1 : 0
+            visible: opacity > 0
+            z: -1
+
+            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
+
+            Row {
+                id: dynamicRow
+                anchors.centerIn: parent
+                spacing: 2
+            }
         }
 
         GlassSurface {

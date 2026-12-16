@@ -154,7 +154,7 @@ def sanitize(name, obj, defaults):
             out["pinnedApps"] = pins
     elif name == "bar-config.json":
         out["configVersion"] = 2
-        if obj.get("style") in ("islands", "monolithic", "full"):
+        if obj.get("style") in ("islands", "dynamic", "monolithic", "full"):
             out["style"] = obj["style"]
         order = obj.get("moduleOrder")
         if isinstance(order, dict):

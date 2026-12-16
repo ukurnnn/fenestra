@@ -259,7 +259,7 @@ PanelWindow {
     function audioItemCount() { return 5 + outputNodes().length + inputNodes().length }
     function notifItemCount() { return 5 + (NotificationService.flatHistory ? NotificationService.flatHistory.length : 0) }
     function bluetoothItemCount() { return 3 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
-    function barItemCount() { return 3 }
+    function barItemCount() { return 4 }
     function colorsItemCount() { return 4 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
     function generalQuickColumns() {
@@ -348,8 +348,9 @@ PanelWindow {
             }
         } else if (currentPage === "bar") {
             if (idx === 0) BarConfig.setStyle("islands")
-            else if (idx === 1) BarConfig.setStyle("monolithic")
-            else if (idx === 2) BarConfig.setStyle("full")
+            else if (idx === 1) BarConfig.setStyle("dynamic")
+            else if (idx === 2) BarConfig.setStyle("monolithic")
+            else if (idx === 3) BarConfig.setStyle("full")
         } else if (currentPage === "dock") {
             var positions = ["bottom", "left", "right", "top"]
             if (idx === 0) {
@@ -1436,7 +1437,7 @@ PanelWindow {
                 if (root.currentPage === "dock" && idx < 5) idx = (idx + 4) % 5
                 else if (root.currentPage === "dock") idx = idx - 1
                 else if (root.currentPage === "network" && idx === 1) idx = 0
-                else if (root.currentPage === "bar" && idx > 0 && idx <= 2) idx = idx - 1
+                else if (root.currentPage === "bar" && idx > 0) idx = idx - 1
                 else if (root.currentPage === "colors" && idx === 1) idx = 0
                 else if (root.currentPage === "colors" && idx === 2) idx = 1
                 else if (root.currentPage === "colors" && idx >= 3) {
@@ -1470,7 +1471,7 @@ PanelWindow {
             } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
                 if (root.currentPage === "dock" && idx < 5) idx = (idx + 1) % 5
                 else if (root.currentPage === "dock") idx = clampIdx(idx + 1)
-                else if (root.currentPage === "bar" && idx >= 0 && idx < 2) idx = idx + 1
+                else if (root.currentPage === "bar" && idx < 3) idx = idx + 1
                 else if (root.currentPage === "colors" && idx >= 0 && idx < 2) idx = idx + 1
                 else if (root.currentPage === "colors" && idx >= 3) {
                     var dc2 = root.colorPresetsByMode("dark").length

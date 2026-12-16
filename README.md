@@ -4,7 +4,7 @@ A Quickshell-based desktop shell configuration (bar, launcher, popups, control c
 
 ## Features
 
-- **Bar** with multiple styles: islands, monolithic (floating), and full-width (edge-to-edge), with animated transitions.
+- **Bar** with multiple styles: islands, dynamic island (centered, grows symmetrically with its content), monolithic (floating), and full-width (edge-to-edge), with animated transitions.
 - **App launcher** with ranking/frecency (launcher-only usage history), keyboard navigation, and fast search: niri windows (focus on Enter), applications, calculator with percentages/functions, offline unit converter, and clipboard history (`cliphist`).
 - **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
 - **Audio popup/page**: output/input control, device selection (PipeWire), and best-effort headphone battery indication (no synthetic values).
@@ -143,7 +143,7 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 | Field | Type | Description |
 |---|---|---|
 | `configVersion` | number | Config schema version (current: `2`). |
-| `style` | string | Bar style: `islands`, `monolithic`, or `full`. |
+| `style` | string | Bar style: `islands`, `dynamic`, `monolithic`, or `full`. |
 | `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. |
 | `hiddenModules` | array | Module ids hidden from the bar. |
 
