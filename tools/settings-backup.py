@@ -16,7 +16,7 @@ FILES = [
     "notification-config.json",
     "screenshot-config.json",
 ]
-MODULES = ["workspaces", "mpris", "clock", "volume", "sysmon", "layout", "network", "tray", "power"]
+MODULES = ["workspaces", "window", "mpris", "clock", "volume", "sysmon", "layout", "network", "tray", "power"]
 
 
 def read_json(path):
@@ -153,7 +153,7 @@ def sanitize(name, obj, defaults):
                     pins.append(key)
             out["pinnedApps"] = pins
     elif name == "bar-config.json":
-        out["configVersion"] = 2
+        out["configVersion"] = 3
         if obj.get("style") in ("islands", "dynamic", "monolithic", "full"):
             out["style"] = obj["style"]
         order = obj.get("moduleOrder")
@@ -164,6 +164,10 @@ def sanitize(name, obj, defaults):
                 val = order.get(section)
                 if isinstance(val, list):
                     merged[section] = [m for m in val if isinstance(m, str) and m in MODULES]
+            left = merged.get("left")
+            if isinstance(left, list) and "window" not in (left + merged.get("center", []) + merged.get("right", [])):
+                pos = left.index("workspaces") + 1 if "workspaces" in left else (left.index("mpris") if "mpris" in left else 0)
+                left.insert(pos, "window")
             out["moduleOrder"] = merged
         hidden = obj.get("hiddenModules")
         if isinstance(hidden, list):

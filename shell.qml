@@ -130,6 +130,7 @@ ShellRoot {
             Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && dynamicBar.visible ? dynamicBar : null; radius: dynamicBar.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && wsIsland.visible ? wsIsland : null; radius: wsIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && windowIsland.visible ? windowIsland : null; radius: windowIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && mprisIsland.visible ? mprisIsland : null; radius: mprisIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && centerIsland.visible ? centerIsland : null; radius: centerIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && powerIsland.visible ? powerIsland : null; radius: powerIsland.radius }
@@ -142,6 +143,7 @@ ShellRoot {
 
         property var moduleItems: ({
             workspaces: wsIsland,
+            window: windowIsland,
             mpris: mprisIsland,
             clock: centerIsland,
             volume: volIsland,
@@ -432,9 +434,40 @@ ShellRoot {
         }
 
         GlassSurface {
+            id: windowIsland
+            property string moduleId: "window"
+            anchors.left: wsIsland.right
+            anchors.top: parent.top
+            anchors.leftMargin: BarConfig.style === "islands" ? 6 : 0
+            anchors.topMargin: BarConfig.style === "full" ? 4 : 6
+            height: BarConfig.style === "full" ? 36 : 40
+            width: BarConfig.style === "dynamic" ? windowRow.implicitWidth + 8
+                   : windowRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
+            radius: BarConfig.style === "full" ? 14 : 20
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
+            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+
+            FocusedWindowModule {
+                id: windowRow
+                anchors.centerIn: parent
+            }
+        }
+
+        GlassSurface {
             id: mprisIsland
             property string moduleId: "mpris"
-            anchors.left: wsIsland.right
+            anchors.left: windowIsland.right
             anchors.top: parent.top
             anchors.leftMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6

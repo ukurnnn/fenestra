@@ -7,6 +7,8 @@ Item {
     id: root
 
     property var allWorkspaces: []
+    property var windows: []
+    property var focusedWindow: null
 
     // Индекс текущей раскладки (приходит из event-stream, без поллинга)
     property int keyboardLayoutIdx: 0
@@ -23,6 +25,23 @@ Item {
                     const list = JSON.parse(this.text)
                     list.sort((a, b) => a.idx - b.idx)
                     root.allWorkspaces = list
+                } catch (e) {
+                }
+            }
+        }
+    }
+
+    // Окна и активное окно: начальная выборка + события event-stream.
+    Process {
+        id: windowsFetch
+        command: ["niri", "msg", "--json", "windows"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const list = JSON.parse(this.text)
+                    if (Array.isArray(list)) root.setWindows(list)
                 } catch (e) {
                 }
             }
@@ -76,8 +95,63 @@ Item {
         onTriggered: eventStream.running = true
     }
 
+    function focusedFrom(list) {
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].is_focused === true) return list[i]
+        }
+        return null
+    }
+
+    function setWindows(list) {
+        var arr = []
+        var src = list || []
+        for (var i = 0; i < src.length; i++) {
+            if (src[i] && typeof src[i] === "object") arr.push(src[i])
+        }
+        root.windows = arr
+        var f = root.focusedFrom(arr)
+        root.focusedWindow = f ? Object.assign({}, f) : null
+    }
+
+    function workspaceOccupied(wsId) {
+        var list = root.windows || []
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].workspace_id === wsId) return true
+        }
+        return false
+    }
+
     function handleNiriEvent(event) {
-        if (event.WorkspacesChanged) {
+        if (event.WindowsChanged) {
+            root.setWindows(event.WindowsChanged.windows || [])
+        }
+        else if (event.WindowOpenedOrChanged) {
+            const win = event.WindowOpenedOrChanged.window
+            if (win) {
+                var arr = (root.windows || []).slice()
+                var found = -1
+                for (var wi = 0; wi < arr.length; wi++) {
+                    if (arr[wi] && arr[wi].id === win.id) { found = wi; break }
+                }
+                if (found >= 0) arr[found] = win
+                else arr.push(win)
+                root.setWindows(arr)
+            }
+        }
+        else if (event.WindowClosed) {
+            const closedId = event.WindowClosed.id
+            root.setWindows((root.windows || []).filter(w => w && w.id !== closedId))
+        }
+        else if (event.WindowFocusChanged) {
+            const fid = event.WindowFocusChanged.id
+            const arr = (root.windows || []).map(w => {
+                var copy = Object.assign({}, w)
+                copy.is_focused = (fid !== null && fid !== undefined && w.id === fid)
+                return copy
+            })
+            root.setWindows(arr)
+        }
+        else if (event.WorkspacesChanged) {
             const list = event.WorkspacesChanged.workspaces
             list.sort((a, b) => a.idx - b.idx)
             root.allWorkspaces = list

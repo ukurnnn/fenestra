@@ -1,8 +1,8 @@
 {
-  "configVersion": 2,
+  "configVersion": 3,
   "style": "islands",
   "moduleOrder": {
-    "left": ["workspaces", "mpris"],
+    "left": ["workspaces", "window", "mpris"],
     "center": ["clock"],
     "right": ["volume", "sysmon", "layout", "network", "tray", "power"]
   },

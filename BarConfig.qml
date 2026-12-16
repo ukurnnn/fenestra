@@ -13,7 +13,7 @@ Item {
     property string style: "islands"
 
     readonly property var defaultModuleOrder: ({
-        left: ["workspaces", "mpris"],
+        left: ["workspaces", "window", "mpris"],
         center: ["clock"],
         right: ["volume", "sysmon", "layout", "network", "tray", "power"]
     })
@@ -26,6 +26,7 @@ Item {
 
     readonly property var moduleMeta: ({
         workspaces: { name: "Рабочие столы", icon: "󰍹" },
+        window:     { name: "Активное окно",  icon: "󰖯" },
         mpris:      { name: "Медиа",         icon: "󰎆" },
         clock:      { name: "Часы/Погода",   icon: "󰥔" },
         volume:     { name: "Громкость",     icon: "󰕾" },
@@ -44,7 +45,7 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/bar-config.json"
     readonly property string defaultConfigPath: repoDir + "/bar-config.default.json"
-    readonly property int configVersion: 2
+    readonly property int configVersion: 3
 
     function cloneOrder(ord) {
         ord = ord || {}
@@ -203,6 +204,23 @@ Item {
                 root.moduleOrder = norm
             }
 
+            if (v < 3) {
+                // Миграция v2 → v3: новый модуль активного окна между
+                // рабочими столами и медиа.
+                var ord = root.cloneOrder(root.moduleOrder)
+                var all = [].concat(ord.left, ord.center, ord.right)
+                if (all.indexOf("window") === -1) {
+                    var pos = ord.left.indexOf("workspaces")
+                    if (pos === -1) {
+                        var mpos = ord.left.indexOf("mpris")
+                        ord.left.splice(mpos === -1 ? 0 : mpos, 0, "window")
+                    } else {
+                        ord.left.splice(pos + 1, 0, "window")
+                    }
+                    root.moduleOrder = ord
+                }
+            }
+
             if (obj.hiddenModules !== undefined) {
                 var hidden = []
                 var srcHidden = obj.hiddenModules instanceof Array ? obj.hiddenModules : []
@@ -217,7 +235,7 @@ Item {
             if (fromDefault) {
                 root._loadedFromDefault = true
                 root.save()
-            } else if (v < 2 || root._configSanitized) {
+            } else if (v < root.configVersion || root._configSanitized) {
                 root.ensureModuleOrder()
                 if (!root.hiddenModules) root.hiddenModules = []
                 root.save()

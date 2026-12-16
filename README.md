@@ -142,12 +142,12 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 
 | Field | Type | Description |
 |---|---|---|
-| `configVersion` | number | Config schema version (current: `2`). |
+| `configVersion` | number | Config schema version (current: `3`). |
 | `style` | string | Bar style: `islands`, `dynamic`, `monolithic`, or `full`. |
 | `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. |
 | `hiddenModules` | array | Module ids hidden from the bar. |
 
-Known module ids from `BarConfig.qml`: `workspaces`, `mpris`, `clock`, `volume`, `sysmon`, `layout`, `network`, `tray`, `power`.
+Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`, `volume`, `sysmon`, `layout`, `network`, `tray`, `power`.
 
 ### `dock-config.json`
 

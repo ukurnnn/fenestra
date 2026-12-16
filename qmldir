@@ -22,6 +22,7 @@ MinimalStatsWidget 1.0 widgets/MinimalStatsWidget.qml
 AppLauncher 1.0 AppLauncher.qml
 Dock 1.0 Dock.qml
 MprisModule 1.0 MprisModule.qml
+FocusedWindowModule 1.0 FocusedWindowModule.qml
 CavaModule 1.0 CavaModule.qml
 SystemMonitorModule 1.0 SystemMonitorModule.qml
 SystemMonitorPopup 1.0 SystemMonitorPopup.qml
