@@ -65,16 +65,24 @@ Item {
         }
     }
 
+    function loadDefaultWeatherConfig() {
+        if (defaultWeatherConfigFile.preload) defaultWeatherConfigFile.reload()
+        else defaultWeatherConfigFile.preload = true
+    }
+
     FileView {
         id: weatherConfigFile
         path: root.weatherConfigPath
         preload: true
         printErrors: false
         onLoaded: {
-            if (!root.applyWeatherConfigText(weatherConfigFile.text(), false))
-                defaultWeatherConfigFile.reload()
+            var txt = weatherConfigFile.text()
+            if (!root.applyWeatherConfigText(txt, false)) {
+                ConfigGuard.reportBroken("weather.json", txt)
+                root.loadDefaultWeatherConfig()
+            }
         }
-        onLoadFailed: function(error) { defaultWeatherConfigFile.reload() }
+        onLoadFailed: function(error) { root.loadDefaultWeatherConfig() }
     }
 
     FileView {

@@ -49,6 +49,11 @@ Item {
     }
 
     function applyConfigText(txt, fromDefault) {
+    function loadDefaults() {
+        if (defaultCfgFile.preload) defaultCfgFile.reload()
+        else defaultCfgFile.preload = true
+    }
+
         var text = (txt || "").trim()
         if (text === "") return false
         try {
@@ -82,12 +87,15 @@ Item {
         printErrors: false
 
         onLoaded: {
-            if (!root.applyConfigText(cfgFile.text(), false))
-                defaultCfgFile.reload()
+            var txt = cfgFile.text()
+            if (!root.applyConfigText(txt, false)) {
+                ConfigGuard.reportBroken("dock-config.json", txt)
+                root.loadDefaults()
+            }
         }
 
         onLoadFailed: function(error) {
-            defaultCfgFile.reload()
+            root.loadDefaults()
         }
 
         onFileChanged: cfgFile.reload()

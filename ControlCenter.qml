@@ -1284,6 +1284,11 @@ PanelWindow {
         } catch (e) { return false }
     }
 
+    function loadDefaultColorPresets() {
+        if (defaultColorPresetsView.preload) defaultColorPresetsView.reload()
+        else defaultColorPresetsView.preload = true
+    }
+
     FileView {
         id: colorPresetsView
         path: root.colorPresetsFile
@@ -1291,10 +1296,13 @@ PanelWindow {
         watchChanges: false
         printErrors: false
         onLoaded: {
-            if (!root.applyColorPresetsText(colorPresetsView.text(), false))
-                defaultColorPresetsView.reload()
+            var txt = colorPresetsView.text()
+            if (!root.applyColorPresetsText(txt, false)) {
+                ConfigGuard.reportBroken("color-presets.json", txt)
+                root.loadDefaultColorPresets()
+            }
         }
-        onLoadFailed: function(error) { defaultColorPresetsView.reload() }
+        onLoadFailed: function(error) { root.loadDefaultColorPresets() }
     }
 
     FileView {

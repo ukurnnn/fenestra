@@ -244,6 +244,11 @@ Item {
         }
     }
 
+    function loadDefaultUiStyle() {
+        if (defaultUiStyleFile.preload) defaultUiStyleFile.reload()
+        else defaultUiStyleFile.preload = true
+    }
+
     FileView {
         id: uiStyleFile
         path: root.uiStylePath
@@ -252,10 +257,15 @@ Item {
         printErrors: false
 
         onLoaded: {
-            if (!root.applyUiStyleText(uiStyleFile.text(), false))
-                defaultUiStyleFile.reload()
+            var txt = uiStyleFile.text()
+            if (!root.applyUiStyleText(txt, false)) {
+                ConfigGuard.reportBroken("ui-style.json", txt)
+                root.loadDefaultUiStyle()
+            } else if (root._uiStyleSanitized) {
+                ConfigGuard.reportSanitized("ui-style.json")
+            }
         }
-        onLoadFailed: function(error) { defaultUiStyleFile.reload() }
+        onLoadFailed: function(error) { root.loadDefaultUiStyle() }
         onFileChanged: uiStyleFile.reload()
     }
 

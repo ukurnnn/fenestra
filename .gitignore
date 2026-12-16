@@ -16,8 +16,10 @@ bar-config.json
 color-presets.json
 notification-config.json
 screenshot-config.json
+weather.json
 ui-style.json
 ui-style.json.bak-*
+*.json.bak
 widget-config.json
 dock-config.json
 .last-wallpaper-path

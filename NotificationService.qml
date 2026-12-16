@@ -371,8 +371,12 @@ Item {
         onLoaded: {
             var txt = cfgFile.text().trim()
             if (root._writtenJson !== "" && txt === root._writtenJson) return
-            if (!root.applyConfigText(txt, false))
+            if (!root.applyConfigText(txt, false)) {
+                ConfigGuard.reportBroken("notification-config.json", txt)
                 root.loadDefaults()
+            } else if (root._configSanitized) {
+                ConfigGuard.reportSanitized("notification-config.json")
+            }
         }
         onLoadFailed: function(error) { root.loadDefaults() }
         onFileChanged: cfgFile.reload()

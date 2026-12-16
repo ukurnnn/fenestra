@@ -147,24 +147,77 @@ Item {
     }
 
     property bool _loadedFromDefault: false
+    property bool _configSanitized: false
+
+    function loadDefaults() {
+        if (defaultCfgFile.preload) defaultCfgFile.reload()
+        else defaultCfgFile.preload = true
+    }
+
+    function validStyle(s) {
+        return s === "islands" || s === "monolithic" || s === "full"
+    }
+
+    function normalizeOrder(ord) {
+        var out = {}
+        var sections = ["left", "center", "right"]
+        for (var s = 0; s < sections.length; s++) {
+            var sec = sections[s]
+            var src = (ord && ord[sec] instanceof Array) ? ord[sec] : []
+            var arr = []
+            for (var i = 0; i < src.length; i++) {
+                var m = src[i]
+                if (typeof m === "string" && root.moduleMeta[m] && arr.indexOf(m) === -1) arr.push(m)
+            }
+            out[sec] = arr
+        }
+        return out
+    }
 
     function applyConfigText(txt, fromDefault) {
         var text = (txt || "").trim()
         if (text === "") return false
+        root._configSanitized = false
         try {
             var obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
             var v = obj.configVersion !== undefined ? parseInt(obj.configVersion) : 1
-            if (isNaN(v) || v < 1) v = 1
+            if (isNaN(v) || v < 1) {
+                v = 1
+                root._configSanitized = true
+            }
 
-            if (obj.style) root.style = obj.style
-            if (obj.moduleOrder) root.moduleOrder = root.cloneOrder(obj.moduleOrder)
-            if (obj.hiddenModules && obj.hiddenModules.length !== undefined) root.hiddenModules = obj.hiddenModules
+            if (obj.style !== undefined) {
+                if (root.validStyle(obj.style)) root.style = obj.style
+                else root._configSanitized = true
+            }
+
+            if (obj.moduleOrder !== undefined) {
+                var raw = (obj.moduleOrder && typeof obj.moduleOrder === "object") ? obj.moduleOrder : {}
+                var norm = root.normalizeOrder(raw)
+                for (var si = 0; si < 3; si++) {
+                    var key = ["left", "center", "right"][si]
+                    if (!(raw[key] instanceof Array)) norm[key] = defaultModuleOrder[key].slice()
+                }
+                if (JSON.stringify(norm) !== JSON.stringify(raw)) root._configSanitized = true
+                root.moduleOrder = norm
+            }
+
+            if (obj.hiddenModules !== undefined) {
+                var hidden = []
+                var srcHidden = obj.hiddenModules instanceof Array ? obj.hiddenModules : []
+                for (var hi = 0; hi < srcHidden.length; hi++) {
+                    var hm = srcHidden[hi]
+                    if (typeof hm === "string" && root.moduleMeta[hm] && hidden.indexOf(hm) === -1) hidden.push(hm)
+                }
+                if (JSON.stringify(hidden) !== JSON.stringify(srcHidden)) root._configSanitized = true
+                root.hiddenModules = hidden
+            }
 
             if (fromDefault) {
                 root._loadedFromDefault = true
                 root.save()
-            } else if (v < 2) {
+            } else if (v < 2 || root._configSanitized) {
                 root.ensureModuleOrder()
                 if (!root.hiddenModules) root.hiddenModules = []
                 root.save()
@@ -183,12 +236,17 @@ Item {
         printErrors: false
 
         onLoaded: {
-            if (!root.applyConfigText(cfgFile.text(), false))
-                defaultCfgFile.reload()
+            var txt = cfgFile.text()
+            if (!root.applyConfigText(txt, false)) {
+                ConfigGuard.reportBroken("bar-config.json", txt)
+                root.loadDefaults()
+            } else if (root._configSanitized) {
+                ConfigGuard.reportSanitized("bar-config.json")
+            }
         }
 
         onLoadFailed: function(error) {
-            defaultCfgFile.reload()
+            root.loadDefaults()
         }
 
         onFileChanged: cfgFile.reload()
