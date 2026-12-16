@@ -60,7 +60,7 @@ PanelWindow {
     property bool revealed: false
     property var runningIds: ({})
     property bool dragging: false
-    readonly property bool hovered: stripMouse.containsMouse || dockMouse.containsMouse
+    readonly property bool hovered: stripMouse.containsMouse || dockMouse.containsMouse || dockHover.hovered
 
     function cancelHide() { hideTimer.stop() }
     function scheduleHide() { hideTimer.restart() }
@@ -78,7 +78,7 @@ PanelWindow {
         id: hideTimer
         interval: 300
         repeat: false
-        onTriggered: if (!root.dragging) root.revealed = false
+        onTriggered: if (!root.dragging && !root.hovered) root.revealed = false
     }
 
     onVisibleChanged: if (!visible) root.revealed = false
@@ -189,6 +189,14 @@ PanelWindow {
         sheen: false
         opacity: root.revealed ? 1 : 0
         scale: root.revealed ? 1 : 0.96
+
+        HoverHandler {
+            id: dockHover
+            onHoveredChanged: {
+                if (hovered) root.cancelHide()
+                else root.scheduleHide()
+            }
+        }
 
         Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
