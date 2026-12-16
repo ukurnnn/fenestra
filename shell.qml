@@ -126,22 +126,6 @@ ShellRoot {
         color: "transparent"
         exclusiveZone: BarConfig.style === "full" ? 40 : 48
 
-        // Копия обоев под баром — источник рефракции Liquid Glass.
-        // Кэшируется и используется только в стиле glass; под баром нет
-        // окон (exclusiveZone), поэтому копия совпадает с реальным фоном.
-        Image {
-            id: barBackdrop
-            width: Screen.width
-            height: Screen.height
-            source: Wallpaper.urlFor(Screen.name)
-            sourceSize: Qt.size(Screen.width, Screen.height)
-            fillMode: Image.PreserveAspectCrop
-            cache: true
-            asynchronous: false
-            visible: Theme.glassEnabled && !Theme.obsidianActive
-            z: -100
-        }
-
         BackgroundEffect.blurRegion: Region {
             Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && wsIsland.visible ? wsIsland : null; radius: wsIsland.radius }
@@ -235,8 +219,6 @@ ShellRoot {
 
         GlassSurface {
             id: monoBarBg
-            lens: BarConfig.style !== "islands"
-            backdropItem: barBackdrop
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -268,8 +250,6 @@ ShellRoot {
 
         GlassSurface {
             id: wsIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "workspaces"
             anchors.left: parent.left
             anchors.top: parent.top
@@ -331,8 +311,6 @@ ShellRoot {
 
         GlassSurface {
             id: mprisIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "mpris"
             anchors.left: wsIsland.right
             anchors.top: parent.top
@@ -378,8 +356,6 @@ ShellRoot {
         // ===== ЦЕНТР: Один островок =====
         GlassSurface {
             id: centerIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "clock"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
@@ -470,8 +446,6 @@ ShellRoot {
 
         GlassSurface {
             id: powerIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "power"
             anchors.right: parent.right
             anchors.top: parent.top
@@ -515,8 +489,6 @@ ShellRoot {
 
         GlassSurface {
             id: trayIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "tray"
             anchors.right: powerIsland.left
             anchors.top: parent.top
@@ -549,8 +521,6 @@ ShellRoot {
 
         GlassSurface {
             id: netIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "network"
             anchors.right: trayIsland.left
             anchors.top: parent.top
@@ -583,8 +553,6 @@ ShellRoot {
 
         GlassSurface {
             id: layoutIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "layout"
             anchors.right: netIsland.left
             anchors.top: parent.top
@@ -616,8 +584,6 @@ ShellRoot {
 
         GlassSurface {
             id: sysIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "sysmon"
             anchors.right: layoutIsland.left
             anchors.top: parent.top
@@ -650,8 +616,6 @@ ShellRoot {
 
         GlassSurface {
             id: volIsland
-            lens: BarConfig.style === "islands"
-            backdropItem: barBackdrop
             property string moduleId: "volume"
             anchors.right: sysIsland.left
             anchors.top: parent.top

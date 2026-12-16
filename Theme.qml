@@ -149,8 +149,6 @@ Item {
     property real glassOpacity: 0.75
     property real glassHighlightStrength: 1.0
     property real glassBorderStrength: 1.0
-    property real glassRefraction: 0.75
-    property real glassAberration: 0.25
     property bool glassBlur: true
     property bool sheenEnabled: true
     property int uiRevision: 0
@@ -161,7 +159,7 @@ Item {
 
     readonly property string uiStylePath: configDir + "/ui-style.json"
     readonly property string defaultUiStylePath: repoDir + "/ui-style.default.json"
-    readonly property int uiStyleVersion: 5
+    readonly property int uiStyleVersion: 6
 
     function clampValue(v, lo, hi) {
         return Math.max(lo, Math.min(hi, Number(v)))
@@ -204,8 +202,9 @@ Item {
 
             // v3 → v4: убраны зерно, сила размытия и px-ширина кромки;
             // старые ключи игнорируются, параметры сбрасываются на дефолты.
-            // v4 → v5: возвращён Liquid Glass (преломление и аберрация) —
-            // новые поля получают безопасные дефолты.
+            // v5 → v6: убраны линза и копия обоев (glassRefraction,
+            // glassAberration молча игнорируются) — стекло нативное, поверх
+            // blur композитора.
             if (v < 4) {
                 root.glassOpacity = 0.75
                 root.glassHighlightStrength = 1.0
@@ -219,13 +218,6 @@ Item {
                 var presetValid = (preset === "light" || preset === "balanced" || preset === "strong" || preset === "")
                 if (obj.glassPreset !== undefined && !presetValid) root._uiStyleSanitized = true
                 root.glassPreset = presetValid ? preset : "balanced"
-            }
-            if (v < 5) {
-                root.glassRefraction = 0.75
-                root.glassAberration = 0.25
-            } else {
-                root.glassRefraction = readGlassNumber(obj, "glassRefraction", 0.75, 0.0, 1.0)
-                root.glassAberration = readGlassNumber(obj, "glassAberration", 0.25, 0.0, 1.0)
             }
             if (obj.glassBlur !== undefined) {
                 if (typeof obj.glassBlur === "boolean") root.glassBlur = obj.glassBlur
@@ -298,8 +290,6 @@ Item {
             glassOpacity: root.glassOpacity,
             glassHighlightStrength: root.glassHighlightStrength,
             glassBorderStrength: root.glassBorderStrength,
-            glassRefraction: root.glassRefraction,
-            glassAberration: root.glassAberration,
             glassBlur: root.glassBlur,
             sheenEnabled: root.sheenEnabled,
             glassPreset: root.glassPreset
@@ -333,22 +323,18 @@ Item {
     function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassRefraction(v) { root.glassRefraction = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassAberration(v) { root.glassAberration = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
 
     function applyGlassPreset(id) {
         var known = (id === "light" || id === "balanced" || id === "strong")
         if (!known) id = "balanced"
-        var p = { opacity: 0.75, highlight: 0.9, border: 0.9, refraction: 0.75, aberration: 0.25 }
-        if (id === "light") p = { opacity: 0.55, highlight: 0.5, border: 0.6, refraction: 0.55, aberration: 0.12 }
-        else if (id === "strong") p = { opacity: 1.0, highlight: 1.0, border: 1.0, refraction: 1.0, aberration: 0.40 }
+        var p = { opacity: 0.75, highlight: 0.9, border: 0.9 }
+        if (id === "light") p = { opacity: 0.55, highlight: 0.5, border: 0.6 }
+        else if (id === "strong") p = { opacity: 1.0, highlight: 1.0, border: 1.0 }
         root.glassOpacity = clampValue(p.opacity, 0.5, 1.0)
         root.glassHighlightStrength = clampValue(p.highlight, 0.0, 1.0)
         root.glassBorderStrength = clampValue(p.border, 0.0, 1.0)
-        root.glassRefraction = clampValue(p.refraction, 0.0, 1.0)
-        root.glassAberration = clampValue(p.aberration, 0.0, 1.0)
         root.glassPreset = id
         if (known) saveUiStyle()
     }
@@ -385,11 +371,6 @@ Item {
     readonly property color glassEdge: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.32) : "transparent")
     readonly property color glassInnerGlow: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.20) : "transparent")
     readonly property color glassPanelSoft: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.06)) : surface)
-    // Тонировка линзы для режима с сэмплированием обоев (бар): тёмная
-    // нейтральная подложка для читаемости текста поверх ярких обоев.
-    readonly property color glassLensTint: Qt.rgba(root.solidBg.r, root.solidBg.g, root.solidBg.b,
-        Math.max(0.18, Math.min(0.42, 0.18 + 0.18 * root.glassOpacity)))
-
     // Подложки элементов на стекле (плитки и карточки ЦУ, попапы): лёгкий
     // нейтральный белый без цветовой тонировки. В classic/obsidian — прежние цвета.
     property color chipFill: root.obsidianActive ? root.surface : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.06, 0.06 * root.glassOpacity)) : root.surface)

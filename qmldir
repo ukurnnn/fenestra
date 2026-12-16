@@ -2,7 +2,6 @@ singleton Theme 1.0 Theme.qml
 singleton I18n 1.0 I18n.qml
 singleton ConfigGuard 1.0 ConfigGuard.qml
 singleton Dependencies 1.0 Dependencies.qml
-singleton Wallpaper 1.0 Wallpaper.qml
 singleton NiriService 1.0 NiriService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton ScreenshotService 1.0 ScreenshotService.qml

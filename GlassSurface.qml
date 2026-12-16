@@ -2,11 +2,10 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 
-// Стеклянная поверхность: слой Liquid Glass (шейдер SDF-линзы) плюс
-// запасной вариант из нейтральных слоёв — заливка, кромка, верхний блик
-// и свечение — для classic/obsidian и на случай ошибки шейдера.
-// Панели и попапы поверх blur niri используют оверлейный режим шейдера;
-// бар дополнительно включает линзу с преломлением копии обоев.
+// Стеклянная поверхность: нейтральные слои (заливка, кромка, верхний блик,
+// свечение) плюс оверлей шейдера — блики SDF-фаски и свет за курсором.
+// Реальный фон под поверхностью размывает niri (background-effect), поэтому
+// стекло нативно следует за сменой обоев и рабочих столов.
 Item {
     id: root
 
@@ -29,20 +28,10 @@ Item {
     // Bar islands opt out; panels/popups opt in to keep the theme color fades.
     property bool animateColor: false
 
-    // Liquid Glass. Линза (lens) сэмплирует копию обоев и рисует преломление,
-    // аберрацию и блики целиком; включается только на баре, под которым нет
-    // окон (exclusiveZone). Панели и попапы работают в режиме оверлея:
-    // реальный фон размывает niri, шейдер добавляет блики и свет за курсором.
-    property bool lens: false
-    property Item backdropItem: null
-
     // Стекло включается стилем темы; classic/obsidian остаются сплошными.
     readonly property bool glass: Theme.glassEnabled && !Theme.obsidianActive
     readonly property bool shaderActive: root.glass && liquidFx.status !== ShaderEffect.Error
-                                       && (root.lens || root.base.a > 0 || root.borderWidth > 0 || root.highlight)
-    readonly property bool lensActive: root.shaderActive && root.lens
-                                       && root.backdropItem !== null
-                                       && root.backdropItem.status === Image.Ready
+                                       && (root.base.a > 0 || root.borderWidth > 0 || root.highlight)
 
     // Блик за курсором: обновляется только по событиям мыши.
     property real _pointerX: root.width * 0.5
@@ -105,60 +94,19 @@ Item {
         return outer + " " + inner
     }
 
-    // Пустая текстура для режима оверлея (когда линза не активна).
-    Rectangle {
-        id: fallbackBackdrop
-        x: -2
-        y: -2
-        width: 2
-        height: 2
-        color: "transparent"
-    }
-
-    // Копия фона под поверхностью (бар передаёт обои экрана).
-    ShaderEffectSource {
-        id: backdropCapture
-        anchors.fill: parent
-        visible: false
-        live: false
-        smooth: true
-        hideSource: false
-        sourceItem: root.lensActive ? root.backdropItem : fallbackBackdrop
-        onSourceItemChanged: if (root.lensActive) scheduleUpdate()
-        onSourceRectChanged: if (root.lensActive) scheduleUpdate()
-        sourceRect: {
-            // Явные чтения геометрии: mapToItem сам не создаёт зависимостей
-            // биндинга, а поверхности двигаются и анимируются.
-            var _x = root.x
-            var _y = root.y
-            var _w = root.width
-            var _h = root.height
-            if (!root.lensActive || !root.backdropItem || _w <= 0 || _h <= 0)
-                return Qt.rect(0, 0, 2, 2)
-            var p = root.mapToItem(root.backdropItem, 0, 0)
-            return Qt.rect(p.x, p.y, Math.max(1, _w), Math.max(1, _h))
-        }
-    }
-
-    // Liquid Glass: SDF-линза с преломлением/аберрацией/бликами.
+    // Liquid Glass: SDF-фаска с бликами и светом за курсором поверх blur niri.
     ShaderEffect {
         id: liquidFx
         anchors.fill: parent
         visible: root.shaderActive
         z: 5
 
-        property var wallpaper: backdropCapture
-        property color tintColor: root.lensActive ? Theme.glassLensTint : Qt.rgba(0, 0, 0, 0)
         property size itemSize: Qt.size(Math.max(2, root.width), Math.max(2, root.height))
         property point mousePos: Qt.point(root._pointerX, root._pointerY)
         property real cornerRadius: root.effectiveRadius
         property real edgeThickness: Math.max(2, Math.min(20, Math.min(root.width, root.height) * 0.45))
-        property real refractionStrength: Theme.glassRefraction * 26.0
-        property real chromaticAberration: Theme.glassAberration
-        property real blurRadius: Theme.glassBlur ? 8.5 : 0.0
         property real specularStrength: Theme.glassHighlightStrength * (0.35 + 0.65 * Theme.glassBorderStrength)
         property real mouseStrength: root._pointerOpacity
-        property real hasSource: root.lensActive ? 1.0 : 0.0
 
         fragmentShader: Qt.resolvedUrl("shaders/liquidglass.frag.qsb")
     }
@@ -167,7 +115,6 @@ Item {
     Rectangle {
         id: baseLayer
         anchors.fill: parent
-        visible: !root.lensActive
         radius: root.effectiveRadius
         color: root.base
         border.width: root.glass ? 0 : root.borderWidth
@@ -190,7 +137,7 @@ Item {
     Shape {
         id: rim
         anchors.fill: parent
-        visible: root.glass && root.borderWidth > 0 && !root.lensActive
+        visible: root.glass && root.borderWidth > 0
         z: 2
 
         ShapePath {
@@ -220,7 +167,7 @@ Item {
             GradientStop { position: Math.min(0.5, 18 / Math.max(1, root.height)); color: "transparent" }
             GradientStop { position: 1.0; color: "transparent" }
         }
-        visible: root.glass && root.highlight && !root.lensActive
+        visible: root.glass && root.highlight
         z: 3
     }
 
@@ -239,7 +186,7 @@ Item {
             GradientStop { position: 1.0; color: "transparent" }
         }
         opacity: root.highlight ? 1 : 0
-        visible: root.glass && root.highlight && !root.lensActive
+        visible: root.glass && root.highlight
         z: 4
     }
 
