@@ -102,25 +102,6 @@ Item {
                " A " + f + " " + f + " 0 0 0 0 0 Z"
     }
 
-    // Открытый контур капли без верхней кромки — для обводки.
-    function dropletOutlinePath(w, h, flare, r) {
-        w = w === undefined ? root.width : w
-        h = h === undefined ? root.height : h
-        if (w <= 0 || h <= 0) return ""
-        var f = Math.max(0, Math.min(flare === undefined ? root.notchFlare : flare,
-                                    Math.min(w / 4, h / 2)))
-        var rr = Math.max(0, Math.min(r === undefined ? root.effectiveRadius : r,
-                                     Math.min(w / 2 - f, h / 2)))
-        return "M 0 0" +
-               " A " + f + " " + f + " 0 0 1 " + f + " " + f +
-               " V " + (h - rr) +
-               " A " + rr + " " + rr + " 0 0 0 " + (f + rr) + " " + h +
-               " H " + (w - f - rr) +
-               " A " + rr + " " + rr + " 0 0 0 " + (w - f) + " " + (h - rr) +
-               " V " + f +
-               " A " + f + " " + f + " 0 0 1 " + w + " 0"
-    }
-
     // Кольцо шириной 1–1.5 px: внешний контур + внутренний вырез.
     // Заливка odd-even, поэтому кромка повторяет скругление целиком.
     function rimPath() {
@@ -219,23 +200,6 @@ Item {
         }
     }
 
-    // Кромка капли-чёлки: только боковины и низ, без линии по верхнему краю.
-    Shape {
-        id: rimNotch
-        anchors.fill: parent
-        visible: root.glass && root.notch && root.borderWidth > 0
-        z: 2
-
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: Theme.glassEdge
-            strokeWidth: Math.max(1, Math.min(1.5, root.borderWidth))
-            capStyle: ShapePath.FlatCap
-            joinStyle: ShapePath.RoundJoin
-            PathSvg { path: root.notch ? root.dropletOutlinePath() : "" }
-        }
-    }
-
     // 3. Внутреннее свечение у края: 1–2% белого на 12–20 px вниз.
     Rectangle {
         anchors.fill: parent
@@ -248,27 +212,6 @@ Item {
         }
         visible: root.glass && root.highlight && !root.notch
         z: 3
-    }
-
-    // Внутреннее свечение капли-чёлки.
-    Shape {
-        id: notchGlow
-        anchors.fill: parent
-        visible: root.glass && root.notch && root.highlight
-        z: 3
-
-        ShapePath {
-            fillGradient: LinearGradient {
-                x1: 0
-                y1: 0
-                x2: 0
-                y2: notchGlow.height
-                GradientStop { position: 0.0; color: root.innerGlow }
-                GradientStop { position: Math.min(0.5, 18 / Math.max(1, root.height)); color: "transparent" }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-            PathSvg { path: root.notch ? root.dropletPath() : "" }
-        }
     }
 
     // 4. Короткая дуга-блик вдоль верхнего края.
