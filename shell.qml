@@ -324,14 +324,14 @@ ShellRoot {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: dropShift
-            height: 40
+            height: 36
             width: hasContent ? dynamicCenterRow.implicitWidth
-                                + 2 * (notchFlare + 10 + 6 + Math.max(dynamicLeftRow.implicitWidth,
-                                                                      dynamicRightRow.implicitWidth))
+                                + 2 * (notchFlare + 6 + 4 + Math.max(dynamicLeftRow.implicitWidth,
+                                                                    dynamicRightRow.implicitWidth))
                               : 0
-            radius: 20
+            radius: 18
             notch: true
-            notchFlare: 12
+            notchFlare: 10
             base: Theme.glassIsland
             edge: Theme.glassEdge
             highlight: true
@@ -348,24 +348,24 @@ ShellRoot {
             Row {
                 id: dynamicLeftRow
                 anchors.left: parent.left
-                anchors.leftMargin: dynamicBar.notchFlare + 10
+                anchors.leftMargin: dynamicBar.notchFlare + 6
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: 0
             }
 
             Row {
                 id: dynamicCenterRow
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: 0
             }
 
             Row {
                 id: dynamicRightRow
                 anchors.right: parent.right
-                anchors.rightMargin: dynamicBar.notchFlare + 10
+                anchors.rightMargin: dynamicBar.notchFlare + 6
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: 0
             }
         }
 
@@ -376,8 +376,9 @@ ShellRoot {
             anchors.top: parent.top
             anchors.leftMargin: BarConfig.style === "full" ? 4 : 8
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: wsRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: BarConfig.style === "dynamic" ? wsRow.implicitWidth + 8
+                   : wsRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -397,7 +398,7 @@ ShellRoot {
             Row {
                 id: wsRow
                 anchors.centerIn: parent
-                spacing: 6
+                spacing: BarConfig.style === "dynamic" ? 3 : 6
 
                 Repeater {
                     model: NiriService.allWorkspaces
@@ -437,8 +438,10 @@ ShellRoot {
             anchors.top: parent.top
             anchors.leftMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: mprisContent.implicitWidth + 28 + (cavaRow.active ? cavaRow.implicitWidth + 10 : 0)
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: BarConfig.style === "dynamic"
+                   ? mprisContent.implicitWidth + 12 + (cavaRow.active ? cavaRow.implicitWidth + 6 : 0)
+                   : mprisContent.implicitWidth + 28 + (cavaRow.active ? cavaRow.implicitWidth + 10 : 0)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -458,7 +461,7 @@ ShellRoot {
 
             Row {
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: BarConfig.style === "dynamic" ? 4 : 10
 
                 MprisModule {
                     id: mprisContent
@@ -481,8 +484,8 @@ ShellRoot {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: centerRow.implicitWidth + 24
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: centerRow.implicitWidth + (BarConfig.style === "dynamic" ? 10 : 24)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -506,7 +509,7 @@ ShellRoot {
 
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 8
+                    spacing: BarConfig.style === "dynamic" ? 4 : 8
 
                     SystemClock {
                         id: clock
@@ -572,8 +575,9 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "full" ? 4 : 8
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: powerRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: BarConfig.style === "dynamic" ? powerRow.implicitWidth + 8
+                   : powerRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -593,7 +597,7 @@ ShellRoot {
             Row {
                 id: powerRow
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: BarConfig.style === "dynamic" ? 4 : 10
 
                 RecordingIndicator {
                     id: recordingIndicator
@@ -615,8 +619,9 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: trayRow.implicitWidth + 20
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: BarConfig.style === "dynamic" ? trayRow.implicitWidth + 8
+                   : trayRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -647,8 +652,9 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: netRow.implicitWidth + 20
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: BarConfig.style === "dynamic" ? netRow.implicitWidth + 8
+                   : netRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -679,8 +685,9 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: layoutRow.implicitWidth + 20
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: BarConfig.style === "dynamic" ? layoutRow.implicitWidth + 8
+                   : layoutRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -710,8 +717,9 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: sysRow.implicitWidth + 20
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: BarConfig.style === "dynamic" ? sysRow.implicitWidth + 8
+                   : sysRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -742,8 +750,9 @@ ShellRoot {
             anchors.top: parent.top
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
-            height: BarConfig.style === "full" ? 36 : 40
-            width: volRow.implicitWidth + 20
+            height: (BarConfig.style === "full" || BarConfig.style === "dynamic") ? 36 : 40
+            width: BarConfig.style === "dynamic" ? volRow.implicitWidth + 8
+                   : volRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
