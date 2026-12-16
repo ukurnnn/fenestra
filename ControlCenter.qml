@@ -192,6 +192,7 @@ PanelWindow {
         { id: "stone-trio",       name: "Stone Trio",         mode: "dark",    kind: "custom",   seed: "#6f9eb0", palette: {"bg": "#2d3033", "surface": "#36393d", "surface1": "#41454a", "overlay": "#949494", "fg": "#e8e8e6", "fgMuted": "#bdbdb8", "accent": "#6f9eb0", "accent2": "#aba884", "green": "#8faa84", "yellow": "#aba884", "orange": "#949494", "red": "#c07a7a", "mauve": "#6f9eb0"} },
         { id: "catppuccin-mocha", name: "Catppuccin Mocha",   mode: "dark",    seed: "#89b4fa" },
         { id: "nord",             name: "Nord",               mode: "dark",    seed: "#88c0d0" },
+        { id: "kanagawa",         name: "Kanagawa",           mode: "dark",    kind: "custom", seed: "#7E9CD8", palette: {"bg": "#1F1F28", "surface": "#2A2A37", "surface1": "#363646", "overlay": "#54546D", "fg": "#DCD7BA", "fgMuted": "#C8C093", "accent": "#7E9CD8", "accent2": "#957FB8", "green": "#98BB6C", "yellow": "#E6C384", "orange": "#FFA066", "red": "#E46876", "mauve": "#957FB8", "pink": "#D27E99", "teal": "#7AA89F", "sky": "#7FB4CA"} },
         { id: "gruvbox",          name: "Gruvbox",            mode: "dark",    seed: "#d79921" },
         { id: "rose-pine",        name: "Rosé Pine",          mode: "dark",    seed: "#c4a7e7" },
         { id: "dracula",          name: "Dracula",            mode: "dark",    seed: "#bd93f9" },
