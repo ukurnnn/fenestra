@@ -7,19 +7,50 @@ Item {
 
     readonly property var win: NiriService.focusedWindow
     readonly property string appId: win && win.app_id ? String(win.app_id) : ""
-    readonly property string title: win && win.title ? String(win.title) : ""
-    readonly property bool hasWindow: title !== "" || appId !== ""
-    readonly property string shownTitle: hasWindow ? (title !== "" ? title : appId) : "Рабочий стол"
+    readonly property string rawTitle: win && win.title ? String(win.title) : ""
+    readonly property bool hasWindow: rawTitle !== "" || appId !== ""
     readonly property var desktopEntry: findEntry(appId)
+    readonly property string appName: {
+        if (!hasWindow) return "Рабочий стол"
+        if (desktopEntry && desktopEntry.name) return String(desktopEntry.name)
+        return appId !== "" ? prettyAppId(appId) : "Окно"
+    }
+    readonly property string titleText: cleanTitle(rawTitle)
+    readonly property bool hasTitle: titleText !== "" && titleText.toLowerCase() !== appName.toLowerCase()
     readonly property string iconSource: desktopEntry && desktopEntry.icon
                                           ? Quickshell.iconPath(String(desktopEntry.icon), "") : ""
     readonly property string glyph: hasWindow ? appGlyph(appId) : "󰊢"
 
+    readonly property int maxTextWidth: 150
+
     implicitWidth: contentRow.implicitWidth
-    implicitHeight: 26
+    implicitHeight: 28
 
     function normKey(v) {
         return String(v || "").toLowerCase().replace(/\.desktop$/g, "").replace(/[^a-z0-9]/g, "")
+    }
+
+    function prettyAppId(id) {
+        var s = String(id || "").replace(/\.desktop$/i, "").replace(/[._-]+/g, " ").trim()
+        if (s === "") return "Окно"
+        return s.charAt(0).toUpperCase() + s.slice(1)
+    }
+
+    function cleanTitle(t) {
+        var s = String(t || "").trim()
+        if (s === "") return ""
+        var names = [appName, appId]
+        for (var i = 0; i < names.length; i++) {
+            var n = String(names[i] || "").trim()
+            if (n === "") continue
+            var lower = s.toLowerCase()
+            var nl = n.toLowerCase()
+            if (lower.endsWith(" — " + nl) || lower.endsWith(" – " + nl) || lower.endsWith(" - " + nl)) {
+                s = s.slice(0, s.length - n.length - 3).trim()
+                break
+            }
+        }
+        return s
     }
 
     function findEntry(id) {
@@ -29,8 +60,7 @@ Item {
         for (var i = 0; i < list.length; i++) {
             var entry = list[i]
             if (!entry) continue
-            var eid = normKey(entry.id)
-            if (eid === key) return entry
+            if (normKey(entry.id) === key) return entry
             if (entry.startupWMClass && normKey(entry.startupWMClass) === key) return entry
         }
         return null
@@ -57,13 +87,13 @@ Item {
     Row {
         id: contentRow
         anchors.centerIn: parent
-        spacing: 7
+        spacing: 6
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: 24
-            height: 24
-            radius: 8
+            width: 22
+            height: 22
+            radius: 7
             color: root.hasWindow ? Theme.chipFillHover : Theme.chipFill
             border.width: 1
             border.color: root.hasWindow
@@ -88,20 +118,38 @@ Item {
                 text: root.glyph
                 color: root.hasWindow ? Theme.accent : Theme.fgMuted
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 13
+                font.pixelSize: 12
             }
         }
 
-        Text {
+        Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 140)
-            text: root.shownTitle
-            color: root.hasWindow ? Theme.fg : Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 12
-            font.bold: root.hasWindow
-            elide: Text.ElideRight
-            maximumLineCount: 1
+            spacing: 0
+            width: Math.min(root.maxTextWidth, Math.max(appLabel.implicitWidth, titleLabel.implicitWidth))
+
+            Text {
+                id: appLabel
+                width: parent.width
+                text: root.appName
+                color: root.hasWindow ? Theme.accent : Theme.fgMuted
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 10
+                font.bold: root.hasWindow
+                elide: Text.ElideRight
+                maximumLineCount: 1
+            }
+
+            Text {
+                id: titleLabel
+                width: parent.width
+                visible: root.hasTitle
+                text: root.titleText
+                color: Theme.fg
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 10
+                elide: Text.ElideRight
+                maximumLineCount: 1
+            }
         }
     }
 }
