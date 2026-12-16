@@ -11,7 +11,6 @@ Item {
 
     property var player: null
     property var popup: null
-    property var playersList: []
     property string localPinnedId: ""
     property string trackText: ""
     property string artistText: ""
@@ -27,8 +26,6 @@ Item {
     readonly property real progress: (length > 0 && position >= 0) ? Math.max(0, Math.min(1, position / length)) : 0
     readonly property bool playing: player ? player.isPlaying : false
     readonly property bool hasTrack: trackText !== "" || artistText !== ""
-    readonly property int activeIndex: playersList.indexOf(player)
-    readonly property string sourceName: player ? (player.identity || "Медиа") : ""
 
     function formatTime(sec) {
         if (sec === undefined || sec === null || isNaN(sec) || sec < 0) sec = 0
@@ -92,22 +89,11 @@ Item {
         }
     }
 
-    function cycleSource() {
-        var players = root.playersList || []
-        if (players.length < 2) return
-        var next = players[(root.activeIndex + 1) % players.length]
-        var identity = String(next.identity || "")
-        root.localPinnedId = identity
-        if (root.popup && typeof root.popup.selectPlayer === "function") root.popup.selectPlayer(identity)
-        root.updatePlayer()
-    }
-
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
         var pinned = (root.popup && root.popup.pinnedId) ? root.popup.pinnedId : root.localPinnedId
         var selection = PlayerSelection.choose(players, pinned, function(p) { return root.isFreshPlayer(p) })
         var chosen = selection.player
-        root.playersList = PlayerSelection.candidates(players, function(p) { return root.isFreshPlayer(p) })
         root.switchPending = selection.changing === true
         if (root.switchPending) switchTimer.restart()
         if (root.popup && selection.pinnedId !== root.popup.pinnedId) root.popup.pinnedId = selection.pinnedId
@@ -396,40 +382,6 @@ Item {
             }
         }
 
-        Rectangle {
-            id: sourceChip
-            anchors.verticalCenter: parent.verticalCenter
-            visible: root.playersList.length > 1
-            width: Math.min(110, Math.max(50, sourceLabel.implicitWidth + 14))
-            height: 22
-            radius: 11
-            color: sourceArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
-            border.color: Theme.chipFillHover
-            border.width: 1
-            Behavior on color { ColorAnimation { duration: 120 } }
-
-            Text {
-                id: sourceLabel
-                anchors.centerIn: parent
-                width: Math.max(1, sourceChip.width - 12)
-                text: root.sourceName
-                color: Theme.accent
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 10
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
-                maximumLineCount: 1
-            }
-
-            MouseArea {
-                id: sourceArea
-                anchors.fill: parent
-                anchors.margins: -3
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.cycleSource()
-            }
-        }
     }
 
     Rectangle {
