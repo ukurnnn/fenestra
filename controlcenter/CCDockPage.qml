@@ -166,11 +166,18 @@ Flickable {
         }
 
         Text {
-            text: "Закреплённые приложения"
+            text: "Приложения и порядок в доке"
             color: Theme.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 12
             font.bold: true
+        }
+
+        Text {
+            text: "Клик — закрепить или убрать · стрелки — порядок иконок в доке"
+            color: Theme.fgMuted
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 10
         }
 
         Item {
@@ -187,7 +194,7 @@ Flickable {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(parent.width, appGridHost.maxColumns * 120 + (appGridHost.maxColumns - 1) * 10)
                 minTileWidth: 120
-                tileHeight: 96
+                tileHeight: 108
                 spacing: 10
                 maxColumns: appGridHost.maxColumns
                 model: dockPage.appRows
@@ -223,6 +230,13 @@ Flickable {
                     ToolTip.delay: 400
                     ToolTip.timeout: 4000
 
+                    MouseArea {
+                        id: appMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: DockConfig.togglePin(appTile.modelData.id)
+                    }
                     Column {
                         anchors.centerIn: parent
                         spacing: 4
@@ -265,22 +279,74 @@ Flickable {
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        Row {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: appTile.pinned ? "󰅒" : "󰅓"
-                            color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : (appTile.pinned ? Theme.accent : Theme.fgMuted)
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
+                            spacing: 2
+
+                            Rectangle {
+                                visible: appTile.pinned
+                                width: 24
+                                height: 22
+                                radius: 6
+                                color: orderLeftMouse.containsMouse ? Theme.chipFillHover : "transparent"
+                                opacity: appTile.index > 0 ? 1 : 0.3
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰁍"
+                                    color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 12
+                                }
+
+                                MouseArea {
+                                    id: orderLeftMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: appTile.pinned && appTile.index > 0
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: DockConfig.movePinnedApp(appTile.index, appTile.index - 1)
+                                }
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: appTile.pinned ? "󰅒" : "󰅓"
+                                color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : (appTile.pinned ? Theme.accent : Theme.fgMuted)
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 14
+                            }
+
+                            Rectangle {
+                                visible: appTile.pinned
+                                width: 24
+                                height: 22
+                                radius: 6
+                                color: orderRightMouse.containsMouse ? Theme.chipFillHover : "transparent"
+                                opacity: appTile.index < DockConfig.resolvedPins.length - 1 ? 1 : 0.3
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰁔"
+                                    color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 12
+                                }
+
+                                MouseArea {
+                                    id: orderRightMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    enabled: appTile.pinned && appTile.index < DockConfig.resolvedPins.length - 1
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: DockConfig.movePinnedApp(appTile.index, appTile.index + 1)
+                                }
+                            }
                         }
                     }
 
-                    MouseArea {
-                        id: appMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: DockConfig.togglePin(appTile.modelData.id)
-                    }
                 }
             }
         }
