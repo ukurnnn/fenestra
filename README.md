@@ -1,76 +1,107 @@
-# Quickshell Config
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="zabava — a glassy Quickshell desktop for Niri" width="100%">
+</p>
 
-A Quickshell-based desktop shell configuration (bar, launcher, popups, control center, theming, and optional greeter) built around a Wayland workflow with Niri integration.
+<p align="center">
+  <b>A complete Wayland desktop shell built on <a href="https://quickshell.outfoxxed.me/">Quickshell</a>, made for <a href="https://github.com/YaLTeR/niri">Niri</a>.</b><br>
+  It includes a bar, launcher, control center, notifications, media, wallpaper-driven theming and an optional greeter.
+</p>
 
-## Features
+<p align="center">
+  <img src="https://img.shields.io/badge/Quickshell-QML-cba6f7?style=for-the-badge&logo=qt&logoColor=white&labelColor=1e1e2e" alt="Quickshell / QML">
+  <img src="https://img.shields.io/badge/compositor-Niri-89b4fa?style=for-the-badge&logo=wayland&logoColor=white&labelColor=1e1e2e" alt="Niri">
+  <img src="https://img.shields.io/badge/Arch-ready-f9e2af?style=for-the-badge&logo=archlinux&logoColor=white&labelColor=1e1e2e" alt="Arch Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ukurnnn/zabava?style=for-the-badge&labelColor=1e1e2e&color=f5c2e7" alt="MIT License"></a>
+  <a href="https://github.com/ukurnnn/zabava/stargazers"><img src="https://img.shields.io/github/stars/ukurnnn/zabava?style=for-the-badge&labelColor=1e1e2e&color=fab387" alt="Stars"></a>
+</p>
 
-- **Bar** with multiple styles: islands, monolithic (floating), and full-width (edge-to-edge), with presets and animated transitions.
-- **App launcher** with ranking/frecency (launcher-only usage history), keyboard navigation, and fast search.
-- **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
-- **Audio popup/page**: output/input control, device selection (PipeWire), and best-effort headphone battery indication (no synthetic values).
-- **Network popup/page**: Wi-Fi/network status, scan/connect/disconnect, radio toggle (NetworkManager/`nmcli`).
-- **Notifications**: popup and history/controls (including DND/clear, where supported by services).
-- **Clipboard menu**: history via `cliphist` + `wl-clipboard`.
-- **Calendar & weather** modules with periodic refresh.
-- **Media/MPRIS** integration (player info/controls) and Cava visualizer.
-- **Theming**: Matugen-based palettes, wallpaper-derived theme (via `waypaper` config + `matugen image`), and custom presets.
-- **Optional greeter** for `greetd` (Quickshell UI launched through Niri).
+<p align="center">
+  <a href="#-features">Features</a> •
+  <a href="#-install">Install</a> •
+  <a href="#%EF%B8%8F-keybinds--ipc">Keybinds & IPC</a> •
+  <a href="#-configuration">Configuration</a> •
+  <a href="#-greeter-optional">Greeter</a> •
+  <a href="#-troubleshooting">Troubleshooting</a>
+</p>
 
-## Repository layout
+---
 
-- `shell.qml` — main shell entrypoint (bar, popups, windows wiring)
-- `ControlCenter.qml`, `*Popup.qml`, `*Module.qml` — UI components/modules
-- `Theme.qml`, `BarConfig.qml`, `NiriService.qml`, `NotificationService.qml` — singletons/services
-- `greeter/` — greetd greeter (`shell.qml`, `launch.sh`, `deploy.sh`, polkit rule)
-- `install.sh` — dependency/config/greeter installer
-- Defaults in repo: `*.default.json`; runtime state/config/cache are created in XDG directories on first run
+## 📸 Screenshots
 
-## Dependencies
+<!--
+  The single biggest upgrade for this README: add 2–3 screenshots.
+  Save them as .github/assets/desktop.png, control-center.png and launcher.png,
+  then uncomment the block below.
 
-Dependencies vary by module. The installer can print a full grouped list:
+<p align="center"><img src=".github/assets/desktop.png" alt="Desktop with islands bar" width="100%"></p>
+<table>
+  <tr>
+    <td><img src=".github/assets/control-center.png" alt="Control Center"></td>
+    <td><img src=".github/assets/launcher.png" alt="App launcher"></td>
+  </tr>
+</table>
+-->
+
+> _Screenshots coming soon._
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**🧩 Bar**
+- Three styles: **islands**, **monolithic** (floating) and **full-width**
+- Presets, configurable module order and animated transitions
+- Workspaces, MPRIS, clock, volume, system monitor, layout, network, tray, power
+
+**🚀 Launcher**
+- Fast search with frecency ranking
+- Fully keyboard-driven
+
+**🎛 Control Center**
+- Sidebar with pages for network, sound/media, notifications, bar, colors, power and general settings
+
+</td>
+<td width="50%" valign="top">
+
+**🔊 Audio & media**
+- PipeWire output/input and device switching
+- Best-effort headphone battery
+- MPRIS player popup and Cava visualizer
+- On-screen display (OSD)
+
+**🌐 System**
+- Wi-Fi scan / connect via NetworkManager
+- Bluetooth, power profiles, caffeine (idle inhibit)
+- Notifications with history and DND
+- Clipboard history (`cliphist`)
+- Calendar and weather (wttr.in, no API key)
+
+**🎨 Theming**
+- Matugen palettes, wallpaper-derived themes, custom presets
+- Glass UI style
+
+</td>
+</tr>
+</table>
+
+## 📦 Install
+
+### Quick start (Arch Linux)
 
 ```bash
-./install.sh --print-deps
+git clone https://github.com/ukurnnn/zabava.git ~/src/zabava
+cd ~/src/zabava
+./install.sh --all     # install dependencies and symlink to ~/.config/quickshell
+qs -c quickshell
 ```
 
-### Summary
+> [!IMPORTANT]
+> Clone to a neutral directory, **not** straight into `~/.config/quickshell`. The installer links or copies it there and backs up any existing config first.
 
-| Area | Packages/tools | Used by |
-|---|---|---|
-| Core | `quickshell` (qs), `niri`, Qt6 QML/Wayland modules, bash/coreutils/findutils/grep/sed/gawk/procps/iproute2/curl | Shell, bar, services, utilities |
-| Audio & media | `pipewire`, `wireplumber`/`pipewire-pulse`, `wpctl`/Pulse tools, `cava`, MPRIS players | Volume, audio popup/page, media, Cava, headphone battery (best-effort) |
-| Network | `networkmanager` (`nmcli`), `ip` | Network module/popup/page |
-| Clipboard | `wl-clipboard` (`wl-copy`), `cliphist` | Clipboard menu/history |
-| Theming / wallpaper | `matugen`, `waypaper` (optional, for wallpaper-derived preset) | Color presets, wallpaper theme |
-| Fonts/icons | JetBrainsMono Nerd Font (+ emoji font recommended) | Icons/glyphs across UI |
-| Optional | `upower`, `headsetcontrol`, `playerctl`, `nm-connection-editor`, `polkit` | Best-effort battery fallbacks, media helper, Wi-Fi fallback, greeter/system actions |
-| Greeter | `greetd`, `niri`, `quickshell`, `systemd`, `polkit` | `greeter/` deployment and session/login UI |
-
-> Some integrations are best-effort and depend on hardware/drivers/tools (e.g. headphone battery).
-
-## Installation
-
-### Quick (Arch Linux)
-
-Clone the repository to a neutral location, then install/link it into your Quickshell config directory:
-
-```bash
-git clone https://github.com/<owner>/<repo>.git ~/src/quickshell-config
-cd ~/src/quickshell-config
-./install.sh --all
-```
-
-> Replace the clone URL with your repository URL/fork. The installer links or copies the source directory to `${XDG_CONFIG_HOME:-~/.config}/quickshell` by default. Do not clone directly into the target config directory if you plan to use `--link`.
-
-`--all` installs dependencies (auto-detects `pacman`, uses `yay`/`paru` for AUR packages when available) and symlinks the repo to `~/.config/quickshell`.
-
-### Installer options
-
-```bash
-./install.sh --help
-```
-
-Common usage:
+<details>
+<summary><b>Installer options</b></summary>
 
 ```bash
 ./install.sh --print-deps                 # show dependency groups
@@ -80,217 +111,170 @@ Common usage:
 ./install.sh --deps --link --yes          # non-interactive where safe
 ./install.sh --aur-helper paru --deps     # choose AUR helper
 ./install.sh --greeter                    # install greetd greeter (sudo, system-wide)
+./install.sh --dry-run --all              # preview without changing anything
 ```
 
-- Dependency auto-install currently targets **Arch Linux** (`pacman`, optional AUR helper). On other distributions, run `--print-deps` and install equivalents manually.
-- `--link`/`--copy` refuse to operate when source and target are the same path, and create a timestamped backup before replacing an existing target.
+Dependency auto-install targets **Arch Linux** (`pacman` plus `yay`/`paru` for AUR). On other distros, run `--print-deps` and install the equivalents.
 
-### Manual setup
+</details>
 
-1. Install dependencies for the modules you use (see `./install.sh --print-deps`).
-2. Clone this repository to a neutral directory (for example `~/src/quickshell-config`).
-3. Link or copy it to `${XDG_CONFIG_HOME:-~/.config}/quickshell`:
-   ```bash
-   ./install.sh --link
-   # or
-   ./install.sh --copy
-   ```
-4. Ensure required services are running (examples):
-   - `NetworkManager`
-   - user session: `pipewire`, `pipewire-pulse`, `wireplumber`
-5. (Optional) Start clipboard history watcher: `wl-paste --watch cliphist store`
-6. Launch:
-   ```bash
-   qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml"
-   # or, if installed as the default quickshell config directory:
-   qs -c quickshell
-   ```
+<details>
+<summary><b>Manual setup</b></summary>
 
-## Usage
+1. Install the dependencies for the modules you use (`./install.sh --print-deps`).
+2. Clone this repo to a neutral directory, e.g. `~/src/zabava`.
+3. Link or copy it to `${XDG_CONFIG_HOME:-~/.config}/quickshell` with `./install.sh --link` or `--copy`.
+4. Make sure `NetworkManager` is running, plus the user services `pipewire`, `pipewire-pulse` and `wireplumber`.
+5. Optional: start the clipboard watcher with `wl-paste --watch cliphist store`.
+6. Launch it with `qs -c quickshell` or `qs -p ~/.config/quickshell/shell.qml`.
 
-- Run the shell with `qs -p /path/to/quickshell/shell.qml`.
-- Theming presets are managed from the Control Center (Matugen presets, wallpaper-derived theme, custom palettes). Matugen/wallpaper themes update `${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json`.
-- Bar style/presets and color preset state are persisted in XDG config/state files (see Configuration files below).
+</details>
 
-## Configuration
+### Dependencies
 
-### `bar-config.json`
-
-Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: `bar-config.default.json`).
-
-| Field | Type | Description |
+| Area | Packages / tools | Used by |
 |---|---|---|
-| `configVersion` | number | Config schema version (current: `2`). |
-| `style` | string | Bar style: `islands`, `monolithic`, or `full`. |
-| `activePreset` | string | Active preset id (`my_islands`, `monolithic`, `full`, or user preset). |
-| `userPresets` | object | User-saved presets. |
-| `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. |
-| `hiddenModules` | array | Module ids hidden from the bar. |
+| Core | `quickshell`, `niri`, Qt 6 QML/Wayland, coreutils & friends, `curl` | Everything |
+| Audio & media | `pipewire`, `wireplumber`, `pipewire-pulse`, `cava`, MPRIS players | Volume, audio, media, Cava |
+| Network | `networkmanager` (`nmcli`), `ip` | Network module & popup |
+| Clipboard | `wl-clipboard`, `cliphist` | Clipboard menu |
+| Theming | `matugen`, `waypaper` (optional) | Color presets, wallpaper theme |
+| Fonts | JetBrainsMono Nerd Font, plus an emoji font | Icons everywhere |
+| Optional | `upower`, `headsetcontrol`, `playerctl`, `nm-connection-editor`, `polkit` | Fallbacks & system actions |
+| Greeter | `greetd`, `niri`, `quickshell`, `systemd`, `polkit` | `greeter/` |
 
-Known module ids from `BarConfig.qml`: `workspaces`, `mpris`, `clock`, `volume`, `sysmon`, `layout`, `network`, `tray`, `power`.
+## ⌨️ Keybinds & IPC
 
-### Color presets
-
-Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):
-
-- `active`: preset id selected in Control Center.
-- `wallpaperMode`: `dark` or `light` for wallpaper-derived Matugen mode.
-
-Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custom palettes like Stone Trio, and wallpaper-derived preset).
-
-### Adding a module
-
-1. Create a module component (usually `*Module.qml`) and expose a compact bar API (`implicitWidth/implicitHeight`, popup hooks/properties as needed).
-2. Register it in `shell.qml` as a bar island/item with a `moduleId` and layout anchoring compatible with `BarConfig.visibleOrder(...)`.
-3. Add module metadata/id to `BarConfig.qml` (`defaultModuleOrder`, `moduleMeta`, and any layout expectations).
-4. If it needs Control Center controls, add a page/section in `ControlCenter.qml` and wire service/singleton state.
-5. Run `qmllint` for touched QML files and verify in a running `qs` session.
-
-## IPC
-
-Quickshell IPC targets exposed by `IpcHandler`:
-
-| Target | Function | Example |
-|---|---|---|
-| `controlcenter` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call controlcenter toggle` |
-| `launcher` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call launcher toggle` |
-| `clipboard` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call clipboard toggle` |
-| `powermenu` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call powermenu toggle` |
-| `networkpopup` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call networkpopup toggle` |
-| `audiopopup` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call audiopopup toggle` |
-| `playerpopup` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call playerpopup toggle` |
-| `calendar` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call calendar toggle` |
-| `weather` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call weather toggle` |
-| `thememenu` | `toggle()` | `qs -p "$XDG_CONFIG_HOME/quickshell" ipc call thememenu toggle` |
-
-### Niri keybinds (example)
+Example Niri binds (`~/.config/niri/config.kdl`):
 
 ```kdl
 binds {
-    Mod+A { spawn "qs" "-p" "~/.config/quickshell" "ipc" "call" "controlcenter" "toggle"; }
-    Mod+Space { spawn "qs" "-p" "~/.config/quickshell" "ipc" "call" "launcher" "toggle"; }
-    Mod+V { spawn "qs" "-p" "~/.config/quickshell" "ipc" "call" "clipboard" "toggle"; }
+    Mod+A     { spawn "qs" "-c" "quickshell" "ipc" "call" "controlcenter" "toggle"; }
+    Mod+Space { spawn "qs" "-c" "quickshell" "ipc" "call" "launcher" "toggle"; }
+    Mod+V     { spawn "qs" "-c" "quickshell" "ipc" "call" "clipboard" "toggle"; }
 }
 ```
 
-Adjust paths/binds to your local setup.
+Every popup can be toggled over IPC with `qs -c quickshell ipc call <target> toggle`:
 
-## Weather
-
-Weather implementation is code-backed in `WeatherModule.qml` / `WeatherPopup.qml`:
-
-- **Provider/request**: `curl -s --max-time 10 "https://wttr.in/<city-or-empty>?M&format=%C|%t|%f|%h|%w|%l&lang=<lang>"` (`M` forces metric units; `lang` defaults to `ru`)
-- **API key**: none used by current code.
-- **Config**: `${XDG_CONFIG_HOME:-~/.config}/quickshell/weather.json` (defaults: `weather.default.json`), fields: `city` (string, default `""`), `lang` (string, default `"ru"`).
-- **City**: optional; when empty, wttr.in determines location by IP.
-- **Refresh**: every 15 minutes (`Timer interval: 15 * 60 * 1000`) and on popup open when stale/missing.
-- **Data sent externally**: HTTPS request to `wttr.in`; when `city` is set, it is included in the URL path. No additional API key is sent by this code. Exact geolocation/IP behavior is determined by wttr.in and is not asserted here.
-
-## Greeter (optional, greetd)
-
-The greeter lives in `greeter/` and is intended for a `greetd` + Niri + Quickshell setup.
-
-### What gets installed system-wide
-
-`./install.sh --greeter` (or `cd greeter && ./deploy.sh --install`) installs:
-
-| Path | Purpose |
+| Target | Opens |
 |---|---|
-| `/etc/xdg/quickshell/greeter/launch.sh` | Greeter launcher run by greetd |
+| `controlcenter` | Control Center |
+| `launcher` | App launcher |
+| `clipboard` | Clipboard history |
+| `powermenu` | Power menu |
+| `networkpopup` | Network popup |
+| `audiopopup` | Audio popup |
+| `playerpopup` | Media player |
+| `calendar` | Calendar |
+| `weather` | Weather |
+| `thememenu` | Theme menu |
+
+## 🔧 Configuration
+
+The repo ships defaults as `*.default.json`. On first run, zabava creates the live files in your XDG directories. Delete a live file to reset that area.
+
+| File | What it controls | Location |
+|---|---|---|
+| `bar-config.json` | Bar style, presets, module order and visibility | `~/.config/quickshell/` |
+| `color-presets.json` | Active color preset, wallpaper light/dark mode | `~/.config/quickshell/` |
+| `ui-style.json` | Glass / UI style | `~/.config/quickshell/` |
+| `weather.json` | Weather `city` (empty = by IP) and `lang` (default `ru`) | `~/.config/quickshell/` |
+| `usage.json` | Launcher frecency history | `~/.local/state/quickshell/` |
+| `matugen-colors.json` | Generated Matugen palette | `~/.cache/quickshell/` |
+
+<details>
+<summary><b><code>bar-config.json</code> schema</b></summary>
+
+| Field | Type | Description |
+|---|---|---|
+| `configVersion` | number | Schema version (current: `2`) |
+| `style` | string | `islands`, `monolithic` or `full` |
+| `activePreset` | string | `my_islands`, `monolithic`, `full` or a user preset |
+| `userPresets` | object | User-saved presets |
+| `moduleOrder` | object | Module ids per `left` / `center` / `right` |
+| `hiddenModules` | array | Module ids hidden from the bar |
+
+Module ids: `workspaces`, `mpris`, `clock`, `volume`, `sysmon`, `layout`, `network`, `tray`, `power`.
+
+</details>
+
+<details>
+<summary><b>Weather details</b></summary>
+
+- Requests `https://wttr.in/<city>?M&format=%C|%t|%f|%h|%w|%l&lang=<lang>` with `curl` (metric units, no API key).
+- Refreshes every 15 minutes, and when the popup opens with stale data.
+- With `city` empty, wttr.in resolves your location from your IP address.
+
+</details>
+
+<details>
+<summary><b>Adding a bar module</b></summary>
+
+1. Create a `*Module.qml` component that exposes `implicitWidth` / `implicitHeight` and any popup hooks.
+2. Register it in `shell.qml` with a `moduleId` that is compatible with `BarConfig.visibleOrder(...)`.
+3. Add its id and metadata to `BarConfig.qml` (`defaultModuleOrder`, `moduleMeta`).
+4. Optional: add a Control Center page in `ControlCenter.qml`.
+5. Run `qmllint` on the files you touched and test in a live `qs` session.
+
+</details>
+
+## 🔐 Greeter (optional)
+
+The `greeter/` directory has a `greetd` login screen built with the same Quickshell look, launched through Niri.
+
+```bash
+./install.sh --greeter            # or: cd greeter && ./deploy.sh --install
+cd greeter && ./deploy.sh --uninstall
+```
+
+| Installed path | Purpose |
+|---|---|
+| `/etc/xdg/quickshell/greeter/launch.sh` | Launcher run by greetd |
 | `/etc/xdg/quickshell/greeter/shell.qml` | Greeter UI |
-| `/etc/polkit-1/rules.d/50-greeter.rules` | Polkit rule for greeter power actions |
+| `/etc/polkit-1/rules.d/50-greeter.rules` | Lets the greeter reboot / power off |
 
-`deploy.sh` also restarts polkit (best effort) and prints manual `greetd` enable/rollback instructions. It does **not** automatically enable/disable display managers.
+> [!WARNING]
+> The polkit rule allows the `greeter` user to run `reboot` and `power-off`, **including the `*-multiple-sessions` variants**, without a password. Review it before installing on multi-user systems. `deploy.sh` never enables or disables display managers for you.
 
-### Polkit rule (from code)
+## 🩺 Troubleshooting
 
-`greeter/50-greeter.rules` allows user `greeter` to perform these login1 actions without password authentication:
+| Symptom | Fix |
+|---|---|
+| Squares instead of icons | Install JetBrainsMono Nerd Font and an emoji font, then restart `qs` |
+| No audio devices | Check that the `pipewire`, `pipewire-pulse` and `wireplumber` user services are running |
+| No network info | Make sure `NetworkManager` is running and `nmcli` is available |
+| Empty clipboard history | Run `wl-paste --watch cliphist store` |
+| Wallpaper theme not applied | Check `~/.config/waypaper/config.ini` and that `matugen` is installed |
 
-- `org.freedesktop.login1.reboot`
-- `org.freedesktop.login1.reboot-multiple-sessions`
-- `org.freedesktop.login1.power-off`
-- `org.freedesktop.login1.power-off-multiple-sessions`
+## 🗂 Project layout
 
-This includes `*-multiple-sessions` actions, so greeter can reboot/power off even when other sessions are active. Review the rule before installing on multi-user or security-sensitive systems.
-
-### Uninstall
-
-```bash
-cd greeter
-./deploy.sh --uninstall
+```text
+zabava/
+├── shell.qml                 # entry point: bar, popups, windows
+├── *Module.qml               # bar modules
+├── *Popup.qml, *Menu.qml     # popups and menus
+├── ControlCenter.qml         # settings sidebar
+├── *Service.qml, Theme.qml, BarConfig.qml   # singletons and services
+├── *.default.json            # default configs
+├── greeter/                  # greetd greeter + deploy script
+└── install.sh                # installer
 ```
 
-This removes only the known greeter files/rule managed by `deploy.sh`. If you enabled `greetd`, disable it and re-enable your display manager manually.
-
-## Configuration files
-
-Defaults are shipped in the repository as `*.default.json`. On first run, the shell falls back to defaults and creates runtime files in XDG directories.
-
-| File | Purpose | Default in repo | Runtime location |
-|---|---|---|---|
-| `bar-config.json` | Bar style, presets, module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
-| `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` |
-| `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` |
-| `usage.json` | Launcher frecency/usage history | `usage.default.json` | `${XDG_STATE_HOME:-~/.local/state}/quickshell/usage.json` |
-| `matugen-colors.json` | Generated Matugen palette/cache | `matugen-colors.default.json` | `${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json` |
-| `weather.json` | Weather city/language | `weather.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/weather.json` |
-
-To reset a specific area, remove the corresponding runtime file and restart/reload Quickshell; defaults will be used again.
-
-## Troubleshooting
-
-- **Missing icons/glyphs/squares**: install a Nerd Font (JetBrainsMono Nerd Font recommended) and an emoji font; restart Quickshell after font changes.
-- **No audio controls/devices**: verify PipeWire/WirePlumber user services are running. Current code uses `wpctl set-mute @DEFAULT_SOURCE@ toggle` for microphone mute toggles and `pactl get-default-sink`/`pactl info`/`pactl list sinks` for sink enumeration/default detection in audio UI (see `VolumeModule.qml`, `ControlCenter.qml`, `AudioPopup.qml`).
-- **No network info**: verify `NetworkManager` is running and `nmcli` is available.
-- **Clipboard history empty**: start a watcher such as `wl-paste --watch cliphist store`.
-- **Wallpaper theme not applied**: check `waypaper` config (`~/.config/waypaper/config.ini`) and `matugen` availability.
-
-## Uninstall
+## 🗑 Uninstall
 
 ```bash
-# Remove symlinked/copied config target
 rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
-
-# Optional: remove runtime state/cache
-rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/quickshell"
-rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
-
-# If greeter was installed:
-cd /path/to/repo/greeter && ./deploy.sh --uninstall
+rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/quickshell" "${XDG_CACHE_HOME:-$HOME/.cache}/quickshell"
 ```
 
-If you used `--copy`, remove the copied target; if you used `--link`, removing the symlink does not delete the source repo.
+## 💜 Credits
 
-## Verified versions
+- [Quickshell](https://quickshell.outfoxxed.me/), the shell framework
+- [Niri](https://github.com/YaLTeR/niri), the scrollable-tiling compositor
+- [Matugen](https://github.com/InioX/matugen), for palette generation
+- [Catppuccin](https://github.com/catppuccin/catppuccin), for the color inspiration
 
-- Quickshell: TODO (not determinable from repository code; please provide tested version).
-- Niri: TODO (not determinable from repository code; please provide tested version).
+## 📄 License
 
-## Credits
-
-- [Quickshell](https://quickshell.outfoxxed.me/) for the shell framework.
-- [Niri](https://github.com/YaLTeR/niri) for compositor integration/workflow assumptions.
-- [Matugen](https://github.com/InioX/matugen) for palette generation.
-- Catppuccin/Mocha-inspired defaults and other preset names referenced in code/UI.
-
-## Screenshots
-
-<!-- TODO: Capture screenshot: full desktop bar in islands style -->
-![Bar - islands style](docs/screenshots/bar-islands.png)
-
-<!-- TODO: Capture screenshot: Control Center open on Sound/Colors page -->
-![Control Center](docs/screenshots/control-center.png)
-
-<!-- TODO: Capture screenshot: App launcher with search/result badges -->
-![Launcher](docs/screenshots/launcher.png)
-
-## Notes
-
-- **Icons:** the UI relies heavily on Nerd Font glyphs (JetBrainsMono Nerd Font). Install a Nerd Font for correct icon rendering.
-- **Hardware/tool-dependent features:** headphone battery and some device details are best-effort and may be unavailable depending on devices/backends.
-- **State files:** runtime files live in XDG config/state/cache directories; repository `*.default.json` files are templates/defaults.
-- **Compositor:** this config is tailored for a Niri/Wayland environment (workspace/layout integration, IPC/keybind workflow).
-
-## License
-
-This repository is licensed under the [MIT License](./LICENSE).
+[MIT](LICENSE) © ukurnnn
