@@ -14,9 +14,15 @@ layout(std140, binding = 0) uniform buf {
     float mouseStrength;     // сила блика за курсором 0..1
     float notchMode;         // 1 — капля/чёлка, притопленная к верхней кромке
     float notchFlare;        // радиус вогнутых скруглений у верхней кромки, px
-    vec4 baseColor;          // заливка капли (рисуется шейдером по его SDF)
+    vec4 baseColor;          // заливка капли / тонировка линзы
     float fillMode;          // 1 — шейдер сам заливает форму (капля)
+    float refractionStrength;// макс. смещение у кромки, px
+    float chromaticAberration;
+    float blurRadius;        // размытие копии обоев за стеклом, px
+    float hasSource;         // 1 — есть текстура фона, 0 — оверлей над blur niri
 };
+
+layout(binding = 1) uniform sampler2D wallpaper;
 
 // SDF скруглённого прямоугольника (отрицателен внутри).
 float sdRoundedBox(vec2 p, vec2 b, float r) {
@@ -52,6 +58,23 @@ float notchRight(float y, vec2 halfSize, float flare, float r) {
 float notchField(vec2 p, vec2 halfSize, float flare, float r) {
     float xr = notchRight(p.y, halfSize, flare, r);
     return max(abs(p.x) - xr, p.y - halfSize.y);
+}
+
+// Матовое размытие по спирали Фогеля (12 сэмплов).
+vec4 sampleBlurred(vec2 uv, vec2 texel, float radius) {
+    if (radius <= 0.1)
+        return texture(wallpaper, clamp(uv, vec2(0.001), vec2(0.999)));
+    vec4 acc = vec4(0.0);
+    const int SAMPLES = 12;
+    const float GOLDEN_ANGLE = 2.39996323;
+    for (int i = 0; i < SAMPLES; i++) {
+        float fi = float(i);
+        float r = sqrt((fi + 0.5) / float(SAMPLES)) * radius;
+        float a = fi * GOLDEN_ANGLE;
+        acc += texture(wallpaper, clamp(uv + vec2(cos(a), sin(a)) * r * texel,
+                                        vec2(0.001), vec2(0.999)));
+    }
+    return acc / float(SAMPLES);
 }
 
 void main() {
@@ -108,17 +131,47 @@ void main() {
                     * specularStrength + pointerRim;
     float diagGloss = smoothstep(-0.65, 0.65, -dot(normPos, vec2(0.55, 0.83)))
                     * 0.055 * specularStrength;
-
-    // Оверлей поверх системного blur niri: только блики и свет курсора,
-    // реальный фон под стеклом размывает композитор.
     float rawRim = clamp(totalSpec * 0.65 + diagGloss * 0.9, 0.0, 0.85);
-    if (fillMode > 0.5) {
+
+    if (hasSource > 0.5) {
+        // Линза бара: выпуклое преломление копии обоев у кромки,
+        // хроматическая аберрация, размытие и лёгкая сочность цветов.
+        vec2 texel = 1.0 / safeSize;
+        vec2 disp = -n2 * (edgeCurve * refractionStrength * texel)
+                  - normPos * (refractionStrength * 0.00048);
+        float refrNorm = clamp(refractionStrength / 20.0, 0.0, 1.0);
+        float ca = clamp(chromaticAberration, 0.0, 1.0) * edgeCurve * refrNorm;
+        float localBlur = blurRadius * mix(0.45, 1.0, t);
+
+        vec2 uvG = qt_TexCoord0 + disp;
+        vec3 glassBg;
+        if (ca > 0.005) {
+            vec2 uvR = qt_TexCoord0 + disp * (1.0 - ca);
+            vec2 uvB = qt_TexCoord0 + disp * (1.0 + ca);
+            glassBg = vec3(sampleBlurred(uvR, texel, localBlur).r,
+                           sampleBlurred(uvG, texel, localBlur).g,
+                           sampleBlurred(uvB, texel, localBlur).b);
+        } else {
+            glassBg = sampleBlurred(uvG, texel, localBlur).rgb;
+        }
+
+        float lum = dot(glassBg, vec3(0.299, 0.587, 0.114));
+        glassBg = mix(vec3(lum), glassBg, 1.18);
+
+        vec3 col = mix(glassBg, baseColor.rgb, clamp(baseColor.a, 0.0, 1.0));
+        col *= (1.0 - hairline * 0.08);
+        col += vec3(1.0) * (totalSpec * 0.55 + diagGloss);
+
+        fragColor = vec4(col, 1.0) * shapeMask * qt_Opacity;
+    } else if (fillMode > 0.5) {
         float ba = baseColor.a * shapeMask;
         float ra = rawRim * shapeMask;
         vec3 rgb = baseColor.rgb * ba * (1.0 - ra) + vec3(1.0) * ra;
         float alpha = ba * (1.0 - ra) + ra;
         fragColor = vec4(rgb, alpha) * qt_Opacity;
     } else {
+        // Оверлей поверх системного blur niri: только блики и свет курсора,
+        // реальный фон под стеклом размывает композитор.
         float rimA = rawRim * shapeMask;
         fragColor = vec4(vec3(1.0) * rimA, rimA) * qt_Opacity;
     }

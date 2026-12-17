@@ -32,10 +32,18 @@ Item {
     // Bar islands opt out; panels/popups opt in to keep the theme color fades.
     property bool animateColor: false
 
+    // Линза бара: сэмплирует копию активных обоев и загибает изображение
+    // у кромки. Панели и попапы остаются оверлеем поверх blur niri.
+    property bool lens: false
+    property Item backdropItem: null
+
     // Стекло включается стилем темы; classic/obsidian остаются сплошными.
     readonly property bool glass: Theme.glassEnabled && !Theme.obsidianActive
     readonly property bool shaderActive: root.glass && liquidFx.status !== ShaderEffect.Error
-                                       && (root.base.a > 0 || root.borderWidth > 0 || root.highlight)
+                                       && (root.lens || root.base.a > 0 || root.borderWidth > 0 || root.highlight)
+    readonly property bool lensActive: root.shaderActive && root.lens
+                                       && root.backdropItem !== null
+                                       && root.backdropItem.status === Image.Ready
 
     // Блик за курсором: обновляется только по событиям мыши.
     property real _pointerX: root.width * 0.5
@@ -118,6 +126,41 @@ Item {
         return outer + " " + inner
     }
 
+    // Пустая текстура для оверлейного режима, когда линза не активна.
+    Rectangle {
+        id: fallbackBackdrop
+        x: -2
+        y: -2
+        width: 2
+        height: 2
+        color: "transparent"
+    }
+
+    // Копия обоев под поверхностью (бар передаёт Image на весь экран).
+    ShaderEffectSource {
+        id: backdropCapture
+        anchors.fill: parent
+        visible: false
+        live: false
+        smooth: true
+        hideSource: false
+        sourceItem: root.lensActive ? root.backdropItem : fallbackBackdrop
+        onSourceItemChanged: if (root.lensActive) scheduleUpdate()
+        onSourceRectChanged: if (root.lensActive) scheduleUpdate()
+        sourceRect: {
+            // Явные чтения геометрии: mapToItem сам не создаёт зависимостей
+            // биндинга, а поверхности двигаются и анимируются.
+            var _x = root.x
+            var _y = root.y
+            var _w = root.width
+            var _h = root.height
+            if (!root.lensActive || !root.backdropItem || _w <= 0 || _h <= 0)
+                return Qt.rect(0, 0, 2, 2)
+            var p = root.mapToItem(root.backdropItem, 0, 0)
+            return Qt.rect(p.x, p.y, Math.max(1, _w), Math.max(1, _h))
+        }
+    }
+
     // Liquid Glass: SDF-фаска с бликами и светом за курсором поверх blur niri.
     ShaderEffect {
         id: liquidFx
@@ -125,6 +168,7 @@ Item {
         visible: root.shaderActive
         z: 5
 
+        property var wallpaper: backdropCapture
         property size itemSize: Qt.size(Math.max(2, root.width), Math.max(2, root.height))
         property point mousePos: Qt.point(root._pointerX, root._pointerY)
         property real cornerRadius: root.effectiveRadius
@@ -133,8 +177,12 @@ Item {
         property real mouseStrength: root._pointerOpacity
         property real notchMode: root.notch ? 1.0 : 0.0
         property real notchFlare: root.notch ? root.notchFlare : 0.0
-        property color baseColor: root.base
+        property color baseColor: root.lensActive ? Theme.glassLensTint : root.base
         property real fillMode: root.notch ? 1.0 : 0.0
+        property real refractionStrength: root.lensActive ? Theme.glassRefraction * 26.0 : 0.0
+        property real chromaticAberration: Theme.glassAberration
+        property real blurRadius: root.lensActive && Theme.glassBlur ? 8.5 : 0.0
+        property real hasSource: root.lensActive ? 1.0 : 0.0
 
         fragmentShader: Qt.resolvedUrl("shaders/liquidglass.frag.qsb")
     }
@@ -143,7 +191,7 @@ Item {
     Rectangle {
         id: baseLayer
         anchors.fill: parent
-        visible: !root.notch
+        visible: !root.notch && !root.lensActive
         radius: root.effectiveRadius
         color: root.base
         border.width: root.glass ? 0 : root.borderWidth
@@ -182,7 +230,7 @@ Item {
     Shape {
         id: rim
         anchors.fill: parent
-        visible: root.glass && root.borderWidth > 0 && !root.notch
+        visible: root.glass && root.borderWidth > 0 && !root.notch && !root.lensActive
         z: 2
 
         ShapePath {
@@ -212,7 +260,7 @@ Item {
             GradientStop { position: Math.min(0.5, 18 / Math.max(1, root.height)); color: "transparent" }
             GradientStop { position: 1.0; color: "transparent" }
         }
-        visible: root.glass && root.highlight && !root.notch
+        visible: root.glass && root.highlight && !root.notch && !root.lensActive
         z: 3
     }
 
@@ -231,7 +279,7 @@ Item {
             GradientStop { position: 1.0; color: "transparent" }
         }
         opacity: root.highlight ? 1 : 0
-        visible: root.glass && root.highlight && !root.notch
+        visible: root.glass && root.highlight && !root.notch && !root.lensActive
         z: 4
     }
 

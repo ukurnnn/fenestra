@@ -149,6 +149,9 @@ Item {
     property real glassOpacity: 0.75
     property real glassHighlightStrength: 1.0
     property real glassBorderStrength: 1.0
+    // Сила загиба/преломления у кромки бара и хроматическая аберрация.
+    readonly property real glassRefraction: 0.75
+    readonly property real glassAberration: 0.25
     property bool glassBlur: true
     property bool sheenEnabled: true
     property int uiRevision: 0
@@ -371,6 +374,10 @@ Item {
     readonly property color glassEdge: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.32) : "transparent")
     readonly property color glassInnerGlow: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.20) : "transparent")
     readonly property color glassPanelSoft: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.06)) : surface)
+    // Тонировка линзы бара: тёмная нейтральная подложка для читаемости
+    // текста поверх ярких обоев.
+    readonly property color glassLensTint: Qt.rgba(root.solidBg.r, root.solidBg.g, root.solidBg.b,
+        Math.max(0.18, Math.min(0.42, 0.18 + 0.18 * root.glassOpacity)))
     // Подложки элементов на стекле (плитки и карточки ЦУ, попапы): лёгкий
     // нейтральный белый без цветовой тонировки. В classic/obsidian — прежние цвета.
     property color chipFill: root.obsidianActive ? root.surface : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.06, 0.06 * root.glassOpacity)) : root.surface)
