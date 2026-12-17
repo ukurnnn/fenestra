@@ -321,18 +321,22 @@ ShellRoot {
                                                   + dynamicCenterRow.implicitWidth
                                                   + dynamicRightRow.implicitWidth
             readonly property bool hasContent: contentWidth > 0
-            // Тянемся на всю доступную ширину: секции разъезжаются к краям
-            // (левая — влево, правая — вправо, центр остаётся по центру).
-            // Если контента больше экрана — ширина держится по контенту.
-            readonly property real sideMargin: 6
-            readonly property real fillWidth: Math.max(0, mainPanel.width - 2 * sideMargin)
+            // Максимально ужимается: ширина = ровно сумма трёх секций + рамка,
+            // без запаса и пустого места. Секции идут вплотную: левая слева,
+            // центральная сразу за ней, правая прижата вправо. Если контента
+            // больше экрана — ширина растёт по контенту.
+            readonly property real edgePad: notchFlare + 6
+            readonly property real sectionGap: 10
             property real dropShift: active ? 0 : -(height + 12)
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: dropShift
             height: 40
-            width: hasContent ? Math.max(contentWidth, fillWidth) : 0
+            width: hasContent ? edgePad + dynamicLeftRow.implicitWidth
+                                + sectionGap + dynamicCenterRow.implicitWidth
+                                + sectionGap + dynamicRightRow.implicitWidth + edgePad
+                              : 0
             radius: 20
             notch: true
             notchFlare: 10
@@ -359,7 +363,8 @@ ShellRoot {
 
             Row {
                 id: dynamicCenterRow
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.left: dynamicLeftRow.right
+                anchors.leftMargin: dynamicBar.sectionGap
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
             }
