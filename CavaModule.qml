@@ -7,7 +7,7 @@ Item {
     implicitWidth: canvas.width
     implicitHeight: canvas.height
 
-    property int barCount: 12
+    property int barCount: 9
     property int barWidth: 3
     property int barGap: 2
     property var bars: Array(barCount).fill(0)

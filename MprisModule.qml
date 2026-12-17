@@ -296,7 +296,7 @@ Item {
 
                 Text {
                     id: titleText
-                    width: Math.min(implicitWidth, 220)
+                    width: Math.min(implicitWidth, 80)
                     text: root.trackText !== "" ? root.trackText : (root.player ? (root.player.identity || "Медиа") : "Ничего не играет")
                     color: root.hasTrack ? (trackArea.containsMouse ? Theme.accent : Theme.fg) : Theme.fgMuted
                     font.family: "JetBrainsMono Nerd Font"
@@ -313,7 +313,7 @@ Item {
                     visible: root.artistText !== "" || (root.length > 0 && root.hasTrack)
 
                     Text {
-                        width: visible ? Math.min(implicitWidth, 140) : 0
+                        width: visible ? Math.min(implicitWidth, 72) : 0
                         text: root.artistText
                         visible: root.artistText !== ""
                         color: Theme.fgMuted

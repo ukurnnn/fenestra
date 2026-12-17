@@ -21,7 +21,7 @@ Item {
                                           ? Quickshell.iconPath(String(desktopEntry.icon), "") : ""
     readonly property string glyph: hasWindow ? appGlyph(appId) : "󰊢"
 
-    readonly property int maxTextWidth: 150
+    readonly property int maxTextWidth: 48
 
     implicitWidth: contentRow.implicitWidth
     implicitHeight: 28

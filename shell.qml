@@ -321,25 +321,19 @@ ShellRoot {
                                                   + dynamicCenterRow.implicitWidth
                                                   + dynamicRightRow.implicitWidth
             readonly property bool hasContent: contentWidth > 0
-            // Максимально ужимается по контенту (пустоты нет), но часы остаются
-            // строго по центру экрана: бар обхватывает контент, а его левый край
-            // подобран так, чтобы центр часов совпал с центром экрана. Секции
-            // идут вплотную с одинаковым зазором вокруг часов.
+            // Бар строго по центру экрана и максимально сжат: ширина = центр +
+            // по бокам ровно столько, сколько нужно самой широкой боковой секции.
+            // Часы по центру, левая секция прижата влево, правая — вправо.
             readonly property real edgePad: notchFlare + 6
-            readonly property real sectionGap: 10
             property real dropShift: active ? 0 : -(height + 12)
 
-            // Левый край бара: центр часов попадает в центр экрана.
-            x: hasContent ? (mainPanel.width / 2)
-                            - (edgePad + dynamicLeftRow.implicitWidth + sectionGap
-                               + dynamicCenterRow.implicitWidth / 2)
-                          : (mainPanel.width - width) / 2
+            anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: dropShift
             height: 40
-            width: hasContent ? edgePad + dynamicLeftRow.implicitWidth
-                                + sectionGap + dynamicCenterRow.implicitWidth
-                                + sectionGap + dynamicRightRow.implicitWidth + edgePad
+            width: hasContent ? dynamicCenterRow.implicitWidth
+                                + 2 * (edgePad + Math.max(dynamicLeftRow.implicitWidth,
+                                                          dynamicRightRow.implicitWidth))
                               : 0
             radius: 20
             notch: true
@@ -353,7 +347,6 @@ ShellRoot {
             z: -1
 
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on dropShift { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
@@ -368,8 +361,7 @@ ShellRoot {
 
             Row {
                 id: dynamicCenterRow
-                anchors.left: dynamicLeftRow.right
-                anchors.leftMargin: dynamicBar.sectionGap
+                anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
             }
@@ -391,7 +383,7 @@ ShellRoot {
             anchors.leftMargin: BarConfig.style === "full" ? 4 : 8
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? wsRow.implicitWidth + 8
+            width: BarConfig.style === "dynamic" ? wsRow.implicitWidth + 6
                    : wsRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -482,7 +474,7 @@ ShellRoot {
             anchors.leftMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? windowRow.implicitWidth + 8
+            width: BarConfig.style === "dynamic" ? windowRow.implicitWidth + 4
                    : windowRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -512,7 +504,7 @@ ShellRoot {
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
             width: BarConfig.style === "dynamic"
-                   ? mprisContent.implicitWidth + 12 + (cavaRow.active ? cavaRow.implicitWidth + 6 : 0)
+                   ? mprisContent.implicitWidth + 8 + (cavaRow.active ? cavaRow.implicitWidth + 4 : 0)
                    : mprisContent.implicitWidth + 28 + (cavaRow.active ? cavaRow.implicitWidth + 10 : 0)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
