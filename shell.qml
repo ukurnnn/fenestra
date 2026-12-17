@@ -756,10 +756,14 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            Spinner {
+            MiniRing {
                 anchors.centerIn: parent
-                size: 20
-                icon: BarConfig.moduleMeta.network.icon
+                size: 26
+                icon: netRow.icon
+                value: netRow.connType === "none" ? 0
+                     : netRow.connType === "ethernet" ? 1
+                     : Math.max(0, netRow.signal) / 100
+                color: netRow.stateColor
                 visible: BarConfig.compact
             }
 
@@ -830,10 +834,18 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            Spinner {
+            MiniRing {
                 anchors.centerIn: parent
-                size: 20
+                size: 26
                 icon: BarConfig.moduleMeta.sysmon.icon
+                value: SystemStats.cpuUsage / 100
+                color: SystemStats.cpuUsage > 80 ? Theme.red
+                     : SystemStats.cpuUsage > 50 ? Theme.yellow
+                     : Theme.accent
+                value2: SystemStats.ramUsage / 100
+                color2: SystemStats.ramUsage > 80 ? Theme.red
+                      : SystemStats.ramUsage > 50 ? Theme.yellow
+                      : Theme.accent2
                 visible: BarConfig.compact
             }
 
@@ -872,10 +884,17 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
-            Spinner {
+            MiniRing {
                 anchors.centerIn: parent
-                size: 20
-                icon: BarConfig.moduleMeta.volume.icon
+                size: 26
+                icon: !volRow.sinkAudio ? "󰕾"
+                    : volRow.sinkAudio.muted ? "󰝟"
+                    : volRow.sinkAudio.volume < 0.3 ? "󰕿"
+                    : volRow.sinkAudio.volume < 0.7 ? "󰖀" : "󰕾"
+                value: volRow.sinkAudio ? volRow.sinkAudio.volume : 0
+                color: (volRow.sinkAudio && volRow.sinkAudio.muted) ? Theme.red : Theme.accent
+                value2: volRow.sourceAudio ? volRow.sourceAudio.volume : -1
+                color2: (volRow.sourceAudio && volRow.sourceAudio.muted) ? Theme.red : Theme.green
                 visible: BarConfig.compact
             }
 
