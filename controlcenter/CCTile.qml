@@ -36,8 +36,7 @@ Rectangle {
             visible: tile.icon !== ""
             color: tile.onAccent ? Theme.onAccent : Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: tile.iconPixelSize
-        }
+            font.pixelSize: Math.round((tile.iconPixelSize) * FontConfig.scale)}
 
         Text {
             width: parent.width
@@ -48,8 +47,7 @@ Rectangle {
             elide: Text.ElideRight
             color: tile.onAccent ? Theme.onAccent : Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 11
-        }
+            font.pixelSize: Math.round((11) * FontConfig.scale)}
 
         Text {
             width: parent.width
@@ -61,8 +59,7 @@ Rectangle {
             elide: Text.ElideRight
             color: tile.onAccent ? Theme.onAccent : Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 10
-        }
+            font.pixelSize: Math.round((10) * FontConfig.scale)}
     }
 
     MouseArea {

@@ -72,15 +72,14 @@ Item {
             text: root.glyph
             color: root.valueColor
             font.family: FontConfig.family
-            font.pixelSize: 14
-        }
+            font.pixelSize: Math.round((14) * FontConfig.scale)}
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Math.round(root.shownValue) + "%"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 18
+            font.pixelSize: Math.round((18) * FontConfig.scale)
             font.bold: true
         }
 
@@ -90,7 +89,6 @@ Item {
             visible: root.detail !== ""
             color: Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 9
-        }
+            font.pixelSize: Math.round((9) * FontConfig.scale)}
     }
 }

@@ -266,7 +266,7 @@ Item {
                 text: root.playing ? "󰎈" : "󰎆"
                 color: root.playing ? Theme.accent : Theme.fgMuted
                 font.family: FontConfig.family
-                font.pixelSize: 14
+                font.pixelSize: Math.round((14) * FontConfig.scale)
                 visible: root.albumArt === ""
             }
 
@@ -300,7 +300,7 @@ Item {
                     text: root.trackText !== "" ? root.trackText : (root.player ? (root.player.identity || "Медиа") : "Ничего не играет")
                     color: root.hasTrack ? (trackArea.containsMouse ? Theme.accent : Theme.fg) : Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 13
+                    font.pixelSize: Math.round((13) * FontConfig.scale)
                     font.bold: root.hasTrack
                     elide: Text.ElideRight
                     maximumLineCount: 1
@@ -318,7 +318,7 @@ Item {
                         visible: root.artistText !== ""
                         color: Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: 10
+                        font.pixelSize: Math.round((10) * FontConfig.scale)
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
@@ -328,16 +328,14 @@ Item {
                         text: "·"
                         color: Theme.overlay
                         font.family: FontConfig.family
-                        font.pixelSize: 10
-                    }
+                        font.pixelSize: Math.round((10) * FontConfig.scale)}
 
                     Text {
                         visible: root.length > 0
                         text: root.formatTime(root.position) + " / " + root.formatTime(root.length)
                         color: Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: 10
-                    }
+                        font.pixelSize: Math.round((10) * FontConfig.scale)}
                 }
             }
 
@@ -368,7 +366,7 @@ Item {
                 text: root.playing ? "󰏤" : "󰐊"
                 color: playArea.containsMouse ? Theme.accent : Theme.fg
                 font.family: FontConfig.family
-                font.pixelSize: 14
+                font.pixelSize: Math.round((14) * FontConfig.scale)
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
             MouseArea {

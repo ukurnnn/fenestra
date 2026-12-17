@@ -172,7 +172,7 @@ Item {
             text: root.weatherIcon()
             color: weatherMouse.containsMouse ? Theme.yellow : (root.loading && root.lastUpdated === 0 ? Theme.fgMuted : Theme.accent)
             font.family: FontConfig.family
-            font.pixelSize: 15
+            font.pixelSize: Math.round((15) * FontConfig.scale)
             opacity: root.loading ? 0.75 : 1.0
 
             Behavior on opacity { NumberAnimation { duration: 200 } }
@@ -185,8 +185,7 @@ Item {
             text: root.weatherText
             color: weatherMouse.containsMouse ? Theme.fg : Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 13
-        }
+            font.pixelSize: Math.round((13) * FontConfig.scale)}
     }
 
     MouseArea {

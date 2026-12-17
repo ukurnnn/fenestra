@@ -62,8 +62,7 @@ Rectangle {
         text: tile.label(tile.corner)
         color: tile.onAccent ? Theme.onAccent : Theme.fg
         font.family: FontConfig.family
-        font.pixelSize: 10
-    }
+        font.pixelSize: Math.round((10) * FontConfig.scale)}
 
     MouseArea {
         id: cornerMouse

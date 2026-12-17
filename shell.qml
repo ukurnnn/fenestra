@@ -438,7 +438,7 @@ ShellRoot {
                             text: wsDot.modelData.idx
                             color: wsDot.active ? Theme.bg : (wsDot.urgent ? Theme.red : Theme.fg)
                             font.family: FontConfig.family
-                            font.pixelSize: wsDot.active ? 13 : 12
+                            font.pixelSize: Math.round((wsDot.active ? 13 : 12) * FontConfig.scale)
                             font.bold: wsDot.active
                         }
 
@@ -584,8 +584,7 @@ ShellRoot {
                               : Qt.formatDateTime(clock.date, "HH:mm"))
                         color: clockMouse.containsMouse ? Theme.yellow : Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: 15
-
+                        font.pixelSize: Math.round((15) * FontConfig.scale)
                         Behavior on color { ColorAnimation { duration: 150 } }
 
                         MouseArea {
@@ -621,8 +620,7 @@ ShellRoot {
                     text: I18n.dateShort(clock.date)
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 9
-                }
+                    font.pixelSize: Math.round((9) * FontConfig.scale)}
             }
         }
 

@@ -25,7 +25,7 @@ Item {
             text: "REC"
             color: hoverArea.containsMouse ? Theme.red : Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 10
+            font.pixelSize: Math.round((10) * FontConfig.scale)
             font.bold: true
             Behavior on color { ColorAnimation { duration: 120 } }
         }

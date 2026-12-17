@@ -25,7 +25,7 @@ Item {
             text: root.icon
             color: powerArea.containsMouse ? Theme.red : Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 15
+            font.pixelSize: Math.round((15) * FontConfig.scale)
             Behavior on color { ColorAnimation { duration: 150 } }
         }
 
@@ -34,7 +34,7 @@ Item {
             text: PowerProfileService.iconFor(PowerProfileService.current || "balanced")
             color: powerArea.containsMouse ? Theme.accent : Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 12
+            font.pixelSize: Math.round((12) * FontConfig.scale)
             Behavior on color { ColorAnimation { duration: 150 } }
         }
     }

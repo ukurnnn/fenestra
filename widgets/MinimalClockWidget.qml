@@ -48,7 +48,7 @@ Item {
             text: Qt.formatDateTime(clock.date, "HH:mm")
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: Math.round(80 * root.uiScale)
+            font.pixelSize: Math.round((Math.round(80 * root.uiScale)) * FontConfig.scale)
             font.bold: true
 
             SequentialAnimation {
@@ -68,8 +68,7 @@ Item {
             color: Theme.fg
             opacity: 0.8
             font.family: FontConfig.family
-            font.pixelSize: Math.round(20 * root.uiScale)
-        }
+            font.pixelSize: Math.round((Math.round(20 * root.uiScale)) * FontConfig.scale)}
     }
 
     // Плотная область под текстами (без пустых полей) для маски ввода.

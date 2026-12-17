@@ -152,15 +152,14 @@ PanelWindow {
                     text: "󰃭"
                     color: Theme.accent
                     font.family: FontConfig.family
-                    font.pixelSize: 16
-                }
+                    font.pixelSize: Math.round((16) * FontConfig.scale)}
 
                 Text {
                     Layout.fillWidth: true
                     text: root.monthNames[root.viewDate.getMonth()] + " " + root.viewDate.getFullYear()
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 15
+                    font.pixelSize: Math.round((15) * FontConfig.scale)
                     font.bold: true
                     elide: Text.ElideRight
                 }
@@ -176,8 +175,7 @@ PanelWindow {
                         text: "󰅁"
                         color: prevArea.containsMouse ? Theme.accent : Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: 15
-                    }
+                        font.pixelSize: Math.round((15) * FontConfig.scale)}
 
                     MouseArea {
                         id: prevArea
@@ -199,8 +197,7 @@ PanelWindow {
                         text: "󰅂"
                         color: nextArea.containsMouse ? Theme.accent : Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: 15
-                    }
+                        font.pixelSize: Math.round((15) * FontConfig.scale)}
 
                     MouseArea {
                         id: nextArea
@@ -217,7 +214,7 @@ PanelWindow {
                 text: root.todayLabel()
                 color: Theme.fgMuted
                 font.family: FontConfig.family
-                font.pixelSize: 11
+                font.pixelSize: Math.round((11) * FontConfig.scale)
                 elide: Text.ElideRight
             }
 
@@ -238,7 +235,7 @@ PanelWindow {
                         text: modelData
                         color: index >= 5 ? Theme.accent : Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: 11
+                        font.pixelSize: Math.round((11) * FontConfig.scale)
                         font.bold: true
                     }
                 }
@@ -280,7 +277,7 @@ PanelWindow {
                             text: parent.dayNum
                             color: parent.isCurrentDay ? Theme.onAccent : Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: 13
+                            font.pixelSize: Math.round((13) * FontConfig.scale)
                             font.bold: parent.isCurrentDay
                         }
 
@@ -310,8 +307,7 @@ PanelWindow {
                         text: root.weatherIcon(root.weatherModule ? root.weatherModule.condition : "")
                         color: Theme.accent
                         font.family: FontConfig.family
-                        font.pixelSize: 15
-                    }
+                        font.pixelSize: Math.round((15) * FontConfig.scale)}
 
                     Text {
                         Layout.fillWidth: true
@@ -319,7 +315,7 @@ PanelWindow {
                         text: root.weatherLabel()
                         color: root.weatherReady() ? Theme.fg : Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round((12) * FontConfig.scale)
                         elide: Text.ElideRight
                     }
 
@@ -328,8 +324,7 @@ PanelWindow {
                         text: "󰑓"
                         color: Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: 13
-                    }
+                        font.pixelSize: Math.round((13) * FontConfig.scale)}
                 }
             }
 
@@ -346,8 +341,7 @@ PanelWindow {
                     text: "Сегодня"
                     color: todayArea.containsMouse ? Theme.onAccent : Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 12
-                }
+                    font.pixelSize: Math.round((12) * FontConfig.scale)}
 
                 MouseArea {
                     id: todayArea

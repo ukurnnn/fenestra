@@ -92,22 +92,20 @@ PopupWindow {
                     text: "󰍛"
                     color: Theme.accent
                     font.family: FontConfig.family
-                    font.pixelSize: 15
-                }
+                    font.pixelSize: Math.round((15) * FontConfig.scale)}
                 Text {
                     Layout.fillWidth: true
                     text: "Система"
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 13
+                    font.pixelSize: Math.round((13) * FontConfig.scale)
                     font.bold: true
                 }
                 Text {
                     text: "60 с"
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 10
-                }
+                    font.pixelSize: Math.round((10) * FontConfig.scale)}
             }
 
             RowLayout {
@@ -118,14 +116,13 @@ PopupWindow {
                     text: "CPU"
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 11
-                }
+                    font.pixelSize: Math.round((11) * FontConfig.scale)}
                 Text {
                     Layout.minimumWidth: 34
                     text: Math.round(SystemStats.cpuUsage) + "%"
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 11
+                    font.pixelSize: Math.round((11) * FontConfig.scale)
                     horizontalAlignment: Text.AlignRight
                 }
                 Canvas {
@@ -144,14 +141,13 @@ PopupWindow {
                     text: "RAM"
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 11
-                }
+                    font.pixelSize: Math.round((11) * FontConfig.scale)}
                 Text {
                     Layout.minimumWidth: 34
                     text: Math.round(SystemStats.ramUsage) + "%"
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 11
+                    font.pixelSize: Math.round((11) * FontConfig.scale)
                     horizontalAlignment: Text.AlignRight
                 }
                 Canvas {
@@ -171,14 +167,13 @@ PopupWindow {
                     text: "Темп."
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 11
-                }
+                    font.pixelSize: Math.round((11) * FontConfig.scale)}
                 Text {
                     Layout.minimumWidth: 34
                     text: Math.round(SystemStats.cpuTemp) + "°C"
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 11
+                    font.pixelSize: Math.round((11) * FontConfig.scale)
                     horizontalAlignment: Text.AlignRight
                 }
                 Canvas {

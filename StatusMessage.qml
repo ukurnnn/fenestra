@@ -34,8 +34,7 @@ Item {
             text: root.icon
             color: root.accentColor
             font.family: FontConfig.family
-            font.pixelSize: root.iconSize > 0 ? root.iconSize : (root.compact ? 16 : 24)
-        }
+            font.pixelSize: Math.round((root.iconSize > 0 ? root.iconSize : (root.compact ? 16 : 24)) * FontConfig.scale)}
 
         Text {
             width: parent.width
@@ -43,7 +42,7 @@ Item {
             text: root.title
             color: root.kind === "error" ? Theme.red : (root.kind === "info" ? Theme.accent : Theme.fgMuted)
             font.family: FontConfig.family
-            font.pixelSize: root.compact ? 11 : 13
+            font.pixelSize: Math.round((root.compact ? 11 : 13) * FontConfig.scale)
             font.bold: root.kind === "error"
             horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
             wrapMode: Text.WordWrap
@@ -56,7 +55,7 @@ Item {
             color: Theme.fgMuted
             opacity: 0.85
             font.family: FontConfig.family
-            font.pixelSize: root.compact ? 9 : 11
+            font.pixelSize: Math.round((root.compact ? 9 : 11) * FontConfig.scale)
             horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
             wrapMode: Text.WordWrap
         }

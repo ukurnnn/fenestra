@@ -60,7 +60,7 @@ Item {
             text: root.cpuValue
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: Math.round(48 * root.uiScale)
+            font.pixelSize: Math.round((Math.round(48 * root.uiScale)) * FontConfig.scale)
             font.bold: true
         }
 
@@ -74,8 +74,7 @@ Item {
             color: Theme.fg
             opacity: 0.8
             font.family: FontConfig.family
-            font.pixelSize: Math.round(16 * root.uiScale)
-        }
+            font.pixelSize: Math.round((Math.round(16 * root.uiScale)) * FontConfig.scale)}
 
         Text {
             id: ramValueText
@@ -86,7 +85,7 @@ Item {
             text: root.ramValue
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: Math.round(48 * root.uiScale)
+            font.pixelSize: Math.round((Math.round(48 * root.uiScale)) * FontConfig.scale)
             font.bold: true
         }
 
@@ -100,7 +99,6 @@ Item {
             color: Theme.fg
             opacity: 0.8
             font.family: FontConfig.family
-            font.pixelSize: Math.round(16 * root.uiScale)
-        }
+            font.pixelSize: Math.round((Math.round(16 * root.uiScale)) * FontConfig.scale)}
     }
 }

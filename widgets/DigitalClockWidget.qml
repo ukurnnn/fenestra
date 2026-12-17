@@ -22,7 +22,7 @@ Item {
             text: Qt.formatDateTime(clock.date, root.showSeconds ? "HH:mm:ss" : "HH:mm")
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 22
+            font.pixelSize: Math.round((22) * FontConfig.scale)
             font.bold: true
         }
 
@@ -31,7 +31,6 @@ Item {
             text: I18n.dateShort(clock.date)
             color: Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 11
-        }
+            font.pixelSize: Math.round((11) * FontConfig.scale)}
     }
 }

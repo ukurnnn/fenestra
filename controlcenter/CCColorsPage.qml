@@ -40,7 +40,7 @@ Flickable {
                                             text: "Текущая схема"
                                             color: Theme.fg
                                             font.family: FontConfig.family
-                                            font.pixelSize: 13
+                                            font.pixelSize: Math.round((13) * FontConfig.scale)
                                             font.bold: true
                                         }
 
@@ -80,14 +80,13 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: cc.themeApplyBusy ? "󰑓" : (cc.themeApplyStatus === "error" ? "󰅚" : "󰄬")
                                                     color: cc.themeApplyBusy ? Theme.accent : (cc.themeApplyStatus === "error" ? Theme.red : Theme.green)
-                                                    font.family: FontConfig.family; font.pixelSize: 13
-                                                }
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 24
                                                     text: cc.themeApplyMessage !== "" ? cc.themeApplyMessage : (cc.themeApplyBusy ? "Применение темы..." : "Тема применена")
                                                     color: Theme.fg
-                                                    font.family: FontConfig.family; font.pixelSize: 11
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -98,13 +97,13 @@ Flickable {
                                             text: "«Автоподбор цветов» и пресеты обновляют кэш matugen-colors.json (XDG cache)."
                                             color: Theme.fgMuted
                                             font.family: FontConfig.family
-                                            font.pixelSize: 10
+                                            font.pixelSize: Math.round((10) * FontConfig.scale)
                                             wrapMode: Text.WordWrap
                                         }
                                     }
                                 }
 
-                                Text { text: "Стиль интерфейса"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14; font.bold: true }
+                                Text { text: "Стиль интерфейса"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -175,7 +174,7 @@ Flickable {
                                                     text: gs.label
                                                     color: Theme.fgMuted
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 11
+                                                    font.pixelSize: Math.round((11) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                                 Item {
@@ -229,8 +228,7 @@ Flickable {
                                                     text: Math.round(gs.value * 100) + "%"
                                                     color: Theme.fg
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 10
-                                                }
+                                                    font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             }
 
                                             Item {
@@ -272,7 +270,7 @@ Flickable {
                                                             elide: Text.ElideRight
                                                             color: active ? Theme.onAccent : Theme.fg
                                                             font.family: FontConfig.family
-                                                            font.pixelSize: 10
+                                                            font.pixelSize: Math.round((10) * FontConfig.scale)
                                                             font.bold: active
                                                         }
 
@@ -297,8 +295,7 @@ Flickable {
                                                 color: Theme.fgMuted
                                                 wrapMode: Text.Wrap
                                                 font.family: FontConfig.family
-                                                font.pixelSize: 10
-                                            }
+                                                font.pixelSize: Math.round((10) * FontConfig.scale)}
 
                                             Item {
                                                 width: parent.width
@@ -338,8 +335,7 @@ Flickable {
                                                             elide: Text.ElideRight
                                                             color: enabledFlag ? Theme.onAccent : Theme.fg
                                                             font.family: FontConfig.family
-                                                            font.pixelSize: 10
-                                                        }
+                                                            font.pixelSize: Math.round((10) * FontConfig.scale)}
 
                                                         MouseArea {
                                                             id: toggleMouse
@@ -358,7 +354,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: "Matugen (автоподбор цветов)"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14; font.bold: true }
+                                Text { text: "Matugen (автоподбор цветов)"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -396,8 +392,7 @@ Flickable {
                                                     text: "󰸉"
                                                     color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.accent
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 18
-                                                }
+                                                    font.pixelSize: Math.round((18) * FontConfig.scale)}
 
                                                 ColumnLayout {
                                                     Layout.fillWidth: true
@@ -411,7 +406,7 @@ Flickable {
                                                         elide: Text.ElideRight
                                                         color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
                                                         font.family: FontConfig.family
-                                                        font.pixelSize: 12
+                                                        font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
                                                     }
 
@@ -423,8 +418,7 @@ Flickable {
                                                         elide: Text.ElideRight
                                                         color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
                                                         font.family: FontConfig.family
-                                                        font.pixelSize: 10
-                                                    }
+                                                        font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
 
                                                 Rectangle {
@@ -441,8 +435,7 @@ Flickable {
                                                         text: cc.wallpaperColorMode === "dark" ? I18n.dark : I18n.light
                                                         color: cc.activeColorPreset === modelData.id && cc.wallpaperColorMode === "dark" ? Theme.fg : (cc.wallpaperColorMode === "light" ? Theme.bg : Theme.fg)
                                                         font.family: FontConfig.family
-                                                        font.pixelSize: 10
-                                                    }
+                                                        font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                     MouseArea {
                                                         anchors.fill: parent
                                                         cursorShape: Qt.PointingHandCursor
@@ -469,8 +462,8 @@ Flickable {
 
                                 Row {
                                     spacing: 8
-                                    Text { text: "󰖔"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14 }
-                                    Text { text: "Тёмные темы"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14; font.bold: true }
+                                    Text { text: "󰖔"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                    Text { text: "Тёмные темы"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                 }
 
                                 Item {
@@ -535,7 +528,7 @@ Flickable {
                                                         elide: Text.ElideRight
                                                         color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
                                                         font.family: FontConfig.family
-                                                        font.pixelSize: 12
+                                                        font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
                                                     }
 
@@ -547,8 +540,7 @@ Flickable {
                                                         elide: Text.ElideRight
                                                         color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
                                                         font.family: FontConfig.family
-                                                        font.pixelSize: 10
-                                                    }
+                                                        font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
 
                                                 Text {
@@ -557,8 +549,7 @@ Flickable {
                                                     text: "󰄬"
                                                     color: Theme.onAccent
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 12
-                                                }
+                                                    font.pixelSize: Math.round((12) * FontConfig.scale)}
                                             }
 
                                             MouseArea {
@@ -574,8 +565,8 @@ Flickable {
 
                                 Row {
                                     spacing: 8
-                                    Text { text: "󰖨"; color: Theme.yellow; font.family: FontConfig.family; font.pixelSize: 14 }
-                                    Text { text: "Светлые темы"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14; font.bold: true }
+                                    Text { text: "󰖨"; color: Theme.yellow; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                    Text { text: "Светлые темы"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                 }
 
                                 Item {
@@ -641,7 +632,7 @@ Flickable {
                                                         elide: Text.ElideRight
                                                         color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
                                                         font.family: FontConfig.family
-                                                        font.pixelSize: 12
+                                                        font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
                                                     }
 
@@ -653,8 +644,7 @@ Flickable {
                                                         elide: Text.ElideRight
                                                         color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
                                                         font.family: FontConfig.family
-                                                        font.pixelSize: 10
-                                                    }
+                                                        font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
 
                                                 Text {
@@ -663,8 +653,7 @@ Flickable {
                                                     text: "󰄬"
                                                     color: Theme.onAccent
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 12
-                                                }
+                                                    font.pixelSize: Math.round((12) * FontConfig.scale)}
                                             }
 
                                             MouseArea {
@@ -695,7 +684,7 @@ Flickable {
                                             text: "Стиль сохраняется в ui-style.json в XDG config. «Автоподбор цветов» берёт палитру из waypaper (matugen image, dark/light)."
                                             color: Theme.fgMuted
                                             font.family: FontConfig.family
-                                            font.pixelSize: 10
+                                            font.pixelSize: Math.round((10) * FontConfig.scale)
                                             wrapMode: Text.WordWrap
                                         }
                                     }

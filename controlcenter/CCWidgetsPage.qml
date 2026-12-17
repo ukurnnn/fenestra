@@ -35,7 +35,7 @@ Flickable {
             text: "Часы на рабочем столе"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 14
+            font.pixelSize: Math.round((14) * FontConfig.scale)
             font.bold: true
         }
 
@@ -52,7 +52,7 @@ Flickable {
                 text: WidgetConfig.editMode ? "Завершить редактирование" : "Редактировать виджеты"
                 color: WidgetConfig.editMode ? Theme.onAccent : Theme.fg
                 font.family: FontConfig.family
-                font.pixelSize: 11
+                font.pixelSize: Math.round((11) * FontConfig.scale)
                 font.bold: true
             }
 
@@ -76,8 +76,7 @@ Flickable {
                 text: "Сбросить положение"
                 color: Theme.fgMuted
                 font.family: FontConfig.family
-                font.pixelSize: 11
-            }
+                font.pixelSize: Math.round((11) * FontConfig.scale)}
 
             MouseArea {
                 anchors.fill: parent
@@ -104,8 +103,7 @@ Flickable {
                     text: "Размер часов"
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 11
-                }
+                    font.pixelSize: Math.round((11) * FontConfig.scale)}
 
                 Slider {
                     id: clockScaleSlider
@@ -163,8 +161,7 @@ Flickable {
                     text: "Размер статистики"
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 11
-                }
+                    font.pixelSize: Math.round((11) * FontConfig.scale)}
 
                 Slider {
                     id: statsScaleSlider
@@ -235,7 +232,7 @@ Flickable {
             text: "Статистика"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 14
+            font.pixelSize: Math.round((14) * FontConfig.scale)
             font.bold: true
         }
 
@@ -244,7 +241,7 @@ Flickable {
             text: "Кольца или живой график за последние 60 секунд."
             color: Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 10
+            font.pixelSize: Math.round((10) * FontConfig.scale)
             wrapMode: Text.WordWrap
         }
 
@@ -281,7 +278,7 @@ Flickable {
             text: "Угол часов"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 13
+            font.pixelSize: Math.round((13) * FontConfig.scale)
             font.bold: true
         }
 
@@ -317,14 +314,13 @@ Flickable {
             visible: WidgetConfig.clockPosition === "custom"
             color: Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 10
-        }
+            font.pixelSize: Math.round((10) * FontConfig.scale)}
 
         Text {
             text: "Угол статистики"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 13
+            font.pixelSize: Math.round((13) * FontConfig.scale)
             font.bold: true
         }
 
@@ -360,14 +356,13 @@ Flickable {
             visible: WidgetConfig.statsPosition === "custom"
             color: Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 10
-        }
+            font.pixelSize: Math.round((10) * FontConfig.scale)}
 
         Text {
             text: "Расположение метрик"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 13
+            font.pixelSize: Math.round((13) * FontConfig.scale)
             font.bold: true
         }
 
@@ -402,7 +397,7 @@ Flickable {
             text: "Видимость и секунды"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 13
+            font.pixelSize: Math.round((13) * FontConfig.scale)
             font.bold: true
         }
 

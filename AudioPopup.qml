@@ -301,14 +301,13 @@ PopupWindow {
                         text: "󰕾"
                         color: Theme.accent
                         font.family: FontConfig.family
-                        font.pixelSize: 16
-                    }
+                        font.pixelSize: Math.round((16) * FontConfig.scale)}
 
                     Text {
                         text: "Звук"
                         color: Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: 15
+                        font.pixelSize: Math.round((15) * FontConfig.scale)
                         font.bold: true
                     }
                 }
@@ -335,8 +334,7 @@ PopupWindow {
                                 text: root.sinkAudio && root.sinkAudio.muted ? "󰝟" : "󰕾"
                                 color: root.sinkAudio && root.sinkAudio.muted ? Theme.red : Theme.accent
                                 font.family: FontConfig.family
-                                font.pixelSize: 16
-
+                                font.pixelSize: Math.round((16) * FontConfig.scale)
                                 MouseArea {
                                     anchors.fill: parent
                                     anchors.margins: -6
@@ -356,7 +354,7 @@ PopupWindow {
                                     text: root.nodeName(root.sink)
                                     color: Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.round((12) * FontConfig.scale)
                                     elide: Text.ElideRight
                                 }
 
@@ -364,8 +362,7 @@ PopupWindow {
                                     text: "Вывод"
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: 10
-                                }
+                                    font.pixelSize: Math.round((10) * FontConfig.scale)}
                             }
 
                             Text {
@@ -373,8 +370,7 @@ PopupWindow {
                                 text: root.sinkAudio ? Math.round(root.sinkAudio.volume * 100) + "%" : "--"
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family
-                                font.pixelSize: 12
-                            }
+                                font.pixelSize: Math.round((12) * FontConfig.scale)}
                         }
 
                         Item {
@@ -441,8 +437,7 @@ PopupWindow {
                                         text: root.batteryIcon(modelData.percent)
                                         color: root.batteryColor(modelData.percent)
                                         font.family: FontConfig.family
-                                        font.pixelSize: 14
-                                    }
+                                        font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
@@ -450,7 +445,7 @@ PopupWindow {
                                         text: modelData.name
                                         color: Theme.fg
                                         font.family: FontConfig.family
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.round((11) * FontConfig.scale)
                                         elide: Text.ElideRight
                                     }
 
@@ -459,8 +454,7 @@ PopupWindow {
                                         text: modelData.percent + "%"
                                         color: Theme.fgMuted
                                         font.family: FontConfig.family
-                                        font.pixelSize: 11
-                                    }
+                                        font.pixelSize: Math.round((11) * FontConfig.scale)}
                                 }
                             }
                         }
@@ -512,8 +506,7 @@ PopupWindow {
                                                     text: (root.sink && root.sink === modelData) ? "󰄬" : "󰓃"
                                                     color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 14
-                                                }
+                                                    font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
@@ -522,7 +515,7 @@ PopupWindow {
                                                     text: root.nodeName(modelData)
                                                     color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 10
+                                                    font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -564,8 +557,7 @@ PopupWindow {
                                 text: root.sourceAudio && root.sourceAudio.muted ? "󰍭" : "󰍬"
                                 color: root.sourceAudio && root.sourceAudio.muted ? Theme.red : Theme.accent
                                 font.family: FontConfig.family
-                                font.pixelSize: 16
-
+                                font.pixelSize: Math.round((16) * FontConfig.scale)
                                 MouseArea {
                                     anchors.fill: parent
                                     anchors.margins: -6
@@ -587,7 +579,7 @@ PopupWindow {
                                     text: root.nodeName(root.source)
                                     color: Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.round((12) * FontConfig.scale)
                                     elide: Text.ElideRight
                                 }
 
@@ -595,8 +587,7 @@ PopupWindow {
                                     text: "Микрофон"
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: 10
-                                }
+                                    font.pixelSize: Math.round((10) * FontConfig.scale)}
                             }
 
                             Text {
@@ -604,8 +595,7 @@ PopupWindow {
                                 text: root.sourceAudio ? Math.round(root.sourceAudio.volume * 100) + "%" : "--"
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family
-                                font.pixelSize: 12
-                            }
+                                font.pixelSize: Math.round((12) * FontConfig.scale)}
                         }
 
                         Item {
@@ -698,8 +688,7 @@ PopupWindow {
                                                     text: (root.source && root.source === modelData) ? "󰄬" : "󰍬"
                                                     color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 14
-                                                }
+                                                    font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
@@ -708,7 +697,7 @@ PopupWindow {
                                                     text: root.nodeName(modelData)
                                                     color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: 10
+                                                    font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -745,7 +734,7 @@ PopupWindow {
                             text: "Приложения"
                             color: Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: 12
+                            font.pixelSize: Math.round((12) * FontConfig.scale)
                             font.bold: true
                         }
 
@@ -774,8 +763,7 @@ PopupWindow {
                                         text: (modelData.audio && modelData.audio.muted) ? "󰝟" : "󰎈"
                                         color: (modelData.audio && modelData.audio.muted) ? Theme.red : Theme.accent
                                         font.family: FontConfig.family
-                                        font.pixelSize: 14
-
+                                        font.pixelSize: Math.round((14) * FontConfig.scale)
                                         MouseArea {
                                             anchors.fill: parent
                                             anchors.margins: -6
@@ -792,7 +780,7 @@ PopupWindow {
                                         text: root.streamLabel(modelData)
                                         color: Theme.fg
                                         font.family: FontConfig.family
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.round((11) * FontConfig.scale)
                                         elide: Text.ElideRight
                                     }
 
@@ -803,8 +791,7 @@ PopupWindow {
                                         text: modelData.audio ? Math.round(modelData.audio.volume * 100) + "%" : "--"
                                         color: Theme.fgMuted
                                         font.family: FontConfig.family
-                                        font.pixelSize: 11
-                                    }
+                                        font.pixelSize: Math.round((11) * FontConfig.scale)}
                                 }
 
                                 Item {

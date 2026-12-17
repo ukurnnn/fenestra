@@ -172,6 +172,7 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` (default: 
 |---|---|---|
 | `configVersion` | number | Config schema version (current: `1`). |
 | `family` | string | Active font family. Must be one of the families listed in `FontConfig.qml` (`availableFonts`); invalid values fall back to the default. |
+| `scale` | number | Global font scale multiplier applied to every `font.pixelSize` (clamped to `0.8`–`1.5`, default `1.0`). Changed via the size presets/slider on the same page. |
 
 Curated families (all Nerd Font–patched, so bar/UI glyphs keep rendering): `JetBrainsMono Nerd Font` (default), `FiraCode Nerd Font`, `Hack Nerd Font`, `CaskaydiaCove Nerd Font`, `SauceCodePro Nerd Font`, `MesloLGS Nerd Font`. The extra families are not bundled — install them into your user font dir (`pacman -S ttf-firacode-nerd ttf-hack-nerd …` or the Nerd Fonts releases into `~/.local/share/fonts`) so the tiles render in their own typeface; otherwise they fall back to an available font.
 

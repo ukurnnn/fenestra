@@ -276,8 +276,7 @@ PanelWindow {
                             text: "󰣆"
                             color: Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: Math.round(root.iconCellSize * root.iconFill * 0.82)
-                        }
+                            font.pixelSize: Math.round((Math.round(root.iconCellSize * root.iconFill * 0.82)) * FontConfig.scale)}
                     }
 
                     Rectangle {

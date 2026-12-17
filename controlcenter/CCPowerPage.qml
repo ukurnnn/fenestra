@@ -40,9 +40,9 @@ Flickable {
                                         RowLayout {
                                             width: parent.width
                                             spacing: 8
-                                            Text { text: "󰾅"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: 16 }
-                                            Text { Layout.fillWidth: true; text: "Профиль питания"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
-                                            Text { text: PowerProfileService.labelFor(PowerProfileService.current); color: Theme.accent; font.family: FontConfig.family; font.pixelSize: 11; font.bold: true }
+                                            Text { text: "󰾅"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
+                                            Text { Layout.fillWidth: true; text: "Профиль питания"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
+                                            Text { text: PowerProfileService.labelFor(PowerProfileService.current); color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
                                         }
 
                                         Item {
@@ -78,8 +78,8 @@ Flickable {
                                                         property bool active: ccProfileSlider.currentIndex === index
                                                         Column {
                                                             anchors.centerIn: parent; spacing: 1
-                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: 14 }
-                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 9 }
+                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                                         }
                                                         MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: PowerProfileService.setProfile(modelData) }
                                                     }
@@ -90,7 +90,7 @@ Flickable {
                                         Text {
                                             width: parent.width
                                             text: PowerProfileService.statusMessage
-                                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap
                                         }
                                     }
                                 }
@@ -147,15 +147,14 @@ Flickable {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         text: modelData.icon
                                                         color: modelData.danger ? Theme.red : Theme.fg
-                                                        font.family: FontConfig.family; font.pixelSize: 20
-                                                    }
+                                                        font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         width: 84
                                                         horizontalAlignment: Text.AlignHCenter
                                                         text: modelData.label
                                                         color: Theme.fg
-                                                        font.family: FontConfig.family; font.pixelSize: 10
+                                                        font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                         elide: Text.ElideRight
                                                     }
                                                     Text {
@@ -163,8 +162,7 @@ Flickable {
                                                         visible: modelData.danger
                                                         text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : "Удержать"
                                                         color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
-                                                        font.family: FontConfig.family; font.pixelSize: 10
-                                                    }
+                                                        font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
 
                                                 MouseArea {

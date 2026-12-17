@@ -78,14 +78,13 @@ PanelWindow {
                     text: root.icon
                     color: root.muted ? Theme.red : (Theme.mediaAccentActive ? Theme.mediaAccent : Theme.accent)
                     font.family: FontConfig.family
-                    font.pixelSize: 18
-                }
+                    font.pixelSize: Math.round((18) * FontConfig.scale)}
 
                 Text {
                     text: root.label
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 13
+                    font.pixelSize: Math.round((13) * FontConfig.scale)
                     font.bold: true
                     elide: Text.ElideRight
                     Layout.maximumWidth: 260

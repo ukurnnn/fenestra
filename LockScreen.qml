@@ -125,7 +125,7 @@ ShellRoot {
                         text: Qt.formatDateTime(clock.date, "HH:mm")
                         color: Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: Math.round(92 * surface.uiScale)
+                        font.pixelSize: Math.round((Math.round(92 * surface.uiScale)) * FontConfig.scale)
                         font.bold: true
                     }
 
@@ -135,8 +135,7 @@ ShellRoot {
                         text: root.dateLabel()
                         color: Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: Math.round(18 * surface.uiScale)
-                    }
+                        font.pixelSize: Math.round((Math.round(18 * surface.uiScale)) * FontConfig.scale)}
 
                     Item { Layout.preferredHeight: Math.round(34 * surface.uiScale) }
 
@@ -164,15 +163,14 @@ ShellRoot {
                                 text: "󰌾"
                                 color: Theme.accent
                                 font.family: FontConfig.family
-                                font.pixelSize: Math.round(26 * surface.uiScale)
-                            }
+                                font.pixelSize: Math.round((Math.round(26 * surface.uiScale)) * FontConfig.scale)}
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.userName
                                 color: Theme.fg
                                 font.family: FontConfig.family
-                                font.pixelSize: Math.round(14 * surface.uiScale)
+                                font.pixelSize: Math.round((Math.round(14 * surface.uiScale)) * FontConfig.scale)
                                 font.bold: true
                             }
 
@@ -181,8 +179,7 @@ ShellRoot {
                                 text: "Введите пароль"
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family
-                                font.pixelSize: Math.max(10, Math.round(11 * surface.uiScale))
-                            }
+                                font.pixelSize: Math.round((Math.max(10, Math.round(11 * surface.uiScale))) * FontConfig.scale)}
 
                             Item { width: 1; height: 2 }
 
@@ -206,7 +203,7 @@ ShellRoot {
                                     placeholderTextColor: Theme.fgMuted
                                     color: Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.round((12) * FontConfig.scale)
                                     echoMode: TextInput.Password
                                     passwordCharacter: "•"
                                     background: null
@@ -236,7 +233,7 @@ ShellRoot {
                                 text: root.authenticating ? "Проверка…" : root.errorText
                                 color: root.authenticating ? Theme.fgMuted : Theme.red
                                 font.family: FontConfig.family
-                                font.pixelSize: Math.max(10, Math.round(11 * surface.uiScale))
+                                font.pixelSize: Math.round((Math.max(10, Math.round(11 * surface.uiScale))) * FontConfig.scale)
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
                             }
@@ -255,7 +252,7 @@ ShellRoot {
                                     text: root.authenticating ? "Проверка…" : "Разблокировать"
                                     color: parent.active ? Theme.bg : Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.round((12) * FontConfig.scale)
                                     font.bold: true
                                 }
 

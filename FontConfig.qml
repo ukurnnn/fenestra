@@ -25,6 +25,18 @@ Item {
     // Активное семейство шрифта всего интерфейса.
     property string family: defaultFamily
 
+    // Глобальный масштаб шрифта (множитель ко всем font.pixelSize).
+    readonly property real minScale: 0.8
+    readonly property real maxScale: 1.5
+    readonly property var scalePresets: [0.9, 1.0, 1.1, 1.25]
+    property real scale: 1.0
+
+    function clampScale(v) {
+        var s = Number(v)
+        if (isNaN(s)) return 1.0
+        return Math.max(minScale, Math.min(maxScale, s))
+    }
+
     function isValidFamily(f) {
         for (var i = 0; i < availableFonts.length; i++)
             if (availableFonts[i].family === f) return true
@@ -41,8 +53,14 @@ Item {
         if (isValidFamily(f)) { root.family = f; save() }
     }
 
+    function setScale(v) {
+        var s = clampScale(v)
+        if (s !== root.scale) { root.scale = s; save() }
+    }
+
     function reset() {
         root.family = defaultFamily
+        root.scale = 1.0
         save()
     }
 
@@ -67,6 +85,11 @@ Item {
             if (!obj || typeof obj !== "object") return false
             if (obj.family !== undefined) {
                 if (root.isValidFamily(obj.family)) root.family = obj.family
+                else root._configSanitized = true
+            }
+            if (obj.scale !== undefined) {
+                var s = Number(obj.scale)
+                if (!isNaN(s) && s >= root.minScale && s <= root.maxScale) root.scale = s
                 else root._configSanitized = true
             }
             if (fromDefault) {
@@ -113,7 +136,7 @@ Item {
 
     function save() {
         try {
-            var obj = { configVersion: root.configVersion, family: root.family }
+            var obj = { configVersion: root.configVersion, family: root.family, scale: root.scale }
             var json = JSON.stringify(obj).replace(/'/g, "'\\''")
             var dir = root.configDir.replace(/'/g, "'\\''")
             var path = root.configPath.replace(/'/g, "'\\''")

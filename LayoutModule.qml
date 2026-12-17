@@ -19,15 +19,14 @@ Item {
             text: "󰌌"
             color: Theme.accent
             font.family: FontConfig.family
-            font.pixelSize: 14
-        }
+            font.pixelSize: Math.round((14) * FontConfig.scale)}
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: root.currentLayout
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 13
+            font.pixelSize: Math.round((13) * FontConfig.scale)
             font.bold: true
         }
     }

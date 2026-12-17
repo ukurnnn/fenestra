@@ -11,7 +11,7 @@ Item {
         text: Theme.isDark ? "󰖙" : "󰖚"
         color: switchArea.containsMouse ? Theme.yellow : Theme.fg
         font.family: FontConfig.family
-        font.pixelSize: 15
+        font.pixelSize: Math.round((15) * FontConfig.scale)
         Behavior on color { ColorAnimation { duration: 150 } }
     }
 

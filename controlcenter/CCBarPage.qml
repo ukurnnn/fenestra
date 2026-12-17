@@ -29,7 +29,7 @@ Flickable {
                                     text: "Стиль бара"
                                     color: Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 14
+                                    font.pixelSize: Math.round((14) * FontConfig.scale)
                                     font.bold: true
                                 }
 
@@ -71,8 +71,7 @@ Flickable {
                                     text: "Текущий режим: " + (BarConfig.style === "full" ? "монолитный на всю ширину (от края до края)" : (BarConfig.style === "monolithic" ? "монолитный (плавающий)" : (BarConfig.style === "dynamic" ? "Dynamic Island (по центру, растёт в обе стороны)" : "островки")))
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: 11
-                                }
+                                    font.pixelSize: Math.round((11) * FontConfig.scale)}
 
                                 Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
 
@@ -80,7 +79,7 @@ Flickable {
                                     text: "Модули бара"
                                     color: Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 14
+                                    font.pixelSize: Math.round((14) * FontConfig.scale)
                                     font.bold: true
                                 }
 
@@ -89,7 +88,7 @@ Flickable {
                                     text: "Расположение как на баре: слева, центр, справа. Меняйте секцию, порядок и видимость — изменения применяются сразу."
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: 10
+                                    font.pixelSize: Math.round((10) * FontConfig.scale)
                                     wrapMode: Text.WordWrap
                                 }
 
@@ -108,7 +107,7 @@ Flickable {
                                         text: "󰉢  Слева      ·      󰘞  Центр      ·      󰉣  Справа"
                                         color: Theme.fgMuted
                                         font.family: FontConfig.family
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.round((11) * FontConfig.scale)
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -153,8 +152,8 @@ Flickable {
                                                     Row {
                                                         anchors.centerIn: parent
                                                         spacing: 6
-                                                        Text { text: sectionCard.modelData.icon; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: 13 }
-                                                        Text { text: sectionCard.modelData.title; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 12; font.bold: true }
+                                                        Text { text: sectionCard.modelData.icon; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
+                                                        Text { text: sectionCard.modelData.title; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true }
                                                     }
                                                 }
 
@@ -206,8 +205,7 @@ Flickable {
                                                                         anchors.centerIn: parent
                                                                         text: isHidden ? "󰈉" : "󰈈"
                                                                         color: isHidden ? Theme.fgMuted : Theme.accent
-                                                                        font.family: FontConfig.family; font.pixelSize: 13
-                                                                    }
+                                                                        font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
                                                                     MouseArea {
                                                                         id: visMouse
                                                                         anchors.fill: parent
@@ -221,15 +219,14 @@ Flickable {
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     text: moduleCard.meta.icon
                                                                     color: isHidden ? Theme.fgMuted : Theme.fg
-                                                                    font.family: FontConfig.family; font.pixelSize: 13
-                                                                }
+                                                                    font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
 
                                                                 Text {
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     width: Math.max(20, parent.width - 108)
                                                                     text: moduleCard.meta.name
                                                                     color: isHidden ? Theme.fgMuted : Theme.fg
-                                                                    font.family: FontConfig.family; font.pixelSize: 11
+                                                                    font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                                                     elide: Text.ElideRight
                                                                 }
 
@@ -238,7 +235,7 @@ Flickable {
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     color: upMouse.containsMouse ? Theme.chipFill : "transparent"
                                                                     opacity: index > 0 ? 1 : 0.35
-                                                                    Text { anchors.centerIn: parent; text: "󰁝"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 12 }
+                                                                    Text { anchors.centerIn: parent; text: "󰁝"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
                                                                     MouseArea {
                                                                         id: upMouse; anchors.fill: parent; hoverEnabled: true
                                                                         cursorShape: index > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -252,7 +249,7 @@ Flickable {
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     color: downMouse.containsMouse ? Theme.chipFill : "transparent"
                                                                     opacity: index < moduleCard.secLen - 1 ? 1 : 0.35
-                                                                    Text { anchors.centerIn: parent; text: "󰁅"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 12 }
+                                                                    Text { anchors.centerIn: parent; text: "󰁅"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
                                                                     MouseArea {
                                                                         id: downMouse; anchors.fill: parent; hoverEnabled: true
                                                                         cursorShape: index < moduleCard.secLen - 1 ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -293,8 +290,8 @@ Flickable {
                                                                             Row {
                                                                                 anchors.centerIn: parent
                                                                                 spacing: 4
-                                                                                Text { text: modelData.icon; color: active ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
-                                                                                Text { width: 34; text: modelData.label; color: active ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: 9; elide: Text.ElideRight }
+                                                                                Text { text: modelData.icon; color: active ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                                                                Text { width: 34; text: modelData.label; color: active ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
                                                                             }
 
                                                                             MouseArea {
@@ -315,8 +312,7 @@ Flickable {
                                                                 text: "Скрыт на баре"
                                                                 color: Theme.fgMuted
                                                                 font.family: FontConfig.family
-                                                                font.pixelSize: 9
-                                                            }
+                                                                font.pixelSize: Math.round((9) * FontConfig.scale)}
                                                         }
                                                     }
                                                 }

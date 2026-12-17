@@ -99,15 +99,14 @@ PanelWindow {
                     text: "󰔎"
                     color: Theme.accent
                     font.family: FontConfig.family
-                    font.pixelSize: 18
-                }
+                    font.pixelSize: Math.round((18) * FontConfig.scale)}
 
                 Text {
                     Layout.fillWidth: true
                     text: "Тема оформления"
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 16
+                    font.pixelSize: Math.round((16) * FontConfig.scale)
                     font.bold: true
                 }
 
@@ -115,7 +114,7 @@ PanelWindow {
                     text: "󰅖"
                     color: closeArea.containsMouse ? Theme.red : Theme.overlay
                     font.family: FontConfig.family
-                    font.pixelSize: 16
+                    font.pixelSize: Math.round((16) * FontConfig.scale)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     MouseArea {
@@ -172,14 +171,13 @@ PanelWindow {
                                 text: "󰖙"
                                 color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.onAccent : Theme.fg
                                 font.family: FontConfig.family
-                                font.pixelSize: 28
-                            }
+                                font.pixelSize: Math.round((28) * FontConfig.scale)}
                             Text {
                                 width: parent.width
                                 text: "Mocha"
                                 color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.onAccent : Theme.fgMuted
                                 font.family: FontConfig.family
-                                font.pixelSize: 12
+                                font.pixelSize: Math.round((12) * FontConfig.scale)
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
@@ -215,14 +213,13 @@ PanelWindow {
                                 text: "󰖚"
                                 color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.onAccent : Theme.fg
                                 font.family: FontConfig.family
-                                font.pixelSize: 28
-                            }
+                                font.pixelSize: Math.round((28) * FontConfig.scale)}
                             Text {
                                 width: parent.width
                                 text: "Latte"
                                 color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.onAccent : Theme.fgMuted
                                 font.family: FontConfig.family
-                                font.pixelSize: 12
+                                font.pixelSize: Math.round((12) * FontConfig.scale)
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
@@ -248,8 +245,7 @@ PanelWindow {
                 text: "← → выбрать · Enter применить · Esc закрыть"
                 color: Theme.fgMuted
                 font.family: FontConfig.family
-                font.pixelSize: 10
-            }
+                font.pixelSize: Math.round((10) * FontConfig.scale)}
         }
     }
 }

@@ -933,7 +933,7 @@ PanelWindow {
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: 12
+                        font.pixelSize: Math.round((12) * FontConfig.scale)
                         background: null
                         focus: true
                         selectByMouse: true
@@ -1021,8 +1021,7 @@ PanelWindow {
                                     text: glyph
                                     color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 14
-                                }
+                                    font.pixelSize: Math.round((14) * FontConfig.scale)}
                             }
 
                             ColumnLayout {
@@ -1038,7 +1037,7 @@ PanelWindow {
                                         text: isApp ? (modelData.app.name || "") : (modelData.title || "")
                                         color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fg
                                         font.family: FontConfig.family
-                                        font.pixelSize: 12
+                                        font.pixelSize: Math.round((12) * FontConfig.scale)
                                         font.bold: true
                                         elide: Text.ElideRight
                                     }
@@ -1055,7 +1054,7 @@ PanelWindow {
                                             text: modelData.badge || ""
                                             color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fgMuted
                                             font.family: FontConfig.family
-                                            font.pixelSize: 8
+                                            font.pixelSize: Math.round((8) * FontConfig.scale)
                                             font.bold: true
                                         }
                                     }
@@ -1067,7 +1066,7 @@ PanelWindow {
                                     text: isApp ? (modelData.app.genericName || modelData.app.comment || "") : (modelData.subtitle || "")
                                     color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: 9
+                                    font.pixelSize: Math.round((9) * FontConfig.scale)
                                     elide: Text.ElideRight
                                 }
                             }

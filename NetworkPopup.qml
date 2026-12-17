@@ -278,15 +278,14 @@ PopupWindow {
                         text: "󰖩"
                         color: Theme.accent
                         font.family: FontConfig.family
-                        font.pixelSize: 16
-                    }
+                        font.pixelSize: Math.round((16) * FontConfig.scale)}
 
                     Text {
                         width: parent.width - 70
                         text: "Сеть"
                         color: Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: 15
+                        font.pixelSize: Math.round((15) * FontConfig.scale)
                         font.bold: true
                     }
 
@@ -295,8 +294,7 @@ PopupWindow {
                         color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
                         Behavior on color { ColorAnimation { duration: 150 } }
                         font.family: FontConfig.family
-                        font.pixelSize: 14
-
+                        font.pixelSize: Math.round((14) * FontConfig.scale)
                         MouseArea {
                             id: refreshArea
                             anchors.fill: parent
@@ -342,8 +340,7 @@ PopupWindow {
                                 }
                                 color: root.connType === "none" ? Theme.red : Theme.green
                                 font.family: FontConfig.family
-                                font.pixelSize: 22
-                            }
+                                font.pixelSize: Math.round((22) * FontConfig.scale)}
 
                             Column {
                                 width: parent.width - 40
@@ -358,7 +355,7 @@ PopupWindow {
                                     }
                                     color: Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 14
+                                    font.pixelSize: Math.round((14) * FontConfig.scale)
                                     font.bold: true
                                     elide: Text.ElideRight
                                 }
@@ -375,7 +372,7 @@ PopupWindow {
                                     }
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: 11
+                                    font.pixelSize: Math.round((11) * FontConfig.scale)
                                     elide: Text.ElideRight
                                 }
                             }
@@ -391,15 +388,15 @@ PopupWindow {
                             Column {
                                 width: (parent.width - 10) / 2
                                 spacing: 2
-                                Text { text: "󰁅 Загрузка"; color: Theme.green; font.family: FontConfig.family; font.pixelSize: 10 }
-                                Text { text: root.formatSpeed(root.rxSpeed); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
+                                Text { text: "󰁅 Загрузка"; color: Theme.green; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                Text { text: root.formatSpeed(root.rxSpeed); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
                             }
 
                             Column {
                                 width: (parent.width - 10) / 2
                                 spacing: 2
-                                Text { text: "󰁝 Отдача"; color: Theme.orange; font.family: FontConfig.family; font.pixelSize: 10 }
-                                Text { text: root.formatSpeed(root.txSpeed); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
+                                Text { text: "󰁝 Отдача"; color: Theme.orange; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                Text { text: root.formatSpeed(root.txSpeed); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
                             }
                         }
 
@@ -482,8 +479,8 @@ PopupWindow {
                                 anchors.bottom: parent.bottom
                                 anchors.margins: 6
                                 spacing: 8
-                                Text { text: "↓"; color: Theme.green; font.family: FontConfig.family; font.pixelSize: 9 }
-                                Text { text: "↑"; color: Theme.orange; font.family: FontConfig.family; font.pixelSize: 9 }
+                                Text { text: "↓"; color: Theme.green; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
+                                Text { text: "↑"; color: Theme.orange; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                             }
                         }
                     }
@@ -498,7 +495,7 @@ PopupWindow {
                         text: "Wi-Fi сети"
                         color: Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: 13
+                        font.pixelSize: Math.round((13) * FontConfig.scale)
                         font.bold: true
                     }
 
@@ -506,7 +503,7 @@ PopupWindow {
                         text: root.scanning ? "(поиск...)" : ""
                         color: Theme.fgMuted
                         font.family: FontConfig.family
-                        font.pixelSize: 11
+                        font.pixelSize: Math.round((11) * FontConfig.scale)
                         visible: root.scanning
                     }
                 }
@@ -558,8 +555,7 @@ PopupWindow {
                                             text: root.signalIcon(modelData.signal)
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.green
                                             font.family: FontConfig.family
-                                            font.pixelSize: 14
-                                        }
+                                            font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
@@ -568,7 +564,7 @@ PopupWindow {
                                             text: modelData.ssid
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                             font.family: FontConfig.family
-                                            font.pixelSize: 11
+                                            font.pixelSize: Math.round((11) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }
 
@@ -579,7 +575,7 @@ PopupWindow {
                                             text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.openNetwork
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                             font.family: FontConfig.family
-                                            font.pixelSize: 10
+                                            font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }
 
@@ -590,7 +586,7 @@ PopupWindow {
                                             text: modelData.inUse ? "Подключено" : modelData.signal + "%"
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                             font.family: FontConfig.family
-                                            font.pixelSize: 10
+                                            font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -642,15 +638,13 @@ PopupWindow {
                             text: root.wifiEnabled ? "󰖩" : "󰖪"
                             color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: 13
-                        }
+                            font.pixelSize: Math.round((13) * FontConfig.scale)}
 
                         Text {
                             text: root.wifiEnabled ? "Выключить Wi-Fi" : "Включить Wi-Fi"
                             color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: 12
-                        }
+                            font.pixelSize: Math.round((12) * FontConfig.scale)}
                     }
 
                     MouseArea {

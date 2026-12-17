@@ -140,20 +140,19 @@ Flickable {
                 Text {
                     text: "󰅐"
                     color: Theme.accent
-                    font.family: FontConfig.family; font.pixelSize: 15
-                }
+                    font.family: FontConfig.family; font.pixelSize: Math.round((15) * FontConfig.scale)}
                 Text {
                     Layout.fillWidth: true
                     text: "Расписание DND: " + NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
                           + (NotificationService.scheduleActive ? " · действует сейчас" : "")
                     color: Theme.fg
-                    font.family: FontConfig.family; font.pixelSize: 11
+                    font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                     elide: Text.ElideRight
                 }
                 Text {
                     text: "Изменить"
                     color: Theme.accent
-                    font.family: FontConfig.family; font.pixelSize: 11; font.bold: true
+                    font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                 }
             }
 
@@ -171,7 +170,7 @@ Flickable {
             text: "История уведомлений"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 12
+            font.pixelSize: Math.round((12) * FontConfig.scale)
             font.bold: true
         }
 
@@ -221,13 +220,12 @@ Flickable {
                         Text {
                             text: "󰂚"
                             color: Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: 13
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
                             text: modelData.kind === "header" ? (modelData.appName || "Приложение") : ""
                             color: Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: 12; font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true
                             elide: Text.ElideRight
                         }
                         Rectangle {
@@ -241,13 +239,12 @@ Flickable {
                                 anchors.centerIn: parent
                                 text: modelData.kind === "header" ? (modelData.items || 0) : 0
                                 color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 10
-                            }
+                                font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         }
                         Text {
                             text: "Очистить"
                             color: groupClearMouse.containsMouse ? Theme.red : Theme.fgMuted
-                            font.family: FontConfig.family; font.pixelSize: 10
+                            font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                             MouseArea {
                                 id: groupClearMouse
                                 anchors.fill: parent
@@ -285,19 +282,18 @@ Flickable {
                                 visible: rowWrap.notification.urgency === 2
                                 text: "Срочно"
                                 color: Theme.red
-                                font.family: FontConfig.family; font.pixelSize: 10; font.bold: true
+                                font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true
                             }
                             Text {
                                 text: rowWrap.notification.timestamp
                                       ? Qt.formatDateTime(rowWrap.notification.timestamp, "HH:mm") : ""
                                 color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 10
-                            }
+                                font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Item { Layout.fillWidth: true; height: 1 }
                             Text {
                                 text: "󰅖"
                                 color: nCloseMouse.containsMouse ? Theme.red : Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 12
+                                font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 MouseArea {
                                     id: nCloseMouse
                                     anchors.fill: parent
@@ -314,7 +310,7 @@ Flickable {
                             visible: (rowWrap.notification.summary || "") !== ""
                             text: rowWrap.notification.summary || ""
                             color: Theme.fg
-                            font.family: FontConfig.family; font.pixelSize: 13; font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true
                             elide: Text.ElideRight
                         }
                         Text {
@@ -322,7 +318,7 @@ Flickable {
                             visible: (rowWrap.notification.body || "") !== ""
                             text: rowWrap.notification.body || ""
                             color: Theme.fgMuted
-                            font.family: FontConfig.family; font.pixelSize: 11
+                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                             wrapMode: Text.WordWrap
                             maximumLineCount: 4
                             elide: Text.ElideRight
@@ -364,7 +360,7 @@ Flickable {
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.text || modelData.identifier || "Действие"
                                             color: aMouse.containsMouse ? Theme.onAccent : Theme.fg
-                                            font.family: FontConfig.family; font.pixelSize: 10
+                                            font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }
                                         MouseArea {

@@ -176,15 +176,14 @@ PanelWindow {
                     text: "󰅇"
                     color: Theme.accent
                     font.family: FontConfig.family
-                    font.pixelSize: 18
-                }
+                    font.pixelSize: Math.round((18) * FontConfig.scale)}
 
                 Text {
                     Layout.fillWidth: true
                     text: "Буфер обмена"
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 16
+                    font.pixelSize: Math.round((16) * FontConfig.scale)
                     font.bold: true
                 }
 
@@ -192,7 +191,7 @@ PanelWindow {
                     text: "󰆴"
                     color: clearArea.containsMouse ? Theme.red : Theme.overlay
                     font.family: FontConfig.family
-                    font.pixelSize: 15
+                    font.pixelSize: Math.round((15) * FontConfig.scale)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     MouseArea {
@@ -209,7 +208,7 @@ PanelWindow {
                     text: "󰅖"
                     color: closeArea.containsMouse ? Theme.red : Theme.overlay
                     font.family: FontConfig.family
-                    font.pixelSize: 16
+                    font.pixelSize: Math.round((16) * FontConfig.scale)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     MouseArea {
@@ -238,7 +237,7 @@ PanelWindow {
                     placeholderTextColor: Theme.fgMuted
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 13
+                    font.pixelSize: Math.round((13) * FontConfig.scale)
                     background: null
                     focus: true
                     selectByMouse: true
@@ -310,7 +309,7 @@ PanelWindow {
                                     text: "󰆴"
                                     color: deleteArea.containsMouse ? Theme.red : (hoverArea.containsMouse ? Theme.onAccent : Theme.overlay)
                                     font.family: FontConfig.family
-                                    font.pixelSize: 14
+                                    font.pixelSize: Math.round((14) * FontConfig.scale)
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     MouseArea {
@@ -337,7 +336,7 @@ PanelWindow {
                                     }
                                     color: hoverArea.containsMouse ? Theme.onAccent : Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 10
+                                    font.pixelSize: Math.round((10) * FontConfig.scale)
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 2
                                     elide: Text.ElideRight

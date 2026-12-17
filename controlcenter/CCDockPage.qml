@@ -51,7 +51,7 @@ Flickable {
             text: "Док"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 14
+            font.pixelSize: Math.round((14) * FontConfig.scale)
             font.bold: true
         }
 
@@ -59,7 +59,7 @@ Flickable {
             text: "Размер дока"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 12
+            font.pixelSize: Math.round((12) * FontConfig.scale)
             font.bold: true
         }
 
@@ -81,8 +81,7 @@ Flickable {
                     text: DockConfig.iconSize + " px"
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 11
-                }
+                    font.pixelSize: Math.round((11) * FontConfig.scale)}
 
                 Slider {
                     id: sizeSlider
@@ -126,7 +125,7 @@ Flickable {
             text: "Положение"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 12
+            font.pixelSize: Math.round((12) * FontConfig.scale)
             font.bold: true
         }
 
@@ -169,7 +168,7 @@ Flickable {
             text: "Приложения и порядок в доке"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 12
+            font.pixelSize: Math.round((12) * FontConfig.scale)
             font.bold: true
         }
 
@@ -177,8 +176,7 @@ Flickable {
             text: "Клик — закрепить или убрать · стрелки — порядок иконок в доке"
             color: Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 10
-        }
+            font.pixelSize: Math.round((10) * FontConfig.scale)}
 
         Item {
             id: appGridHost
@@ -262,8 +260,7 @@ Flickable {
                                 text: "󰣆"
                                 color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                 font.family: FontConfig.family
-                                font.pixelSize: Math.round(appGrid.tileHeight * 0.22)
-                            }
+                                font.pixelSize: Math.round((Math.round(appGrid.tileHeight * 0.22)) * FontConfig.scale)}
                         }
 
                         Text {
@@ -275,7 +272,7 @@ Flickable {
                             maximumLineCount: 2
                             color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: 11
+                            font.pixelSize: Math.round((11) * FontConfig.scale)
                             elide: Text.ElideRight
                         }
 
@@ -297,8 +294,7 @@ Flickable {
                                     text: "󰁍"
                                     color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 12
-                                }
+                                    font.pixelSize: Math.round((12) * FontConfig.scale)}
 
                                 MouseArea {
                                     id: orderLeftMouse
@@ -315,8 +311,7 @@ Flickable {
                                 text: appTile.pinned ? "󰅒" : "󰅓"
                                 color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : (appTile.pinned ? Theme.accent : Theme.fgMuted)
                                 font.family: FontConfig.family
-                                font.pixelSize: 14
-                            }
+                                font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                             Rectangle {
                                 visible: appTile.pinned
@@ -332,8 +327,7 @@ Flickable {
                                     text: "󰁔"
                                     color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 12
-                                }
+                                    font.pixelSize: Math.round((12) * FontConfig.scale)}
 
                                 MouseArea {
                                     id: orderRightMouse
@@ -358,7 +352,7 @@ Flickable {
             visible: DockConfig.resolvedPins.length === 0
             color: Theme.yellow
             font.family: FontConfig.family
-            font.pixelSize: 10
+            font.pixelSize: Math.round((10) * FontConfig.scale)
             wrapMode: Text.Wrap
         }
     }

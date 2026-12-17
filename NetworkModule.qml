@@ -80,7 +80,7 @@ Item {
             text: root.icon
             color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.yellow : root.stateColor
             font.family: FontConfig.family
-            font.pixelSize: 15
+            font.pixelSize: Math.round((15) * FontConfig.scale)
             Behavior on color { ColorAnimation { duration: 300 } }
         }
 
@@ -93,7 +93,7 @@ Item {
             }
             color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.yellow : Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 13
+            font.pixelSize: Math.round((13) * FontConfig.scale)
             elide: Text.ElideRight
             width: Math.min(implicitWidth, 150)
             Behavior on color { ColorAnimation { duration: 150 } }

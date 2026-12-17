@@ -288,7 +288,7 @@ PanelWindow {
         if (pageId === "dock") return 5 + (DockConfig.availableApps || []).length
         if (pageId === "widgets") return 17
         if (pageId === "colors") return colorsItemCount()
-        if (pageId === "fonts") return FontConfig.availableFonts.length + 1
+        if (pageId === "fonts") return FontConfig.availableFonts.length + FontConfig.scalePresets.length + 1
         if (pageId === "power") return 5
         if (pageId === "general") return 11
         return 0
@@ -414,8 +414,10 @@ PanelWindow {
             }
         } else if (currentPage === "fonts") {
             var fnts = FontConfig.availableFonts
+            var sp = FontConfig.scalePresets
             if (idx >= 0 && idx < fnts.length) FontConfig.setFamily(fnts[idx].family)
-            else if (idx === fnts.length) FontConfig.reset()
+            else if (idx >= fnts.length && idx < fnts.length + sp.length) FontConfig.setScale(sp[idx - fnts.length])
+            else if (idx === fnts.length + sp.length) FontConfig.reset()
         } else if (currentPage === "power") {
             var cmds = [
                 { cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
@@ -472,7 +474,8 @@ PanelWindow {
     onCurrentPageChanged: {
         contentFocusIndex = 0
         if (root.loadedPages[root.currentPage] !== true) {
-            var lp = root.loadedPages
+            var lp = {}
+            for (var k in root.loadedPages) lp[k] = root.loadedPages[k]
             lp[root.currentPage] = true
             root.loadedPages = lp
         }
@@ -1717,7 +1720,7 @@ PanelWindow {
                         text: "Центр управления"
                         color: Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: 13
+                        font.pixelSize: Math.round((13) * FontConfig.scale)
                         font.bold: true
                         leftPadding: 6
                         topPadding: 4
@@ -1784,15 +1787,14 @@ PanelWindow {
                                         text: modelData.icon
                                         color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fg
                                         font.family: FontConfig.family
-                                        font.pixelSize: 18
-                                    }
+                                        font.pixelSize: Math.round((18) * FontConfig.scale)}
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - 44
                                         text: modelData.label
                                         color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
                                         font.family: FontConfig.family
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.round((11) * FontConfig.scale)
                                         elide: Text.ElideRight
                                     }
                                     Text {
@@ -1801,8 +1803,7 @@ PanelWindow {
                                         text: root.currentPage === modelData.id ? "›" : ""
                                         color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
                                         font.family: FontConfig.family
-                                        font.pixelSize: 14
-                                    }
+                                        font.pixelSize: Math.round((14) * FontConfig.scale)}
                                 }
 
                                 MouseArea {
@@ -1852,7 +1853,7 @@ PanelWindow {
                             text: root.pageTitle(root.currentPage)
                             color: Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: 17
+                            font.pixelSize: Math.round((17) * FontConfig.scale)
                             font.bold: true
                         }
 
@@ -1868,8 +1869,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "󰅖"
                                 color: closeArea.containsMouse ? Theme.onAccent : Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 14
-                            }
+                                font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                             MouseArea {
                                 id: closeArea
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -2038,8 +2038,7 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                         text: "Esc — закрыть"
                         color: Theme.fgMuted
-                        font.family: FontConfig.family; font.pixelSize: 10
-                    }
+                        font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                 }
             }
         }
@@ -2097,13 +2096,12 @@ PanelWindow {
                         Text {
                             text: root.wifiDialogMode === "hidden" ? "󰖩" : "󰤨"
                             color: Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: 18
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
                             text: root.wifiDialogMode === "hidden" ? "Скрытая сеть" : "Подключение к сети"
                             color: Theme.fg
-                            font.family: FontConfig.family; font.pixelSize: 14; font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
 
@@ -2112,7 +2110,7 @@ PanelWindow {
                         visible: root.wifiDialogMode !== "hidden"
                         text: root.wifiDialogSsid
                         color: Theme.accent2
-                        font.family: FontConfig.family; font.pixelSize: 12; font.bold: true
+                        font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true
                         elide: Text.ElideRight
                     }
 
@@ -2123,8 +2121,7 @@ PanelWindow {
                         Text {
                             text: "Имя сети (SSID)"
                             color: Theme.fgMuted
-                            font.family: FontConfig.family; font.pixelSize: 10
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
                             height: 38
@@ -2143,7 +2140,7 @@ PanelWindow {
                                 placeholderText: "Например, HomeWiFi"
                                 placeholderTextColor: Theme.fgMuted
                                 color: Theme.fg
-                                font.family: FontConfig.family; font.pixelSize: 12
+                                font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
                                 onTextEdited: root.wifiDialogSsid = text
@@ -2161,8 +2158,7 @@ PanelWindow {
                         Text {
                             text: root.wifiDialogMode === "hidden" ? "Пароль (если требуется)" : "Пароль"
                             color: Theme.fgMuted
-                            font.family: FontConfig.family; font.pixelSize: 10
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
                             height: 38
@@ -2182,7 +2178,7 @@ PanelWindow {
                                 placeholderText: root.wifiDialogMode === "hidden" ? "Необязательно" : "Введите пароль"
                                 placeholderTextColor: Theme.fgMuted
                                 color: Theme.fg
-                                font.family: FontConfig.family; font.pixelSize: 12
+                                font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
                                 onTextEdited: root.wifiDialogPassword = text
@@ -2211,8 +2207,7 @@ PanelWindow {
                             visible: root.wifiDialogBusy
                             text: "󰑓 Подключение…"
                             color: Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: 11
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                         Rectangle {
                             id: cancelNetBtn
                             Layout.preferredWidth: 86
@@ -2225,8 +2220,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "Отмена"
                                 color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 11
-                            }
+                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                             MouseArea {
                                 id: cancelNetMouse
                                 anchors.fill: parent
@@ -2247,7 +2241,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: root.wifiDialogBusy ? "Подключение…" : "Подключиться"
                                 color: root.wifiDialogBusy ? Theme.fgMuted : Theme.onAccent
-                                font.family: FontConfig.family; font.pixelSize: 11; font.bold: true
+                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }
                             MouseArea {
                                 id: submitNetMouse
@@ -2315,13 +2309,12 @@ PanelWindow {
                         Text {
                             text: root.settingsDialogMode === "reset" ? "󰆴" : "󰉋"
                             color: root.settingsDialogMode === "reset" ? Theme.red : Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: 18
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
                             text: root.settingsDialogMode === "reset" ? "Сброс настроек" : "Импорт настроек"
                             color: Theme.fg
-                            font.family: FontConfig.family; font.pixelSize: 14; font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
 
@@ -2330,7 +2323,7 @@ PanelWindow {
                         visible: root.settingsDialogMode === "reset"
                         text: "Вернуть оформление, панель, док, виджеты и цвета к значениям по умолчанию? Текущие настройки будут заменены."
                         color: Theme.fgMuted
-                        font.family: FontConfig.family; font.pixelSize: 11
+                        font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                         wrapMode: Text.WordWrap
                     }
 
@@ -2342,8 +2335,7 @@ PanelWindow {
                         Text {
                             text: "Путь к файлу резервной копии (.json)"
                             color: Theme.fgMuted
-                            font.family: FontConfig.family; font.pixelSize: 10
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
                             height: 38
@@ -2363,7 +2355,7 @@ PanelWindow {
                                 placeholderText: "Например, /home/user/Загрузки/zabava-backup.json"
                                 placeholderTextColor: Theme.fgMuted
                                 color: Theme.fg
-                                font.family: FontConfig.family; font.pixelSize: 12
+                                font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
                                 onTextEdited: root.settingsImportPath = text
@@ -2377,7 +2369,7 @@ PanelWindow {
                             width: parent.width
                             text: "Настройки из файла заменят текущие. Поддерживаются копии, созданные кнопкой «Экспорт»."
                             color: Theme.fgMuted
-                            font.family: FontConfig.family; font.pixelSize: 10
+                            font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                             wrapMode: Text.WordWrap
                         }
                     }
@@ -2400,8 +2392,7 @@ PanelWindow {
                             visible: root.settingsBusy
                             text: root.settingsDialogMode === "reset" ? "󰑓 Сброс…" : "󰑓 Импорт…"
                             color: Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: 11
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
 
                         Rectangle {
                             Layout.preferredWidth: 86
@@ -2415,8 +2406,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "Отмена"
                                 color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 11
-                            }
+                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                             MouseArea {
                                 id: cancelSettingsMouse
                                 anchors.fill: parent
@@ -2445,7 +2435,7 @@ PanelWindow {
                                     ? (root.settingsBusy ? "Сброс…" : "Сбросить")
                                     : (root.settingsBusy ? "Импорт…" : "Импортировать")
                                 color: root.settingsBusy ? Theme.fgMuted : Theme.onAccent
-                                font.family: FontConfig.family; font.pixelSize: 11; font.bold: true
+                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }
                             MouseArea {
                                 id: confirmSettingsMouse
@@ -2510,13 +2500,12 @@ PanelWindow {
                         Text {
                             text: "󰅐"
                             color: Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: 18
-                        }
+                            font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
                             text: "Расписание DND"
                             color: Theme.fg
-                            font.family: FontConfig.family; font.pixelSize: 14; font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
 
@@ -2524,7 +2513,7 @@ PanelWindow {
                         width: parent.width
                         text: "Время начала и конца в формате ЧЧ:ММ. Если конец раньше начала, интервал переходит через полночь."
                         color: Theme.fgMuted
-                        font.family: FontConfig.family; font.pixelSize: 11
+                        font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                         wrapMode: Text.WordWrap
                     }
 
@@ -2538,8 +2527,7 @@ PanelWindow {
                             Text {
                                 text: "Начало"
                                 color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 10
-                            }
+                                font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Rectangle {
                                 width: parent.width
                                 height: 38
@@ -2557,7 +2545,7 @@ PanelWindow {
                                     placeholderText: "22:00"
                                     placeholderTextColor: Theme.fgMuted
                                     color: Theme.fg
-                                    font.family: FontConfig.family; font.pixelSize: 12
+                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                     background: null
                                     selectByMouse: true
                                     onTextEdited: root.notifScheduleStartEdit = text
@@ -2576,8 +2564,7 @@ PanelWindow {
                             Text {
                                 text: "Конец"
                                 color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 10
-                            }
+                                font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Rectangle {
                                 width: parent.width
                                 height: 38
@@ -2595,7 +2582,7 @@ PanelWindow {
                                     placeholderText: "08:00"
                                     placeholderTextColor: Theme.fgMuted
                                     color: Theme.fg
-                                    font.family: FontConfig.family; font.pixelSize: 12
+                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                     background: null
                                     selectByMouse: true
                                     onTextEdited: root.notifScheduleEndEdit = text
@@ -2637,8 +2624,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "Отмена"
                                 color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: 11
-                            }
+                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                             MouseArea {
                                 id: cancelNotifSchedMouse
                                 anchors.fill: parent
@@ -2659,7 +2645,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "Сохранить"
                                 color: Theme.onAccent
-                                font.family: FontConfig.family; font.pixelSize: 11; font.bold: true
+                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }
                             MouseArea {
                                 id: saveNotifSchedMouse

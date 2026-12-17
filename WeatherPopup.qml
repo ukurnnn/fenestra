@@ -101,15 +101,14 @@ PanelWindow {
                     text: "󰖐"
                     color: Theme.accent
                     font.family: FontConfig.family
-                    font.pixelSize: 16
-                }
+                    font.pixelSize: Math.round((16) * FontConfig.scale)}
 
                 Text {
                     Layout.fillWidth: true
                     text: "Погода"
                     color: Theme.fg
                     font.family: FontConfig.family
-                    font.pixelSize: 15
+                    font.pixelSize: Math.round((15) * FontConfig.scale)
                     font.bold: true
                     elide: Text.ElideRight
                 }
@@ -122,8 +121,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: (weatherModule && weatherModule.loading) ? "󰑓" : "󰑐"
                         color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
-                        font.family: FontConfig.family; font.pixelSize: 14
-                    }
+                        font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                     MouseArea {
                         id: refreshArea
                         anchors.fill: parent
@@ -141,8 +139,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "󰅖"
                         color: closeArea.containsMouse ? Theme.red : Theme.fgMuted
-                        font.family: FontConfig.family; font.pixelSize: 14
-                    }
+                        font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                     MouseArea {
                         id: closeArea
                         anchors.fill: parent
@@ -178,8 +175,7 @@ PanelWindow {
                             text: root.weatherIcon(weatherModule ? weatherModule.condition : "")
                             color: Theme.accent
                             font.family: FontConfig.family
-                            font.pixelSize: 30
-                        }
+                            font.pixelSize: Math.round((30) * FontConfig.scale)}
                     }
 
                     ColumnLayout {
@@ -191,7 +187,7 @@ PanelWindow {
                             text: weatherModule ? infoValue(weatherModule.weatherText) : "--"
                             color: Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: 28
+                            font.pixelSize: Math.round((28) * FontConfig.scale)
                             font.bold: true
                             elide: Text.ElideRight
                         }
@@ -201,7 +197,7 @@ PanelWindow {
                             text: weatherModule && weatherModule.condition !== "" ? weatherModule.condition : "Нет данных о погоде"
                             color: Theme.fgMuted
                             font.family: FontConfig.family
-                            font.pixelSize: 13
+                            font.pixelSize: Math.round((13) * FontConfig.scale)
                             elide: Text.ElideRight
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
@@ -242,8 +238,7 @@ PanelWindow {
                                 text: modelData.icon
                                 color: Theme.accent
                                 font.family: FontConfig.family
-                                font.pixelSize: 15
-                            }
+                                font.pixelSize: Math.round((15) * FontConfig.scale)}
 
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -253,15 +248,14 @@ PanelWindow {
                                     text: modelData.label
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: 10
-                                }
+                                    font.pixelSize: Math.round((10) * FontConfig.scale)}
 
                                 Text {
                                     Layout.fillWidth: true
                                     text: modelData.value
                                     color: Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.round((12) * FontConfig.scale)
                                     elide: Text.ElideRight
                                 }
                             }
@@ -279,7 +273,7 @@ PanelWindow {
                     text: weatherModule && weatherModule.loading ? "Обновление..." : ("Обновлено: " + root.updatedText())
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 10
+                    font.pixelSize: Math.round((10) * FontConfig.scale)
                     elide: Text.ElideRight
                 }
 
@@ -288,7 +282,7 @@ PanelWindow {
                     text: weatherModule ? weatherModule.city : ""
                     color: Theme.overlay
                     font.family: FontConfig.family
-                    font.pixelSize: 10
+                    font.pixelSize: Math.round((10) * FontConfig.scale)
                     elide: Text.ElideRight
                 }
             }

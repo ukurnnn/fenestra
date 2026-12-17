@@ -67,16 +67,16 @@ PanelWindow {
             // Header
             RowLayout {
                 Layout.fillWidth: true
-                Text { text: "󰐥"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: 20 }
+                Text { text: "󰐥"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 0
-                    Text { text: "Питание"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 16; font.bold: true }
-                    Text { text: PowerProfileService.available ? (PowerProfileService.labelFor(PowerProfileService.current) + " • " + PowerProfileService.backendLabel()) : "Профили недоступны"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Text { text: "Питание"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale); font.bold: true }
+                    Text { text: PowerProfileService.available ? (PowerProfileService.labelFor(PowerProfileService.current) + " • " + PowerProfileService.backendLabel()) : "Профили недоступны"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight; Layout.fillWidth: true }
                 }
                 Rectangle {
                     width: 28; height: 28; radius: 8
                     color: closeArea.containsMouse ? Theme.chipFillHover : "transparent"
-                    Text { anchors.centerIn: parent; text: "󰅖"; color: closeArea.containsMouse ? Theme.red : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 14 }
+                    Text { anchors.centerIn: parent; text: "󰅖"; color: closeArea.containsMouse ? Theme.red : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                     MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.visible = false }
                 }
             }
@@ -95,13 +95,12 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "Профиль питания"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 11; font.bold: true }
+                        Text { text: "Профиль питания"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
                         Item { Layout.fillWidth: true }
                         Text {
                             visible: PowerProfileService.busy
                             text: "…"
-                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 11
-                        }
+                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                     }
 
                     // Segmented slider
@@ -159,8 +158,8 @@ PanelWindow {
                                     Column {
                                         anchors.centerIn: parent
                                         spacing: 1
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: 14 }
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 9 }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                     }
                                     MouseArea {
                                         anchors.fill: parent
@@ -176,14 +175,14 @@ PanelWindow {
                         Layout.fillWidth: true
                         visible: !PowerProfileService.available
                         text: PowerProfileService.statusMessage || "Недоступно"
-                        color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10; wrapMode: Text.WordWrap
+                        color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap
                     }
 
                     Text {
                         Layout.fillWidth: true
                         visible: PowerProfileService.available && PowerProfileService.backend === "governor"
                         text: "Переключение может запросить pkexec"
-                        color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 9; wrapMode: Text.WordWrap
+                        color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); wrapMode: Text.WordWrap
                     }
                 }
             }
@@ -191,7 +190,7 @@ PanelWindow {
             Item { Layout.fillHeight: true }
 
             // Power actions at bottom
-            Text { text: "Действия"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 11; font.bold: true }
+            Text { text: "Действия"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
 
             Item {
                 Layout.fillWidth: true
@@ -238,13 +237,12 @@ PanelWindow {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: modelData.icon
                                     color: holdArea.containsMouse ? Theme.onAccent : (modelData.dangerous ? Theme.red : Theme.accent)
-                                    font.family: FontConfig.family; font.pixelSize: 22
-                                }
+                                    font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                 Text {
                                     width: parent.width
                                     text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : modelData.label
                                     color: holdArea.containsMouse ? Theme.onAccent : Theme.fgMuted
-                                    font.family: FontConfig.family; font.pixelSize: 10
+                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                     elide: Text.ElideRight
                                     horizontalAlignment: Text.AlignHCenter
                                 }

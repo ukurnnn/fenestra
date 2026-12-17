@@ -118,8 +118,7 @@ Item {
                 text: root.glyph
                 color: root.hasWindow ? Theme.accent : Theme.fgMuted
                 font.family: FontConfig.family
-                font.pixelSize: 12
-            }
+                font.pixelSize: Math.round((12) * FontConfig.scale)}
         }
 
         Column {
@@ -133,7 +132,7 @@ Item {
                 text: root.appName
                 color: root.hasWindow ? Theme.accent : Theme.fgMuted
                 font.family: FontConfig.family
-                font.pixelSize: 10
+                font.pixelSize: Math.round((10) * FontConfig.scale)
                 font.bold: root.hasWindow
                 elide: Text.ElideRight
                 maximumLineCount: 1
@@ -146,7 +145,7 @@ Item {
                 text: root.titleText
                 color: Theme.fg
                 font.family: FontConfig.family
-                font.pixelSize: 10
+                font.pixelSize: Math.round((10) * FontConfig.scale)
                 elide: Text.ElideRight
                 maximumLineCount: 1
             }

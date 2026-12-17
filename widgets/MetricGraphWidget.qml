@@ -78,15 +78,14 @@ Item {
             text: root.glyph
             color: root.valueColor
             font.family: FontConfig.family
-            font.pixelSize: 13
-        }
+            font.pixelSize: Math.round((13) * FontConfig.scale)}
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Math.round(root.value) + "%"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 17
+            font.pixelSize: Math.round((17) * FontConfig.scale)
             font.bold: true
         }
     }
@@ -99,8 +98,7 @@ Item {
         visible: root.detail !== ""
         color: Theme.fgMuted
         font.family: FontConfig.family
-        font.pixelSize: 9
-    }
+        font.pixelSize: Math.round((9) * FontConfig.scale)}
 
     onValueChanged: plot.requestPaint()
     onHistoryChanged: plot.requestPaint()

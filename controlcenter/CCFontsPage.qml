@@ -29,7 +29,7 @@ Flickable {
             text: "Шрифт интерфейса"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 14
+            font.pixelSize: Math.round((14) * FontConfig.scale)
             font.bold: true
         }
 
@@ -58,14 +58,13 @@ Flickable {
                         text: "󰛖"
                         color: Theme.accent
                         font.family: FontConfig.family
-                        font.pixelSize: 20
-                    }
+                        font.pixelSize: Math.round((20) * FontConfig.scale)}
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Aa Бб Вв 0123 — 50%"
                         color: Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: 22
+                        font.pixelSize: Math.round((22) * FontConfig.scale)
                         font.bold: true
                     }
                 }
@@ -75,7 +74,7 @@ Flickable {
                     text: "Съешь ещё этих мягких французских булок, да выпей чаю."
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 12
+                    font.pixelSize: Math.round((12) * FontConfig.scale)
                     wrapMode: Text.WordWrap
                 }
 
@@ -84,14 +83,13 @@ Flickable {
                     text: "Иконки: 󰕾 󰖩 󰍛 󰐥 󰅒 󰏘 󰥔 󰝰"
                     color: Theme.fgMuted
                     font.family: FontConfig.family
-                    font.pixelSize: 14
-                }
+                    font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                 Text {
                     width: parent.width
                     color: Theme.accent
                     font.family: FontConfig.family
-                    font.pixelSize: 10
+                    font.pixelSize: Math.round((10) * FontConfig.scale)
                     text: {
                         var m = FontConfig.metaFor(FontConfig.family)
                         return "Активно: " + (m ? m.label : FontConfig.family)
@@ -106,7 +104,7 @@ Flickable {
             text: "Доступные шрифты"
             color: Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 14
+            font.pixelSize: Math.round((14) * FontConfig.scale)
             font.bold: true
         }
 
@@ -115,7 +113,7 @@ Flickable {
             text: "Все варианты — Nerd Font с иконками, поэтому глифы интерфейса остаются на месте. Изменение применяется сразу ко всему интерфейсу."
             color: Theme.fgMuted
             font.family: FontConfig.family
-            font.pixelSize: 10
+            font.pixelSize: Math.round((10) * FontConfig.scale)
             wrapMode: Text.WordWrap
         }
 
@@ -158,8 +156,7 @@ Flickable {
                             text: "Aa 0123 󰕾"
                             color: fontTile.onAccent ? Theme.onAccent : Theme.fg
                             font.family: fontTile.modelData.family
-                            font.pixelSize: 22
-                        }
+                            font.pixelSize: Math.round((22) * FontConfig.scale)}
 
                         Text {
                             width: parent.width
@@ -167,7 +164,7 @@ Flickable {
                             text: fontTile.modelData.label
                             color: fontTile.onAccent ? Theme.onAccent : Theme.fg
                             font.family: FontConfig.family
-                            font.pixelSize: 11
+                            font.pixelSize: Math.round((11) * FontConfig.scale)
                             font.bold: true
                             elide: Text.ElideRight
                         }
@@ -178,7 +175,7 @@ Flickable {
                             text: fontTile.modelData.note
                             color: fontTile.onAccent ? Theme.onAccent : Theme.fgMuted
                             font.family: FontConfig.family
-                            font.pixelSize: 9
+                            font.pixelSize: Math.round((9) * FontConfig.scale)
                             elide: Text.ElideRight
                         }
                     }
@@ -191,8 +188,7 @@ Flickable {
                         text: fontTile.active ? "󰄬" : ""
                         color: fontTile.onAccent ? Theme.onAccent : Theme.accent
                         font.family: FontConfig.family
-                        font.pixelSize: 13
-                    }
+                        font.pixelSize: Math.round((13) * FontConfig.scale)}
 
                     MouseArea {
                         id: fontMouse
@@ -202,6 +198,123 @@ Flickable {
                         onClicked: FontConfig.setFamily(fontTile.modelData.family)
                     }
                 }
+            }
+        }
+
+        Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
+
+        Row {
+            width: parent.width
+            spacing: 8
+            Text {
+                text: "Размер шрифта"
+                color: Theme.fg
+                font.family: FontConfig.family
+                font.pixelSize: Math.round((14) * FontConfig.scale)
+                font.bold: true
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Math.round(FontConfig.scale * 100) + "%"
+                color: Theme.accent
+                font.family: FontConfig.family
+                font.pixelSize: Math.round((12) * FontConfig.scale)
+                font.bold: true
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: sizeGrid.implicitHeight
+
+            CCTileGrid {
+                id: sizeGrid
+                anchors.top: parent.top
+                width: parent.width
+                minTileWidth: 84
+                tileHeight: 44
+                model: FontConfig.scalePresets
+                tileDelegate: Rectangle {
+                    id: sizeTile
+                    required property var modelData
+                    required property int index
+                    Layout.preferredWidth: sizeGrid.tileWidth
+                    Layout.preferredHeight: sizeGrid.tileHeight
+                    width: sizeGrid.tileWidth
+                    height: sizeGrid.tileHeight
+                    radius: 12
+                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === FontConfig.availableFonts.length + index
+                    readonly property bool hovered: szMouse.containsMouse
+                    property bool active: Math.abs(FontConfig.scale - modelData) < 0.001
+                    readonly property bool onAccent: active || kbdFocused || (hovered && !Theme.obsidianActive)
+                    color: (active || kbdFocused || hovered) ? Theme.emphasis(active, kbdFocused, hovered) : Theme.chipFill
+                    border.color: kbdFocused ? Theme.accent2 : (active ? Theme.accent : Theme.chipFillHover)
+                    border.width: kbdFocused ? 2 : 1
+                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Math.round(sizeTile.modelData * 100) + "%"
+                        color: sizeTile.onAccent ? Theme.onAccent : Theme.fg
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((12) * FontConfig.scale)
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        id: szMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: FontConfig.setScale(sizeTile.modelData)
+                    }
+                }
+            }
+        }
+
+        // Тонкая подстройка масштаба — свой ползунок в стиле темы.
+        Item {
+            id: sizeSlider
+            width: parent.width
+            height: 30
+            readonly property real frac: (FontConfig.scale - FontConfig.minScale)
+                / (FontConfig.maxScale - FontConfig.minScale)
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 6
+                radius: 3
+                color: Theme.chipFillHover
+
+                Rectangle {
+                    width: parent.width * sizeSlider.frac
+                    height: parent.height
+                    radius: parent.radius
+                    color: Theme.accent
+                }
+            }
+
+            Rectangle {
+                width: 18; height: 18; radius: 9
+                anchors.verticalCenter: parent.verticalCenter
+                x: Math.max(0, Math.min(sizeSlider.width - width,
+                    sizeSlider.frac * sizeSlider.width - width / 2))
+                color: Theme.fg
+                border.color: Theme.accent
+                border.width: 2
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                function applyFrom(x) {
+                    var f = Math.max(0, Math.min(1, x / sizeSlider.width))
+                    FontConfig.setScale(FontConfig.minScale + f * (FontConfig.maxScale - FontConfig.minScale))
+                }
+                onPressed: (mouse) => applyFrom(mouse.x)
+                onPositionChanged: (mouse) => { if (pressed) applyFrom(mouse.x) }
             }
         }
 
@@ -223,7 +336,7 @@ Flickable {
                     Layout.preferredHeight: resetGrid.tileHeight
                     width: resetGrid.tileWidth
                     height: resetGrid.tileHeight
-                    keyboardFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === FontConfig.availableFonts.length
+                    keyboardFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === FontConfig.availableFonts.length + FontConfig.scalePresets.length
                     active: FontConfig.family === FontConfig.defaultFamily
                     icon: "󰑓"
                     text: "Сбросить шрифт"

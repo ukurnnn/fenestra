@@ -19,7 +19,7 @@ Item {
                  : SystemStats.cpuUsage > 50 ? Theme.yellow
                  : Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 15
+            font.pixelSize: Math.round((15) * FontConfig.scale)
             Behavior on color { ColorAnimation { duration: 300 } }
         }
 
@@ -29,7 +29,7 @@ Item {
                  : SystemStats.ramUsage > 50 ? Theme.yellow
                  : Theme.fg
             font.family: FontConfig.family
-            font.pixelSize: 15
+            font.pixelSize: Math.round((15) * FontConfig.scale)
             Behavior on color { ColorAnimation { duration: 300 } }
         }
     }

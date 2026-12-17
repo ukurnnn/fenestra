@@ -27,7 +27,7 @@ Flickable {
                                 width: parent.width
                                 spacing: 10
 
-                                Text { text: "Быстрые действия"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
+                                Text { text: "Быстрые действия"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -66,13 +66,12 @@ Flickable {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: "󰌌"
                                                     color: actionTile.active ? Theme.onAccent : Theme.accent
-                                                    font.family: FontConfig.family; font.pixelSize: 22
-                                                }
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
                                                     color: actionTile.active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: 10
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
                                                 }
@@ -89,14 +88,13 @@ Flickable {
                                                     width: 26
                                                     text: "󰌌"
                                                     color: actionTile.active ? Theme.onAccent : Theme.accent
-                                                    font.family: FontConfig.family; font.pixelSize: 26
-                                                }
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
                                                     color: actionTile.active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: 12
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -152,13 +150,12 @@ Flickable {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
                                                     color: active ? Theme.onAccent : Theme.accent
-                                                    font.family: FontConfig.family; font.pixelSize: 22
-                                                }
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
                                                     color: active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: 10
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
                                                 }
@@ -175,14 +172,13 @@ Flickable {
                                                     width: 26
                                                     text: modelData.icon
                                                     color: active ? Theme.onAccent : Theme.accent
-                                                    font.family: FontConfig.family; font.pixelSize: 26
-                                                }
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
                                                     color: active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: 12
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -197,7 +193,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: "Скриншоты и запись"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
+                                Text { text: "Скриншоты и запись"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Rectangle {
                                     width: parent.width
@@ -223,7 +219,7 @@ Flickable {
                                                 text: "Папка скриншотов"
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
-                                                font.pixelSize: 10
+                                                font.pixelSize: Math.round((10) * FontConfig.scale)
                                                 elide: Text.ElideRight
                                             }
 
@@ -236,7 +232,7 @@ Flickable {
                                                 placeholderTextColor: Theme.fgMuted
                                                 color: Theme.fg
                                                 font.family: FontConfig.family
-                                                font.pixelSize: 10
+                                                font.pixelSize: Math.round((10) * FontConfig.scale)
                                                 selectByMouse: true
                                                 background: Rectangle {
                                                     radius: 8
@@ -261,7 +257,7 @@ Flickable {
                                                 text: "Папка записей"
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
-                                                font.pixelSize: 10
+                                                font.pixelSize: Math.round((10) * FontConfig.scale)
                                                 elide: Text.ElideRight
                                             }
 
@@ -274,7 +270,7 @@ Flickable {
                                                 placeholderTextColor: Theme.fgMuted
                                                 color: Theme.fg
                                                 font.family: FontConfig.family
-                                                font.pixelSize: 10
+                                                font.pixelSize: Math.round((10) * FontConfig.scale)
                                                 selectByMouse: true
                                                 background: Rectangle {
                                                     radius: 8
@@ -295,7 +291,7 @@ Flickable {
                                             text: ScreenshotService.message
                                             color: Theme.accent
                                             font.family: FontConfig.family
-                                            font.pixelSize: 10
+                                            font.pixelSize: Math.round((10) * FontConfig.scale)
                                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                         }
                                     }
@@ -317,20 +313,20 @@ Flickable {
                                             width: (parent.width - 12) / 2
                                             text: "󰖐 " + (cc.weatherModule ? (cc.weatherModule.weatherText + (cc.weatherModule.condition ? " · " + cc.weatherModule.condition : "")) : "--")
                                             color: Theme.fg
-                                            font.family: FontConfig.family; font.pixelSize: 11
+                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }
                                         Text {
                                             width: (parent.width - 12) / 2
                                             text: "󰖩 " + (cc.netConnType === "wifi" ? (cc.netSsid || "Wi-Fi") : (cc.netConnType === "ethernet" ? "Ethernet" : I18n.offline)) + (cc.netIpAddr ? " · " + cc.netIpAddr : "")
                                             color: Theme.fgMuted
-                                            font.family: FontConfig.family; font.pixelSize: 11
+                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }
                                     }
                                 }
 
-                                Text { text: "Устройство"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
+                                Text { text: "Устройство"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Rectangle {
                                     width: parent.width
@@ -352,7 +348,7 @@ Flickable {
                                             width: 32; height: 32; radius: 8
                                             color: Theme.chipFillHover
                                             anchors.verticalCenter: parent.verticalCenter
-                                            Text { anchors.centerIn: parent; text: "󰌢"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: 16 }
+                                            Text { anchors.centerIn: parent; text: "󰌢"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
                                         }
                                         Column {
                                             width: parent.width - 76
@@ -361,14 +357,14 @@ Flickable {
                                                 width: parent.width
                                                 text: cc.devHost !== "" ? cc.devHost : "Устройство"
                                                 color: Theme.fg
-                                                font.family: FontConfig.family; font.pixelSize: 13; font.bold: true
+                                                font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true
                                                 elide: Text.ElideRight
                                             }
                                             Text {
                                                 width: parent.width
                                                 text: (cc.devOs !== "" ? cc.devOs : "Система") + (cc.devArch !== "" ? " · " + cc.devArch : "") + (cc.devUptimeSec > 0 ? " · " + cc.formatUptimeSec(cc.devUptimeSec) : "")
                                                 color: Theme.fgMuted
-                                                font.family: FontConfig.family; font.pixelSize: 10
+                                                font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                 elide: Text.ElideRight
                                             }
                                         }
@@ -376,8 +372,7 @@ Flickable {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: cc.devInfoLoading ? "󰑓" : "󰑐"
                                             color: devHdrMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
-                                            font.family: FontConfig.family; font.pixelSize: 14
-                                        }
+                                            font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                     }
                                     MouseArea { id: devHdrMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.refreshDeviceInfo() }
                                 }
@@ -410,13 +405,13 @@ Flickable {
                                                 anchors.leftMargin: 8
                                                 anchors.rightMargin: 8
                                                 spacing: 8
-                                                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.icon; color: modelData.tint; font.family: FontConfig.family; font.pixelSize: 14 }
+                                                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.icon; color: modelData.tint; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                                 Column {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 28
                                                     spacing: 0
-                                                    Text { width: parent.width; text: modelData.label; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 9; elide: Text.ElideRight }
-                                                    Text { width: parent.width; text: modelData.value; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight }
+                                                    Text { width: parent.width; text: modelData.label; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
+                                                    Text { width: parent.width; text: modelData.value; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                                 }
                                             }
                                         }
@@ -439,11 +434,11 @@ Flickable {
 
                                         Row {
                                             width: parent.width; spacing: 8
-                                            Text { width: 70; text: "CPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
+                                            Text { width: 70; text: "CPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             Text {
                                                 width: parent.width - 78
                                                 text: (cc.devCpu !== "" ? cc.devCpu : "—") + ((cc.devCpuCores > 0 || cc.devCpuThreads > 0) ? " (" + (cc.devCpuCores > 0 ? cc.devCpuCores + "c" : "") + (cc.devCpuCores > 0 && cc.devCpuThreads > 0 ? "/" : "") + (cc.devCpuThreads > 0 ? cc.devCpuThreads + "t" : "") + ")" : "")
-                                                color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight
+                                                color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                             }
                                         }
 
@@ -452,15 +447,15 @@ Flickable {
                                             delegate: Row {
                                                 required property var modelData
                                                 width: hwInfoCol.width; spacing: 8
-                                                Text { width: 70; text: "GPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
-                                                Text { width: parent.width - 78; text: String(modelData); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight }
+                                                Text { width: 70; text: "GPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                                Text { width: parent.width - 78; text: String(modelData); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                             }
                                         }
 
                                         Row {
                                             width: parent.width; spacing: 8
                                             visible: cc.devGpuEdgeTemp >= 0 || cc.devGpuPowerW >= 0 || cc.devGpuSclkMhz >= 0 || cc.devGpuMclkMhz >= 0
-                                            Text { width: 70; text: "GPU ст."; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
+                                            Text { width: 70; text: "GPU ст."; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             Text {
                                                 width: parent.width - 78
                                                 text: {
@@ -471,7 +466,7 @@ Flickable {
                                                     if (cc.devGpuMclkMhz >= 0) parts.push("MCLK " + Math.round(cc.devGpuMclkMhz))
                                                     return parts.length > 0 ? parts.join(" · ") : "—"
                                                 }
-                                                color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight
+                                                color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                             }
                                         }
 
@@ -479,7 +474,7 @@ Flickable {
                                             width: parent.width
                                             spacing: 6
                                             visible: cc.devTemps && cc.devTemps.length > 0
-                                            Text { width: 70; height: 16; verticalAlignment: Text.AlignVCenter; text: "Темп."; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
+                                            Text { width: 70; height: 16; verticalAlignment: Text.AlignVCenter; text: "Темп."; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             Repeater {
                                                 model: (cc.devTemps || []).slice(0, 6)
                                                 delegate: Rectangle {
@@ -493,8 +488,7 @@ Flickable {
                                                         anchors.centerIn: parent
                                                         text: (modelData.label || "Датчик") + " " + Math.round(Number(modelData.value || 0)) + "°C"
                                                         color: (Number(modelData.value || 0) >= 85) ? Theme.red : ((Number(modelData.value || 0) >= 70) ? Theme.orange : Theme.fg)
-                                                        font.family: FontConfig.family; font.pixelSize: 9
-                                                    }
+                                                        font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                                 }
                                             }
                                         }
@@ -505,7 +499,7 @@ Flickable {
                                     text: "Настройки"
                                     color: Theme.fg
                                     font.family: FontConfig.family
-                                    font.pixelSize: 13
+                                    font.pixelSize: Math.round((13) * FontConfig.scale)
                                     font.bold: true
                                 }
 
@@ -550,13 +544,12 @@ Flickable {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
                                                     color: active ? Theme.onAccent : Theme.accent
-                                                    font.family: FontConfig.family; font.pixelSize: 22
-                                                }
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
                                                     color: active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: 10
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
                                                 }
@@ -573,14 +566,13 @@ Flickable {
                                                     width: 26
                                                     text: modelData.icon
                                                     color: active ? Theme.onAccent : (modelData.idx === 10 ? Theme.red : Theme.accent)
-                                                    font.family: FontConfig.family; font.pixelSize: 26
-                                                }
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
                                                     color: active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: 12
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -602,8 +594,7 @@ Flickable {
                                     text: "Сохранение резервной копии…"
                                     color: Theme.accent
                                     font.family: FontConfig.family
-                                    font.pixelSize: 11
-                                }
+                                    font.pixelSize: Math.round((11) * FontConfig.scale)}
 
                                 Text {
                                     width: parent.width
@@ -611,7 +602,7 @@ Flickable {
                                     text: cc.settingsStatus
                                     color: cc.settingsStatusOk ? Theme.fgMuted : Theme.red
                                     font.family: FontConfig.family
-                                    font.pixelSize: 11
+                                    font.pixelSize: Math.round((11) * FontConfig.scale)
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                 }
                             }

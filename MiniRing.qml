@@ -115,6 +115,5 @@ Item {
         text: root.icon
         color: root.hovered ? Theme.yellow : root.iconColor
         font.family: FontConfig.family
-        font.pixelSize: root.iconSize
-    }
+        font.pixelSize: Math.round((root.iconSize) * FontConfig.scale)}
 }
