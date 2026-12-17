@@ -1,0 +1,142 @@
+# Configuration reference
+
+← [Back to README](../README.md)
+
+## Configuration files
+
+Defaults are shipped in the repository as `*.default.json`. On first run, the shell falls back to defaults and creates runtime files in XDG directories.
+
+При старте `ConfigGuard` проверяет конфиги: битый JSON сохраняется рядом как `<имя>.bak` (например `bar-config.json.bak`), значения сбрасываются на безопасные дефолты, а пользователь получает одно уведомление «Настройки проверены». Отсутствующие внешние команды проверяет singleton `Dependencies` — он один раз за сессию показывает уведомление со списком того, что стоит установить, а сервисы не запускают бесполезные процессы.
+
+| File | Purpose | Default in repo | Runtime location |
+|---|---|---|---|
+| `bar-config.json` | Bar style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
+| `font-config.json` | UI font family | `font-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` |
+| `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` |
+| `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` |
+| `usage.json` | Launcher frecency/usage history | `usage.default.json` | `${XDG_STATE_HOME:-~/.local/state}/quickshell/usage.json` |
+| `matugen-colors.json` | Generated Matugen palette | `matugen-colors.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` |
+| `weather.json` | Weather city/language | `weather.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/weather.json` |
+| `screenshot-config.json` | Screenshot/recording folders and notification toggle | `screenshot-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/screenshot-config.json` |
+
+To reset a specific area, remove the corresponding runtime file and restart/reload Quickshell; defaults will be used again.
+
+## `bar-config.json`
+
+Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: `bar-config.default.json`).
+
+| Field | Type | Description |
+|---|---|---|
+| `configVersion` | number | Config schema version (current: `4`). Older versions are migrated on load; version 4 adds the `updates` module to the right section. |
+| `style` | string | Bar style: `islands`, `dynamic`, `monolithic`, or `full`. |
+| `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. |
+| `hiddenModules` | array | Module ids hidden from the bar. |
+| `compact` | bool | Reduced module style for sound (`volume`), load (`sysmon`) and Wi-Fi (`network`): those modules render as a small ring gauge with the module icon inside — the ring is bound to the real value (volume, CPU/RAM, Wi-Fi signal). Other modules are unchanged. |
+
+Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`, `volume`, `sysmon`, `updates`, `layout`, `network`, `tray`, `power`.
+
+## Updates
+
+`UpdatesService.qml` (singleton) polls the pending package updates with `checkupdates` when available, otherwise falls back to `pacman -Qu`, and caches the result. The bar shows an `updates` island (icon `󰚰`, count when non-zero); clicking it opens Control Center → "Обновления". That page lists the pending packages and offers "Проверить" (re-run the check) and "Обновить" (opens a terminal running `sudo pacman -Syu`). `checkupdates` is the safer source — install it via `pacman -S pacman-contrib`; without it the shell uses `pacman -Qu`.
+
+## `dock-config.json`
+
+Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/dock-config.json` (defaults: `dock-config.default.json`).
+
+| Field | Type | Description |
+|---|---|---|
+| `configVersion` | number | Config schema version (current: `1`). |
+| `enabled` | boolean | Whether the dock feature is enabled. |
+| `iconSize` | number | Icon size in pixels, clamped to `24`–`56` (default `36`). |
+| `position` | string | Dock edge: `bottom`, `left`, `right`, or `top` (default `bottom`). |
+| `pinnedApps` | array | Pinned application ids (`.desktop` names). |
+
+Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working.
+
+## `font-config.json`
+
+Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` (default: `font-config.default.json`). The UI typeface is chosen in Control Center → "Шрифты" and applied to the whole shell (bar, popups, menus, Control Center).
+
+| Field | Type | Description |
+|---|---|---|
+| `configVersion` | number | Config schema version (current: `1`). |
+| `family` | string | Active font family. Must be one of the families listed in `FontConfig.qml` (`availableFonts`); invalid values fall back to the default. |
+| `scale` | number | Global font scale multiplier applied to every `font.pixelSize` (clamped to `0.8`–`1.5`, default `1.0`). Changed via the size presets/slider on the same page. |
+
+Curated families (all Nerd Font–patched, so bar/UI glyphs keep rendering): `JetBrainsMono Nerd Font` (default), `FiraCode Nerd Font`, `Hack Nerd Font`, `CaskaydiaCove Nerd Font`, `SauceCodePro Nerd Font`, `MesloLGS Nerd Font`. The extra families are not bundled — install them into your user font dir (`pacman -S ttf-firacode-nerd ttf-hack-nerd …` or the Nerd Fonts releases into `~/.local/share/fonts`) so the tiles render in their own typeface; otherwise they fall back to an available font.
+
+## UI style
+
+Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` (defaults: `ui-style.default.json`).
+
+| Field | Type | Description |
+|---|---|---|
+| `uiStyleVersion` | number | Config schema version (current: `6`). |
+| `uiStyle` | string | Interface style: `glass`, `classic`, or `obsidian`. |
+| `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
+| `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
+| `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
+
+Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 removes the wallpaper-copy lens and its refraction/aberration fields; obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`) are ignored without errors. In the `glass` style every surface is a native transparent layer over niri's blur of the real background, with an overlay shader adding SDF bevel highlights and a cursor light (`shaders/liquidglass.frag`, compiled to `shaders/liquidglass.frag.qsb` with `/usr/lib/qt6/bin/qsb --qt6 -o shaders/liquidglass.frag.qsb shaders/liquidglass.frag`). Buttons and tiles in `glass` use translucent fills (`Theme.emphasis`, `accentButton`, `hoverButton`, `chipFill`) with light text (`onAccent`) instead of solid accent blocks. Blur strength, vibrancy and grain are configured in niri (`blur { passes, noise }` and the `background-effect` layer rule for `^quickshell`).
+
+Keep the layer-rule `saturation` neutral (`1.00`). Values above `1.0` also affect full-screen transparent desktop-widget surfaces and tint the whole wallpaper blue. A working niri setup:
+
+```kdl
+blur { passes 3 }
+
+layer-rule {
+    match namespace="^quickshell"
+    background-effect {
+        xray false
+        saturation 1.00
+        noise 0.000
+    }
+}
+```
+
+`xray false` blurs what is actually under the surface; `noise 0.000` removes grain.
+
+## Color presets
+
+Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):
+
+- `active`: preset id selected in Control Center.
+- `wallpaperMode`: `dark` or `light` for automatic color selection Matugen mode.
+
+Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custom palettes like Stone Trio, and automatic color selection preset).
+
+## Desktop widgets
+
+Desktop widgets sit on the desktop layer as two independent panels: clocks (top-right by default) and stats (top-left by default). All settings live in Control Center → "Виджеты": `clockStyle` (`digital` or `analog`), corner and seconds for the clock panel; `statsMode` (`rings` or a live 60-second history `graph`), corner and row/column layout for the stats panel. Panels no longer intercept right clicks. Режим редактирования включается в Control Center → "Виджеты" → "Редактировать виджеты" (или `qs ipc call widgetedit toggle`); в нём часы и статистику можно перетаскивать внутри доступной области экрана; edges snap within 12px and the position is saved as normalized screen coordinates. "Сбросить положение" (or `qs ipc call widgetedit reset`) restores corner anchoring. Кольца статистики рисуются через `Shape`/`PathAngleArc` с плавной интерполяцией значения между опросами (~30 кадров/с, чтобы не перерисовывать геометрию дуги на каждом кадре); анимация останавливается, когда панель скрыта. In edit mode, corner handles resize widgets; the same `clockScale`/`statsScale` values are available as "Размер" sliders on the page and are clamped to 0.7–1.8. Settings are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/widget-config.json`; older configs are migrated automatically.
+
+## Weather
+
+Weather implementation is code-backed in `WeatherModule.qml` / `WeatherPopup.qml`:
+
+- **Provider/request**: `curl -s --max-time 10 "https://wttr.in/<city-or-empty>?M&format=%C|%t|%f|%h|%w|%l&lang=<lang>"` (`M` forces metric units; `lang` defaults to `ru`)
+- **API key**: none used by current code.
+- **Config**: `${XDG_CONFIG_HOME:-~/.config}/quickshell/weather.json` (defaults: `weather.default.json`), fields: `city` (string, default `""`), `lang` (string, default `"ru"`).
+- **City**: optional; when empty, wttr.in determines location by IP.
+- **Refresh**: every 15 minutes (`Timer interval: 15 * 60 * 1000`) and on popup open when stale/missing.
+- **Data sent externally**: HTTPS request to `wttr.in`; when `city` is set, it is included in the URL path. No additional API key is sent by this code. Exact geolocation/IP behavior is determined by wttr.in and is not asserted here.
+
+## Screenshots and screen recording
+
+`ScreenshotService.qml` captures with `niri msg action screenshot-*` when available and falls back to `grim`/`slurp`. Files are written to the configured directory (absolute or `~/...`), copied to the clipboard, and announced with a notification that includes a preview and an "Открыть" action. Folder fields live in Control Center → General.
+
+- Config: `${XDG_CONFIG_HOME:-~/.config}/quickshell/screenshot-config.json` (defaults in `screenshot-config.default.json`), fields: `directory`, `recordingDirectory`, `showNotification`; invalid paths reset to defaults.
+- Window/area/screen screenshots use an explicit absolute `--path`, so niri's own `screenshot-path` setting is not required.
+- Screen recording uses `wf-recorder` if installed, otherwise `wl-screenrec`; when neither is present the shell reports a clear error. While recording, a red `REC` indicator appears in the bar — click it to stop. Stopping sends `SIGINT` so the file is finalized, with a hard-kill fallback.
+
+`lock` starts `LockScreen.qml` in a separate Quickshell process; it uses `WlSessionLock` and PAM (`/etc/pam.d/quickshell`, with `auth required pam_unix.so` and `account required pam_unix.so`). Configure a PAM service for your user if the file is not present. Keep an emergency TTY or a kill command available when testing lock screens.
+
+## Greeter polkit rule
+
+`greeter/50-greeter.rules` allows user `greeter` to perform these login1 actions without password authentication:
+
+- `org.freedesktop.login1.reboot`
+- `org.freedesktop.login1.reboot-multiple-sessions`
+- `org.freedesktop.login1.power-off`
+- `org.freedesktop.login1.power-off-multiple-sessions`
+
+This includes `*-multiple-sessions` actions, so greeter can reboot/power off even when other sessions are active. Review the rule before installing on multi-user or security-sensitive systems.

@@ -1,0 +1,60 @@
+# IPC reference
+
+← [Back to README](../README.md)
+
+Quickshell IPC targets are registered with `IpcHandler`. Inspect available targets and signatures at runtime:
+
+```bash
+qs ipc show
+```
+
+For the default configuration (`~/.config/quickshell/shell.qml`) call functions directly with `qs ipc call`. If the shell was started from another path/config, pass the same `-p` before `ipc`:
+
+```bash
+qs ipc call <target> <function> [args...]
+qs -p /path/to/quickshell ipc call <target> <function> [args...]
+```
+
+| Target | Functions | Examples |
+|---|---|---|
+| `controlcenter` | `toggle()`, `open(page)`, `search(query)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
+| `launcher` | `toggle()` | `qs ipc call launcher toggle` |
+| `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
+| `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
+| `style` | `set(glass\|classic\|obsidian)`, `cycle()`, `current()` | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
+| `screenshot` | `captureArea()`, `captureScreen()`, `captureWindow()`, `recordStart()`, `recordStop()`, `recordToggle()`, `status()`, `setDirectory(path)`, `setRecordingDirectory(path)` | `qs ipc call screenshot captureArea`<br>`qs ipc call screenshot recordToggle`<br>`qs ipc call screenshot status` |
+| `lock` | `lock()` | `qs ipc call lock lock` |
+| `clipboard` | `toggle()` | `qs ipc call clipboard toggle` |
+| `powermenu` | `toggle()` | `qs ipc call powermenu toggle` |
+| `networkpopup` | `toggle()` | `qs ipc call networkpopup toggle` |
+| `audiopopup` | `toggle()` | `qs ipc call audiopopup toggle` |
+| `playerpopup` | `toggle()` | `qs ipc call playerpopup toggle` |
+| `calendar` | `toggle()` | `qs ipc call calendar toggle` |
+| `weather` | `toggle()` | `qs ipc call weather toggle` |
+| `thememenu` | `toggle()` | `qs ipc call thememenu toggle` |
+| `widgetedit` | `toggle()`, `setEnabled(bool)`, `reset()` | `qs ipc call widgetedit toggle` |
+
+Functions that return a value (for example `style current`, `dnd status`, `notifications count`) print the result to stdout.
+
+## Niri keybinds (example)
+
+Replace `qs` with an absolute path if needed. If the shell is not the default Quickshell configuration, pass `-p /path/to/quickshell` before `ipc` in every binding.
+
+```kdl
+binds {
+    Mod+A { spawn "qs" "ipc" "call" "controlcenter" "toggle"; }
+    Mod+Shift+A { spawn "qs" "ipc" "call" "controlcenter" "open" "general"; }
+    Mod+Space { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+V { spawn "qs" "ipc" "call" "clipboard" "toggle"; }
+    Mod+Shift+N { spawn "qs" "ipc" "call" "notifications" "open"; }
+    Mod+Shift+D { spawn "qs" "ipc" "call" "dnd" "toggle"; }
+    Mod+Shift+S { spawn "qs" "ipc" "call" "style" "cycle"; }
+    Mod+Alt+L { spawn "qs" "ipc" "call" "lock" "lock"; }
+    Mod+Shift+L { spawn "qs" "ipc" "call" "lock" "lock"; }
+    Mod+Alt+C { spawn "qs" "ipc" "call" "calendar" "toggle"; }
+    Print { spawn "qs" "ipc" "call" "screenshot" "captureArea"; }
+    Mod+Print { spawn "qs" "ipc" "call" "screenshot" "captureScreen"; }
+    Mod+Shift+Print { spawn "qs" "ipc" "call" "screenshot" "captureWindow"; }
+    Mod+Alt+R { spawn "qs" "ipc" "call" "screenshot" "recordToggle"; }
+}
+```
