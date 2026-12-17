@@ -1,0 +1,42 @@
+# Contributing / development notes
+
+← [Back to README](../README.md)
+
+## Repository layout
+
+- `shell.qml` — main shell entrypoint (bar, popups, windows wiring, IPC handlers)
+- `ControlCenter.qml`, `*Popup.qml`, `*Module.qml` — UI components/modules
+- `controlcenter/CC*Page.qml` + `CCTile.qml`, `CCTileGrid.qml` — страницы и плитки центра управления
+- `widgets/` — настольные виджеты (часы, статистика) и их панели
+- `GlassSurface.qml`, `StatusMessage.qml`, `I18n.qml` — общие поверхности, пустые состояния/ошибки и локализация
+- `Theme.qml`, `BarConfig.qml`, `DockConfig.qml`, `WidgetConfig.qml`, `NiriService.qml`, `NotificationService.qml`, `ScreenshotService.qml`, `Dependencies.qml` — singletons/services
+- `ConfigGuard.qml` — проверка конфигов при старте, бэкапы `.bak` и одно уведомление о проблемах
+- `greeter/` — greetd greeter (`shell.qml`, `launch.sh`, `deploy.sh`, polkit rule)
+- `install.sh` — dependency/config/greeter installer
+- `docs/screenshots/` — скриншоты трёх стилей интерфейса
+- Defaults in repo: `*.default.json`; runtime state/config/cache are created in XDG directories on first run
+
+## Добавление настроек и страниц Control Center
+
+Порядок для новой настройки:
+
+1. **Хранение.** Если настройка относится к сервису, создайте/расширьте singleton (например `FooConfig.qml`) с дефолтами в `foo-config.default.json` и полями `configVersion`, плюс runtime-файл `${XDG_CONFIG_HOME:-~/.config}/quickshell/foo-config.json` (не коммитится, см. `.gitignore`). Валидируйте значения при загрузке (clamp/сброс битых) и подключите `ConfigGuard.reportBroken(...)` / `reportSanitized(...)`, как в `BarConfig.qml` и `NotificationService.qml`. Зарегистрируйте singleton в `qmldir`.
+2. **Сохранение.** Пишите JSON через `FileView`/временный `Process` (атомарно: временный файл + `mv`) и сохраняйте `watchChanges` для внешних правок. Не используйте внешние тени и постоянные таймеры: анимация только по событию, поверхности — через `GlassSurface`, цвета/шрифты/радиусы — из `Theme`, пустые состояния и ошибки — через `StatusMessage`.
+3. **Страница ЦУ.** Добавьте `controlcenter/CCFooPage.qml` на `Item` с `property var cc: null`; внутри используйте `CCTile`/`CCTileGrid`, `GlassSurface`, `Theme` и существующие элементы. Добавьте запись `{ id: "foo", icon: "…", label: "…" }` в `ControlCenter.qml` → `pages`, `Loader` с `source: "controlcenter/CCFooPage.qml"` в `pageArea` и ветку в `contentCount`/переходах клавиатуры, если страница нестандартная. Доступ из IPC: `qs ipc call controlcenter open foo`. Если у страницы есть поименованные настройки, добавьте их в `ControlCenter.qml` → `searchIndex` (`{ page: "foo", label: "…", kw: "…" }`), чтобы они находились через поиск ЦУ.
+4. **Тексты.** Пользовательские строки — на русском; даты/время и склонения — через `I18n`.
+5. **Проверка.** `timeout 8 qs -p shell.qml` (без QML-предупреждений), затем живой IPC-вызов и `git status`.
+
+## Adding a module
+
+1. Create a module component (usually `*Module.qml`) and expose a compact bar API (`implicitWidth/implicitHeight`, popup hooks/properties as needed).
+2. Register it in `shell.qml` as a bar island/item with a `moduleId` and layout anchoring compatible with `BarConfig.visibleOrder(...)`.
+3. Add module metadata/id to `BarConfig.qml` (`defaultModuleOrder`, `moduleMeta`, and any layout expectations).
+4. If it needs Control Center controls, add a page/section in `ControlCenter.qml` and wire service/singleton state.
+5. External commands проверяйте через `Dependencies` (`Dependencies.available("id")` / `Dependencies.has("cmd")`), а не отдельными `command -v` в каждом сервисе.
+6. Run `qmllint` for touched QML files and verify in a running `qs` session.
+
+## Verified versions
+
+- Quickshell: `0.3.2` (revision `9b0f339b19057f4731bf3b48293307d7ef241671`, AUR `quickshell-git`).
+- Niri: `26.04` (`8ed0da4`).
+- Wayland-композитор: Niri; проверено на экране 1920×1080, масштаб 1.
