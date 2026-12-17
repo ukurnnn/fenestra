@@ -36,6 +36,20 @@ Item {
     implicitWidth: root.size
     implicitHeight: root.size
 
+    signal clicked()
+
+    readonly property bool hovered: ringMouse.containsMouse
+    scale: root.hovered ? 1.08 : 1.0
+    Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+    MouseArea {
+        id: ringMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
+    }
+
     // Внешнее кольцо
     Shape {
         anchors.fill: parent
@@ -99,7 +113,7 @@ Item {
         anchors.centerIn: parent
         visible: root.icon !== ""
         text: root.icon
-        color: root.iconColor
+        color: root.hovered ? Theme.yellow : root.iconColor
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: root.iconSize
     }

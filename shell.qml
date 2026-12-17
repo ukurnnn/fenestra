@@ -765,6 +765,7 @@ ShellRoot {
                      : Math.max(0, netRow.signal) / 100
                 color: netRow.stateColor
                 visible: BarConfig.compact
+                onClicked: networkPopup.visible = !networkPopup.visible
             }
 
             NetworkModule {
@@ -847,6 +848,7 @@ ShellRoot {
                       : SystemStats.ramUsage > 50 ? Theme.yellow
                       : Theme.accent2
                 visible: BarConfig.compact
+                onClicked: sysPopup.visible = !sysPopup.visible
             }
 
             SystemMonitorModule {
@@ -896,6 +898,7 @@ ShellRoot {
                 value2: volRow.sourceAudio ? volRow.sourceAudio.volume : -1
                 color2: (volRow.sourceAudio && volRow.sourceAudio.muted) ? Theme.red : Theme.green
                 visible: BarConfig.compact
+                onClicked: audioPopup.visible = !audioPopup.visible
             }
 
             VolumeModule {
