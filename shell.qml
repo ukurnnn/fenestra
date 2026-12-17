@@ -401,7 +401,8 @@ ShellRoot {
             anchors.leftMargin: BarConfig.style === "full" ? 4 : 8
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? wsRow.implicitWidth + 8
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic" ? wsRow.implicitWidth + 8
                    : wsRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -419,8 +420,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             Row {
                 id: wsRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
                 spacing: BarConfig.style === "dynamic" ? 4 : 6
 
@@ -496,7 +504,8 @@ ShellRoot {
             anchors.leftMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? windowRow.implicitWidth + 8
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic" ? windowRow.implicitWidth + 8
                    : windowRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -513,8 +522,15 @@ ShellRoot {
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             FocusedWindowModule {
                 id: windowRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
             }
         }
@@ -529,7 +545,8 @@ ShellRoot {
             anchors.leftMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic"
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic"
                    ? mprisContent.implicitWidth + 12 + (cavaRow.active ? cavaRow.implicitWidth + 6 : 0)
                    : mprisContent.implicitWidth + 28 + (cavaRow.active ? cavaRow.implicitWidth + 10 : 0)
             radius: BarConfig.style === "full" ? 14 : 20
@@ -549,7 +566,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             Row {
+                id: mprisRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
                 spacing: BarConfig.style === "dynamic" ? 4 : 10
 
@@ -577,7 +602,7 @@ ShellRoot {
             anchors.top: parent.top
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: centerRow.implicitWidth + (BarConfig.style === "dynamic" ? 10 : 24)
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40) : centerRow.implicitWidth + (BarConfig.style === "dynamic" ? 10 : 24)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
@@ -594,8 +619,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             Column {
                 id: centerRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
                 spacing: 0
 
@@ -670,7 +702,8 @@ ShellRoot {
             anchors.rightMargin: BarConfig.style === "full" ? 4 : 8
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? powerRow.implicitWidth + 8
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic" ? powerRow.implicitWidth + 8
                    : powerRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -688,8 +721,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             Row {
                 id: powerRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
                 spacing: BarConfig.style === "dynamic" ? 4 : 10
 
@@ -716,7 +756,8 @@ ShellRoot {
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? trayRow.implicitWidth + 8
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic" ? trayRow.implicitWidth + 8
                    : trayRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -734,8 +775,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             TrayModule {
                 id: trayRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
                 panelWindow: mainPanel
             }
@@ -751,7 +799,8 @@ ShellRoot {
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? netRow.implicitWidth + 8
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic" ? netRow.implicitWidth + 8
                    : netRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -769,8 +818,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             NetworkModule {
                 id: netRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
                 popup: networkPopup
             }
@@ -786,7 +842,8 @@ ShellRoot {
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? layoutRow.implicitWidth + 8
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic" ? layoutRow.implicitWidth + 8
                    : layoutRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -804,8 +861,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             LayoutModule {
                 id: layoutRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
             }
         }
@@ -820,7 +884,8 @@ ShellRoot {
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? sysRow.implicitWidth + 8
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic" ? sysRow.implicitWidth + 8
                    : sysRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -838,8 +903,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             SystemMonitorModule {
                 id: sysRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
                 popup: sysPopup
             }
@@ -855,7 +927,8 @@ ShellRoot {
             anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
             anchors.topMargin: BarConfig.style === "full" ? 4 : 6
             height: BarConfig.style === "full" ? 36 : 40
-            width: BarConfig.style === "dynamic" ? volRow.implicitWidth + 8
+            width: BarConfig.compact ? (BarConfig.style === "full" ? 36 : 40)
+                   : BarConfig.style === "dynamic" ? volRow.implicitWidth + 8
                    : volRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
             base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
@@ -873,8 +946,15 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
+            Spinner {
+                anchors.centerIn: parent
+                size: 20
+                visible: BarConfig.compact
+            }
+
             VolumeModule {
                 id: volRow
+                visible: !BarConfig.compact
                 anchors.centerIn: parent
                 popup: audioPopup
                 osd: osd

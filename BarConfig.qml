@@ -23,6 +23,8 @@ Item {
         right: defaultModuleOrder.right.slice()
     })
     property var hiddenModules: ([])
+    // Уменьшенный стиль: каждый модуль бара — маленький кружок-спиннер.
+    property bool compact: false
 
     readonly property var moduleMeta: ({
         workspaces: { name: "Рабочие столы", icon: "󰍹" },
@@ -147,6 +149,11 @@ Item {
         save()
     }
 
+    function setCompact(v) {
+        root.compact = v === true
+        save()
+    }
+
     property bool _loadedFromDefault: false
     property bool _configSanitized: false
 
@@ -232,6 +239,8 @@ Item {
                 root.hiddenModules = hidden
             }
 
+            if (obj.compact !== undefined) root.compact = obj.compact === true
+
             if (fromDefault) {
                 root._loadedFromDefault = true
                 root.save()
@@ -290,7 +299,8 @@ Item {
                 configVersion: root.configVersion,
                 style: root.style,
                 moduleOrder: root.cloneOrder(root.moduleOrder),
-                hiddenModules: (root.hiddenModules || []).slice()
+                hiddenModules: (root.hiddenModules || []).slice(),
+                compact: root.compact === true
             }
             var json = JSON.stringify(obj).replace(/'/g, "'\\''")
             var dir = root.configDir.replace(/'/g, "'\\''")

@@ -356,5 +356,48 @@ Flickable {
                                         onClicked: BarConfig.resetModuleLayout()
                                     }
                                 }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: 44
+                                    radius: 10
+                                    color: compactMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                    border.color: BarConfig.compact ? Theme.accent : Theme.chipFillHover
+                                    border.width: 1
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 8
+
+                                        Spinner {
+                                            size: 14
+                                            visible: BarConfig.compact
+                                        }
+
+                                        Text {
+                                            text: BarConfig.compact ? "󰅖" : "󰕰"
+                                            color: BarConfig.compact ? Theme.accent : Theme.fg
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 14
+                                        }
+
+                                        Text {
+                                            text: "Уменьшенный стиль модулей"
+                                            color: Theme.fg
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 12
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: compactMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: BarConfig.setCompact(!BarConfig.compact)
+                                    }
+                                }
                             }
                         }
