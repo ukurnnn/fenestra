@@ -256,6 +256,9 @@ PanelWindow {
                         width: parent.width - root.iconInset
                         height: parent.height - root.iconInset
                         anchors.centerIn: parent
+                        scale: iconDelegate.hovered && !iconMouse.drag.active ? 1.14 : 1.0
+                        transformOrigin: Item.Center
+                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                         IconImage {
                             id: dockIcon
