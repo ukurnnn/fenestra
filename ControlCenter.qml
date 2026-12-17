@@ -1683,7 +1683,9 @@ PanelWindow {
                 Layout.preferredWidth: 190
                 Layout.fillHeight: true
                 radius: 14
-                color: Theme.surface
+                color: Theme.glassCard
+                border.color: Theme.glassBorder
+                border.width: Theme.glassEnabled && !Theme.obsidianActive ? 1 : 0
                 // Высоту панели задаёт контент страницы или sidebarMinHeight;
                 // сам список навигации при нехватке места скроллится.
                 implicitHeight: 0
@@ -1706,7 +1708,7 @@ PanelWindow {
                         bottomPadding: 4
                     }
 
-                    Rectangle { width: parent.width; height: 1; color: Theme.surface1 }
+                    Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface1 }
 
                     Flickable {
                         id: navFlick
@@ -1745,8 +1747,12 @@ PanelWindow {
                                 width: parent.width
                                 height: 38
                                 radius: 10
-                                color: root.currentPage === modelData.id ? Theme.accent : (sideMouse.containsMouse ? Theme.surface1 : Theme.surface)
-                                border.color: Theme.surface1
+                                color: root.currentPage === modelData.id
+                                    ? Theme.emphasis(true, false, false)
+                                    : (sideMouse.containsMouse ? Theme.emphasis(false, false, true) : Theme.chipFill)
+                                border.color: root.currentPage === modelData.id
+                                    ? Theme.accent
+                                    : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface1)
                                 border.width: 1
                                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -1760,7 +1766,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 18
                                         text: modelData.icon
-                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fg
+                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fg
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 18
                                     }
@@ -1768,7 +1774,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - 44
                                         text: modelData.label
-                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fgMuted
+                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
                                         elide: Text.ElideRight
@@ -1777,7 +1783,7 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 10
                                         text: root.currentPage === modelData.id ? "›" : ""
-                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.bg : Theme.fgMuted
+                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 14
                                     }
@@ -1836,12 +1842,16 @@ PanelWindow {
 
                         Rectangle {
                             width: 28; height: 28; radius: 8
-                            color: closeArea.containsMouse ? Theme.red : Theme.surface
+                            color: closeArea.containsMouse
+                                ? (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassTint(Theme.red, 0.52) : Theme.red)
+                                : Theme.chipFill
+                            border.color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : "transparent"
+                            border.width: Theme.glassEnabled && !Theme.obsidianActive ? 1 : 0
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
-                                color: closeArea.containsMouse ? Theme.bg : Theme.fgMuted
+                                color: closeArea.containsMouse ? Theme.onAccent : Theme.fgMuted
                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
                             }
                             MouseArea {
@@ -1852,7 +1862,7 @@ PanelWindow {
                         }
                     }
 
-                    Rectangle { width: parent.width; height: 1; color: Theme.surface }
+                    Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface }
 
                     Item {
                         width: parent.width
@@ -2208,12 +2218,12 @@ PanelWindow {
                             Layout.preferredWidth: 112
                             Layout.preferredHeight: 34
                             radius: 10
-                            color: root.wifiDialogBusy ? Theme.chipFillHover : (submitNetMouse.containsMouse ? Theme.accent2 : Theme.accent)
+                            color: root.wifiDialogBusy ? Theme.chipFillHover : Theme.accentButton(submitNetMouse.containsMouse)
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Text {
                                 anchors.centerIn: parent
                                 text: root.wifiDialogBusy ? "Подключение…" : "Подключиться"
-                                color: Theme.bg
+                                color: root.wifiDialogBusy ? Theme.fgMuted : Theme.onAccent
                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true
                             }
                             MouseArea {
@@ -2401,8 +2411,8 @@ PanelWindow {
                             color: {
                                 if (root.settingsBusy) return Theme.chipFillHover
                                 if (root.settingsDialogMode === "reset")
-                                    return confirmSettingsMouse.containsMouse ? Qt.darker(Theme.red, 1.12) : Theme.red
-                                return confirmSettingsMouse.containsMouse ? Theme.accent2 : Theme.accent
+                                    return Theme.dangerButton(confirmSettingsMouse.containsMouse)
+                                return Theme.accentButton(confirmSettingsMouse.containsMouse)
                             }
                             Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -2411,7 +2421,7 @@ PanelWindow {
                                 text: root.settingsDialogMode === "reset"
                                     ? (root.settingsBusy ? "Сброс…" : "Сбросить")
                                     : (root.settingsBusy ? "Импорт…" : "Импортировать")
-                                color: root.settingsBusy ? Theme.fgMuted : Theme.bg
+                                color: root.settingsBusy ? Theme.fgMuted : Theme.onAccent
                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true
                             }
                             MouseArea {
@@ -2619,13 +2629,13 @@ PanelWindow {
                             Layout.preferredWidth: 104
                             Layout.preferredHeight: 34
                             radius: 10
-                            color: saveNotifSchedMouse.containsMouse ? Theme.accent2 : Theme.accent
+                            color: Theme.accentButton(saveNotifSchedMouse.containsMouse)
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "Сохранить"
-                                color: Theme.bg
+                                color: Theme.onAccent
                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true
                             }
                             MouseArea {

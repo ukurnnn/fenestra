@@ -67,7 +67,7 @@ Flickable {
                                             height: 32
                                             radius: 8
                                             visible: cc.themeApplyBusy || cc.themeApplyStatus !== "" || cc.themeApplyMessage !== ""
-                                            color: Theme.bg
+                                            color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
                                             border.color: cc.themeApplyBusy ? Theme.accent : (cc.themeApplyStatus === "error" ? Theme.red : Theme.green)
                                             border.width: 1
 
@@ -256,7 +256,7 @@ Flickable {
                                                         height: glassPresetGrid.tileHeight
                                                         radius: 14
                                                         property bool active: Theme.glassPreset === modelData.id
-                                                        color: (active || gpMouse.containsMouse) ? Theme.emphasis(active, false, gpMouse.containsMouse) : Theme.bg
+                                                        color: (active || gpMouse.containsMouse) ? Theme.emphasis(active, false, gpMouse.containsMouse) : Theme.chipFill
                                                         border.color: active ? Theme.accent : Theme.chipFillHover
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
@@ -270,7 +270,7 @@ Flickable {
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
-                                                            color: active ? Theme.bg : Theme.fg
+                                                            color: active ? Theme.onAccent : Theme.fg
                                                             font.family: "JetBrainsMono Nerd Font"
                                                             font.pixelSize: 10
                                                             font.bold: active
@@ -322,7 +322,7 @@ Flickable {
                                                         height: toggleGrid.tileHeight
                                                         radius: 14
                                                         property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : Theme.glassBlur
-                                                        color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.bg
+                                                        color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.chipFill
                                                         border.color: Theme.chipFillHover
                                                         border.width: 1
                                                         Behavior on color { ColorAnimation { duration: 150 } }
@@ -336,7 +336,7 @@ Flickable {
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
-                                                            color: enabledFlag ? Theme.bg : Theme.fg
+                                                            color: enabledFlag ? Theme.onAccent : Theme.fg
                                                             font.family: "JetBrainsMono Nerd Font"
                                                             font.pixelSize: 10
                                                         }
@@ -394,7 +394,7 @@ Flickable {
                                                 Text {
                                                     Layout.alignment: Qt.AlignVCenter
                                                     text: "󰸉"
-                                                    color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.accent
+                                                    color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.accent
                                                     font.family: "JetBrainsMono Nerd Font"
                                                     font.pixelSize: 18
                                                 }
@@ -409,7 +409,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 12
                                                         font.bold: true
@@ -421,7 +421,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 10
                                                     }
@@ -533,7 +533,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 12
                                                         font.bold: true
@@ -545,7 +545,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 10
                                                     }
@@ -555,7 +555,7 @@ Flickable {
                                                     Layout.alignment: Qt.AlignVCenter
                                                     visible: cc.activeColorPreset === modelData.id
                                                     text: "󰄬"
-                                                    color: Theme.bg
+                                                    color: Theme.onAccent
                                                     font.family: "JetBrainsMono Nerd Font"
                                                     font.pixelSize: 12
                                                 }
@@ -639,7 +639,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fg
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 12
                                                         font.bold: true
@@ -651,7 +651,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.bg : Theme.fgMuted
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 10
                                                     }
@@ -661,7 +661,7 @@ Flickable {
                                                     Layout.alignment: Qt.AlignVCenter
                                                     visible: cc.activeColorPreset === modelData.id
                                                     text: "󰄬"
-                                                    color: Theme.bg
+                                                    color: Theme.onAccent
                                                     font.family: "JetBrainsMono Nerd Font"
                                                     font.pixelSize: 12
                                                 }

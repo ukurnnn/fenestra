@@ -34,7 +34,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: tile.icon
             visible: tile.icon !== ""
-            color: tile.onAccent ? Theme.bg : Theme.fg
+            color: tile.onAccent ? Theme.onAccent : Theme.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: tile.iconPixelSize
         }
@@ -46,7 +46,7 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            color: tile.onAccent ? Theme.bg : Theme.fg
+            color: tile.onAccent ? Theme.onAccent : Theme.fg
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 11
         }
@@ -59,7 +59,7 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 1
             elide: Text.ElideRight
-            color: tile.onAccent ? Theme.bg : Theme.fgMuted
+            color: tile.onAccent ? Theme.onAccent : Theme.fgMuted
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 10
         }

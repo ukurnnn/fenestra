@@ -308,7 +308,7 @@ PanelWindow {
                                     anchors.top: parent.top
                                     anchors.topMargin: 6
                                     text: "󰆴"
-                                    color: deleteArea.containsMouse ? Theme.red : (hoverArea.containsMouse ? Theme.bg : Theme.overlay)
+                                    color: deleteArea.containsMouse ? Theme.red : (hoverArea.containsMouse ? Theme.onAccent : Theme.overlay)
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -335,7 +335,7 @@ PanelWindow {
                                         if (t.length > 150) return t.substring(0, 150) + "..."
                                         return t
                                     }
-                                    color: hoverArea.containsMouse ? Theme.bg : Theme.fg
+                                    color: hoverArea.containsMouse ? Theme.onAccent : Theme.fg
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
                                     wrapMode: Text.Wrap

@@ -542,7 +542,7 @@ PopupWindow {
                                     width: 150
                                     height: 80
                                     radius: 14
-                                    color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.chipFillHover
+                                    color: modelData.inUse ? Theme.emphasis(true, false, false) : (netMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                     border.color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.chipFillHover
                                     border.width: 1
                                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -556,7 +556,7 @@ PopupWindow {
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: root.signalIcon(modelData.signal)
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.green
+                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.green
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 14
                                         }
@@ -566,7 +566,7 @@ PopupWindow {
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.ssid
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.fg
+                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 11
                                             elide: Text.ElideRight
@@ -577,7 +577,7 @@ PopupWindow {
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.openNetwork
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 10
                                             elide: Text.ElideRight
@@ -588,7 +588,7 @@ PopupWindow {
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.inUse ? "Подключено" : modelData.signal + "%"
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 10
                                             elide: Text.ElideRight
@@ -629,7 +629,7 @@ PopupWindow {
                     visible: root.toolAvailable
                     height: 34
                     radius: 10
-                    color: settingsMouse.containsMouse ? Theme.accent : Theme.chipFill
+                    color: settingsMouse.containsMouse ? Theme.hoverButton() : Theme.chipFill
                     border.color: Theme.chipFillHover
                     Behavior on color { ColorAnimation { duration: 150 } }
                     Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -640,14 +640,14 @@ PopupWindow {
 
                         Text {
                             text: root.wifiEnabled ? "󰖩" : "󰖪"
-                            color: settingsMouse.containsMouse ? Theme.bg : Theme.fg
+                            color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 13
                         }
 
                         Text {
                             text: root.wifiEnabled ? "Выключить Wi-Fi" : "Включить Wi-Fi"
-                            color: settingsMouse.containsMouse ? Theme.bg : Theme.fg
+                            color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                         }

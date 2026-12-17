@@ -60,7 +60,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 8
         text: tile.label(tile.corner)
-        color: tile.onAccent ? Theme.bg : Theme.fg
+        color: tile.onAccent ? Theme.onAccent : Theme.fg
         font.family: "JetBrainsMono Nerd Font"
         font.pixelSize: 10
     }

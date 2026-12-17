@@ -260,7 +260,7 @@ Flickable {
                                 anchors.centerIn: parent
                                 visible: appTile.iconSource === "" || appIcon.status === Image.Error
                                 text: "󰣆"
-                                color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
+                                color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: Math.round(appGrid.tileHeight * 0.22)
                             }
@@ -273,7 +273,7 @@ Flickable {
                             text: String(appTile.modelData.name || appTile.modelData.id || "")
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
-                            color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
+                            color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
                             elide: Text.ElideRight
@@ -295,7 +295,7 @@ Flickable {
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰁍"
-                                    color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
+                                    color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -313,7 +313,7 @@ Flickable {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: appTile.pinned ? "󰅒" : "󰅓"
-                                color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : (appTile.pinned ? Theme.accent : Theme.fgMuted)
+                                color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : (appTile.pinned ? Theme.accent : Theme.fgMuted)
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 14
                             }
@@ -330,7 +330,7 @@ Flickable {
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰁔"
-                                    color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.bg : Theme.fg
+                                    color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }

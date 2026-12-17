@@ -147,7 +147,7 @@ PanelWindow {
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: "󰄬"
-                                            color: actionArea.containsMouse ? Theme.bg : Theme.accent
+                                            color: actionArea.containsMouse ? Theme.onAccent : Theme.accent
                                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
                                         }
                                         Text {
@@ -156,7 +156,7 @@ PanelWindow {
                                             width: 88
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.text || modelData.identifier || I18n.actionFallback
-                                            color: actionArea.containsMouse ? Theme.bg : Theme.fg
+                                            color: actionArea.containsMouse ? Theme.onAccent : Theme.fg
                                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
                                             elide: Text.ElideRight
                                         }

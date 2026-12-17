@@ -157,7 +157,7 @@ PanelWindow {
                     // qmllint disable Quick.layout-positioning
                     Rectangle {
                         width: 120; height: 96; radius: 16
-                        color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.accent : Theme.chipFill
+                        color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.emphasis(true, false, false) : Theme.chipFill
                         border.color: Theme.chipFillHover
                         border.width: 1
 
@@ -170,14 +170,14 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "󰖙"
-                                color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fg
+                                color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.onAccent : Theme.fg
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 28
                             }
                             Text {
                                 width: parent.width
                                 text: "Mocha"
-                                color: mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha" ? Theme.bg : Theme.fgMuted
+                                color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.onAccent : Theme.fgMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
@@ -200,7 +200,7 @@ PanelWindow {
                     // qmllint disable Quick.layout-positioning
                     Rectangle {
                         width: 120; height: 96; radius: 16
-                        color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.accent : Theme.chipFill
+                        color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.emphasis(true, false, false) : Theme.chipFill
                         border.color: Theme.chipFillHover
                         border.width: 1
 
@@ -213,14 +213,14 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "󰖚"
-                                color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fg
+                                color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.onAccent : Theme.fg
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 28
                             }
                             Text {
                                 width: parent.width
                                 text: "Latte"
-                                color: latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte" ? Theme.bg : Theme.fgMuted
+                                color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.onAccent : Theme.fgMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 12
                                 elide: Text.ElideRight

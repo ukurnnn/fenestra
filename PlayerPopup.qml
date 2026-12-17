@@ -410,7 +410,7 @@ PopupWindow {
                             width: Math.min(105, chipText.implicitWidth + 18)
                             height: 24
                             radius: 12
-                            color: root.player === modelData ? Theme.accent : Theme.chipFill
+                            color: root.player === modelData ? Theme.emphasis(true, false, false) : Theme.chipFill
                             border.color: root.player === modelData ? Theme.accent : Theme.chipFillHover
                             border.width: 1
                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -419,7 +419,7 @@ PopupWindow {
                                 anchors.centerIn: parent
                                 width: Math.min(implicitWidth, parent.width - 12)
                                 text: modelData.identity || "player"
-                                color: root.player === modelData ? Theme.bg : Theme.fgMuted
+                                color: root.player === modelData ? Theme.onAccent : Theme.fgMuted
                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
                                 font.bold: root.player === modelData
                                 elide: Text.ElideRight
@@ -661,7 +661,7 @@ PopupWindow {
 
                         Rectangle {
                             width: 52; height: 52; radius: 26
-                            color: playBtn.containsMouse ? Theme.accent2 : Theme.accent
+                            color: Theme.accentButton(playBtn.containsMouse)
                             scale: playBtn.pressed ? 0.96 : 1
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Behavior on scale { NumberAnimation { duration: 90 } }
@@ -669,7 +669,7 @@ PopupWindow {
                                 anchors.centerIn: parent
                                 anchors.horizontalCenterOffset: (root.player && root.player.isPlaying) ? 0 : 1
                                 text: root.player && root.player.isPlaying ? "󰏤" : "󰐊"
-                                color: Theme.bg
+                                color: Theme.onAccent
                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24
                             }
                             MouseArea {

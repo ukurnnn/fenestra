@@ -32,20 +32,20 @@ ColumnLayout {
 
                                     Rectangle {
                                         width: 80; height: 58; radius: 14
-                                        color: BluetoothService.powered ? Theme.accent : (btPowerMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill)
+                                        color: BluetoothService.powered ? Theme.accentButton(false) : (btPowerMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: BluetoothService.powered ? "󰂯" : "󰂲"; color: BluetoothService.powered ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? "Вкл" : "Выкл"; color: BluetoothService.powered ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: BluetoothService.powered ? "󰂯" : "󰂲"; color: BluetoothService.powered ? Theme.onAccent : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? "Вкл" : "Выкл"; color: BluetoothService.powered ? Theme.onAccent : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
                                         }
                                         MouseArea { id: btPowerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BluetoothService.togglePower() }
                                     }
                                     Rectangle {
                                         width: 80; height: 58; radius: 14
-                                        color: BluetoothService.scanning ? Theme.accent : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.chipFillHover : Theme.chipFill)
+                                        color: BluetoothService.scanning ? Theme.accentButton(false) : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.chipFillHover : Theme.chipFill)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -54,13 +54,13 @@ ColumnLayout {
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 text: BluetoothService.scanning ? "󰑓" : "󰂰"
-                                                color: BluetoothService.scanning ? Theme.bg : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : (BluetoothService.powered ? Theme.fg : Theme.fgMuted))
+                                                color: BluetoothService.scanning ? Theme.onAccent : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : (BluetoothService.powered ? Theme.fg : Theme.fgMuted))
                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
                                             }
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter
                                                 text: BluetoothService.scanning ? "Остановить" : "Поиск"
-                                                color: BluetoothService.scanning ? Theme.bg : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : Theme.fgMuted)
+                                                color: BluetoothService.scanning ? Theme.onAccent : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : Theme.fgMuted)
                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
                                             }
                                         }

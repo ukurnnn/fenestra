@@ -363,7 +363,7 @@ Flickable {
                                             width: 72
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.text || modelData.identifier || "Действие"
-                                            color: aMouse.containsMouse ? Theme.bg : Theme.fg
+                                            color: aMouse.containsMouse ? Theme.onAccent : Theme.fg
                                             font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                             elide: Text.ElideRight
                                         }

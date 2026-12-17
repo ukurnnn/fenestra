@@ -96,7 +96,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 12
-                                    color: Theme.bg
+                                    color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
                                     border.color: Theme.chipFillHover
                                     implicitHeight: barPreviewHint.implicitHeight + 16
 
@@ -173,7 +173,7 @@ Flickable {
                                                         property string sectionId: sectionCard.sectionId
                                                         width: secInner.width
                                                         radius: 10
-                                                        color: Theme.bg
+                                                        color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFillHover : Theme.bg
                                                         border.color: Theme.chipFillHover
                                                         border.width: 1
                                                         implicitHeight: modCol.implicitHeight + 14
@@ -293,8 +293,8 @@ Flickable {
                                                                             Row {
                                                                                 anchors.centerIn: parent
                                                                                 spacing: 4
-                                                                                Text { text: modelData.icon; color: active ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
-                                                                                Text { width: 34; text: modelData.label; color: active ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9; elide: Text.ElideRight }
+                                                                                Text { text: modelData.icon; color: active ? Theme.onAccent : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                                                                                Text { width: 34; text: modelData.label; color: active ? Theme.onAccent : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9; elide: Text.ElideRight }
                                                                             }
 
                                                                             MouseArea {

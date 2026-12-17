@@ -976,7 +976,7 @@ PanelWindow {
                         width: resultsList.width
                         height: 34
                         radius: 8
-                        color: index === resultsList.currentIndex ? Theme.accent : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
+                        color: index === resultsList.currentIndex ? Theme.emphasis(true, false, false) : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
                         border.color: index === resultsList.currentIndex ? Theme.accent : "transparent"
                         border.width: 1
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -1019,7 +1019,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     visible: iconSource === "" || appIcon.status === Image.Error
                                     text: glyph
-                                    color: index === resultsList.currentIndex ? Theme.bg : Theme.fg
+                                    color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fg
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                 }
@@ -1036,7 +1036,7 @@ PanelWindow {
                                     Text {
                                         Layout.fillWidth: true
                                         text: isApp ? (modelData.app.name || "") : (modelData.title || "")
-                                        color: index === resultsList.currentIndex ? Theme.bg : Theme.fg
+                                        color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fg
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -1053,7 +1053,7 @@ PanelWindow {
                                             id: badgeText
                                             anchors.centerIn: parent
                                             text: modelData.badge || ""
-                                            color: index === resultsList.currentIndex ? Theme.bg : Theme.fgMuted
+                                            color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 8
                                             font.bold: true
@@ -1065,7 +1065,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     visible: text !== ""
                                     text: isApp ? (modelData.app.genericName || modelData.app.comment || "") : (modelData.subtitle || "")
-                                    color: index === resultsList.currentIndex ? Theme.bg : Theme.fgMuted
+                                    color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fgMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 9
                                     elide: Text.ElideRight

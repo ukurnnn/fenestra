@@ -59,11 +59,11 @@ Flickable {
                                             property int count: Math.max(1, profiles.length)
                                             property int currentIndex: { var idx = profiles.indexOf(PowerProfileService.current); return idx >= 0 ? idx : 0 }
 
-                                            Rectangle { anchors.fill: parent; radius: 12; color: Theme.bg; border.color: Theme.chipFillHover; border.width: 1 }
+                                            Rectangle { anchors.fill: parent; radius: 12; color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg; border.color: Theme.chipFillHover; border.width: 1 }
                                             Rectangle {
                                                 property real segW: ccProfileSlider.width / ccProfileSlider.count
                                                 x: ccProfileSlider.currentIndex * segW + 3; y: 3; width: segW - 6; height: parent.height - 6
-                                                radius: 10; color: Theme.accent
+                                                radius: 10; color: Theme.accentButton(false)
                                                 Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                                             }
                                             Row {
@@ -78,8 +78,8 @@ Flickable {
                                                         property bool active: ccProfileSlider.currentIndex === index
                                                         Column {
                                                             anchors.centerIn: parent; spacing: 1
-                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
-                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
+                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.onAccent : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.onAccent : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
                                                         }
                                                         MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: PowerProfileService.setProfile(modelData) }
                                                     }

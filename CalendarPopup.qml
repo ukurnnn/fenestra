@@ -271,14 +271,14 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
                         radius: 8
-                        color: isCurrentDay ? Theme.accent : (dayArea.containsMouse ? Theme.chipFill : "transparent")
+                        color: isCurrentDay ? Theme.emphasis(true, false, false) : (dayArea.containsMouse ? Theme.chipFill : "transparent")
 
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         Text {
                             anchors.centerIn: parent
                             text: parent.dayNum
-                            color: parent.isCurrentDay ? Theme.bg : Theme.fg
+                            color: parent.isCurrentDay ? Theme.onAccent : Theme.fg
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 13
                             font.bold: parent.isCurrentDay
@@ -338,13 +338,13 @@ PanelWindow {
                 Layout.preferredWidth: 120
                 Layout.preferredHeight: 30
                 radius: 8
-                color: todayArea.containsMouse ? Theme.accent : Theme.chipFill
+                color: todayArea.containsMouse ? Theme.hoverButton() : Theme.chipFill
                 Behavior on color { ColorAnimation { duration: 150 } }
 
                 Text {
                     anchors.centerIn: parent
                     text: "Сегодня"
-                    color: todayArea.containsMouse ? Theme.bg : Theme.fg
+                    color: todayArea.containsMouse ? Theme.onAccent : Theme.fg
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
                 }

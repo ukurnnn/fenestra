@@ -50,7 +50,7 @@ Flickable {
             Text {
                 anchors.centerIn: parent
                 text: WidgetConfig.editMode ? "Завершить редактирование" : "Редактировать виджеты"
-                color: WidgetConfig.editMode ? Theme.bg : Theme.fg
+                color: WidgetConfig.editMode ? Theme.onAccent : Theme.fg
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 11
                 font.bold: true

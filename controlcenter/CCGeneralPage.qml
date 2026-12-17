@@ -52,7 +52,7 @@ Flickable {
                                             radius: 16
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 1
                                             property bool active: actionMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.accent : Theme.chipFill
+                                            color: active ? Theme.emphasis(true, false, false) : Theme.chipFill
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -65,13 +65,13 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: "󰌌"
-                                                    color: actionTile.active ? Theme.bg : Theme.accent
+                                                    color: actionTile.active ? Theme.onAccent : Theme.accent
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
-                                                    color: actionTile.active ? Theme.bg : Theme.fgMuted
+                                                    color: actionTile.active ? Theme.onAccent : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -88,14 +88,14 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: "󰌌"
-                                                    color: actionTile.active ? Theme.bg : Theme.accent
+                                                    color: actionTile.active ? Theme.onAccent : Theme.accent
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
-                                                    color: actionTile.active ? Theme.bg : Theme.fgMuted
+                                                    color: actionTile.active ? Theme.onAccent : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                                                     elide: Text.ElideRight
                                                 }
@@ -138,7 +138,7 @@ Flickable {
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
                                             property bool active: gMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.accent : Theme.chipFill
+                                            color: active ? Theme.emphasis(true, false, false) : Theme.chipFill
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -151,13 +151,13 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
-                                                    color: active ? Theme.bg : Theme.accent
+                                                    color: active ? Theme.onAccent : Theme.accent
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
-                                                    color: active ? Theme.bg : Theme.fgMuted
+                                                    color: active ? Theme.onAccent : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -174,14 +174,14 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: modelData.icon
-                                                    color: active ? Theme.bg : Theme.accent
+                                                    color: active ? Theme.onAccent : Theme.accent
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
-                                                    color: active ? Theme.bg : Theme.fgMuted
+                                                    color: active ? Theme.onAccent : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                                                     elide: Text.ElideRight
                                                 }
@@ -534,7 +534,7 @@ Flickable {
                                             radius: 14
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
                                             property bool active: settingsMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.accent : Theme.chipFill
+                                            color: active ? Theme.emphasis(true, false, false) : Theme.chipFill
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             opacity: cc.settingsBusy ? 0.65 : 1
@@ -549,13 +549,13 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
-                                                    color: active ? Theme.bg : Theme.accent
+                                                    color: active ? Theme.onAccent : Theme.accent
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
-                                                    color: active ? Theme.bg : Theme.fgMuted
+                                                    color: active ? Theme.onAccent : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -572,14 +572,14 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: modelData.icon
-                                                    color: active ? Theme.bg : (modelData.idx === 10 ? Theme.red : Theme.accent)
+                                                    color: active ? Theme.onAccent : (modelData.idx === 10 ? Theme.red : Theme.accent)
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
-                                                    color: active ? Theme.bg : Theme.fgMuted
+                                                    color: active ? Theme.onAccent : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
                                                     elide: Text.ElideRight
                                                 }

@@ -128,7 +128,7 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             radius: 12
-                            color: Theme.bg
+                            color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
                             border.color: Theme.chipFillHover; border.width: 1
                         }
 
@@ -140,7 +140,7 @@ PanelWindow {
                             width: segW - 6
                             height: parent.height - 6
                             radius: 10
-                            color: Theme.accent
+                            color: Theme.accentButton(false)
                             Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             Behavior on width { NumberAnimation { duration: 120 } }
                         }
@@ -159,8 +159,8 @@ PanelWindow {
                                     Column {
                                         anchors.centerIn: parent
                                         spacing: 1
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.bg : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.bg : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.onAccent : Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.onAccent : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
                                     }
                                     MouseArea {
                                         anchors.fill: parent
@@ -237,13 +237,13 @@ PanelWindow {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: modelData.icon
-                                    color: holdArea.containsMouse ? Theme.bg : (modelData.dangerous ? Theme.red : Theme.accent)
+                                    color: holdArea.containsMouse ? Theme.onAccent : (modelData.dangerous ? Theme.red : Theme.accent)
                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
                                 }
                                 Text {
                                     width: parent.width
                                     text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : modelData.label
-                                    color: holdArea.containsMouse ? Theme.bg : Theme.fgMuted
+                                    color: holdArea.containsMouse ? Theme.onAccent : Theme.fgMuted
                                     font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
                                     elide: Text.ElideRight
                                     horizontalAlignment: Text.AlignHCenter

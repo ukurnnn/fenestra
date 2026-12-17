@@ -125,9 +125,9 @@ Flickable {
 
                                                 Rectangle {
                                                     width: 36; height: 36; radius: 18
-                                                    color: npPlayM.containsMouse ? Theme.accent2 : Theme.accent
+                                                    color: Theme.accentButton(npPlayM.containsMouse)
                                                     Behavior on color { ColorAnimation { duration: 150 } }
-                                                    Text { anchors.centerIn: parent; text: cc.mediaPlaying ? "󰏤" : "󰐊"; color: Theme.bg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+                                                    Text { anchors.centerIn: parent; text: cc.mediaPlaying ? "󰏤" : "󰐊"; color: Theme.onAccent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
                                                     MouseArea { id: npPlayM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player) cc.player.togglePlaying() } }
                                                 }
 
@@ -246,14 +246,14 @@ Flickable {
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 text: (cc.sink && cc.sink === modelData) ? "󰄬" : "󰓃"
-                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
                                                             }
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 width: 96; horizontalAlignment: Text.AlignHCenter
                                                                 text: cc.nodeName(modelData)
-                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
                                                             }
                                                         }
@@ -332,14 +332,14 @@ Flickable {
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 text: (cc.source && cc.source === modelData) ? "󰄬" : "󰍬"
-                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
                                                             }
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 width: 96; horizontalAlignment: Text.AlignHCenter
                                                                 text: cc.nodeName(modelData)
-                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                                                 font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
                                                             }
                                                         }

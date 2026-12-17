@@ -316,9 +316,51 @@ Item {
     }
 
     function emphasis(active, focused, hovered) {
+        if (root.glassEnabled && !root.obsidianActive) {
+            // Стекло: активное состояние — тонированное стекло, наведение —
+            // более светлое прозрачное стекло; сплошной акцент не используется.
+            if (active || focused)
+                return Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.42)
+            if (hovered)
+                return Qt.rgba(1, 1, 1, Math.min(0.16, 0.16 * root.glassOpacity))
+            return root.chipFill
+        }
         if (active || focused) return root.accent
         if (hovered) return root.obsidianActive ? root.surface1 : root.accent
         return root.surface1
+    }
+
+    // Цвет текста/иконки на акцентной заливке: в классике тёмный на сплошном
+    // акценте, в стекле — светлый (заливка полупрозрачная).
+    readonly property color onAccent: root.glassEnabled && !root.obsidianActive ? root.fg : root.bg
+
+    // Полупрозрачный цвет для стеклянных заливок (акцент, опасные действия).
+    function glassTint(c, alpha) {
+        return Qt.rgba(c.r, c.g, c.b, Math.max(0, Math.min(1, alpha)))
+    }
+
+    // Заливка основной кнопки: в стекле — полупрозрачное тонированное
+    // стекло, в classic/obsidian — сплошной акцент.
+    function accentButton(hovered) {
+        var c = hovered ? root.accent2 : root.accent
+        return root.glassEnabled && !root.obsidianActive
+            ? Qt.rgba(c.r, c.g, c.b, hovered ? 0.55 : 0.42)
+            : c
+    }
+
+    // Заливка наведения на нейтральную кнопку: в стекле — светлое стекло,
+    // в classic/obsidian — акцент.
+    function hoverButton() {
+        return root.glassEnabled && !root.obsidianActive
+            ? Qt.rgba(1, 1, 1, Math.min(0.16, 0.16 * root.glassOpacity))
+            : root.accent
+    }
+
+    // Заливка опасной кнопки (сброс, удаление): в стекле — прозрачный красный.
+    function dangerButton(hovered) {
+        return root.glassEnabled && !root.obsidianActive
+            ? Qt.rgba(root.red.r, root.red.g, root.red.b, hovered ? 0.62 : 0.48)
+            : (hovered ? Qt.darker(root.red, 1.12) : root.red)
     }
 
     function hoverAccent() { return root.obsidianActive ? root.fg : root.accent }

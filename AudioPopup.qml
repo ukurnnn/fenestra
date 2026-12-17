@@ -496,7 +496,7 @@ PopupWindow {
                                             width: 100
                                             height: 64
                                             radius: 14
-                                            color: (root.sink && root.sink === modelData) ? Theme.accent : (devMouse.containsMouse ? Theme.accent : Theme.chipFillHover)
+                                            color: (root.sink && root.sink === modelData) ? Theme.emphasis(true, false, false) : (devMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -510,7 +510,7 @@ PopupWindow {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: (root.sink && root.sink === modelData) ? "󰄬" : "󰓃"
-                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"
                                                     font.pixelSize: 14
                                                 }
@@ -520,7 +520,7 @@ PopupWindow {
                                                     width: 88
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(modelData)
-                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                                     font.family: "JetBrainsMono Nerd Font"
                                                     font.pixelSize: 10
                                                     elide: Text.ElideRight
@@ -682,7 +682,7 @@ PopupWindow {
                                             width: 100
                                             height: 64
                                             radius: 14
-                                            color: (root.source && root.source === modelData) ? Theme.accent : (inDevMouse.containsMouse ? Theme.accent : Theme.chipFillHover)
+                                            color: (root.source && root.source === modelData) ? Theme.emphasis(true, false, false) : (inDevMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -696,7 +696,7 @@ PopupWindow {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: (root.source && root.source === modelData) ? "󰄬" : "󰍬"
-                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fgMuted
+                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"
                                                     font.pixelSize: 14
                                                 }
@@ -706,7 +706,7 @@ PopupWindow {
                                                     width: 88
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(modelData)
-                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.bg : Theme.fg
+                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fg
                                                     font.family: "JetBrainsMono Nerd Font"
                                                     font.pixelSize: 10
                                                     elide: Text.ElideRight
