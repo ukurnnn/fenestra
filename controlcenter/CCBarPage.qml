@@ -333,70 +333,33 @@ Flickable {
                                     }
                                 }
 
-                                Rectangle {
+                                Item {
                                     width: parent.width
-                                    height: 40
-                                    radius: 10
-                                    color: resetModulesMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: Theme.chipFillHover
-                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                    height: actionsGrid.implicitHeight
 
-                                    Row {
-                                        anchors.centerIn: parent
-                                        spacing: 8
-                                        Text { text: "󰑓"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
-                                        Text { text: "Сбросить порядок и видимость модулей"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
-                                    }
-
-                                    MouseArea {
-                                        id: resetModulesMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: BarConfig.resetModuleLayout()
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: parent.width
-                                    height: 44
-                                    radius: 10
-                                    color: compactMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: BarConfig.compact ? Theme.accent : Theme.chipFillHover
-                                    border.width: 1
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                    Behavior on border.color { ColorAnimation { duration: 150 } }
-
-                                    Row {
-                                        anchors.centerIn: parent
-                                        spacing: 8
-
-                                        Spinner {
-                                            size: 14
-                                            visible: BarConfig.compact
+                                    CCTileGrid {
+                                        id: actionsGrid
+                                        anchors.top: parent.top
+                                        width: parent.width
+                                        minTileWidth: 120
+                                        tileHeight: 76
+                                        model: ["mini", "reset"]
+                                        tileDelegate: CCTile {
+                                            required property var modelData
+                                            required property int index
+                                            Layout.preferredWidth: actionsGrid.tileWidth
+                                            Layout.preferredHeight: actionsGrid.tileHeight
+                                            width: actionsGrid.tileWidth
+                                            height: actionsGrid.tileHeight
+                                            active: modelData === "mini" && BarConfig.compact
+                                            icon: modelData === "mini" ? "󰪞" : "󰑓"
+                                            text: modelData === "mini" ? "Мини-статистика" : "Сбросить"
+                                            subtext: modelData === "mini" ? "звук · нагрузка · вайфай" : "порядок и видимость"
+                                            onClicked: {
+                                                if (modelData === "mini") BarConfig.setCompact(!BarConfig.compact)
+                                                else BarConfig.resetModuleLayout()
+                                            }
                                         }
-
-                                        Text {
-                                            text: BarConfig.compact ? "󰅖" : "󰕰"
-                                            color: BarConfig.compact ? Theme.accent : Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 14
-                                        }
-
-                                        Text {
-                                            text: "Уменьшенный стиль модулей"
-                                            color: Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 12
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: compactMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: BarConfig.setCompact(!BarConfig.compact)
                                     }
                                 }
                             }

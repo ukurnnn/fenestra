@@ -146,7 +146,7 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 | `style` | string | Bar style: `islands`, `dynamic`, `monolithic`, or `full`. |
 | `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. |
 | `hiddenModules` | array | Module ids hidden from the bar. |
-| `compact` | bool | Reduced module style: each module renders as a small spinning circle instead of its content. |
+| `compact` | bool | Reduced module style for sound (`volume`), load (`sysmon`) and Wi-Fi (`network`): those modules render as a small spinning circle instead of their content. Other modules are unchanged. |
 
 Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`, `volume`, `sysmon`, `layout`, `network`, `tray`, `power`.
 
