@@ -409,8 +409,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -504,8 +502,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -539,8 +535,6 @@ ShellRoot {
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
             innerGlow: Theme.mediaAccentActive ? Qt.rgba(Theme.mediaAccent.r, Theme.mediaAccent.g, Theme.mediaAccent.b, Math.min(0.5, Theme.glassInnerGlow.a + 0.12)) : Theme.glassInnerGlow
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -584,8 +578,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -678,8 +670,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -724,8 +714,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -760,8 +748,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -773,6 +759,7 @@ ShellRoot {
             Spinner {
                 anchors.centerIn: parent
                 size: 20
+                icon: BarConfig.moduleMeta.network.icon
                 visible: BarConfig.compact
             }
 
@@ -802,8 +789,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -837,8 +822,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -850,6 +833,7 @@ ShellRoot {
             Spinner {
                 anchors.centerIn: parent
                 size: 20
+                icon: BarConfig.moduleMeta.sysmon.icon
                 visible: BarConfig.compact
             }
 
@@ -880,8 +864,6 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -893,6 +875,7 @@ ShellRoot {
             Spinner {
                 anchors.centerIn: parent
                 size: 20
+                icon: BarConfig.moduleMeta.volume.icon
                 visible: BarConfig.compact
             }
 

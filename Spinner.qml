@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import "."
 
-// Маленький вращающийся кружок-индикатор: дуга крутится по кругу.
+// Маленький кружок-индикатор: вращающаяся дуга + иконка модуля внутри.
 // Используется как «уменьшенный» вид модулей бара.
 Item {
     id: root
@@ -12,6 +12,8 @@ Item {
     property color trackColor: Qt.rgba(root.color.r, root.color.g, root.color.b, 0.18)
     property real strokeWidth: Math.max(2, Math.round(root.size * 0.14))
     property bool running: true
+    property string icon: ""
+    property real iconSize: Math.round(root.size * 0.6)
 
     implicitWidth: root.size
     implicitHeight: root.size
@@ -20,6 +22,15 @@ Item {
         id: ring
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
+
+        // Вращается только дуга — иконка в центре остаётся неподвижной.
+        RotationAnimator on rotation {
+            running: root.running && root.visible
+            from: 0
+            to: 360
+            duration: 950
+            loops: Animation.Infinite
+        }
 
         ShapePath {
             strokeWidth: root.strokeWidth
@@ -54,11 +65,12 @@ Item {
         }
     }
 
-    RotationAnimator on rotation {
-        running: root.running && root.visible
-        from: 0
-        to: 360
-        duration: 950
-        loops: Animation.Infinite
+    Text {
+        anchors.centerIn: parent
+        visible: root.icon !== ""
+        text: root.icon
+        color: Theme.fg
+        font.family: "JetBrainsMono Nerd Font"
+        font.pixelSize: root.iconSize
     }
 }
