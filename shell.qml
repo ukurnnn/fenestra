@@ -321,16 +321,18 @@ ShellRoot {
                                                   + dynamicCenterRow.implicitWidth
                                                   + dynamicRightRow.implicitWidth
             readonly property bool hasContent: contentWidth > 0
+            // Тянемся на всю доступную ширину: секции разъезжаются к краям
+            // (левая — влево, правая — вправо, центр остаётся по центру).
+            // Если контента больше экрана — ширина держится по контенту.
+            readonly property real sideMargin: 6
+            readonly property real fillWidth: Math.max(0, mainPanel.width - 2 * sideMargin)
             property real dropShift: active ? 0 : -(height + 12)
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: dropShift
             height: 40
-            width: hasContent ? dynamicCenterRow.implicitWidth
-                                + 2 * (notchFlare + 6 + 4 + Math.max(dynamicLeftRow.implicitWidth,
-                                                                    dynamicRightRow.implicitWidth))
-                              : 0
+            width: hasContent ? Math.max(contentWidth, fillWidth) : 0
             radius: 20
             notch: true
             notchFlare: 10
