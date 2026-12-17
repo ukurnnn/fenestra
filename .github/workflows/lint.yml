@@ -16,23 +16,26 @@ jobs:
           severity: warning
           additional_files: 'install.sh greeter/deploy.sh greeter/launch.sh'
         env:
-          SHELLCHECK_OPTS: -x
+          # SC2034: DEPS_* arrays are consumed via `local -n` namerefs, which ShellCheck can't trace
+          SHELLCHECK_OPTS: -x -e SC2034
 
   qmllint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Qt QML tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qt6-declarative-dev-tools
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install qmllint (Qt 6.12 via PySide6)
+        run: pip install --quiet PySide6-Essentials==6.12.1
       - name: Run qmllint
+        # Quickshell modules aren't available in CI, so unresolved-import warnings are expected.
+        # Modern qmllint only fails on real errors (e.g. QML syntax errors).
         run: |
           set -euo pipefail
           shopt -s globstar nullglob
+          QMLLINT="$(python -c 'import PySide6, os; print(os.path.join(os.path.dirname(PySide6.__file__), "qmllint"))')"
           files=(**/*.qml)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No QML files found"
-            exit 0
-          fi
-          qmllint "${files[@]}"
+          echo "Linting ${#files[@]} QML files with $("$QMLLINT" --version)"
+          "$QMLLINT" "${files[@]}" > qmllint.log 2>&1 || { grep -iE "error|syntax" qmllint.log | head -50; exit 1; }
+          echo "qmllint: no errors ($(grep -c 'Warning' qmllint.log || true) warnings)"
