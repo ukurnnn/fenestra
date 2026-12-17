@@ -85,6 +85,94 @@ PanelWindow {
     readonly property real pageAreaHeight: Math.max(root.pageAreaMinHeight,
         Math.min(root.pageAreaMaxHeight, root.activePageContentHeight))
 
+    // Поиск по настройкам: строка запроса + индекс «настройка → страница ЦУ».
+    property string searchQuery: ""
+    property int searchCursor: 0
+    property bool searchFocused: false
+    // `page` — id страницы, `label` — что найдётся, `kw` — синонимы для поиска.
+    readonly property var searchIndex: [
+        { page: "network", label: "Wi-Fi", kw: "вайфай беспроводная сеть wifi вкл выкл радио" },
+        { page: "network", label: "Wi-Fi сети", kw: "список доступные подключиться точка доступа" },
+        { page: "network", label: "Пароль Wi-Fi", kw: "ввод пароля подключение сеть" },
+        { page: "network", label: "Скрытая сеть", kw: "hidden ssid подключиться" },
+        { page: "network", label: "Забыть сеть", kw: "удалить подключение" },
+        { page: "network", label: "Сохранённые сети", kw: "профили известные подключения" },
+        { page: "audio", label: "Громкость", kw: "звук volume громче тише громкость" },
+        { page: "audio", label: "Микрофон", kw: "mic mute заглушить источник" },
+        { page: "audio", label: "Вывод звука", kw: "устройства вывода колонки наушники sink" },
+        { page: "audio", label: "Эквалайзер", kw: "eq настройка звука" },
+        { page: "display", label: "Яркость экрана", kw: "brightness подсветка монитор" },
+        { page: "display", label: "Питание дисплея", kw: "таймаут гашение экрана" },
+        { page: "display", label: "Ночной режим", kw: "night light тёплые цвета" },
+        { page: "notifications", label: "Уведомления", kw: "нотификации всплывающие баннеры" },
+        { page: "notifications", label: "Не беспокоить (DND)", kw: "dnd do not disturb тишина режим" },
+        { page: "notifications", label: "Расписание DND", kw: "расписание не беспокоить время" },
+        { page: "notifications", label: "История уведомлений", kw: "журнал список лог" },
+        { page: "bar", label: "Стиль бара", kw: "бар полоса панель острова style" },
+        { page: "bar", label: "Модули бара", kw: "модули порядок видимость настройка" },
+        { page: "bar", label: "Расположение модулей", kw: "слева центр справа секции" },
+        { page: "bar", label: "Компактный режим бара", kw: "компакт кольца mini compact" },
+        { page: "dock", label: "Док", kw: "dock панель приложений нижняя" },
+        { page: "dock", label: "Размер дока", kw: "иконки размер масштаб" },
+        { page: "dock", label: "Положение дока", kw: "снизу слева справа позиция" },
+        { page: "dock", label: "Приложения в доке", kw: "закрепить порядок иконки" },
+        { page: "widgets", label: "Часы на рабочем столе", kw: "виджет часы clock digital analog" },
+        { page: "widgets", label: "Размер часов", kw: "масштаб часов размер" },
+        { page: "widgets", label: "Статистика", kw: "виджет stats кольца график cpu ram" },
+        { page: "widgets", label: "Размер статистики", kw: "масштаб статистики размер" },
+        { page: "widgets", label: "Сбросить положение", kw: "расположение виджетов reset" },
+        { page: "colors", label: "Тема", kw: "цвета палитра theme colors" },
+        { page: "colors", label: "Стиль интерфейса", kw: "стекло glass classic obsidian стиль ui" },
+        { page: "colors", label: "Автоподбор цветов", kw: "matugen обои waypaper динамическая палитра" },
+        { page: "colors", label: "Пресеты цветов", kw: "catppuccin nord gruvbox dracula палитры" },
+        { page: "colors", label: "Размытие и прозрачность", kw: "blur прозрачность стекло эффект" },
+        { page: "fonts", label: "Шрифт интерфейса", kw: "шрифт font typeface начертание" },
+        { page: "fonts", label: "Доступные шрифты", kw: "nerd font jetbrains fira hack список" },
+        { page: "fonts", label: "Размер шрифта", kw: "масштаб scale крупнее мельче" },
+        { page: "fonts", label: "Сбросить шрифт", kw: "reset вернуть по умолчанию" },
+        { page: "updates", label: "Обновления системы", kw: "updates пакеты pacman обновить" },
+        { page: "updates", label: "Проверить обновления", kw: "checkupdates проверка список пакетов" },
+        { page: "updates", label: "Обновить систему", kw: "upgrade pacman -Syu установка" },
+        { page: "power", label: "Профиль питания", kw: "power profile производительность эконом" },
+        { page: "power", label: "Блокировка", kw: "lock экран заблокировать" },
+        { page: "power", label: "Выход и перезагрузка", kw: "logout reboot shutdown выключить" },
+        { page: "general", label: "Общие настройки", kw: "система общие информация" },
+        { page: "general", label: "Скриншоты и запись", kw: "папка скриншотов запись экрана screenshot" },
+        { page: "general", label: "Устройство", kw: "железо cpu ram gpu информация" },
+        { page: "general", label: "Раскладка клавиатуры", kw: "keyboard layout язык en ru" }
+    ]
+    readonly property var searchResults: {
+        var q = root.searchQuery.toLowerCase().trim()
+        if (q === "") return []
+        var out = []
+        var idx = root.searchIndex
+        for (var i = 0; i < idx.length; i++) {
+            var it = idx[i]
+            if (it.label.toLowerCase().indexOf(q) !== -1
+                    || it.kw.toLowerCase().indexOf(q) !== -1)
+                out.push(it)
+        }
+        return out
+    }
+    onSearchQueryChanged: root.searchCursor = 0
+    function labelForPage(id) {
+        for (var i = 0; i < pages.length; i++) if (pages[i].id === id) return pages[i].label
+        return id
+    }
+    function gotoSearchResult(id) {
+        root.searchQuery = ""
+        root.currentPage = id
+    }
+    function clearSearch() { root.searchQuery = "" }
+
+    // Открывает ЦУ с уже введённым поисковым запросом (IPC `search`).
+    function openSearch(query) {
+        root.visible = true
+        searchInput.text = query
+        root.searchQuery = query
+        searchInput.forceActiveFocus()
+    }
+
     property string currentPage: "network"
     // Страницы ЦУ подгружаются лениво: страница попадает в память при первом
     // открытии и остаётся загруженной дальше (переходы между уже открытыми
@@ -246,6 +334,7 @@ PanelWindow {
         target: "controlcenter"
         function toggle(): void { root.visible = !root.visible }
         function open(page: string): void { root.openPage(page) }
+        function search(query: string): void { root.openSearch(query) }
     }
 
 
@@ -452,6 +541,8 @@ PanelWindow {
         if (visible) {
             navZone = "sidebar"
             contentFocusIndex = 0
+            searchQuery = ""
+            searchInput.text = ""
             keyHandler.forceActiveFocus()
             if (currentPage === "network") refreshNetwork()
             if (currentPage === "audio") refreshBatteries()
@@ -1426,6 +1517,12 @@ PanelWindow {
                 }
                 return
             }
+            if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
+                searchInput.forceActiveFocus()
+                searchInput.selectAll()
+                event.accepted = true
+                return
+            }
             if (event.key === Qt.Key_Escape) {
                 root.visible = false
                 event.accepted = true
@@ -1735,13 +1832,100 @@ PanelWindow {
 
                     Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface1 }
 
+                    // Поиск по настройкам: фильтрует индекс и открывает нужную страницу.
+                    Rectangle {
+                        id: searchBox
+                        width: parent.width
+                        height: 34
+                        radius: 10
+                        color: searchInput.activeFocus ? Theme.chipFillHover : Theme.chipFill
+                        border.color: searchInput.activeFocus ? Theme.accent : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.chipFillHover)
+                        border.width: searchInput.activeFocus ? 2 : 1
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 9
+                            anchors.rightMargin: 6
+                            spacing: 6
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰍉"
+                                color: searchInput.activeFocus ? Theme.accent : Theme.fgMuted
+                                font.family: FontConfig.family
+                                font.pixelSize: Math.round((13) * FontConfig.scale)
+                            }
+
+                            TextInput {
+                                id: searchInput
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 46
+                                color: Theme.fg
+                                selectionColor: Theme.accent
+                                selectedTextColor: Theme.onAccent
+                                font.family: FontConfig.family
+                                font.pixelSize: Math.round((11) * FontConfig.scale)
+                                clip: true
+                                selectByMouse: true
+                                onTextEdited: root.searchQuery = text
+                                onActiveFocusChanged: root.searchFocused = activeFocus
+                                Keys.onPressed: (event) => {
+                                    if (event.key === Qt.Key_Escape) {
+                                        if (text !== "") { text = ""; root.searchQuery = "" }
+                                        else searchInput.focus = false
+                                        event.accepted = true
+                                    } else if (event.key === Qt.Key_Down && root.searchResults.length > 0) {
+                                        root.searchCursor = (root.searchCursor + 1) % root.searchResults.length
+                                        navFlick.ensureSearchVisible()
+                                        event.accepted = true
+                                    } else if (event.key === Qt.Key_Up && root.searchResults.length > 0) {
+                                        root.searchCursor = (root.searchCursor - 1 + root.searchResults.length) % root.searchResults.length
+                                        navFlick.ensureSearchVisible()
+                                        event.accepted = true
+                                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                        if (root.searchResults.length > 0)
+                                            root.gotoSearchResult(root.searchResults[root.searchCursor].page)
+                                        event.accepted = true
+                                    }
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: searchInput.text === ""
+                                    text: "Поиск настроек"
+                                    color: Theme.fgMuted
+                                    font.family: FontConfig.family
+                                    font.pixelSize: Math.round((11) * FontConfig.scale)
+                                }
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: searchInput.text !== ""
+                                text: "󰅖"
+                                color: clearSearchArea.containsMouse ? Theme.red : Theme.fgMuted
+                                font.family: FontConfig.family
+                                font.pixelSize: Math.round((12) * FontConfig.scale)
+                                MouseArea {
+                                    id: clearSearchArea
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { searchInput.text = ""; root.searchQuery = "" }
+                                }
+                            }
+                        }
+                    }
+
                     Flickable {
                         id: navFlick
                         width: parent.width
-                        height: parent.height - sideTitle.height - 1 - 12
+                        height: Math.max(80, parent.height - sideTitle.height - searchBox.height - 8 - 24 - 1)
                         clip: true
                         contentWidth: width
-                        contentHeight: navCol.implicitHeight
+                        contentHeight: root.searchQuery === "" ? navCol.implicitHeight : searchCol.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
 
                         // Держим активную кнопку навигации в зоне видимости
@@ -1760,10 +1944,18 @@ PanelWindow {
                             function onCurrentPageChanged() { navFlick.ensureActiveVisible() }
                         }
 
+                        function ensureSearchVisible() {
+                            var top = root.searchCursor * (38 + 6)
+                            if (top < navFlick.contentY) navFlick.contentY = top
+                            else if (top + 38 > navFlick.contentY + navFlick.height)
+                                navFlick.contentY = top + 38 - navFlick.height
+                        }
+
                         Column {
                             id: navCol
                             width: parent.width
                             spacing: 6
+                            visible: root.searchQuery === ""
 
                         Repeater {
                             model: root.pages
@@ -1821,6 +2013,85 @@ PanelWindow {
                                 }
                             }
                         }
+                        }
+
+                        Column {
+                            id: searchCol
+                            width: parent.width
+                            spacing: 6
+                            visible: root.searchQuery !== ""
+
+                            Rectangle {
+                                width: parent.width
+                                height: 30
+                                radius: 8
+                                color: "transparent"
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 6
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.searchResults.length === 0
+                                        ? "Ничего не найдено"
+                                        : ("Найдено: " + root.searchResults.length)
+                                    color: Theme.fgMuted
+                                    font.family: FontConfig.family
+                                    font.pixelSize: Math.round((10) * FontConfig.scale)
+                                }
+                            }
+
+                            Repeater {
+                                model: root.searchResults
+                                delegate: Rectangle {
+                                    id: searchItem
+                                    required property var modelData
+                                    required property int index
+                                    width: parent.width
+                                    height: 44
+                                    radius: 10
+                                    readonly property bool selected: index === root.searchCursor
+                                    readonly property bool hov: searchMouse.containsMouse
+                                    color: (selected || hov) ? Theme.emphasis(false, false, hov) : Theme.chipFill
+                                    border.color: selected ? Theme.accent : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface1)
+                                    border.width: selected ? 2 : 1
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    Column {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 8
+                                        spacing: 1
+
+                                        Text {
+                                            width: parent.width
+                                            text: searchItem.modelData.label
+                                            color: (searchItem.selected || searchItem.hov) ? Theme.onAccent : Theme.fg
+                                            font.family: FontConfig.family
+                                            font.pixelSize: Math.round((11) * FontConfig.scale)
+                                            font.bold: true
+                                            elide: Text.ElideRight
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: root.labelForPage(searchItem.modelData.page)
+                                            color: (searchItem.selected || searchItem.hov) ? Theme.onAccent : Theme.fgMuted
+                                            font.family: FontConfig.family
+                                            font.pixelSize: Math.round((9) * FontConfig.scale)
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: searchMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: root.searchCursor = searchItem.index
+                                        onClicked: root.gotoSearchResult(searchItem.modelData.page)
+                                    }
+                                }
+                            }
                         }
                     }
 

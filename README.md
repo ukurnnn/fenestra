@@ -6,7 +6,7 @@ A Quickshell-based desktop shell configuration (bar, launcher, popups, control c
 
 - **Bar** with multiple styles: islands, dynamic island (centered, grows symmetrically with its content), monolithic (floating), and full-width (edge-to-edge), with animated transitions.
 - **App launcher** with ranking/frecency (launcher-only usage history), keyboard navigation, and fast search: niri windows (focus on Enter), applications, calculator with percentages/functions, offline unit converter, and clipboard history (`cliphist`).
-- **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, fonts (UI typeface), updates, colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
+- **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, fonts (UI typeface), updates, colors, power, and general settings. The sidebar has a search box (`Ctrl+F`) that filters a curated settings index and jumps to the matching page (`qs ipc call controlcenter search <query>`). Toggle via IPC (`controlcenter toggle`).
 - **Audio popup/page**: output/input control, device selection (PipeWire), and best-effort headphone battery indication (no synthetic values).
 - **Network popup/page**: Wi-Fi/network status, scan/connect/disconnect, radio toggle (NetworkManager/`nmcli`).
 - **Notifications**: popup and grouped history by application, “Очистить всё”, manual and scheduled DND (cross-midnight ranges), optional urgent notifications during DND, and per-application clearing.
@@ -226,7 +226,7 @@ Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custo
 
 1. **Хранение.** Если настройка относится к сервису, создайте/расширьте singleton (например `FooConfig.qml`) с дефолтами в `foo-config.default.json` и полями `configVersion`, плюс runtime-файл `${XDG_CONFIG_HOME:-~/.config}/quickshell/foo-config.json` (не коммитится, см. `.gitignore`). Валидируйте значения при загрузке (clamp/сброс битых) и подключите `ConfigGuard.reportBroken(...)` / `reportSanitized(...)`, как в `BarConfig.qml` и `NotificationService.qml`. Зарегистрируйте singleton в `qmldir`.
 2. **Сохранение.** Пишите JSON через `FileView`/временный `Process` (атомарно: временный файл + `mv`) и сохраняйте `watchChanges` для внешних правок. Не используйте внешние тени и постоянные таймеры: анимация только по событию, поверхности — через `GlassSurface`, цвета/шрифты/радиусы — из `Theme`, пустые состояния и ошибки — через `StatusMessage`.
-3. **Страница ЦУ.** Добавьте `controlcenter/CCFooPage.qml` на `Item` с `property var cc: null`; внутри используйте `CCTile`/`CCTileGrid`, `GlassSurface`, `Theme` и существующие элементы. Добавьте запись `{ id: "foo", icon: "…", label: "…" }` в `ControlCenter.qml` → `pages`, `Loader` с `source: "controlcenter/CCFooPage.qml"` в `pageArea` и ветку в `contentCount`/переходах клавиатуры, если страница нестандартная. Доступ из IPC: `qs ipc call controlcenter open foo`.
+3. **Страница ЦУ.** Добавьте `controlcenter/CCFooPage.qml` на `Item` с `property var cc: null`; внутри используйте `CCTile`/`CCTileGrid`, `GlassSurface`, `Theme` и существующие элементы. Добавьте запись `{ id: "foo", icon: "…", label: "…" }` в `ControlCenter.qml` → `pages`, `Loader` с `source: "controlcenter/CCFooPage.qml"` в `pageArea` и ветку в `contentCount`/переходах клавиатуры, если страница нестандартная. Доступ из IPC: `qs ipc call controlcenter open foo`. Если у страницы есть поименованные настройки, добавьте их в `ControlCenter.qml` → `searchIndex` (`{ page: "foo", label: "…", kw: "…" }`), чтобы они находились через поиск ЦУ.
 4. **Тексты.** Пользовательские строки — на русском; даты/время и склонения — через `I18n`.
 5. **Проверка.** `timeout 8 qs -p shell.qml` (без QML-предупреждений), затем живой IPC-вызов и `git status`.
 
@@ -256,7 +256,7 @@ qs -p /path/to/quickshell ipc call <target> <function> [args...]
 
 | Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()`, `open(page)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications` |
+| `controlcenter` | `toggle()`, `open(page)`, `search(query)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
 | `launcher` | `toggle()` | `qs ipc call launcher toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
