@@ -321,21 +321,20 @@ ShellRoot {
                                                   + dynamicCenterRow.implicitWidth
                                                   + dynamicRightRow.implicitWidth
             readonly property bool hasContent: contentWidth > 0
-            // Максимально ужимается: ширина = ровно сумма трёх секций + рамка,
-            // без запаса и пустого места. Секции идут вплотную: левая слева,
-            // центральная сразу за ней, правая прижата вправо. Если контента
-            // больше экрана — ширина растёт по контенту.
+            // Максимально ужимается, но часы строго по центру экрана: ширина =
+            // центр + по бокам ровно столько, сколько нужно самой широкой из
+            // боковых секций (без лишнего запаса). Левая секция прижата влево,
+            // правая — вправо, центральная — по центру.
             readonly property real edgePad: notchFlare + 6
-            readonly property real sectionGap: 10
             property real dropShift: active ? 0 : -(height + 12)
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: dropShift
             height: 40
-            width: hasContent ? edgePad + dynamicLeftRow.implicitWidth
-                                + sectionGap + dynamicCenterRow.implicitWidth
-                                + sectionGap + dynamicRightRow.implicitWidth + edgePad
+            width: hasContent ? dynamicCenterRow.implicitWidth
+                                + 2 * (edgePad + Math.max(dynamicLeftRow.implicitWidth,
+                                                          dynamicRightRow.implicitWidth))
                               : 0
             radius: 20
             notch: true
@@ -363,8 +362,7 @@ ShellRoot {
 
             Row {
                 id: dynamicCenterRow
-                anchors.left: dynamicLeftRow.right
-                anchors.leftMargin: dynamicBar.sectionGap
+                anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
             }
