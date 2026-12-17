@@ -138,6 +138,7 @@ ShellRoot {
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && netIsland.visible ? netIsland : null; radius: netIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && layoutIsland.visible ? layoutIsland : null; radius: layoutIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && sysIsland.visible ? sysIsland : null; radius: sysIsland.radius }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && updIsland.visible ? updIsland : null; radius: updIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && volIsland.visible ? volIsland : null; radius: volIsland.radius }
         }
 
@@ -148,6 +149,7 @@ ShellRoot {
             clock: centerIsland,
             volume: volIsland,
             sysmon: sysIsland,
+            updates: updIsland,
             layout: layoutIsland,
             network: netIsland,
             tray: trayIsland,
@@ -820,6 +822,59 @@ ShellRoot {
                 visible: !BarConfig.compact
                 anchors.centerIn: parent
                 popup: sysPopup
+            }
+        }
+
+        GlassSurface {
+            id: updIsland
+            property string moduleId: "updates"
+            anchors.right: sysIsland.left
+            anchors.top: parent.top
+            anchors.rightMargin: BarConfig.style === "islands" ? 6 : 0
+            anchors.topMargin: BarConfig.style === "full" ? 4 : 6
+            height: BarConfig.style === "full" ? 36 : 40
+            width: updRow.implicitWidth + (BarConfig.style === "dynamic" ? 8 : 20)
+            radius: BarConfig.style === "full" ? 14 : 20
+            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
+            highlight: BarConfig.style === "islands"
+            borderWidth: BarConfig.style === "islands" ? 1 : 0
+            animateColor: false
+            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+
+            Row {
+                id: updRow
+                anchors.centerIn: parent
+                spacing: 4
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "󰚰"
+                    color: UpdatesService.hasUpdates ? Theme.accent : Theme.fgMuted
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round((13) * FontConfig.scale)
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: UpdatesService.hasUpdates
+                    text: UpdatesService.count
+                    color: Theme.accent
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round((11) * FontConfig.scale)
+                    font.bold: true
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: controlCenter.openPage("updates")
             }
         }
 

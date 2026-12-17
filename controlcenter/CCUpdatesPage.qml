@@ -1,0 +1,260 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import ".."
+
+Flickable {
+    id: pageUpdates
+    property var cc: null
+    anchors.fill: parent
+    opacity: cc.currentPage === "updates" ? 1 : 0
+    visible: opacity > 0
+    transform: Translate {
+        y: cc.currentPage === "updates" ? 0 : 10
+        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    }
+    Behavior on opacity { NumberAnimation { duration: cc.currentPage === "updates" ? 200 : 120; easing.type: Easing.OutCubic } }
+    clip: true
+    contentWidth: width
+    contentHeight: updCol.implicitHeight
+    boundsBehavior: Flickable.StopAtBounds
+
+    function plural(n) {
+        var m10 = n % 10, m100 = n % 100
+        if (m10 === 1 && m100 !== 11) return "обновление"
+        if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return "обновления"
+        return "обновлений"
+    }
+
+    function checkTime(t) {
+        if (!t || t <= 0) return "ещё не проверялось"
+        return "проверено " + Qt.formatDateTime(new Date(t * 1000), "dd.MM в HH:mm")
+    }
+
+    Column {
+        id: updCol
+        width: parent.width
+        spacing: 12
+        bottomPadding: 16
+
+        Text {
+            text: "Обновления системы"
+            color: Theme.fg
+            font.family: FontConfig.family
+            font.pixelSize: Math.round((14) * FontConfig.scale)
+            font.bold: true
+        }
+
+        Rectangle {
+            width: parent.width
+            radius: 12
+            color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
+            border.color: Theme.chipFillHover
+            border.width: 1
+            implicitHeight: statusRow.implicitHeight + 24
+
+            Row {
+                id: statusRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                spacing: 12
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "󰚰"
+                    color: UpdatesService.hasUpdates ? Theme.accent : Theme.green
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round((32) * FontConfig.scale)
+                }
+
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 60
+                    spacing: 3
+
+                    Text {
+                        width: parent.width
+                        text: UpdatesService.checking ? "Проверка…"
+                            : UpdatesService.hasUpdates
+                                ? (UpdatesService.count + " " + pageUpdates.plural(UpdatesService.count))
+                                : "Система обновлена"
+                        color: Theme.fg
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((16) * FontConfig.scale)
+                        font.bold: true
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        width: parent.width
+                        text: pageUpdates.checkTime(UpdatesService.lastCheck)
+                        color: Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((10) * FontConfig.scale)
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+        }
+
+        Row {
+            width: parent.width
+            spacing: 10
+
+            Rectangle {
+                id: checkBtn
+                width: (parent.width - 10) / 2
+                height: 40
+                radius: 12
+                property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === 0
+                readonly property bool hov: checkMouse.containsMouse
+                color: (hov || kbd) ? Theme.emphasis(false, kbd, hov) : Theme.chipFill
+                border.color: kbd ? Theme.accent2 : Theme.chipFillHover
+                border.width: kbd ? 2 : 1
+                Behavior on color { ColorAnimation { duration: 140 } }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: UpdatesService.checking ? "󰑓" : "󰑞"
+                        color: (checkBtn.hov || checkBtn.kbd) ? Theme.onAccent : Theme.accent
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((14) * FontConfig.scale)
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Проверить"
+                        color: (checkBtn.hov || checkBtn.kbd) ? Theme.onAccent : Theme.fg
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((12) * FontConfig.scale)
+                        font.bold: true
+                    }
+                }
+
+                MouseArea {
+                    id: checkMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    enabled: !UpdatesService.checking
+                    onClicked: UpdatesService.refresh()
+                }
+            }
+
+            Rectangle {
+                id: upgradeBtn
+                width: (parent.width - 10) / 2
+                height: 40
+                radius: 12
+                property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === 1
+                readonly property bool hov: upgradeMouse.containsMouse
+                color: (hov || kbd) ? Theme.accentButton(hov) : (UpdatesService.hasUpdates ? Theme.accent : Theme.chipFill)
+                Behavior on color { ColorAnimation { duration: 140 } }
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰇚"
+                        color: UpdatesService.hasUpdates ? Theme.onAccent : Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((14) * FontConfig.scale)
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Обновить"
+                        color: UpdatesService.hasUpdates ? Theme.onAccent : Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((12) * FontConfig.scale)
+                        font.bold: true
+                    }
+                }
+
+                MouseArea {
+                    id: upgradeMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: UpdatesService.upgrade()
+                }
+            }
+        }
+
+        Text {
+            visible: UpdatesService.hasUpdates
+            text: "Пакеты (" + UpdatesService.count + ")"
+            color: Theme.fg
+            font.family: FontConfig.family
+            font.pixelSize: Math.round((13) * FontConfig.scale)
+            font.bold: true
+        }
+
+        Column {
+            width: parent.width
+            spacing: 4
+
+            Rectangle {
+                width: parent.width
+                visible: !UpdatesService.hasUpdates
+                radius: 12
+                color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
+                border.color: Theme.chipFillHover
+                border.width: 1
+                implicitHeight: emptyText.implicitHeight + 24
+
+                Text {
+                    id: emptyText
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    text: UpdatesService.checking ? "Идёт проверка обновлений…"
+                        : "Все пакеты актуальны. Хорошего дня!"
+                    color: Theme.fgMuted
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round((11) * FontConfig.scale)
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            Repeater {
+                model: UpdatesService.packages
+                delegate: Rectangle {
+                    id: pkgRow
+                    required property var modelData
+                    required property int index
+                    width: updCol.width
+                    radius: 10
+                    border.color: Theme.chipFillHover
+                    border.width: 1
+                    implicitHeight: pkgText.implicitHeight + 16
+                    property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === index + 2
+                    color: kbd ? Theme.emphasis(false, true, false)
+                               : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg)
+                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                    Text {
+                        id: pkgText
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        text: pkgRow.modelData
+                        color: Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((10) * FontConfig.scale)
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+        }
+    }
+}

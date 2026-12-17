@@ -6,7 +6,7 @@ A Quickshell-based desktop shell configuration (bar, launcher, popups, control c
 
 - **Bar** with multiple styles: islands, dynamic island (centered, grows symmetrically with its content), monolithic (floating), and full-width (edge-to-edge), with animated transitions.
 - **App launcher** with ranking/frecency (launcher-only usage history), keyboard navigation, and fast search: niri windows (focus on Enter), applications, calculator with percentages/functions, offline unit converter, and clipboard history (`cliphist`).
-- **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, fonts (UI typeface), colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
+- **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, fonts (UI typeface), updates, colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
 - **Audio popup/page**: output/input control, device selection (PipeWire), and best-effort headphone battery indication (no synthetic values).
 - **Network popup/page**: Wi-Fi/network status, scan/connect/disconnect, radio toggle (NetworkManager/`nmcli`).
 - **Notifications**: popup and grouped history by application, “Очистить всё”, manual and scheduled DND (cross-midnight ranges), optional urgent notifications during DND, and per-application clearing.
@@ -142,13 +142,17 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 
 | Field | Type | Description |
 |---|---|---|
-| `configVersion` | number | Config schema version (current: `3`). |
+| `configVersion` | number | Config schema version (current: `4`). Older versions are migrated on load; version 4 adds the `updates` module to the right section. |
 | `style` | string | Bar style: `islands`, `dynamic`, `monolithic`, or `full`. |
 | `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. |
 | `hiddenModules` | array | Module ids hidden from the bar. |
 | `compact` | bool | Reduced module style for sound (`volume`), load (`sysmon`) and Wi-Fi (`network`): those modules render as a small ring gauge with the module icon inside — the ring is bound to the real value (volume, CPU/RAM, Wi-Fi signal). Other modules are unchanged. |
 
-Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`, `volume`, `sysmon`, `layout`, `network`, `tray`, `power`.
+Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`, `volume`, `sysmon`, `updates`, `layout`, `network`, `tray`, `power`.
+
+### Updates
+
+`UpdatesService.qml` (singleton) polls the pending package updates with `checkupdates` when available, otherwise falls back to `pacman -Qu`, and caches the result. The bar shows an `updates` island (icon `󰚰`, count when non-zero); clicking it opens Control Center → "Обновления". That page lists the pending packages and offers "Проверить" (re-run the check) and "Обновить" (opens a terminal running `sudo pacman -Syu`). `checkupdates` is the safer source — install it via `pacman -S pacman-contrib`; without it the shell uses `pacman -Qu`.
 
 ### `dock-config.json`
 
@@ -252,7 +256,7 @@ qs -p /path/to/quickshell ipc call <target> <function> [args...]
 
 | Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()`, `open(page)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications` |
+| `controlcenter` | `toggle()`, `open(page)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications` |
 | `launcher` | `toggle()` | `qs ipc call launcher toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |

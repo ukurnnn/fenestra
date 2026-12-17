@@ -1,10 +1,10 @@
 {
-  "configVersion": 3,
+  "configVersion": 4,
   "style": "islands",
   "moduleOrder": {
     "left": ["workspaces", "window", "mpris"],
     "center": ["clock"],
-    "right": ["volume", "sysmon", "layout", "network", "tray", "power"]
+    "right": ["volume", "sysmon", "updates", "layout", "network", "tray", "power"]
   },
   "hiddenModules": []
 }

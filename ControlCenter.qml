@@ -40,7 +40,7 @@ PanelWindow {
 
     // Адаптивная высота панели: контент текущей страницы + «шапка» (заголовок,
     // разделитель, плитки быстрого доступа, подсказка Esc), максимум 640.
-    readonly property var pageLoaders: [netLoader, audioLoader, displayLoader, notifLoader, btLoader, barLoader, dockLoader, widgetsLoader, colorsLoader, fontsLoader, powerLoader, generalLoader]
+    readonly property var pageLoaders: [netLoader, audioLoader, displayLoader, notifLoader, btLoader, barLoader, dockLoader, widgetsLoader, colorsLoader, fontsLoader, updatesLoader, powerLoader, generalLoader]
     readonly property Loader activeLoader: {
         if (currentPage === "network") return netLoader
         if (currentPage === "audio") return audioLoader
@@ -52,6 +52,7 @@ PanelWindow {
         if (currentPage === "widgets") return widgetsLoader
         if (currentPage === "colors") return colorsLoader
         if (currentPage === "fonts") return fontsLoader
+        if (currentPage === "updates") return updatesLoader
         if (currentPage === "power") return powerLoader
         if (currentPage === "general") return generalLoader
         return null
@@ -225,6 +226,7 @@ PanelWindow {
         { id: "widgets", icon: "󰥔", label: "Виджеты" },
         { id: "colors", icon: "󰏘", label: "Тема" },
         { id: "fonts", icon: "󰛖", label: "Шрифты" },
+        { id: "updates", icon: "󰚰", label: "Обновления" },
         { id: "power", icon: "󰐥", label: "Питание" },
         { id: "general", icon: "󰒓", label: "Общие" }
     ]
@@ -289,6 +291,7 @@ PanelWindow {
         if (pageId === "widgets") return 17
         if (pageId === "colors") return colorsItemCount()
         if (pageId === "fonts") return FontConfig.availableFonts.length + FontConfig.scalePresets.length + 1
+        if (pageId === "updates") return 2 + (UpdatesService.packages ? UpdatesService.packages.length : 0)
         if (pageId === "power") return 5
         if (pageId === "general") return 11
         return 0
@@ -418,6 +421,9 @@ PanelWindow {
             if (idx >= 0 && idx < fnts.length) FontConfig.setFamily(fnts[idx].family)
             else if (idx >= fnts.length && idx < fnts.length + sp.length) FontConfig.setScale(sp[idx - fnts.length])
             else if (idx === fnts.length + sp.length) FontConfig.reset()
+        } else if (currentPage === "updates") {
+            if (idx === 0) UpdatesService.refresh()
+            else if (idx === 1) UpdatesService.upgrade()
         } else if (currentPage === "power") {
             var cmds = [
                 { cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
@@ -2014,6 +2020,13 @@ PanelWindow {
                             anchors.fill: parent
                             active: root.loadedPages["fonts"] === true
                             source: "controlcenter/CCFontsPage.qml"
+                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
+                        }
+                        Loader {
+                            id: updatesLoader
+                            anchors.fill: parent
+                            active: root.loadedPages["updates"] === true
+                            source: "controlcenter/CCUpdatesPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {

@@ -15,7 +15,7 @@ Item {
     readonly property var defaultModuleOrder: ({
         left: ["workspaces", "window", "mpris"],
         center: ["clock"],
-        right: ["volume", "sysmon", "layout", "network", "tray", "power"]
+        right: ["volume", "sysmon", "updates", "layout", "network", "tray", "power"]
     })
     property var moduleOrder: ({
         left: defaultModuleOrder.left.slice(),
@@ -33,6 +33,7 @@ Item {
         clock:      { name: "Часы/Погода",   icon: "󰥔" },
         volume:     { name: "Громкость",     icon: "󰕾" },
         sysmon:     { name: "Мониторинг",    icon: "󰍛" },
+        updates:    { name: "Обновления",    icon: "󰚰" },
         layout:     { name: "Раскладка",     icon: "󰌌" },
         network:    { name: "Сеть",          icon: "󰖩" },
         tray:       { name: "Трей",          icon: "󰇙" },
@@ -47,7 +48,7 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/bar-config.json"
     readonly property string defaultConfigPath: repoDir + "/bar-config.default.json"
-    readonly property int configVersion: 3
+    readonly property int configVersion: 4
 
     function cloneOrder(ord) {
         ord = ord || {}
@@ -225,6 +226,18 @@ Item {
                         ord.left.splice(pos + 1, 0, "window")
                     }
                     root.moduleOrder = ord
+                }
+            }
+
+            if (v < 4) {
+                // Миграция v3 → v4: новый модуль обновлений в правой секции.
+                var ord4 = root.cloneOrder(root.moduleOrder)
+                var all4 = [].concat(ord4.left, ord4.center, ord4.right)
+                if (all4.indexOf("updates") === -1) {
+                    var upos = ord4.right.indexOf("sysmon")
+                    if (upos === -1) ord4.right.push("updates")
+                    else ord4.right.splice(upos + 1, 0, "updates")
+                    root.moduleOrder = ord4
                 }
             }
 
