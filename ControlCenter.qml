@@ -85,6 +85,10 @@ PanelWindow {
         Math.min(root.pageAreaMaxHeight, root.activePageContentHeight))
 
     property string currentPage: "network"
+    // Страницы ЦУ подгружаются лениво: страница попадает в память при первом
+    // открытии и остаётся загруженной дальше (переходы между уже открытыми
+    // страницами остаются мгновенными и анимированными).
+    property var loadedPages: ({"network": true})
     property string navZone: "sidebar"
     property int contentFocusIndex: 0
     property var sink: Pipewire.defaultAudioSink
@@ -467,6 +471,11 @@ PanelWindow {
 
     onCurrentPageChanged: {
         contentFocusIndex = 0
+        if (root.loadedPages[root.currentPage] !== true) {
+            var lp = root.loadedPages
+            lp[root.currentPage] = true
+            root.loadedPages = lp
+        }
         if (!visible) return
         if (currentPage === "network") refreshNetwork()
         if (currentPage === "audio") refreshBatteries()
@@ -1940,84 +1949,84 @@ PanelWindow {
                         Loader {
                             id: netLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["network"] === true
                             source: "controlcenter/CCNetworkPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: audioLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["audio"] === true
                             source: "controlcenter/CCAudioPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: displayLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["display"] === true
                             source: "controlcenter/CCDisplayPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: notifLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["notifications"] === true
                             source: "controlcenter/CCNotificationsPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: btLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["bluetooth"] === true
                             source: "controlcenter/CCBluetoothPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: barLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["bar"] === true
                             source: "controlcenter/CCBarPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: dockLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["dock"] === true
                             source: "controlcenter/CCDockPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: widgetsLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["widgets"] === true
                             source: "controlcenter/CCWidgetsPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: colorsLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["colors"] === true
                             source: "controlcenter/CCColorsPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: fontsLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["fonts"] === true
                             source: "controlcenter/CCFontsPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: powerLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["power"] === true
                             source: "controlcenter/CCPowerPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
                         Loader {
                             id: generalLoader
                             anchors.fill: parent
-                            active: true
+                            active: root.loadedPages["general"] === true
                             source: "controlcenter/CCGeneralPage.qml"
                             onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
                         }
