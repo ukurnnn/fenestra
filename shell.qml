@@ -321,20 +321,25 @@ ShellRoot {
                                                   + dynamicCenterRow.implicitWidth
                                                   + dynamicRightRow.implicitWidth
             readonly property bool hasContent: contentWidth > 0
-            // Максимально ужимается, но часы строго по центру экрана: ширина =
-            // центр + по бокам ровно столько, сколько нужно самой широкой из
-            // боковых секций (без лишнего запаса). Левая секция прижата влево,
-            // правая — вправо, центральная — по центру.
+            // Максимально ужимается по контенту (пустоты нет), но часы остаются
+            // строго по центру экрана: бар обхватывает контент, а его левый край
+            // подобран так, чтобы центр часов совпал с центром экрана. Секции
+            // идут вплотную с одинаковым зазором вокруг часов.
             readonly property real edgePad: notchFlare + 6
+            readonly property real sectionGap: 10
             property real dropShift: active ? 0 : -(height + 12)
 
-            anchors.horizontalCenter: parent.horizontalCenter
+            // Левый край бара: центр часов попадает в центр экрана.
+            x: hasContent ? (mainPanel.width / 2)
+                            - (edgePad + dynamicLeftRow.implicitWidth + sectionGap
+                               + dynamicCenterRow.implicitWidth / 2)
+                          : (mainPanel.width - width) / 2
             anchors.top: parent.top
             anchors.topMargin: dropShift
             height: 40
-            width: hasContent ? dynamicCenterRow.implicitWidth
-                                + 2 * (edgePad + Math.max(dynamicLeftRow.implicitWidth,
-                                                          dynamicRightRow.implicitWidth))
+            width: hasContent ? edgePad + dynamicLeftRow.implicitWidth
+                                + sectionGap + dynamicCenterRow.implicitWidth
+                                + sectionGap + dynamicRightRow.implicitWidth + edgePad
                               : 0
             radius: 20
             notch: true
@@ -348,6 +353,7 @@ ShellRoot {
             z: -1
 
             Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Behavior on dropShift { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
@@ -355,14 +361,15 @@ ShellRoot {
             Row {
                 id: dynamicLeftRow
                 anchors.left: parent.left
-                anchors.leftMargin: dynamicBar.notchFlare + 6
+                anchors.leftMargin: dynamicBar.edgePad
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
             }
 
             Row {
                 id: dynamicCenterRow
-                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.left: dynamicLeftRow.right
+                anchors.leftMargin: dynamicBar.sectionGap
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
             }
@@ -370,7 +377,7 @@ ShellRoot {
             Row {
                 id: dynamicRightRow
                 anchors.right: parent.right
-                anchors.rightMargin: dynamicBar.notchFlare + 6
+                anchors.rightMargin: dynamicBar.edgePad
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
             }
