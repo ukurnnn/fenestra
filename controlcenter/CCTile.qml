@@ -35,7 +35,7 @@ Rectangle {
             text: tile.icon
             visible: tile.icon !== ""
             color: tile.onAccent ? Theme.onAccent : Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: tile.iconPixelSize
         }
 
@@ -47,7 +47,7 @@ Rectangle {
             maximumLineCount: 2
             elide: Text.ElideRight
             color: tile.onAccent ? Theme.onAccent : Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 11
         }
 
@@ -60,7 +60,7 @@ Rectangle {
             maximumLineCount: 1
             elide: Text.ElideRight
             color: tile.onAccent ? Theme.onAccent : Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 10
         }
     }

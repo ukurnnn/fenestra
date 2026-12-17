@@ -58,7 +58,7 @@ Item {
                         return "󰍬 " + Math.round(root.sourceAudio.volume * 100) + "%"
                     }
                     color: (micArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.yellow : (root.sourceAudio && root.sourceAudio.muted ? Theme.red : Theme.fg)
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 15
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
@@ -118,7 +118,7 @@ Item {
                     return "󰕾 " + Math.round(root.sinkAudio.volume * 100) + "%"
                 }
                 color: (volArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.yellow : Theme.fg
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 15
                 Behavior on color { ColorAnimation { duration: 150 } }
             }

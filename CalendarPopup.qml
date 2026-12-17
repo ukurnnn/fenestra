@@ -151,7 +151,7 @@ PanelWindow {
                 Text {
                     text: "󰃭"
                     color: Theme.accent
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 16
                 }
 
@@ -159,7 +159,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: root.monthNames[root.viewDate.getMonth()] + " " + root.viewDate.getFullYear()
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 15
                     font.bold: true
                     elide: Text.ElideRight
@@ -175,7 +175,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "󰅁"
                         color: prevArea.containsMouse ? Theme.accent : Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 15
                     }
 
@@ -198,7 +198,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "󰅂"
                         color: nextArea.containsMouse ? Theme.accent : Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 15
                     }
 
@@ -216,7 +216,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 text: root.todayLabel()
                 color: Theme.fgMuted
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 11
                 elide: Text.ElideRight
             }
@@ -237,7 +237,7 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData
                         color: index >= 5 ? Theme.accent : Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 11
                         font.bold: true
                     }
@@ -279,7 +279,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: parent.dayNum
                             color: parent.isCurrentDay ? Theme.onAccent : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: 13
                             font.bold: parent.isCurrentDay
                         }
@@ -309,7 +309,7 @@ PanelWindow {
                     Text {
                         text: root.weatherIcon(root.weatherModule ? root.weatherModule.condition : "")
                         color: Theme.accent
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 15
                     }
 
@@ -318,7 +318,7 @@ PanelWindow {
                         Layout.alignment: Qt.AlignVCenter
                         text: root.weatherLabel()
                         color: root.weatherReady() ? Theme.fg : Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 12
                         elide: Text.ElideRight
                     }
@@ -327,7 +327,7 @@ PanelWindow {
                         visible: root.weatherModule !== null && root.weatherModule.loading
                         text: "󰑓"
                         color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 13
                     }
                 }
@@ -345,7 +345,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     text: "Сегодня"
                     color: todayArea.containsMouse ? Theme.onAccent : Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 12
                 }
 

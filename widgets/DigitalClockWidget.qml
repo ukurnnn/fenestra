@@ -21,7 +21,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatDateTime(clock.date, root.showSeconds ? "HH:mm:ss" : "HH:mm")
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 22
             font.bold: true
         }
@@ -30,7 +30,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: I18n.dateShort(clock.date)
             color: Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 11
         }
     }

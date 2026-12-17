@@ -71,25 +71,25 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: (modelData.appName || I18n.appFallback) + ((modelData.count || 1) > 1 ? " • " + modelData.count : "")
                             color: Theme.accent
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: 10; font.bold: true
                             elide: Text.ElideRight
                         }
                         Text {
                             text: "Очистить"
                             color: clearAppArea.containsMouse ? Theme.red : Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
+                            font.family: FontConfig.family; font.pixelSize: 9
                             MouseArea { id: clearAppArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissApp(modelData.appName) }
                         }
                         Text {
                             text: "󰅖"
                             color: closeArea.containsMouse ? Theme.red : Theme.overlay
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            font.family: FontConfig.family; font.pixelSize: 11
                             MouseArea { id: closeArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismiss(notifId) }
                         }
                     }
 
-                    Text { Layout.fillWidth: true; visible: (modelData.summary || "") !== ""; text: modelData.summary || ""; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; visible: (modelData.body || "") !== ""; text: modelData.body || ""; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; visible: (modelData.summary || "") !== ""; text: modelData.summary || ""; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 12; font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; visible: (modelData.body || "") !== ""; text: modelData.body || ""; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
 
                     Rectangle {
                         Layout.fillWidth: true
@@ -148,7 +148,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: "󰄬"
                                             color: actionArea.containsMouse ? Theme.onAccent : Theme.accent
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                                            font.family: FontConfig.family; font.pixelSize: 14
                                         }
                                         Text {
                                             id: actionText
@@ -157,7 +157,7 @@ PanelWindow {
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.text || modelData.identifier || I18n.actionFallback
                                             color: actionArea.containsMouse ? Theme.onAccent : Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
+                                            font.family: FontConfig.family; font.pixelSize: 9
                                             elide: Text.ElideRight
                                         }
                                     }

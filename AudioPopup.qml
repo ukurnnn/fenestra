@@ -300,14 +300,14 @@ PopupWindow {
                     Text {
                         text: "󰕾"
                         color: Theme.accent
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 16
                     }
 
                     Text {
                         text: "Звук"
                         color: Theme.fg
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 15
                         font.bold: true
                     }
@@ -334,7 +334,7 @@ PopupWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.sinkAudio && root.sinkAudio.muted ? "󰝟" : "󰕾"
                                 color: root.sinkAudio && root.sinkAudio.muted ? Theme.red : Theme.accent
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 16
 
                                 MouseArea {
@@ -355,7 +355,7 @@ PopupWindow {
                                     width: parent.width
                                     text: root.nodeName(root.sink)
                                     color: Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
@@ -363,7 +363,7 @@ PopupWindow {
                                 Text {
                                     text: "Вывод"
                                     color: Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 10
                                 }
                             }
@@ -372,7 +372,7 @@ PopupWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.sinkAudio ? Math.round(root.sinkAudio.volume * 100) + "%" : "--"
                                 color: Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 12
                             }
                         }
@@ -440,7 +440,7 @@ PopupWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.batteryIcon(modelData.percent)
                                         color: root.batteryColor(modelData.percent)
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: FontConfig.family
                                         font.pixelSize: 14
                                     }
 
@@ -449,7 +449,7 @@ PopupWindow {
                                         width: parent.width - 90
                                         text: modelData.name
                                         color: Theme.fg
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: FontConfig.family
                                         font.pixelSize: 11
                                         elide: Text.ElideRight
                                     }
@@ -458,7 +458,7 @@ PopupWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.percent + "%"
                                         color: Theme.fgMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: FontConfig.family
                                         font.pixelSize: 11
                                     }
                                 }
@@ -511,7 +511,7 @@ PopupWindow {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: (root.sink && root.sink === modelData) ? "󰄬" : "󰓃"
                                                     color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.family: FontConfig.family
                                                     font.pixelSize: 14
                                                 }
 
@@ -521,7 +521,7 @@ PopupWindow {
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(modelData)
                                                     color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.family: FontConfig.family
                                                     font.pixelSize: 10
                                                     elide: Text.ElideRight
                                                 }
@@ -563,7 +563,7 @@ PopupWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.sourceAudio && root.sourceAudio.muted ? "󰍭" : "󰍬"
                                 color: root.sourceAudio && root.sourceAudio.muted ? Theme.red : Theme.accent
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 16
 
                                 MouseArea {
@@ -586,7 +586,7 @@ PopupWindow {
                                     width: parent.width
                                     text: root.nodeName(root.source)
                                     color: Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
@@ -594,7 +594,7 @@ PopupWindow {
                                 Text {
                                     text: "Микрофон"
                                     color: Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 10
                                 }
                             }
@@ -603,7 +603,7 @@ PopupWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.sourceAudio ? Math.round(root.sourceAudio.volume * 100) + "%" : "--"
                                 color: Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 12
                             }
                         }
@@ -697,7 +697,7 @@ PopupWindow {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: (root.source && root.source === modelData) ? "󰄬" : "󰍬"
                                                     color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.family: FontConfig.family
                                                     font.pixelSize: 14
                                                 }
 
@@ -707,7 +707,7 @@ PopupWindow {
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(modelData)
                                                     color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.family: FontConfig.family
                                                     font.pixelSize: 10
                                                     elide: Text.ElideRight
                                                 }
@@ -744,7 +744,7 @@ PopupWindow {
                         Text {
                             text: "Приложения"
                             color: Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: 12
                             font.bold: true
                         }
@@ -773,7 +773,7 @@ PopupWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: (modelData.audio && modelData.audio.muted) ? "󰝟" : "󰎈"
                                         color: (modelData.audio && modelData.audio.muted) ? Theme.red : Theme.accent
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: FontConfig.family
                                         font.pixelSize: 14
 
                                         MouseArea {
@@ -791,7 +791,7 @@ PopupWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.streamLabel(modelData)
                                         color: Theme.fg
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: FontConfig.family
                                         font.pixelSize: 11
                                         elide: Text.ElideRight
                                     }
@@ -802,7 +802,7 @@ PopupWindow {
                                         horizontalAlignment: Text.AlignRight
                                         text: modelData.audio ? Math.round(modelData.audio.volume * 100) + "%" : "--"
                                         color: Theme.fgMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: FontConfig.family
                                         font.pixelSize: 11
                                     }
                                 }

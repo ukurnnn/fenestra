@@ -100,7 +100,7 @@ PanelWindow {
                 Text {
                     text: "󰖐"
                     color: Theme.accent
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 16
                 }
 
@@ -108,7 +108,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: "Погода"
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 15
                     font.bold: true
                     elide: Text.ElideRight
@@ -122,7 +122,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: (weatherModule && weatherModule.loading) ? "󰑓" : "󰑐"
                         color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                        font.family: FontConfig.family; font.pixelSize: 14
                     }
                     MouseArea {
                         id: refreshArea
@@ -141,7 +141,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "󰅖"
                         color: closeArea.containsMouse ? Theme.red : Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                        font.family: FontConfig.family; font.pixelSize: 14
                     }
                     MouseArea {
                         id: closeArea
@@ -177,7 +177,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: root.weatherIcon(weatherModule ? weatherModule.condition : "")
                             color: Theme.accent
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: 30
                         }
                     }
@@ -190,7 +190,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: weatherModule ? infoValue(weatherModule.weatherText) : "--"
                             color: Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: 28
                             font.bold: true
                             elide: Text.ElideRight
@@ -200,7 +200,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: weatherModule && weatherModule.condition !== "" ? weatherModule.condition : "Нет данных о погоде"
                             color: Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: 13
                             elide: Text.ElideRight
                             wrapMode: Text.WordWrap
@@ -241,7 +241,7 @@ PanelWindow {
                             Text {
                                 text: modelData.icon
                                 color: Theme.accent
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 15
                             }
 
@@ -252,7 +252,7 @@ PanelWindow {
                                 Text {
                                     text: modelData.label
                                     color: Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 10
                                 }
 
@@ -260,7 +260,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     text: modelData.value
                                     color: Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
@@ -278,7 +278,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: weatherModule && weatherModule.loading ? "Обновление..." : ("Обновлено: " + root.updatedText())
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 10
                     elide: Text.ElideRight
                 }
@@ -287,7 +287,7 @@ PanelWindow {
                     visible: weatherModule && weatherModule.city !== ""
                     text: weatherModule ? weatherModule.city : ""
                     color: Theme.overlay
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 10
                     elide: Text.ElideRight
                 }

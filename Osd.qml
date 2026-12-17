@@ -77,14 +77,14 @@ PanelWindow {
                 Text {
                     text: root.icon
                     color: root.muted ? Theme.red : (Theme.mediaAccentActive ? Theme.mediaAccent : Theme.accent)
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 18
                 }
 
                 Text {
                     text: root.label
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 13
                     font.bold: true
                     elide: Text.ElideRight

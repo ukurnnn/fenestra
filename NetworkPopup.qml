@@ -277,7 +277,7 @@ PopupWindow {
                     Text {
                         text: "󰖩"
                         color: Theme.accent
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 16
                     }
 
@@ -285,7 +285,7 @@ PopupWindow {
                         width: parent.width - 70
                         text: "Сеть"
                         color: Theme.fg
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 15
                         font.bold: true
                     }
@@ -294,7 +294,7 @@ PopupWindow {
                         text: root.scanning ? "󰑓" : "󰑐"
                         color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
                         Behavior on color { ColorAnimation { duration: 150 } }
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 14
 
                         MouseArea {
@@ -341,7 +341,7 @@ PopupWindow {
                                     return root.signalIcon(root.signal)
                                 }
                                 color: root.connType === "none" ? Theme.red : Theme.green
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 22
                             }
 
@@ -357,7 +357,7 @@ PopupWindow {
                                         return root.ssid !== "" ? root.ssid : "Wi-Fi"
                                     }
                                     color: Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 14
                                     font.bold: true
                                     elide: Text.ElideRight
@@ -374,7 +374,7 @@ PopupWindow {
                                         return parts.join("  ·  ")
                                     }
                                     color: Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 11
                                     elide: Text.ElideRight
                                 }
@@ -391,15 +391,15 @@ PopupWindow {
                             Column {
                                 width: (parent.width - 10) / 2
                                 spacing: 2
-                                Text { text: "󰁅 Загрузка"; color: Theme.green; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
-                                Text { text: root.formatSpeed(root.rxSpeed); color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
+                                Text { text: "󰁅 Загрузка"; color: Theme.green; font.family: FontConfig.family; font.pixelSize: 10 }
+                                Text { text: root.formatSpeed(root.rxSpeed); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
                             }
 
                             Column {
                                 width: (parent.width - 10) / 2
                                 spacing: 2
-                                Text { text: "󰁝 Отдача"; color: Theme.orange; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
-                                Text { text: root.formatSpeed(root.txSpeed); color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
+                                Text { text: "󰁝 Отдача"; color: Theme.orange; font.family: FontConfig.family; font.pixelSize: 10 }
+                                Text { text: root.formatSpeed(root.txSpeed); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
                             }
                         }
 
@@ -482,8 +482,8 @@ PopupWindow {
                                 anchors.bottom: parent.bottom
                                 anchors.margins: 6
                                 spacing: 8
-                                Text { text: "↓"; color: Theme.green; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
-                                Text { text: "↑"; color: Theme.orange; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
+                                Text { text: "↓"; color: Theme.green; font.family: FontConfig.family; font.pixelSize: 9 }
+                                Text { text: "↑"; color: Theme.orange; font.family: FontConfig.family; font.pixelSize: 9 }
                             }
                         }
                     }
@@ -497,7 +497,7 @@ PopupWindow {
                     Text {
                         text: "Wi-Fi сети"
                         color: Theme.fg
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 13
                         font.bold: true
                     }
@@ -505,7 +505,7 @@ PopupWindow {
                     Text {
                         text: root.scanning ? "(поиск...)" : ""
                         color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 11
                         visible: root.scanning
                     }
@@ -557,7 +557,7 @@ PopupWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: root.signalIcon(modelData.signal)
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.green
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: FontConfig.family
                                             font.pixelSize: 14
                                         }
 
@@ -567,7 +567,7 @@ PopupWindow {
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.ssid
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: FontConfig.family
                                             font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
@@ -578,7 +578,7 @@ PopupWindow {
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.openNetwork
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: FontConfig.family
                                             font.pixelSize: 10
                                             elide: Text.ElideRight
                                         }
@@ -589,7 +589,7 @@ PopupWindow {
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.inUse ? "Подключено" : modelData.signal + "%"
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: FontConfig.family
                                             font.pixelSize: 10
                                             elide: Text.ElideRight
                                         }
@@ -641,14 +641,14 @@ PopupWindow {
                         Text {
                             text: root.wifiEnabled ? "󰖩" : "󰖪"
                             color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: 13
                         }
 
                         Text {
                             text: root.wifiEnabled ? "Выключить Wi-Fi" : "Включить Wi-Fi"
                             color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: 12
                         }
                     }

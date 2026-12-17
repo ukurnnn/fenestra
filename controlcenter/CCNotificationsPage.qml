@@ -140,20 +140,20 @@ Flickable {
                 Text {
                     text: "󰅐"
                     color: Theme.accent
-                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15
+                    font.family: FontConfig.family; font.pixelSize: 15
                 }
                 Text {
                     Layout.fillWidth: true
                     text: "Расписание DND: " + NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
                           + (NotificationService.scheduleActive ? " · действует сейчас" : "")
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                    font.family: FontConfig.family; font.pixelSize: 11
                     elide: Text.ElideRight
                 }
                 Text {
                     text: "Изменить"
                     color: Theme.accent
-                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; font.bold: true
+                    font.family: FontConfig.family; font.pixelSize: 11; font.bold: true
                 }
             }
 
@@ -170,7 +170,7 @@ Flickable {
             visible: NotificationService.history && NotificationService.history.length > 0
             text: "История уведомлений"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 12
             font.bold: true
         }
@@ -221,13 +221,13 @@ Flickable {
                         Text {
                             text: "󰂚"
                             color: Theme.accent
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13
+                            font.family: FontConfig.family; font.pixelSize: 13
                         }
                         Text {
                             Layout.fillWidth: true
                             text: modelData.kind === "header" ? (modelData.appName || "Приложение") : ""
                             color: Theme.accent
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: 12; font.bold: true
                             elide: Text.ElideRight
                         }
                         Rectangle {
@@ -241,13 +241,13 @@ Flickable {
                                 anchors.centerIn: parent
                                 text: modelData.kind === "header" ? (modelData.items || 0) : 0
                                 color: Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                font.family: FontConfig.family; font.pixelSize: 10
                             }
                         }
                         Text {
                             text: "Очистить"
                             color: groupClearMouse.containsMouse ? Theme.red : Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                            font.family: FontConfig.family; font.pixelSize: 10
                             MouseArea {
                                 id: groupClearMouse
                                 anchors.fill: parent
@@ -285,19 +285,19 @@ Flickable {
                                 visible: rowWrap.notification.urgency === 2
                                 text: "Срочно"
                                 color: Theme.red
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true
+                                font.family: FontConfig.family; font.pixelSize: 10; font.bold: true
                             }
                             Text {
                                 text: rowWrap.notification.timestamp
                                       ? Qt.formatDateTime(rowWrap.notification.timestamp, "HH:mm") : ""
                                 color: Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                font.family: FontConfig.family; font.pixelSize: 10
                             }
                             Item { Layout.fillWidth: true; height: 1 }
                             Text {
                                 text: "󰅖"
                                 color: nCloseMouse.containsMouse ? Theme.red : Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                font.family: FontConfig.family; font.pixelSize: 12
                                 MouseArea {
                                     id: nCloseMouse
                                     anchors.fill: parent
@@ -314,7 +314,7 @@ Flickable {
                             visible: (rowWrap.notification.summary || "") !== ""
                             text: rowWrap.notification.summary || ""
                             color: Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: 13; font.bold: true
                             elide: Text.ElideRight
                         }
                         Text {
@@ -322,7 +322,7 @@ Flickable {
                             visible: (rowWrap.notification.body || "") !== ""
                             text: rowWrap.notification.body || ""
                             color: Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            font.family: FontConfig.family; font.pixelSize: 11
                             wrapMode: Text.WordWrap
                             maximumLineCount: 4
                             elide: Text.ElideRight
@@ -364,7 +364,7 @@ Flickable {
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.text || modelData.identifier || "Действие"
                                             color: aMouse.containsMouse ? Theme.onAccent : Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                            font.family: FontConfig.family; font.pixelSize: 10
                                             elide: Text.ElideRight
                                         }
                                         MouseArea {

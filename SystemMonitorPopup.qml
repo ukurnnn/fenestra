@@ -91,21 +91,21 @@ PopupWindow {
                 Text {
                     text: "󰍛"
                     color: Theme.accent
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 15
                 }
                 Text {
                     Layout.fillWidth: true
                     text: "Система"
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 13
                     font.bold: true
                 }
                 Text {
                     text: "60 с"
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 10
                 }
             }
@@ -117,14 +117,14 @@ PopupWindow {
                 Text {
                     text: "CPU"
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                 }
                 Text {
                     Layout.minimumWidth: 34
                     text: Math.round(SystemStats.cpuUsage) + "%"
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                     horizontalAlignment: Text.AlignRight
                 }
@@ -143,14 +143,14 @@ PopupWindow {
                 Text {
                     text: "RAM"
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                 }
                 Text {
                     Layout.minimumWidth: 34
                     text: Math.round(SystemStats.ramUsage) + "%"
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                     horizontalAlignment: Text.AlignRight
                 }
@@ -170,14 +170,14 @@ PopupWindow {
                 Text {
                     text: "Темп."
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                 }
                 Text {
                     Layout.minimumWidth: 34
                     text: Math.round(SystemStats.cpuTemp) + "°C"
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                     horizontalAlignment: Text.AlignRight
                 }

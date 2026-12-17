@@ -10,7 +10,7 @@ Item {
         anchors.centerIn: parent
         text: Theme.isDark ? "󰖙" : "󰖚"
         color: switchArea.containsMouse ? Theme.yellow : Theme.fg
-        font.family: "JetBrainsMono Nerd Font"
+        font.family: FontConfig.family
         font.pixelSize: 15
         Behavior on color { ColorAnimation { duration: 150 } }
     }

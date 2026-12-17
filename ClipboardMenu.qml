@@ -175,7 +175,7 @@ PanelWindow {
                 Text {
                     text: "󰅇"
                     color: Theme.accent
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 18
                 }
 
@@ -183,7 +183,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: "Буфер обмена"
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 16
                     font.bold: true
                 }
@@ -191,7 +191,7 @@ PanelWindow {
                 Text {
                     text: "󰆴"
                     color: clearArea.containsMouse ? Theme.red : Theme.overlay
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 15
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -208,7 +208,7 @@ PanelWindow {
                 Text {
                     text: "󰅖"
                     color: closeArea.containsMouse ? Theme.red : Theme.overlay
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 16
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -237,7 +237,7 @@ PanelWindow {
                     placeholderText: "Поиск..."
                     placeholderTextColor: Theme.fgMuted
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 13
                     background: null
                     focus: true
@@ -309,7 +309,7 @@ PanelWindow {
                                     anchors.topMargin: 6
                                     text: "󰆴"
                                     color: deleteArea.containsMouse ? Theme.red : (hoverArea.containsMouse ? Theme.onAccent : Theme.overlay)
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 14
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -336,7 +336,7 @@ PanelWindow {
                                         return t
                                     }
                                     color: hoverArea.containsMouse ? Theme.onAccent : Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 10
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 2

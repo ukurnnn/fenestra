@@ -71,7 +71,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.glyph
             color: root.valueColor
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 14
         }
 
@@ -79,7 +79,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Math.round(root.shownValue) + "%"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 18
             font.bold: true
         }
@@ -89,7 +89,7 @@ Item {
             text: root.detail
             visible: root.detail !== ""
             color: Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 9
         }
     }

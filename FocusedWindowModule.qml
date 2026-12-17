@@ -117,7 +117,7 @@ Item {
                 visible: root.iconSource === "" || winIcon.status === Image.Error
                 text: root.glyph
                 color: root.hasWindow ? Theme.accent : Theme.fgMuted
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 12
             }
         }
@@ -132,7 +132,7 @@ Item {
                 width: parent.width
                 text: root.appName
                 color: root.hasWindow ? Theme.accent : Theme.fgMuted
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 10
                 font.bold: root.hasWindow
                 elide: Text.ElideRight
@@ -145,7 +145,7 @@ Item {
                 visible: root.hasTitle
                 text: root.titleText
                 color: Theme.fg
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 10
                 elide: Text.ElideRight
                 maximumLineCount: 1

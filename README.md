@@ -6,7 +6,7 @@ A Quickshell-based desktop shell configuration (bar, launcher, popups, control c
 
 - **Bar** with multiple styles: islands, dynamic island (centered, grows symmetrically with its content), monolithic (floating), and full-width (edge-to-edge), with animated transitions.
 - **App launcher** with ranking/frecency (launcher-only usage history), keyboard navigation, and fast search: niri windows (focus on Enter), applications, calculator with percentages/functions, offline unit converter, and clipboard history (`cliphist`).
-- **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
+- **Control Center** (sidebar, per-module pages) for network, sound/media, notifications, bar, fonts (UI typeface), colors, power, and general settings. Toggle via IPC (`controlcenter toggle`).
 - **Audio popup/page**: output/input control, device selection (PipeWire), and best-effort headphone battery indication (no synthetic values).
 - **Network popup/page**: Wi-Fi/network status, scan/connect/disconnect, radio toggle (NetworkManager/`nmcli`).
 - **Notifications**: popup and grouped history by application, “Очистить всё”, manual and scheduled DND (cross-midnight ranges), optional urgent notifications during DND, and per-application clearing.
@@ -164,6 +164,17 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/dock-config.json` (defaults:
 
 Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working.
 
+### `font-config.json`
+
+Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` (default: `font-config.default.json`). The UI typeface is chosen in Control Center → "Шрифты" and applied to the whole shell (bar, popups, menus, Control Center).
+
+| Field | Type | Description |
+|---|---|---|
+| `configVersion` | number | Config schema version (current: `1`). |
+| `family` | string | Active font family. Must be one of the families listed in `FontConfig.qml` (`availableFonts`); invalid values fall back to the default. |
+
+Curated families (all Nerd Font–patched, so bar/UI glyphs keep rendering): `JetBrainsMono Nerd Font` (default), `FiraCode Nerd Font`, `Hack Nerd Font`, `CaskaydiaCove Nerd Font`, `SauceCodePro Nerd Font`, `MesloLGS Nerd Font`. The extra families are not bundled — install them into your user font dir (`pacman -S ttf-firacode-nerd ttf-hack-nerd …` or the Nerd Fonts releases into `~/.local/share/fonts`) so the tiles render in their own typeface; otherwise they fall back to an available font.
+
 ### UI style
 
 Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` (defaults: `ui-style.default.json`).
@@ -240,7 +251,7 @@ qs -p /path/to/quickshell ipc call <target> <function> [args...]
 
 | Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()`, `open(page)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications` |
+| `controlcenter` | `toggle()`, `open(page)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications` |
 | `launcher` | `toggle()` | `qs ipc call launcher toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
@@ -348,6 +359,7 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 | File | Purpose | Default in repo | Runtime location |
 |---|---|---|---|
 | `bar-config.json` | Bar style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
+| `font-config.json` | UI font family | `font-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` |
 | `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` |
 | `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` |
 | `usage.json` | Launcher frecency/usage history | `usage.default.json` | `${XDG_STATE_HOME:-~/.local/state}/quickshell/usage.json` |

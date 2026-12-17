@@ -34,7 +34,7 @@ Flickable {
         Text {
             text: "Часы на рабочем столе"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 14
             font.bold: true
         }
@@ -51,7 +51,7 @@ Flickable {
                 anchors.centerIn: parent
                 text: WidgetConfig.editMode ? "Завершить редактирование" : "Редактировать виджеты"
                 color: WidgetConfig.editMode ? Theme.onAccent : Theme.fg
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 11
                 font.bold: true
             }
@@ -75,7 +75,7 @@ Flickable {
                 anchors.centerIn: parent
                 text: "Сбросить положение"
                 color: Theme.fgMuted
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 11
             }
 
@@ -103,7 +103,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Размер часов"
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                 }
 
@@ -162,7 +162,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Размер статистики"
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                 }
 
@@ -234,7 +234,7 @@ Flickable {
         Text {
             text: "Статистика"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 14
             font.bold: true
         }
@@ -243,7 +243,7 @@ Flickable {
             width: parent.width
             text: "Кольца или живой график за последние 60 секунд."
             color: Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 10
             wrapMode: Text.WordWrap
         }
@@ -280,7 +280,7 @@ Flickable {
         Text {
             text: "Угол часов"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 13
             font.bold: true
         }
@@ -316,14 +316,14 @@ Flickable {
             text: "Своё положение"
             visible: WidgetConfig.clockPosition === "custom"
             color: Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 10
         }
 
         Text {
             text: "Угол статистики"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 13
             font.bold: true
         }
@@ -359,14 +359,14 @@ Flickable {
             text: "Своё положение"
             visible: WidgetConfig.statsPosition === "custom"
             color: Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 10
         }
 
         Text {
             text: "Расположение метрик"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 13
             font.bold: true
         }
@@ -401,7 +401,7 @@ Flickable {
         Text {
             text: "Видимость и секунды"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 13
             font.bold: true
         }

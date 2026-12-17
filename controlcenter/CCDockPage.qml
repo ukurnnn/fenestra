@@ -50,7 +50,7 @@ Flickable {
         Text {
             text: "Док"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 14
             font.bold: true
         }
@@ -58,7 +58,7 @@ Flickable {
         Text {
             text: "Размер дока"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 12
             font.bold: true
         }
@@ -80,7 +80,7 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     text: DockConfig.iconSize + " px"
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 11
                 }
 
@@ -125,7 +125,7 @@ Flickable {
         Text {
             text: "Положение"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 12
             font.bold: true
         }
@@ -168,7 +168,7 @@ Flickable {
         Text {
             text: "Приложения и порядок в доке"
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 12
             font.bold: true
         }
@@ -176,7 +176,7 @@ Flickable {
         Text {
             text: "Клик — закрепить или убрать · стрелки — порядок иконок в доке"
             color: Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 10
         }
 
@@ -261,7 +261,7 @@ Flickable {
                                 visible: appTile.iconSource === "" || appIcon.status === Image.Error
                                 text: "󰣆"
                                 color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: Math.round(appGrid.tileHeight * 0.22)
                             }
                         }
@@ -274,7 +274,7 @@ Flickable {
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
                             color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: 11
                             elide: Text.ElideRight
                         }
@@ -296,7 +296,7 @@ Flickable {
                                     anchors.centerIn: parent
                                     text: "󰁍"
                                     color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 12
                                 }
 
@@ -314,7 +314,7 @@ Flickable {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: appTile.pinned ? "󰅒" : "󰅓"
                                 color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : (appTile.pinned ? Theme.accent : Theme.fgMuted)
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 14
                             }
 
@@ -331,7 +331,7 @@ Flickable {
                                     anchors.centerIn: parent
                                     text: "󰁔"
                                     color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 12
                                 }
 
@@ -357,7 +357,7 @@ Flickable {
                   : "Док скрыт: ни один закреплённый ID не соответствует видимому установленному приложению"
             visible: DockConfig.resolvedPins.length === 0
             color: Theme.yellow
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 10
             wrapMode: Text.Wrap
         }

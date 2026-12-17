@@ -21,6 +21,7 @@ ui-style.json
 ui-style.json.bak-*
 *.json.bak
 widget-config.json
+font-config.json
 dock-config.json
 .last-wallpaper-path
 

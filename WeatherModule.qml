@@ -171,7 +171,7 @@ Item {
             anchors.verticalCenterOffset: 2
             text: root.weatherIcon()
             color: weatherMouse.containsMouse ? Theme.yellow : (root.loading && root.lastUpdated === 0 ? Theme.fgMuted : Theme.accent)
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 15
             opacity: root.loading ? 0.75 : 1.0
 
@@ -184,7 +184,7 @@ Item {
             anchors.verticalCenterOffset: 2
             text: root.weatherText
             color: weatherMouse.containsMouse ? Theme.fg : Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 13
         }
     }

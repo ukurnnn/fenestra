@@ -98,7 +98,7 @@ PanelWindow {
                 Text {
                     text: "󰔎"
                     color: Theme.accent
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 18
                 }
 
@@ -106,7 +106,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: "Тема оформления"
                     color: Theme.fg
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 16
                     font.bold: true
                 }
@@ -114,7 +114,7 @@ PanelWindow {
                 Text {
                     text: "󰅖"
                     color: closeArea.containsMouse ? Theme.red : Theme.overlay
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 16
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -171,14 +171,14 @@ PanelWindow {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "󰖙"
                                 color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.onAccent : Theme.fg
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 28
                             }
                             Text {
                                 width: parent.width
                                 text: "Mocha"
                                 color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.onAccent : Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
@@ -214,14 +214,14 @@ PanelWindow {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "󰖚"
                                 color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.onAccent : Theme.fg
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 28
                             }
                             Text {
                                 width: parent.width
                                 text: "Latte"
                                 color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.onAccent : Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
@@ -247,7 +247,7 @@ PanelWindow {
                 Layout.alignment: Qt.AlignHCenter
                 text: "← → выбрать · Enter применить · Esc закрыть"
                 color: Theme.fgMuted
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 10
             }
         }

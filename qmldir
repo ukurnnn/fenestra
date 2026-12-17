@@ -10,6 +10,7 @@ singleton BrightnessService 1.0 BrightnessService.qml
 singleton PowerProfileService 1.0 PowerProfileService.qml
 singleton DockConfig 1.0 DockConfig.qml
 singleton WidgetConfig 1.0 WidgetConfig.qml
+singleton FontConfig 1.0 FontConfig.qml
 singleton SystemStats 1.0 SystemStats.qml
 ClockPanel 1.0 widgets/ClockPanel.qml
 StatsPanel 1.0 widgets/StatsPanel.qml

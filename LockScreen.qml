@@ -124,7 +124,7 @@ ShellRoot {
                         Layout.alignment: Qt.AlignHCenter
                         text: Qt.formatDateTime(clock.date, "HH:mm")
                         color: Theme.fg
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: Math.round(92 * surface.uiScale)
                         font.bold: true
                     }
@@ -134,7 +134,7 @@ ShellRoot {
                         Layout.topMargin: 2
                         text: root.dateLabel()
                         color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: Math.round(18 * surface.uiScale)
                     }
 
@@ -163,7 +163,7 @@ ShellRoot {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "󰌾"
                                 color: Theme.accent
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: Math.round(26 * surface.uiScale)
                             }
 
@@ -171,7 +171,7 @@ ShellRoot {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.userName
                                 color: Theme.fg
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: Math.round(14 * surface.uiScale)
                                 font.bold: true
                             }
@@ -180,7 +180,7 @@ ShellRoot {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "Введите пароль"
                                 color: Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: Math.max(10, Math.round(11 * surface.uiScale))
                             }
 
@@ -205,7 +205,7 @@ ShellRoot {
                                     placeholderText: "Пароль"
                                     placeholderTextColor: Theme.fgMuted
                                     color: Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 12
                                     echoMode: TextInput.Password
                                     passwordCharacter: "•"
@@ -235,7 +235,7 @@ ShellRoot {
                                 visible: root.authenticating || root.errorText !== ""
                                 text: root.authenticating ? "Проверка…" : root.errorText
                                 color: root.authenticating ? Theme.fgMuted : Theme.red
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: FontConfig.family
                                 font.pixelSize: Math.max(10, Math.round(11 * surface.uiScale))
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
@@ -254,7 +254,7 @@ ShellRoot {
                                     anchors.centerIn: parent
                                     text: root.authenticating ? "Проверка…" : "Разблокировать"
                                     color: parent.active ? Theme.bg : Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 12
                                     font.bold: true
                                 }

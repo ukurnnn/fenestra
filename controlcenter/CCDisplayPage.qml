@@ -46,17 +46,17 @@ Flickable {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: BrightnessService.percent >= 67 ? "󰃠" : (BrightnessService.percent >= 34 ? "󰃟" : "󰃞")
                                                 color: BrightnessService.available ? Theme.yellow : Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 20
                                             }
 
                                             Column {
                                                 width: parent.width - 130
                                                 spacing: 2
-                                                Text { text: "Яркость экрана"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true }
+                                                Text { text: "Яркость экрана"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14; font.bold: true }
                                                 Text {
                                                     text: BrightnessService.statusMessage !== "" ? BrightnessService.statusMessage : (BrightnessService.available ? ("Устройство: " + (BrightnessService.device || "backlight")) : (BrightnessService.ready ? "Устройство подсветки не найдено" : "Определение устройства..."))
-                                                    color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; wrapMode: Text.WordWrap; width: parent.width
+                                                    color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 11; wrapMode: Text.WordWrap; width: parent.width
                                                 }
                                             }
 
@@ -66,7 +66,7 @@ Flickable {
                                                 horizontalAlignment: Text.AlignRight
                                                 text: BrightnessService.available ? BrightnessService.percent + "%" : "--"
                                                 color: Theme.fg
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 14
                                                 font.bold: true
                                             }
@@ -150,7 +150,7 @@ Flickable {
                                             visible: !BrightnessService.available
                                             text: BrightnessService.statusMessage !== "" ? BrightnessService.statusMessage : "Управление яркостью недоступно: не найдено поддерживаемое устройство подсветки (backlight/brightnessctl/ddcutil)."
                                             color: Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: FontConfig.family
                                             font.pixelSize: 11
                                             wrapMode: Text.WordWrap
                                         }

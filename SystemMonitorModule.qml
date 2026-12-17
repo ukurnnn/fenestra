@@ -18,7 +18,7 @@ Item {
             color: SystemStats.cpuUsage > 80 ? Theme.red
                  : SystemStats.cpuUsage > 50 ? Theme.yellow
                  : Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 15
             Behavior on color { ColorAnimation { duration: 300 } }
         }
@@ -28,7 +28,7 @@ Item {
             color: SystemStats.ramUsage > 80 ? Theme.red
                  : SystemStats.ramUsage > 50 ? Theme.yellow
                  : Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 15
             Behavior on color { ColorAnimation { duration: 300 } }
         }

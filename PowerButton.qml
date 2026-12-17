@@ -24,7 +24,7 @@ Item {
         Text {
             text: root.icon
             color: powerArea.containsMouse ? Theme.red : Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 15
             Behavior on color { ColorAnimation { duration: 150 } }
         }
@@ -33,7 +33,7 @@ Item {
             visible: PowerProfileService.available
             text: PowerProfileService.iconFor(PowerProfileService.current || "balanced")
             color: powerArea.containsMouse ? Theme.accent : Theme.fgMuted
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 12
             Behavior on color { ColorAnimation { duration: 150 } }
         }

@@ -38,7 +38,7 @@ Flickable {
                                                 Layout.alignment: Qt.AlignVCenter
                                                 text: cc.netActionBusy ? "󰑓" : (cc.netConnType === "none" ? "󰖪" : (cc.netConnType === "ethernet" ? "󰈀" : cc.netSignalIcon(cc.netSignal)))
                                                 color: cc.netConnType === "none" ? Theme.red : Theme.green
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                                font.family: FontConfig.family; font.pixelSize: 22
                                             }
                                             Column {
                                                 Layout.fillWidth: true
@@ -47,7 +47,7 @@ Flickable {
                                                 Text {
                                                     width: parent.width
                                                     text: cc.netConnType === "none" ? "Нет подключения" : (cc.netConnType === "ethernet" ? "Ethernet" : (cc.netSsid !== "" ? cc.netSsid : "Wi-Fi"))
-                                                    color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14; font.bold: true; elide: Text.ElideRight
+                                                    color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14; font.bold: true; elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width
@@ -59,14 +59,14 @@ Flickable {
                                                         if (cc.netConnType === "wifi" && cc.netSignal >= 0) parts.push(cc.netSignal + "%")
                                                         return parts.join("  ·  ")
                                                     }
-                                                    color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                                    color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 11; elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     visible: cc.netActionBusy || cc.netActionError !== ""
                                                     text: cc.netActionBusy ? cc.netPendingText() : cc.netActionError
                                                     color: cc.netActionBusy ? Theme.accent : Theme.red
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                                    font.family: FontConfig.family; font.pixelSize: 11; elide: Text.ElideRight
                                                 }
                                             }
                                             Rectangle {
@@ -84,7 +84,7 @@ Flickable {
                                                     anchors.centerIn: parent
                                                     text: "Забыть"
                                                     color: forgetNetMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                    font.family: FontConfig.family; font.pixelSize: 10
                                                 }
                                                 MouseArea {
                                                     id: forgetNetMouse
@@ -108,7 +108,7 @@ Flickable {
                                                     anchors.centerIn: parent
                                                     text: "󰒓"
                                                     color: (openNetBtn.kbFocus || openNetMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                                                    font.family: FontConfig.family; font.pixelSize: 14
                                                 }
                                                 MouseArea { id: openNetMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.networkPopup) }
                                             }
@@ -116,7 +116,7 @@ Flickable {
                                                 Layout.alignment: Qt.AlignVCenter
                                                 text: (cc.netScanning || cc.netActionBusy) ? "󰑓" : "󰑐"
                                                 color: netRefreshMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16
+                                                font.family: FontConfig.family; font.pixelSize: 16
                                                 MouseArea { id: netRefreshMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.refreshNetwork() }
                                             }
                                         }
@@ -133,17 +133,17 @@ Flickable {
                                         anchors.fill: parent; anchors.margins: 10; spacing: 8
                                         Text {
                                             text: "󰅙"; color: Theme.red
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                                            font.family: FontConfig.family; font.pixelSize: 14
                                         }
                                         Text {
                                             Layout.fillWidth: true
                                             text: cc.netActionError; color: Theme.red
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                                            font.family: FontConfig.family; font.pixelSize: 11
                                             wrapMode: Text.WordWrap
                                         }
                                         Text {
                                             text: "󰅖"; color: Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                            font.family: FontConfig.family; font.pixelSize: 12
                                             MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: cc.netActionError = "" }
                                         }
                                     }
@@ -155,7 +155,7 @@ Flickable {
                                     Text {
                                         Layout.fillWidth: true
                                         text: "Wi-Fi сети"; color: Theme.fg
-                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true
+                                        font.family: FontConfig.family; font.pixelSize: 13; font.bold: true
                                     }
                                     Rectangle {
                                         id: hiddenNetBtn
@@ -170,7 +170,7 @@ Flickable {
                                             anchors.centerIn: parent
                                             text: "Скрытая сеть"
                                             color: hiddenNetMouse.containsMouse ? Theme.fg : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                            font.family: FontConfig.family; font.pixelSize: 10
                                         }
                                         MouseArea {
                                             id: hiddenNetMouse
@@ -214,25 +214,25 @@ Flickable {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                                                     text: (parent.pendingConnect || parent.pendingDisconnect) ? "󰑓" : cc.netSignalIcon(modelData.signal)
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.green
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18
+                                                    font.family: FontConfig.family; font.pixelSize: 18
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                                                     text: modelData.ssid
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight
+                                                    font.family: FontConfig.family; font.pixelSize: 12; elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                                                     text: modelData.security && modelData.security !== "--" ? modelData.security : "Открытая"
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
+                                                    font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                                                     text: parent.pendingConnect ? "Подключение…" : (parent.pendingDisconnect ? "Отключение…" : (modelData.inUse ? "Подключено · " + modelData.signal + "%" : modelData.signal + "%"))
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
+                                                    font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight
                                                 }
                                             }
                                             MouseArea {

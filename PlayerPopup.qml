@@ -344,7 +344,7 @@ PopupWindow {
                     anchors.centerIn: parent
                     text: root.player && root.player.isPlaying ? "󰝚" : "󰎈"
                     color: Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 58
                     visible: root.albumArt === ""
                 }
@@ -369,13 +369,13 @@ PopupWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.player && root.player.isPlaying ? "󰐊" : "󰏤"
                             color: root.player && root.player.isPlaying ? Theme.green : Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            font.family: FontConfig.family; font.pixelSize: 11
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.formatTime(root.shownPos)
                             color: Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                            font.family: FontConfig.family; font.pixelSize: 10
                         }
                     }
                 }
@@ -420,7 +420,7 @@ PopupWindow {
                                 width: Math.min(implicitWidth, parent.width - 12)
                                 text: modelData.identity || "player"
                                 color: root.player === modelData ? Theme.onAccent : Theme.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                                font.family: FontConfig.family; font.pixelSize: 11
                                 font.bold: root.player === modelData
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
@@ -446,7 +446,7 @@ PopupWindow {
                             width: Math.min(idBadge.implicitWidth, parent.width - 16)
                             text: root.playerName !== "" ? root.playerName : "MPRIS"
                             color: Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            font.family: FontConfig.family; font.pixelSize: 11
                             elide: Text.ElideRight
                         }
                     }
@@ -461,7 +461,7 @@ PopupWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.volume <= 0.001 ? "󰝟" : (root.volume < 0.5 ? "󰖀" : "󰕾")
                             color: Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13
+                            font.family: FontConfig.family; font.pixelSize: 13
                             MouseArea {
                                 anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
                                 onClicked: { if (root.player) { root.volume = root.volume > 0 ? 0 : 0.5; root.player.volume = root.volume } }
@@ -502,7 +502,7 @@ PopupWindow {
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(root.volume * 100) + "%"
                             color: Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                            font.family: FontConfig.family; font.pixelSize: 10
                         }
                     }
                 }
@@ -514,7 +514,7 @@ PopupWindow {
                         Layout.fillWidth: true
                         text: root.trackText !== "" ? root.trackText : "Неизвестный трек"
                         color: Theme.fg
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 20
                         font.bold: true
                         elide: Text.ElideRight
@@ -523,7 +523,7 @@ PopupWindow {
                         Layout.fillWidth: true
                         text: root.artistText !== "" ? root.artistText : "Неизвестный исполнитель"
                         color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 13
                         elide: Text.ElideRight
                     }
@@ -532,7 +532,7 @@ PopupWindow {
                         visible: root.albumText !== ""
                         text: "󰀥  " + root.albumText
                         color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 12
                         elide: Text.ElideRight
                         opacity: 0.9
@@ -603,20 +603,20 @@ PopupWindow {
                         Text {
                             text: root.formatTime(root.shownPos)
                             color: Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            font.family: FontConfig.family; font.pixelSize: 11
                         }
                         Item { Layout.fillWidth: true }
                         Text {
                             visible: root.length > 0
                             text: "-" + root.formatTime(Math.max(0, root.length - root.shownPos)) + "  ·  " + Math.round(root.progress * 100) + "%"
                             color: Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                            font.family: FontConfig.family; font.pixelSize: 10
                         }
                         Item { Layout.fillWidth: true }
                         Text {
                             text: root.length > 0 ? root.formatTime(root.length) : "--:--"
                             color: Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                            font.family: FontConfig.family; font.pixelSize: 11
                         }
                     }
                 }
@@ -632,7 +632,7 @@ PopupWindow {
                         border.width: 1
                         opacity: (root.player && root.player.shuffleSupported === false) ? 0.35 : 1
                         Behavior on color { ColorAnimation { duration: 120 } }
-                        Text { anchors.centerIn: parent; text: "󰒟"; color: root.shuffle ? Theme.accent : Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                        Text { anchors.centerIn: parent; text: "󰒟"; color: root.shuffle ? Theme.accent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 15 }
                         MouseArea {
                             id: shuffleBtn
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -651,7 +651,7 @@ PopupWindow {
                             color: prevBtn.containsMouse ? Theme.chipFillHover : Theme.chipFill
                             opacity: (root.player && root.player.canGoPrevious === false) ? 0.4 : 1
                             Behavior on color { ColorAnimation { duration: 120 } }
-                            Text { anchors.centerIn: parent; text: "󰒮"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
+                            Text { anchors.centerIn: parent; text: "󰒮"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 20 }
                             MouseArea {
                                 id: prevBtn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 enabled: root.player && root.player.canGoPrevious !== false
@@ -670,7 +670,7 @@ PopupWindow {
                                 anchors.horizontalCenterOffset: (root.player && root.player.isPlaying) ? 0 : 1
                                 text: root.player && root.player.isPlaying ? "󰏤" : "󰐊"
                                 color: Theme.onAccent
-                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24
+                                font.family: FontConfig.family; font.pixelSize: 24
                             }
                             MouseArea {
                                 id: playBtn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -684,7 +684,7 @@ PopupWindow {
                             color: nextBtn.containsMouse ? Theme.chipFillHover : Theme.chipFill
                             opacity: (root.player && root.player.canGoNext === false) ? 0.4 : 1
                             Behavior on color { ColorAnimation { duration: 120 } }
-                            Text { anchors.centerIn: parent; text: "󰒭"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20 }
+                            Text { anchors.centerIn: parent; text: "󰒭"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 20 }
                             MouseArea {
                                 id: nextBtn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 enabled: root.player && root.player.canGoNext !== false
@@ -706,7 +706,7 @@ PopupWindow {
                             anchors.centerIn: parent
                             text: root.loopState === 1 ? "󰑘" : (root.loopState === 2 ? "󰑖" : "󰑗")
                             color: root.loopState !== 0 ? Theme.accent : Theme.fgMuted
-                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15
+                            font.family: FontConfig.family; font.pixelSize: 15
                         }
                         MouseArea {
                             id: loopBtn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -723,7 +723,7 @@ PopupWindow {
                         visible: root.shuffle || root.loopState !== 0
                         text: (root.shuffle ? "󰒟 Перемешивание" : "") + (root.shuffle && root.loopState !== 0 ? "  ·  " : "") + (root.loopState !== 0 ? ("󰑖 Повтор: " + root.loopLabel) : "")
                         color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                        font.family: FontConfig.family; font.pixelSize: 10
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -733,7 +733,7 @@ PopupWindow {
                         Layout.minimumWidth: 0
                         text: "Space — пауза  ·  ←/→ — перемотка  ·  Shift+←/→ — трек  ·  ↑/↓ — громкость"
                         color: Theme.overlay
-                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
+                        font.family: FontConfig.family; font.pixelSize: 9
                         elide: Text.ElideRight
                     }
                 }

@@ -79,7 +79,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon
             color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.yellow : root.stateColor
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 15
             Behavior on color { ColorAnimation { duration: 300 } }
         }
@@ -92,7 +92,7 @@ Item {
                 return root.ssid !== "" ? root.ssid : "Wi-Fi"
             }
             color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.yellow : Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 13
             elide: Text.ElideRight
             width: Math.min(implicitWidth, 150)

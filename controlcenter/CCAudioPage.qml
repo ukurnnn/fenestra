@@ -60,7 +60,7 @@ Flickable {
                                                 anchors.centerIn: parent
                                                 text: "󰎈"
                                                 color: Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 30
                                                 visible: cc.mediaArt === ""
                                             }
@@ -79,7 +79,7 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: cc.mediaPlaying ? "󰝚" : "󰎇"
                                                     color: cc.mediaPlaying ? Theme.green : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.family: FontConfig.family
                                                     font.pixelSize: 11
                                                 }
 
@@ -87,7 +87,7 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: cc.mediaPlaying ? "Сейчас играет" : "Медиа"
                                                     color: Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.family: FontConfig.family
                                                     font.pixelSize: 11
                                                 }
                                             }
@@ -96,7 +96,7 @@ Flickable {
                                                 width: parent.width
                                                 text: cc.mediaTitle !== "" ? cc.mediaTitle : "Ничего не играет"
                                                 color: Theme.fg
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 14
                                                 font.bold: true
                                                 elide: Text.ElideRight
@@ -106,7 +106,7 @@ Flickable {
                                                 width: parent.width
                                                 text: cc.mediaArtist !== "" ? cc.mediaArtist : "Выберите трек в плеере"
                                                 color: Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 11
                                                 elide: Text.ElideRight
                                             }
@@ -119,7 +119,7 @@ Flickable {
                                                     width: 32; height: 32; radius: 16
                                                     color: npPrevM.containsMouse ? Theme.chipFillHover : Theme.bg
                                                     Behavior on color { ColorAnimation { duration: 150 } }
-                                                    Text { anchors.centerIn: parent; text: "󰒮"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                                                    Text { anchors.centerIn: parent; text: "󰒮"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14 }
                                                     MouseArea { id: npPrevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player && cc.player.canGoPrevious !== false) cc.player.previous() } }
                                                 }
 
@@ -127,7 +127,7 @@ Flickable {
                                                     width: 36; height: 36; radius: 18
                                                     color: Theme.accentButton(npPlayM.containsMouse)
                                                     Behavior on color { ColorAnimation { duration: 150 } }
-                                                    Text { anchors.centerIn: parent; text: cc.mediaPlaying ? "󰏤" : "󰐊"; color: Theme.onAccent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+                                                    Text { anchors.centerIn: parent; text: cc.mediaPlaying ? "󰏤" : "󰐊"; color: Theme.onAccent; font.family: FontConfig.family; font.pixelSize: 16 }
                                                     MouseArea { id: npPlayM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player) cc.player.togglePlaying() } }
                                                 }
 
@@ -135,7 +135,7 @@ Flickable {
                                                     width: 32; height: 32; radius: 16
                                                     color: npNextM.containsMouse ? Theme.chipFillHover : Theme.bg
                                                     Behavior on color { ColorAnimation { duration: 150 } }
-                                                    Text { anchors.centerIn: parent; text: "󰒭"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                                                    Text { anchors.centerIn: parent; text: "󰒭"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 14 }
                                                     MouseArea { id: npNextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player && cc.player.canGoNext !== false) cc.player.next() } }
                                                 }
 
@@ -155,7 +155,7 @@ Flickable {
                                                         anchors.centerIn: parent
                                                         text: "󰐾  Плеер"
                                                         color: Theme.fgMuted
-                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.family: FontConfig.family
                                                         font.pixelSize: 11
                                                     }
 
@@ -178,15 +178,15 @@ Flickable {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: cc && cc.sinkAudio && cc.sinkAudio.muted ? "󰝟" : "󰕾"
                                                 color: cc && cc.sinkAudio && cc.sinkAudio.muted ? Theme.red : Theme.accent
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16
+                                                font.family: FontConfig.family; font.pixelSize: 16
                                                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc && cc.sinkAudio) cc.sinkAudio.muted = !cc.sinkAudio.muted } }
                                             }
                                             Column {
                                                 width: parent.width - 70; spacing: 2
-                                                Text { width: parent.width; text: cc.nodeName(cc.sink); color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight }
-                                                Text { text: "Вывод"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                                                Text { width: parent.width; text: cc.nodeName(cc.sink); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 12; elide: Text.ElideRight }
+                                                Text { text: "Вывод"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
                                             }
-                                            Text { anchors.verticalCenter: parent.verticalCenter; text: (cc && cc.sinkAudio) ? Math.round(cc.sinkAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                                            Text { anchors.verticalCenter: parent.verticalCenter; text: (cc && cc.sinkAudio) ? Math.round(cc.sinkAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 12 }
                                         }
                                         Item {
                                             width: parent.width; height: 18
@@ -208,9 +208,9 @@ Flickable {
                                                 delegate: Row {
                                                     required property var modelData
                                                     width: outCol.width; spacing: 8
-                                                    Text { text: cc.batteryIcon(modelData.percent); color: cc.batteryColor(modelData.percent); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
-                                                    Text { width: parent.width - 90; text: modelData.name; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight }
-                                                    Text { text: modelData.percent + "%"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11 }
+                                                    Text { text: cc.batteryIcon(modelData.percent); color: cc.batteryColor(modelData.percent); font.family: FontConfig.family; font.pixelSize: 14 }
+                                                    Text { width: parent.width - 90; text: modelData.name; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 11; elide: Text.ElideRight }
+                                                    Text { text: modelData.percent + "%"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 11 }
                                                 }
                                             }
                                         }
@@ -247,14 +247,14 @@ Flickable {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 text: (cc.sink && cc.sink === modelData) ? "󰄬" : "󰓃"
                                                                 color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
-                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
+                                                                font.family: FontConfig.family; font.pixelSize: 20
                                                             }
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 width: 96; horizontalAlignment: Text.AlignHCenter
                                                                 text: cc.nodeName(modelData)
                                                                 color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                                                font.family: FontConfig.family; font.pixelSize: 11; elide: Text.ElideRight
                                                             }
                                                         }
                                                         MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSink(modelData) }
@@ -277,15 +277,15 @@ Flickable {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: cc && cc.sourceAudio && cc.sourceAudio.muted ? "󰍭" : "󰍬"
                                                 color: cc && cc.sourceAudio && cc.sourceAudio.muted ? Theme.red : Theme.accent
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16
+                                                font.family: FontConfig.family; font.pixelSize: 16
                                                 MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"]) } }
                                             }
                                             Column {
                                                 width: parent.width - 70; spacing: 2
-                                                Text { width: parent.width; text: cc.nodeName(cc.source); color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; elide: Text.ElideRight }
-                                                Text { text: "Микрофон"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                                                Text { width: parent.width; text: cc.nodeName(cc.source); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 12; elide: Text.ElideRight }
+                                                Text { text: "Микрофон"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
                                             }
-                                            Text { anchors.verticalCenter: parent.verticalCenter; text: (cc && cc.sourceAudio) ? Math.round(cc.sourceAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                                            Text { anchors.verticalCenter: parent.verticalCenter; text: (cc && cc.sourceAudio) ? Math.round(cc.sourceAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 12 }
                                         }
                                         Item {
                                             width: parent.width; height: 18
@@ -333,14 +333,14 @@ Flickable {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 text: (cc.source && cc.source === modelData) ? "󰄬" : "󰍬"
                                                                 color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
-                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20
+                                                                font.family: FontConfig.family; font.pixelSize: 20
                                                             }
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 width: 96; horizontalAlignment: Text.AlignHCenter
                                                                 text: cc.nodeName(modelData)
                                                                 color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fg
-                                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11; elide: Text.ElideRight
+                                                                font.family: FontConfig.family; font.pixelSize: 11; elide: Text.ElideRight
                                                             }
                                                         }
                                                         MouseArea { id: inDevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSource(modelData) }
@@ -359,7 +359,7 @@ Flickable {
                                         id: appMixCol
                                         anchors.fill: parent; anchors.margins: 10; spacing: 8
 
-                                        Text { text: "Приложения"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true }
+                                        Text { text: "Приложения"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 12; font.bold: true }
 
                                         StatusMessage {
                                             width: parent.width
@@ -385,7 +385,7 @@ Flickable {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: (modelData.audio && modelData.audio.muted) ? "󰝟" : "󰎈"
                                                         color: (modelData.audio && modelData.audio.muted) ? Theme.red : Theme.accent
-                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.family: FontConfig.family
                                                         font.pixelSize: 14
                                                         MouseArea {
                                                             anchors.fill: parent; anchors.margins: -6
@@ -399,7 +399,7 @@ Flickable {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: cc.streamLabel(modelData)
                                                         color: Theme.fg
-                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.family: FontConfig.family
                                                         font.pixelSize: 11
                                                         elide: Text.ElideRight
                                                     }
@@ -410,7 +410,7 @@ Flickable {
                                                         horizontalAlignment: Text.AlignRight
                                                         text: modelData.audio ? Math.round(modelData.audio.volume * 100) + "%" : "--"
                                                         color: Theme.fgMuted
-                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.family: FontConfig.family
                                                         font.pixelSize: 11
                                                     }
                                                 }
@@ -456,7 +456,7 @@ Flickable {
                                     border.color: Theme.chipFillHover
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                     Behavior on border.color { ColorAnimation { duration: 150 } }
-                                    Text { anchors.centerIn: parent; text: "Открыть аудио-попап"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12 }
+                                    Text { anchors.centerIn: parent; text: "Открыть аудио-попап"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 12 }
                                     MouseArea { id: openAudioMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.audioPopup) }
                                 }
                             }

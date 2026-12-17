@@ -18,7 +18,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: "󰌌"
             color: Theme.accent
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 14
         }
 
@@ -26,7 +26,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.currentLayout
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 13
             font.bold: true
         }

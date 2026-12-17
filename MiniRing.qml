@@ -114,7 +114,7 @@ Item {
         visible: root.icon !== ""
         text: root.icon
         color: root.hovered ? Theme.yellow : root.iconColor
-        font.family: "JetBrainsMono Nerd Font"
+        font.family: FontConfig.family
         font.pixelSize: root.iconSize
     }
 }

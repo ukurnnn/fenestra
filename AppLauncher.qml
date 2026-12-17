@@ -932,7 +932,7 @@ PanelWindow {
                         placeholderText: "Окна, приложения, буфер  ·  = calc  ·  > cmd  ·  ? web  ·  / files"
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 12
                         background: null
                         focus: true
@@ -1020,7 +1020,7 @@ PanelWindow {
                                     visible: iconSource === "" || appIcon.status === Image.Error
                                     text: glyph
                                     color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 14
                                 }
                             }
@@ -1037,7 +1037,7 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         text: isApp ? (modelData.app.name || "") : (modelData.title || "")
                                         color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fg
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: FontConfig.family
                                         font.pixelSize: 12
                                         font.bold: true
                                         elide: Text.ElideRight
@@ -1054,7 +1054,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             text: modelData.badge || ""
                                             color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: FontConfig.family
                                             font.pixelSize: 8
                                             font.bold: true
                                         }
@@ -1066,7 +1066,7 @@ PanelWindow {
                                     visible: text !== ""
                                     text: isApp ? (modelData.app.genericName || modelData.app.comment || "") : (modelData.subtitle || "")
                                     color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fgMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 9
                                     elide: Text.ElideRight
                                 }

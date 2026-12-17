@@ -33,7 +33,7 @@ Item {
             visible: root.icon !== ""
             text: root.icon
             color: root.accentColor
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: root.iconSize > 0 ? root.iconSize : (root.compact ? 16 : 24)
         }
 
@@ -42,7 +42,7 @@ Item {
             visible: root.title !== ""
             text: root.title
             color: root.kind === "error" ? Theme.red : (root.kind === "info" ? Theme.accent : Theme.fgMuted)
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: root.compact ? 11 : 13
             font.bold: root.kind === "error"
             horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
@@ -55,7 +55,7 @@ Item {
             text: root.hint
             color: Theme.fgMuted
             opacity: 0.85
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: root.compact ? 9 : 11
             horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
             wrapMode: Text.WordWrap

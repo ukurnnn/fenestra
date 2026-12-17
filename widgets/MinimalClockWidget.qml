@@ -47,7 +47,7 @@ Item {
             horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
             text: Qt.formatDateTime(clock.date, "HH:mm")
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: Math.round(80 * root.uiScale)
             font.bold: true
 
@@ -67,7 +67,7 @@ Item {
             text: I18n.dateFull(clock.date)
             color: Theme.fg
             opacity: 0.8
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: Math.round(20 * root.uiScale)
         }
     }

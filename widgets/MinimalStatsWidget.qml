@@ -59,7 +59,7 @@ Item {
             horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
             text: root.cpuValue
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: Math.round(48 * root.uiScale)
             font.bold: true
         }
@@ -73,7 +73,7 @@ Item {
             text: "ЦП"
             color: Theme.fg
             opacity: 0.8
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: Math.round(16 * root.uiScale)
         }
 
@@ -85,7 +85,7 @@ Item {
             horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
             text: root.ramValue
             color: Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: Math.round(48 * root.uiScale)
             font.bold: true
         }
@@ -99,7 +99,7 @@ Item {
             text: root.ramLabel
             color: Theme.fg
             opacity: 0.8
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: Math.round(16 * root.uiScale)
         }
     }

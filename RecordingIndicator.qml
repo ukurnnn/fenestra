@@ -24,7 +24,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: "REC"
             color: hoverArea.containsMouse ? Theme.red : Theme.fg
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: FontConfig.family
             font.pixelSize: 10
             font.bold: true
             Behavior on color { ColorAnimation { duration: 120 } }

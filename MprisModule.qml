@@ -265,7 +265,7 @@ Item {
                 anchors.centerIn: parent
                 text: root.playing ? "󰎈" : "󰎆"
                 color: root.playing ? Theme.accent : Theme.fgMuted
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 14
                 visible: root.albumArt === ""
             }
@@ -299,7 +299,7 @@ Item {
                     width: Math.min(implicitWidth, 80)
                     text: root.trackText !== "" ? root.trackText : (root.player ? (root.player.identity || "Медиа") : "Ничего не играет")
                     color: root.hasTrack ? (trackArea.containsMouse ? Theme.accent : Theme.fg) : Theme.fgMuted
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: FontConfig.family
                     font.pixelSize: 13
                     font.bold: root.hasTrack
                     elide: Text.ElideRight
@@ -317,7 +317,7 @@ Item {
                         text: root.artistText
                         visible: root.artistText !== ""
                         color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 10
                         elide: Text.ElideRight
                         maximumLineCount: 1
@@ -327,7 +327,7 @@ Item {
                         visible: root.artistText !== "" && root.length > 0
                         text: "·"
                         color: Theme.overlay
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 10
                     }
 
@@ -335,7 +335,7 @@ Item {
                         visible: root.length > 0
                         text: root.formatTime(root.position) + " / " + root.formatTime(root.length)
                         color: Theme.fgMuted
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: FontConfig.family
                         font.pixelSize: 10
                     }
                 }
@@ -367,7 +367,7 @@ Item {
                 anchors.horizontalCenterOffset: root.playing ? 0 : 1
                 text: root.playing ? "󰏤" : "󰐊"
                 color: playArea.containsMouse ? Theme.accent : Theme.fg
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: FontConfig.family
                 font.pixelSize: 14
                 Behavior on color { ColorAnimation { duration: 120 } }
             }

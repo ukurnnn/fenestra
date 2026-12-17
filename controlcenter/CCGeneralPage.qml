@@ -27,7 +27,7 @@ Flickable {
                                 width: parent.width
                                 spacing: 10
 
-                                Text { text: "Быстрые действия"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
+                                Text { text: "Быстрые действия"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -66,13 +66,13 @@ Flickable {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: "󰌌"
                                                     color: actionTile.active ? Theme.onAccent : Theme.accent
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                                    font.family: FontConfig.family; font.pixelSize: 22
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
                                                     color: actionTile.active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                    font.family: FontConfig.family; font.pixelSize: 10
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
                                                 }
@@ -89,14 +89,14 @@ Flickable {
                                                     width: 26
                                                     text: "󰌌"
                                                     color: actionTile.active ? Theme.onAccent : Theme.accent
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
+                                                    font.family: FontConfig.family; font.pixelSize: 26
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
                                                     color: actionTile.active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                                    font.family: FontConfig.family; font.pixelSize: 12
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -152,13 +152,13 @@ Flickable {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
                                                     color: active ? Theme.onAccent : Theme.accent
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                                    font.family: FontConfig.family; font.pixelSize: 22
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
                                                     color: active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                    font.family: FontConfig.family; font.pixelSize: 10
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
                                                 }
@@ -175,14 +175,14 @@ Flickable {
                                                     width: 26
                                                     text: modelData.icon
                                                     color: active ? Theme.onAccent : Theme.accent
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
+                                                    font.family: FontConfig.family; font.pixelSize: 26
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
                                                     color: active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                                    font.family: FontConfig.family; font.pixelSize: 12
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -197,7 +197,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: "Скриншоты и запись"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
+                                Text { text: "Скриншоты и запись"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
 
                                 Rectangle {
                                     width: parent.width
@@ -222,7 +222,7 @@ Flickable {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "Папка скриншотов"
                                                 color: Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 10
                                                 elide: Text.ElideRight
                                             }
@@ -235,7 +235,7 @@ Flickable {
                                                 placeholderText: "~/Pictures/Screenshots"
                                                 placeholderTextColor: Theme.fgMuted
                                                 color: Theme.fg
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 10
                                                 selectByMouse: true
                                                 background: Rectangle {
@@ -260,7 +260,7 @@ Flickable {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "Папка записей"
                                                 color: Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 10
                                                 elide: Text.ElideRight
                                             }
@@ -273,7 +273,7 @@ Flickable {
                                                 placeholderText: "~/Videos/Screenrecords"
                                                 placeholderTextColor: Theme.fgMuted
                                                 color: Theme.fg
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: FontConfig.family
                                                 font.pixelSize: 10
                                                 selectByMouse: true
                                                 background: Rectangle {
@@ -294,7 +294,7 @@ Flickable {
                                             visible: ScreenshotService.message !== ""
                                             text: ScreenshotService.message
                                             color: Theme.accent
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: FontConfig.family
                                             font.pixelSize: 10
                                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                         }
@@ -317,20 +317,20 @@ Flickable {
                                             width: (parent.width - 12) / 2
                                             text: "󰖐 " + (cc.weatherModule ? (cc.weatherModule.weatherText + (cc.weatherModule.condition ? " · " + cc.weatherModule.condition : "")) : "--")
                                             color: Theme.fg
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                                            font.family: FontConfig.family; font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                         Text {
                                             width: (parent.width - 12) / 2
                                             text: "󰖩 " + (cc.netConnType === "wifi" ? (cc.netSsid || "Wi-Fi") : (cc.netConnType === "ethernet" ? "Ethernet" : I18n.offline)) + (cc.netIpAddr ? " · " + cc.netIpAddr : "")
                                             color: Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 11
+                                            font.family: FontConfig.family; font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                     }
                                 }
 
-                                Text { text: "Устройство"; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true }
+                                Text { text: "Устройство"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 13; font.bold: true }
 
                                 Rectangle {
                                     width: parent.width
@@ -352,7 +352,7 @@ Flickable {
                                             width: 32; height: 32; radius: 8
                                             color: Theme.chipFillHover
                                             anchors.verticalCenter: parent.verticalCenter
-                                            Text { anchors.centerIn: parent; text: "󰌢"; color: Theme.accent; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 16 }
+                                            Text { anchors.centerIn: parent; text: "󰌢"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: 16 }
                                         }
                                         Column {
                                             width: parent.width - 76
@@ -361,14 +361,14 @@ Flickable {
                                                 width: parent.width
                                                 text: cc.devHost !== "" ? cc.devHost : "Устройство"
                                                 color: Theme.fg
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13; font.bold: true
+                                                font.family: FontConfig.family; font.pixelSize: 13; font.bold: true
                                                 elide: Text.ElideRight
                                             }
                                             Text {
                                                 width: parent.width
                                                 text: (cc.devOs !== "" ? cc.devOs : "Система") + (cc.devArch !== "" ? " · " + cc.devArch : "") + (cc.devUptimeSec > 0 ? " · " + cc.formatUptimeSec(cc.devUptimeSec) : "")
                                                 color: Theme.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                font.family: FontConfig.family; font.pixelSize: 10
                                                 elide: Text.ElideRight
                                             }
                                         }
@@ -376,7 +376,7 @@ Flickable {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: cc.devInfoLoading ? "󰑓" : "󰑐"
                                             color: devHdrMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14
+                                            font.family: FontConfig.family; font.pixelSize: 14
                                         }
                                     }
                                     MouseArea { id: devHdrMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.refreshDeviceInfo() }
@@ -410,13 +410,13 @@ Flickable {
                                                 anchors.leftMargin: 8
                                                 anchors.rightMargin: 8
                                                 spacing: 8
-                                                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.icon; color: modelData.tint; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
+                                                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.icon; color: modelData.tint; font.family: FontConfig.family; font.pixelSize: 14 }
                                                 Column {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 28
                                                     spacing: 0
-                                                    Text { width: parent.width; text: modelData.label; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9; elide: Text.ElideRight }
-                                                    Text { width: parent.width; text: modelData.value; color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                                    Text { width: parent.width; text: modelData.label; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 9; elide: Text.ElideRight }
+                                                    Text { width: parent.width; text: modelData.value; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight }
                                                 }
                                             }
                                         }
@@ -439,11 +439,11 @@ Flickable {
 
                                         Row {
                                             width: parent.width; spacing: 8
-                                            Text { width: 70; text: "CPU"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                                            Text { width: 70; text: "CPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
                                             Text {
                                                 width: parent.width - 78
                                                 text: (cc.devCpu !== "" ? cc.devCpu : "—") + ((cc.devCpuCores > 0 || cc.devCpuThreads > 0) ? " (" + (cc.devCpuCores > 0 ? cc.devCpuCores + "c" : "") + (cc.devCpuCores > 0 && cc.devCpuThreads > 0 ? "/" : "") + (cc.devCpuThreads > 0 ? cc.devCpuThreads + "t" : "") + ")" : "")
-                                                color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
+                                                color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight
                                             }
                                         }
 
@@ -452,15 +452,15 @@ Flickable {
                                             delegate: Row {
                                                 required property var modelData
                                                 width: hwInfoCol.width; spacing: 8
-                                                Text { width: 70; text: "GPU"; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
-                                                Text { width: parent.width - 78; text: String(modelData); color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight }
+                                                Text { width: 70; text: "GPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
+                                                Text { width: parent.width - 78; text: String(modelData); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight }
                                             }
                                         }
 
                                         Row {
                                             width: parent.width; spacing: 8
                                             visible: cc.devGpuEdgeTemp >= 0 || cc.devGpuPowerW >= 0 || cc.devGpuSclkMhz >= 0 || cc.devGpuMclkMhz >= 0
-                                            Text { width: 70; text: "GPU ст."; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                                            Text { width: 70; text: "GPU ст."; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
                                             Text {
                                                 width: parent.width - 78
                                                 text: {
@@ -471,7 +471,7 @@ Flickable {
                                                     if (cc.devGpuMclkMhz >= 0) parts.push("MCLK " + Math.round(cc.devGpuMclkMhz))
                                                     return parts.length > 0 ? parts.join(" · ") : "—"
                                                 }
-                                                color: Theme.fg; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; elide: Text.ElideRight
+                                                color: Theme.fg; font.family: FontConfig.family; font.pixelSize: 10; elide: Text.ElideRight
                                             }
                                         }
 
@@ -479,7 +479,7 @@ Flickable {
                                             width: parent.width
                                             spacing: 6
                                             visible: cc.devTemps && cc.devTemps.length > 0
-                                            Text { width: 70; height: 16; verticalAlignment: Text.AlignVCenter; text: "Темп."; color: Theme.fgMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10 }
+                                            Text { width: 70; height: 16; verticalAlignment: Text.AlignVCenter; text: "Темп."; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: 10 }
                                             Repeater {
                                                 model: (cc.devTemps || []).slice(0, 6)
                                                 delegate: Rectangle {
@@ -493,7 +493,7 @@ Flickable {
                                                         anchors.centerIn: parent
                                                         text: (modelData.label || "Датчик") + " " + Math.round(Number(modelData.value || 0)) + "°C"
                                                         color: (Number(modelData.value || 0) >= 85) ? Theme.red : ((Number(modelData.value || 0) >= 70) ? Theme.orange : Theme.fg)
-                                                        font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9
+                                                        font.family: FontConfig.family; font.pixelSize: 9
                                                     }
                                                 }
                                             }
@@ -504,7 +504,7 @@ Flickable {
                                 Text {
                                     text: "Настройки"
                                     color: Theme.fg
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 13
                                     font.bold: true
                                 }
@@ -550,13 +550,13 @@ Flickable {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
                                                     color: active ? Theme.onAccent : Theme.accent
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22
+                                                    font.family: FontConfig.family; font.pixelSize: 22
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
                                                     color: active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10
+                                                    font.family: FontConfig.family; font.pixelSize: 10
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
                                                 }
@@ -573,14 +573,14 @@ Flickable {
                                                     width: 26
                                                     text: modelData.icon
                                                     color: active ? Theme.onAccent : (modelData.idx === 10 ? Theme.red : Theme.accent)
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26
+                                                    font.family: FontConfig.family; font.pixelSize: 26
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
                                                     color: active ? Theme.onAccent : Theme.fgMuted
-                                                    font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12
+                                                    font.family: FontConfig.family; font.pixelSize: 12
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -601,7 +601,7 @@ Flickable {
                                     visible: cc.settingsBusy && cc.settingsDialogMode === ""
                                     text: "Сохранение резервной копии…"
                                     color: Theme.accent
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 11
                                 }
 
@@ -610,7 +610,7 @@ Flickable {
                                     visible: !cc.settingsBusy && cc.settingsStatus !== ""
                                     text: cc.settingsStatus
                                     color: cc.settingsStatusOk ? Theme.fgMuted : Theme.red
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: FontConfig.family
                                     font.pixelSize: 11
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                 }

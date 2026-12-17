@@ -275,7 +275,7 @@ PanelWindow {
                             visible: iconDelegate.iconSource === "" || dockIcon.status === Image.Error
                             text: "󰣆"
                             color: Theme.fg
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: FontConfig.family
                             font.pixelSize: Math.round(root.iconCellSize * root.iconFill * 0.82)
                         }
                     }
