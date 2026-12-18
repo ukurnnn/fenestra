@@ -502,8 +502,8 @@ post_install_notes() {
        wl-paste --watch cliphist store
   3. Run the shell:
        qs -p "$TARGET_DIR/shell.qml"
-     or, if linked/installed as your Quickshell config:
-       qs -c quickshell
+     or, if linked/installed as your Quickshell config (~/.config/quickshell):
+       qs
   4. Niri keybind for Control Center (example):
        Mod+A { spawn "qs" "-p" "$TARGET_DIR" "ipc" "call" "controlcenter" "toggle"; }
   5. Theming: install a Nerd Font and ensure "JetBrainsMono Nerd Font" is available for icons.
