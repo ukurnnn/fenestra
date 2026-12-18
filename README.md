@@ -11,8 +11,8 @@
   <img src="https://img.shields.io/badge/Quickshell-QML-cba6f7?style=for-the-badge&logo=qt&logoColor=white&labelColor=1e1e2e" alt="Quickshell / QML">
   <img src="https://img.shields.io/badge/compositor-Niri-89b4fa?style=for-the-badge&logo=wayland&logoColor=white&labelColor=1e1e2e" alt="Niri">
   <img src="https://img.shields.io/badge/Arch-ready-f9e2af?style=for-the-badge&logo=archlinux&logoColor=white&labelColor=1e1e2e" alt="Arch Linux">
-  <a href="https://github.com/ukurnnn/zabava/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/ukurnnn/zabava/lint.yml?branch=master&style=for-the-badge&label=lint&labelColor=1e1e2e&color=a6e3a1" alt="Lint"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ukurnnn/zabava?style=for-the-badge&labelColor=1e1e2e&color=f5c2e7" alt="MIT License"></a>
+  <a href="https://github.com/ukurnnn/fenestra/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/ukurnnn/fenestra/lint.yml?branch=master&style=for-the-badge&label=lint&labelColor=1e1e2e&color=a6e3a1" alt="Lint"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ukurnnn/fenestra?style=for-the-badge&labelColor=1e1e2e&color=f5c2e7" alt="MIT License"></a>
 </p>
 
 <p align="center">
@@ -59,8 +59,8 @@ The same bar in three interface styles (`qs ipc call style set <name>` or Contro
 ## 📦 Install
 
 ```bash
-git clone https://github.com/ukurnnn/zabava.git ~/src/zabava
-cd ~/src/zabava
+git clone https://github.com/ukurnnn/fenestra.git ~/src/fenestra
+cd ~/src/fenestra
 ./install.sh --all      # dependencies (pacman + yay/paru) and symlink to ~/.config/quickshell
 qs                      # or: qs -p ~/.config/quickshell/shell.qml
 ```
@@ -193,7 +193,7 @@ It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the
 
 ```bash
 rm -rf ~/.config/quickshell ~/.local/state/quickshell ~/.cache/quickshell
-cd ~/src/zabava/greeter && ./deploy.sh --uninstall   # if the greeter was installed
+cd ~/src/fenestra/greeter && ./deploy.sh --uninstall   # if the greeter was installed
 ```
 
 ## 🤝 Contributing
