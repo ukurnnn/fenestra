@@ -106,7 +106,7 @@ cd ~/src/zabava
 Then start the shell:
 
 ```bash
-qs -c quickshell
+qs
 # or
 qs -p ~/.config/quickshell/shell.qml
 ```
@@ -163,7 +163,7 @@ Missing tools are detected at runtime — you get a single notification listing 
 2. Clone the repo somewhere neutral, then `./install.sh --link` (or `--copy`).
 3. Make sure `NetworkManager` and the user `pipewire`, `pipewire-pulse`, `wireplumber` services are running.
 4. Optional clipboard history: `wl-paste --watch cliphist store`.
-5. Launch with `qs -c quickshell`.
+5. Launch with `qs` (it picks up `~/.config/quickshell/shell.qml`).
 
 </details>
 
