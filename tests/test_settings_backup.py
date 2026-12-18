@@ -1,0 +1,193 @@
+"""Tests for shell/tools/settings-backup.py (export, import, reset, sanitize).
+
+Run from the repository root:
+    python3 -m unittest discover -s tests -v
+"""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.normpath(os.path.join(HERE, "..", "shell"))  # config root that holds *.default.json
+
+_spec = importlib.util.spec_from_file_location(
+    "settings_backup", os.path.join(REPO, "tools", "settings-backup.py")
+)
+sb = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sb)
+
+
+def run_quietly(fn, *args):
+    """Run a CLI command, capturing stdout; return (exit_code, stdout)."""
+    out = io.StringIO()
+    code = 0
+    with contextlib.redirect_stdout(out):
+        try:
+            fn(*args)
+        except SystemExit as e:
+            code = e.code if isinstance(e.code, int) else 1
+    return code, out.getvalue()
+
+
+class SanitizeTests(unittest.TestCase):
+    def defaults(self, name):
+        return sb.load_defaults(REPO, name)
+
+    def test_ui_style_clamps_numbers_and_rejects_nonfinite(self):
+        obj = {"uiStyle": "glass", "uiStyleVersion": 4, "glassOpacity": 0.1,
+               "glassHighlightStrength": float("nan"), "glassBorderStrength": 9}
+        out = sb.sanitize("ui-style.json", obj, self.defaults("ui-style.json"))
+        self.assertEqual(out["glassOpacity"], 0.5)          # clamped up to lo
+        self.assertEqual(out["glassBorderStrength"], 1.0)   # clamped down to hi
+        self.assertEqual(out["glassHighlightStrength"],     # NaN ignored -> default
+                         self.defaults("ui-style.json")["glassHighlightStrength"])
+
+    def test_ui_style_legacy_version_resets_glass_fields(self):
+        out = sb.sanitize("ui-style.json", {"uiStyle": "glass", "glassOpacity": 0.6},
+                          self.defaults("ui-style.json"))
+        self.assertEqual(out["uiStyleVersion"], 4)
+        self.assertEqual(out["glassOpacity"], 0.75)
+        self.assertEqual(out["glassPreset"], "balanced")
+
+    def test_ui_style_infers_style_from_legacy_fields(self):
+        d = self.defaults("ui-style.json")
+        self.assertEqual(sb.sanitize("ui-style.json", {"glassPreset": "obsidian"}, d)["uiStyle"], "obsidian")
+        self.assertEqual(sb.sanitize("ui-style.json", {"glassEnabled": True}, d)["uiStyle"], "glass")
+        self.assertEqual(sb.sanitize("ui-style.json", {"glassEnabled": False}, d)["uiStyle"], "classic")
+        self.assertEqual(sb.sanitize("ui-style.json", {"uiStyle": "neon"}, d)["uiStyle"], "classic")
+
+    def test_dock_pinned_apps_are_normalized(self):
+        obj = {"pinnedApps": ["  Firefox ", "firefox.desktop", "", 42, "kitty.desktop", "Kitty"]}
+        out = sb.sanitize("dock-config.json", obj, self.defaults("dock-config.json"))
+        self.assertEqual(out["pinnedApps"], ["firefox.desktop", "kitty.desktop"])
+
+    def test_dock_icon_size_is_clamped_and_bools_rejected(self):
+        d = self.defaults("dock-config.json")
+        self.assertEqual(sb.sanitize("dock-config.json", {"iconSize": 500}, d)["iconSize"], 56)
+        self.assertEqual(sb.sanitize("dock-config.json", {"iconSize": 1}, d)["iconSize"], 24)
+        self.assertEqual(sb.sanitize("dock-config.json", {"iconSize": True}, d)["iconSize"], d["iconSize"])
+
+    def test_bar_order_drops_unknown_modules_and_restores_window(self):
+        obj = {"style": "bogus",
+               "moduleOrder": {"left": ["workspaces", "mpris", "nope"], "center": ["clock"], "right": []}}
+        out = sb.sanitize("bar-config.json", obj, self.defaults("bar-config.json"))
+        self.assertNotEqual(out.get("style"), "bogus")
+        self.assertEqual(out["moduleOrder"]["left"], ["workspaces", "window", "mpris"])
+        self.assertNotIn("nope", out["moduleOrder"]["left"])
+
+    def test_screenshot_directories_fall_back_and_lose_trailing_slash(self):
+        d = self.defaults("screenshot-config.json")
+        out = sb.sanitize("screenshot-config.json",
+                          {"directory": "relative/path", "recordingDirectory": "/srv/rec///"}, d)
+        self.assertEqual(out["directory"], "~/Pictures/Screenshots")
+        self.assertEqual(out["recordingDirectory"], "/srv/rec")
+
+    def test_notification_schedule_validation(self):
+        d = self.defaults("notification-config.json")
+        bad = sb.sanitize("notification-config.json",
+                          {"scheduleStart": "25:00", "scheduleEnd": "07:30"}, d)
+        self.assertEqual((bad["scheduleStart"], bad["scheduleEnd"]), ("22:00", "07:30"))
+        same = sb.sanitize("notification-config.json",
+                           {"scheduleStart": "09:00", "scheduleEnd": "09:00"}, d)
+        self.assertEqual((same["scheduleStart"], same["scheduleEnd"]), ("22:00", "08:00"))
+
+    def test_widget_legacy_schema_is_migrated(self):
+        d = self.defaults("widget-config.json")
+        out = sb.sanitize("widget-config.json",
+                          {"enabled": True, "variant": "stats", "position": "top-left"}, d)
+        self.assertFalse(out["clocksEnabled"])
+        self.assertTrue(out["statsEnabled"])
+        self.assertEqual(out["statsPosition"], "top-left")
+
+
+class CommandTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.config = os.path.join(self.tmp.name, "config")
+        self.downloads = os.path.join(self.tmp.name, "downloads")
+        os.makedirs(self.downloads)
+        os.makedirs(self.config)
+        self._old_env = os.environ.get("XDG_DOWNLOAD_DIR")
+        os.environ["XDG_DOWNLOAD_DIR"] = self.downloads
+        self.addCleanup(self._restore_env)
+
+    def _restore_env(self):
+        if self._old_env is None:
+            os.environ.pop("XDG_DOWNLOAD_DIR", None)
+        else:
+            os.environ["XDG_DOWNLOAD_DIR"] = self._old_env
+
+    def write(self, path, obj):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(obj, f)
+        return path
+
+    def test_export_writes_fenestra_backup_with_current_values(self):
+        self.write(os.path.join(self.config, "bar-config.json"), {"style": "monolithic"})
+        code, out = run_quietly(sb.cmd_export, self.config, REPO)
+        self.assertEqual(code, 0)
+        path = out.strip()
+        self.assertTrue(path.startswith(self.downloads))
+        self.assertTrue(os.path.basename(path).startswith("fenestra-backup-"))
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertEqual(data["app"], "fenestra")
+        self.assertEqual(data["files"]["bar-config.json"]["style"], "monolithic")
+
+    def test_export_twice_in_one_second_does_not_overwrite(self):
+        code1, out1 = run_quietly(sb.cmd_export, self.config, REPO)
+        code2, out2 = run_quietly(sb.cmd_export, self.config, REPO)
+        self.assertEqual((code1, code2), (0, 0))
+        self.assertNotEqual(out1.strip(), out2.strip())
+
+    def test_import_round_trip_restores_settings(self):
+        self.write(os.path.join(self.config, "dock-config.json"), {"iconSize": 40, "pinnedApps": ["kitty"]})
+        _, out = run_quietly(sb.cmd_export, self.config, REPO)
+        backup = out.strip()
+
+        other = os.path.join(self.tmp.name, "other")
+        code, _ = run_quietly(sb.cmd_import, backup, other, REPO)
+        self.assertEqual(code, 0)
+        with open(os.path.join(other, "dock-config.json"), encoding="utf-8") as f:
+            restored = json.load(f)
+        self.assertEqual(restored["iconSize"], 40)
+        self.assertEqual(restored["pinnedApps"], ["kitty.desktop"])
+
+    def test_import_accepts_legacy_zabava_backup(self):
+        legacy = self.write(os.path.join(self.tmp.name, "old.json"), {
+            "app": "zabava", "version": 1,
+            "files": {"dock-config.json": {"iconSize": 30}},
+        })
+        code, _ = run_quietly(sb.cmd_import, legacy, self.config, REPO)
+        self.assertEqual(code, 0)
+
+    def test_import_error_codes(self):
+        self.assertEqual(run_quietly(sb.cmd_import, os.path.join(self.tmp.name, "missing.json"),
+                                     self.config, REPO)[0], 2)
+        broken = os.path.join(self.tmp.name, "broken.json")
+        with open(broken, "w", encoding="utf-8") as f:
+            f.write("{not json")
+        self.assertEqual(run_quietly(sb.cmd_import, broken, self.config, REPO)[0], 3)
+        foreign = self.write(os.path.join(self.tmp.name, "foreign.json"),
+                             {"app": "other", "files": {}})
+        self.assertEqual(run_quietly(sb.cmd_import, foreign, self.config, REPO)[0], 4)
+        empty = self.write(os.path.join(self.tmp.name, "empty.json"),
+                           {"app": "fenestra", "files": {"unknown.json": {}}})
+        self.assertEqual(run_quietly(sb.cmd_import, empty, self.config, REPO)[0], 4)
+
+    def test_reset_copies_defaults_into_config(self):
+        self.write(os.path.join(self.config, "bar-config.json"), {"style": "full"})
+        code, _ = run_quietly(sb.cmd_reset, self.config, REPO)
+        self.assertEqual(code, 0)
+        with open(os.path.join(self.config, "bar-config.json"), encoding="utf-8") as f:
+            reset = json.load(f)
+        self.assertEqual(reset, sb.read_json(os.path.join(REPO, "bar-config.default.json")))
+
+
+if __name__ == "__main__":
+    unittest.main()
