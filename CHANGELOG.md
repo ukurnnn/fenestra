@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- `shell/tools/profile.py`: save, apply and list named settings profiles (`save`, `apply`, `list`).
+- `shell/tools/first-run.py`: terminal setup for style, bar layout and dock. Refuses to overwrite existing settings without `--force`.
+- `shell/tools/niri-binds.py`: prints a Niri `binds` block for the IPC keybinds, with a choice of modifier.
+- Tests for profiles, first-run and niri-binds; a test that checks the bar module list against `BarConfig.qml`.
+
+### Fixed
+- Importing a settings backup (or applying a profile) dropped the **Updates** module from the bar.
+- Imported `ui-style.json` and `bar-config.json` were written with old schema versions (4 and 3), so the shell re-migrated them on every import. They now carry the current versions (6 and 4).
+
 ## [0.1.0] - 2026-12-18
 
 ### Changed
