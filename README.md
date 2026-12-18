@@ -168,6 +168,20 @@ To reset an area, delete its file and restart Quickshell.
 
 📖 Full field reference: **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)**
 
+## 🧰 Tools
+
+Scripts live in `shell/tools/` and run from the config folder (`~/.config/quickshell`) or from the repo's `shell/` folder:
+
+```bash
+python3 tools/first-run.py              # terminal setup: style, bar layout, dock (never overwrites without --force)
+python3 tools/profile.py save work      # save current settings as a named profile
+python3 tools/profile.py apply work     # switch to it (the shell picks up the change; restart qs if not)
+python3 tools/profile.py list
+python3 tools/niri-binds.py --mod Super # print a Niri binds block for the IPC keybinds
+```
+
+Settings backups from Control Center use `tools/settings-backup.py`.
+
 ## 🔐 Greeter (optional)
 
 A Quickshell greeter for `greetd`, launched through Niri:

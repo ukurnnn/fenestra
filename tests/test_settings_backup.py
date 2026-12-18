@@ -49,7 +49,7 @@ class SanitizeTests(unittest.TestCase):
     def test_ui_style_legacy_version_resets_glass_fields(self):
         out = sb.sanitize("ui-style.json", {"uiStyle": "glass", "glassOpacity": 0.6},
                           self.defaults("ui-style.json"))
-        self.assertEqual(out["uiStyleVersion"], 4)
+        self.assertEqual(out["uiStyleVersion"], sb.UI_STYLE_VERSION)
         self.assertEqual(out["glassOpacity"], 0.75)
         self.assertEqual(out["glassPreset"], "balanced")
 
@@ -102,6 +102,45 @@ class SanitizeTests(unittest.TestCase):
         self.assertFalse(out["clocksEnabled"])
         self.assertTrue(out["statsEnabled"])
         self.assertEqual(out["statsPosition"], "top-left")
+
+
+class ModuleListTests(unittest.TestCase):
+    def test_modules_match_bar_config_qml(self):
+        """settings-backup MODULES must list exactly the modules BarConfig.qml knows about."""
+        import re as _re
+        with open(os.path.join(REPO, "BarConfig.qml"), encoding="utf-8") as f:
+            qml = f.read()
+        block = qml[qml.index("readonly property var moduleMeta"):]
+        block = block[:block.index("})")]
+        qml_modules = set(_re.findall(r"^\s+(\w+):\s*\{ name:", block, _re.M))
+        self.assertEqual(set(sb.MODULES), qml_modules)
+
+    def test_import_keeps_updates_module(self):
+        d = self.defaults_bar()
+        obj = {"moduleOrder": {"left": ["workspaces"], "center": ["clock"],
+                               "right": ["volume", "updates", "power"]}}
+        out = sb.sanitize("bar-config.json", obj, d)
+        self.assertIn("updates", out["moduleOrder"]["right"])
+
+    def defaults_bar(self):
+        return sb.load_defaults(REPO, "bar-config.json")
+
+
+class VersionTests(unittest.TestCase):
+    """Versions written on import must match the shipped defaults (and Theme.qml / BarConfig.qml)."""
+
+    def test_written_versions_match_defaults(self):
+        self.assertEqual(sb.UI_STYLE_VERSION, sb.read_json(os.path.join(REPO, "ui-style.default.json"))["uiStyleVersion"])
+        self.assertEqual(sb.BAR_CONFIG_VERSION, sb.read_json(os.path.join(REPO, "bar-config.default.json"))["configVersion"])
+
+    def test_sanitize_output_has_current_versions(self):
+        for name, key in (("ui-style.json", "uiStyleVersion"), ("bar-config.json", "configVersion"),
+                          ("dock-config.json", "configVersion"), ("widget-config.json", "configVersion"),
+                          ("notification-config.json", "configVersion"),
+                          ("screenshot-config.json", "configVersion")):
+            defaults = sb.load_defaults(REPO, name)
+            out = sb.sanitize(name, {}, defaults)
+            self.assertEqual(out[key], defaults[key], name)
 
 
 class CommandTests(unittest.TestCase):

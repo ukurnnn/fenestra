@@ -16,10 +16,15 @@ FILES = [
     "notification-config.json",
     "screenshot-config.json",
 ]
+# Schema versions written on import. Must match the defaults files and
+# Theme.qml (uiStyleVersion) / BarConfig.qml (configVersion); tests check the defaults.
+UI_STYLE_VERSION = 6
+BAR_CONFIG_VERSION = 4
 # Backups written before the rename carry "zabava"; keep accepting them on import.
 APP_ID = "fenestra"
 LEGACY_APP_IDS = ("zabava",)
-MODULES = ["workspaces", "window", "mpris", "clock", "volume", "sysmon", "layout", "network", "tray", "power"]
+# Must match BarConfig.qml moduleMeta (tests/test_settings_backup.py checks this).
+MODULES = ["workspaces", "window", "mpris", "clock", "volume", "sysmon", "updates", "layout", "network", "tray", "power"]
 
 
 def read_json(path):
@@ -54,7 +59,7 @@ def sanitize(name, obj, defaults):
     base = copy.deepcopy(defaults) if isinstance(defaults, dict) else {}
     out = base
     if name == "ui-style.json":
-        out["uiStyleVersion"] = 4
+        out["uiStyleVersion"] = UI_STYLE_VERSION
         style = obj.get("uiStyle")
         if style not in ("glass", "classic", "obsidian"):
             if obj.get("glassPreset") == "obsidian":
@@ -156,7 +161,7 @@ def sanitize(name, obj, defaults):
                     pins.append(key)
             out["pinnedApps"] = pins
     elif name == "bar-config.json":
-        out["configVersion"] = 3
+        out["configVersion"] = BAR_CONFIG_VERSION
         if obj.get("style") in ("islands", "dynamic", "monolithic", "full"):
             out["style"] = obj["style"]
         order = obj.get("moduleOrder")
@@ -250,7 +255,7 @@ def downloads_dir():
     return home
 
 
-def cmd_export(config_dir, repo_dir):
+def build_payload(config_dir, repo_dir):
     files = {}
     for name in FILES:
         cur = os.path.join(config_dir, name)
@@ -264,12 +269,16 @@ def cmd_export(config_dir, repo_dir):
         if obj is None:
             obj = load_defaults(repo_dir, name)
         files[name] = obj
-    payload = {
+    return {
         "app": APP_ID,
         "version": 1,
         "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "files": files,
     }
+
+
+def cmd_export(config_dir, repo_dir):
+    payload = build_payload(config_dir, repo_dir)
     try:
         out_dir = downloads_dir()
         os.makedirs(out_dir, exist_ok=True)
