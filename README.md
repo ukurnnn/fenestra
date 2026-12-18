@@ -3,11 +3,9 @@
 </p>
 
 <p align="center">
-  <b>A complete Wayland desktop shell built on <a href="https://quickshell.outfoxxed.me/">Quickshell</a>, made for <a href="https://github.com/YaLTeR/niri">Niri</a>.</b><br>
-  Bar, launcher, control center, notifications, dock, desktop widgets, lock screen, Matugen theming and an optional greetd greeter — all in QML.
+  <b>A glassy Wayland desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a>, built on <a href="https://quickshell.outfoxxed.me/">Quickshell</a>.</b><br>
+  Bar, launcher, control center, notifications, dock, desktop widgets, lock screen, Matugen theming, greetd greeter. All in QML.
 </p>
-
-<p align="center"><sub><i>Fenestra</i> is Latin for “window”: a shell for Niri's windows, made of glass. Formerly called <i>zabava</i>; settings backups from that name still import.</sub></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Quickshell-QML-cba6f7?style=for-the-badge&logo=qt&logoColor=white&labelColor=1e1e2e" alt="Quickshell / QML">
@@ -15,7 +13,6 @@
   <img src="https://img.shields.io/badge/Arch-ready-f9e2af?style=for-the-badge&logo=archlinux&logoColor=white&labelColor=1e1e2e" alt="Arch Linux">
   <a href="https://github.com/ukurnnn/zabava/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/ukurnnn/zabava/lint.yml?branch=master&style=for-the-badge&label=lint&labelColor=1e1e2e&color=a6e3a1" alt="Lint"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ukurnnn/zabava?style=for-the-badge&labelColor=1e1e2e&color=f5c2e7" alt="MIT License"></a>
-  <a href="https://github.com/ukurnnn/zabava/stargazers"><img src="https://img.shields.io/github/stars/ukurnnn/zabava?style=for-the-badge&labelColor=1e1e2e&color=fab387" alt="Stars"></a>
 </p>
 
 <p align="center">
@@ -24,25 +21,16 @@
   <a href="#-install">Install</a> •
   <a href="#%EF%B8%8F-keybinds">Keybinds</a> •
   <a href="#-configuration">Configuration</a> •
-  <a href="#-greeter-optional">Greeter</a> •
   <a href="#-troubleshooting">Troubleshooting</a>
 </p>
+
+<p align="center"><sub><i>Fenestra</i> is Latin for “window”. Formerly <i>zabava</i>; old settings backups still import.</sub></p>
 
 ---
 
 ## 📸 Screenshots
 
-The same bar in the three interface styles — switch with `qs ipc call style set <name>` or Control Center → Theme:
-
-| Glass (`glass`) | Classic (`classic`) | Obsidian (`obsidian`) |
-|---|---|---|
-| ![glass](docs/screenshots/style-glass.png) | ![classic](docs/screenshots/style-classic.png) | ![obsidian](docs/screenshots/style-obsidian.png) |
-
-### Desktop
-
 ![desktop](docs/screenshots/desktop.png)
-
-### Control Center & launcher
 
 <table>
 <tr>
@@ -51,78 +39,33 @@ The same bar in the three interface styles — switch with `qs ipc call style se
 </tr>
 </table>
 
+The same bar in three interface styles (`qs ipc call style set <name>` or Control Center → Theme):
+
+| Glass | Classic | Obsidian |
+|---|---|---|
+| ![glass](docs/screenshots/style-glass.png) | ![classic](docs/screenshots/style-classic.png) | ![obsidian](docs/screenshots/style-obsidian.png) |
+
 ## ✨ Features
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**🧩 Bar**
-- Four styles: **islands**, **dynamic island** (grows symmetrically with its content), **monolithic** and **full-width**, with animated transitions
-- Configurable module order & visibility, compact ring-gauge mode
-- Workspaces, window, MPRIS, clock, volume, system monitor, **updates**, layout, network, tray, power
-
-**🚀 Launcher**
-- Frecency ranking, fully keyboard-driven
-- Searches Niri windows, apps, a calculator (percentages & functions), an offline unit converter and clipboard history
-
-**🎛 Control Center**
-- Sidebar with pages for network, audio, display, notifications, bar, dock, widgets, fonts, updates, colors, power and general settings
-- **Settings search** (`Ctrl+F`) that jumps straight to the right page
-- Lazy-loaded pages for instant opening
-- **UI font & global font scale** (presets + slider)
-
-**🎨 Theming**
-- Three interface styles: liquid **glass** (SDF bevel shader over Niri's blur), **classic** and **obsidian**
-- Matugen palettes, automatic colors from your wallpaper (`waypaper`), custom presets
-
-</td>
-<td width="50%" valign="top">
-
-**🔊 Audio & media**
-- PipeWire output/input and device switching
-- Best-effort headphone battery
-- MPRIS player popup and Cava visualizer, OSD
-
-**🔔 Notifications**
-- Popups and history grouped by app
-- Manual & scheduled DND (cross-midnight), urgent passthrough
-
-**🖥 Desktop**
-- Dock with pinned apps (any screen edge)
-- Draggable, resizable desktop widgets: digital/analog clocks, stat rings or live graphs
-- Lock screen (`WlSessionLock` + PAM, multi-monitor)
-- Screenshots & screen recording with a `REC` indicator
-
-**🌐 System**
-- Wi-Fi via NetworkManager, Bluetooth, brightness, power profiles
-- Pending package updates (`checkupdates` / `pacman -Qu`) on the bar
-- Calendar and weather (wttr.in, no API key)
-- Config guard: broken JSON is backed up and reset to safe defaults
-
-</td>
-</tr>
-</table>
+- **🧩 Bar**: islands, dynamic island, monolithic and full-width styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
+- **🚀 Launcher**: frecency ranking, keyboard-driven; searches windows, apps, calculator, unit converter, clipboard history
+- **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, updates, colors, power; settings search (`Ctrl+F`)
+- **🎨 Theming**: glass (SDF bevel shader over Niri's blur), classic, obsidian; Matugen palettes, colors from your wallpaper
+- **🔊 Audio & media**: PipeWire devices, headphone battery, MPRIS popup, Cava visualizer, OSD
+- **🔔 Notifications**: popups and history grouped by app; manual and scheduled DND
+- **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs), lock screen (`WlSessionLock` + PAM), screenshots and screen recording
+- **🌐 System**: Wi-Fi via NetworkManager, Bluetooth, brightness, power profiles, package updates, calendar, weather (wttr.in, no API key), config guard for broken JSON
 
 ## 📦 Install
-
-### Quick (Arch Linux)
 
 ```bash
 git clone https://github.com/ukurnnn/zabava.git ~/src/zabava
 cd ~/src/zabava
-./install.sh --all
+./install.sh --all      # dependencies (pacman + yay/paru) and symlink to ~/.config/quickshell
+qs                      # or: qs -p ~/.config/quickshell/shell.qml
 ```
 
-`--all` installs dependencies (`pacman` + `yay`/`paru` for AUR) and symlinks the repo to `~/.config/quickshell`. Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
-
-Then start the shell:
-
-```bash
-qs
-# or
-qs -p ~/.config/quickshell/shell.qml
-```
+Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
 
 <details>
 <summary><b>Installer options</b></summary>
@@ -137,7 +80,7 @@ qs -p ~/.config/quickshell/shell.qml
 ./install.sh --greeter                    # install greetd greeter (sudo, system-wide)
 ```
 
-`--link`/`--copy` refuse to run when source and target are the same, and back up an existing target first. Auto-install targets **Arch Linux**; on other distros run `--print-deps` and install the equivalents manually.
+`--link`/`--copy` back up an existing target first. Auto-install targets **Arch Linux**; elsewhere run `--print-deps` and install manually.
 
 </details>
 
@@ -153,36 +96,24 @@ sudo pacman -S niri quickshell-git grim slurp wl-clipboard cliphist \
 yay -S wf-recorder headsetcontrol waypaper
 ```
 
-| Area | Packages / tools |
-|---|---|
-| Core | `quickshell`, `niri`, Qt6 QML/Wayland modules, coreutils, `curl` |
-| Audio & media | `pipewire`, `wireplumber` / `pipewire-pulse`, `cava`, MPRIS players |
-| Network | `networkmanager` (`nmcli`) |
-| Clipboard | `wl-clipboard`, `cliphist` |
-| Screenshots & recording | `grim`, `slurp`; optional `wf-recorder` or `wl-screenrec` |
-| Theming | `matugen`, optional `waypaper` |
-| Updates | `pacman-contrib` (`checkupdates`), falls back to `pacman -Qu` |
-| Fonts | JetBrainsMono Nerd Font (+ an emoji font) |
-| Greeter | `greetd`, `niri`, `quickshell`, `polkit` |
-
-Missing tools are detected at runtime — you get a single notification listing what to install.
+Missing tools are detected at runtime, and you get one notification listing what to install.
 
 </details>
 
 <details>
 <summary><b>Manual setup</b></summary>
 
-1. Install dependencies for the modules you use (`./install.sh --print-deps`).
-2. Clone the repo somewhere neutral, then `./install.sh --link` (or `--copy`).
-3. Make sure `NetworkManager` and the user `pipewire`, `pipewire-pulse`, `wireplumber` services are running.
+1. Install dependencies (`./install.sh --print-deps`).
+2. Clone anywhere, then `./install.sh --link` (or `--copy`).
+3. Make sure `NetworkManager` and the user `pipewire`, `pipewire-pulse`, `wireplumber` services run.
 4. Optional clipboard history: `wl-paste --watch cliphist store`.
-5. Launch with `qs` (it picks up `~/.config/quickshell/shell.qml`).
+5. Launch with `qs`.
 
 </details>
 
 ### Recommended Niri blur settings
 
-For the `glass` style, keep the layer-rule saturation neutral (values above `1.0` tint the wallpaper):
+For the `glass` style, keep layer-rule saturation at `1.0` (higher values tint the wallpaper):
 
 ```kdl
 blur { passes 3 }
@@ -199,7 +130,7 @@ layer-rule {
 
 ## ⌨️ Keybinds
 
-Everything is driven over Quickshell IPC (`qs ipc call <target> <function>`). An example Niri `binds` block:
+Everything runs over Quickshell IPC (`qs ipc call <target> <function>`). Example Niri `binds`:
 
 ```kdl
 binds {
@@ -220,16 +151,16 @@ binds {
 
 ## 🔧 Configuration
 
-Most things are configured from the Control Center. Settings live as JSON in `~/.config/quickshell/`, with defaults shipped as `*.default.json` in the repo. On every start `ConfigGuard` validates them: broken files are backed up as `<name>.bak` and reset to safe defaults.
+Most settings live in the Control Center. They are stored as JSON in `~/.config/quickshell/`, with defaults in `*.default.json`. On start, `ConfigGuard` validates them: broken files are backed up as `<name>.bak` and reset.
 
-| File | What it controls |
+| File | Controls |
 |---|---|
 | `bar-config.json` | Bar style, module order & visibility, compact mode |
 | `dock-config.json` | Dock on/off, icon size, edge, pinned apps |
 | `widget-config.json` | Desktop widget styles, positions, scale |
-| `font-config.json` | UI font family and global scale |
+| `font-config.json` | UI font and global scale |
 | `ui-style.json` | Interface style and glass tuning |
-| `color-presets.json` | Active color preset, wallpaper light/dark mode |
+| `color-presets.json` | Color preset, wallpaper light/dark mode |
 | `weather.json` | City and language |
 | `screenshot-config.json` | Screenshot/recording folders, notifications |
 
@@ -246,29 +177,28 @@ A Quickshell greeter for `greetd`, launched through Niri:
 cd greeter && ./deploy.sh --uninstall
 ```
 
-It installs `launch.sh` and `shell.qml` into `/etc/xdg/quickshell/greeter/` and a polkit rule that lets the `greeter` user reboot and power off (including `*-multiple-sessions` — review it on multi-user systems). It does **not** enable `greetd` for you; the script prints enable/rollback instructions.
+It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the `greeter` user reboot and power off (review `*-multiple-sessions` on multi-user systems). It does **not** enable `greetd`; the script prints enable and rollback steps.
 
 ## 🩺 Troubleshooting
 
-- **Squares instead of icons** — install a Nerd Font (JetBrainsMono Nerd Font) and an emoji font, then restart Quickshell.
-- **No audio devices** — check that PipeWire/WirePlumber user services are running.
-- **No network info** — check that `NetworkManager` is running and `nmcli` is available.
-- **Empty clipboard history** — run `wl-paste --watch cliphist store`.
-- **Screenshots/recording fail** — install `grim` + `slurp`, and `wf-recorder` or `wl-screenrec`.
-- **Wallpaper colors not applied** — check `~/.config/waypaper/config.ini` and that `matugen` is installed.
-- **Lock screen** — needs a PAM service at `/etc/pam.d/quickshell`; keep a TTY handy while testing.
+- **Squares instead of icons**: install JetBrainsMono Nerd Font and an emoji font, then restart Quickshell.
+- **No audio devices**: check that PipeWire/WirePlumber user services run.
+- **No network info**: check `NetworkManager` and `nmcli`.
+- **Empty clipboard history**: run `wl-paste --watch cliphist store`.
+- **Screenshots/recording fail**: install `grim` + `slurp`, and `wf-recorder` or `wl-screenrec`.
+- **Wallpaper colors not applied**: check `~/.config/waypaper/config.ini` and that `matugen` is installed.
+- **Lock screen**: needs a PAM service at `/etc/pam.d/quickshell`. Keep a TTY handy while testing.
 
 ## 🗑 Uninstall
 
 ```bash
-rm -rf ~/.config/quickshell                       # symlink or copy
-rm -rf ~/.local/state/quickshell ~/.cache/quickshell
-cd ~/src/zabava/greeter && ./deploy.sh --uninstall  # if the greeter was installed
+rm -rf ~/.config/quickshell ~/.local/state/quickshell ~/.cache/quickshell
+cd ~/src/zabava/greeter && ./deploy.sh --uninstall   # if the greeter was installed
 ```
 
 ## 🤝 Contributing
 
-Repo layout, how to add a Control Center page or a bar module, and tested versions: **[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)**.
+Repo layout, how to add a Control Center page or bar module, tested versions: **[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)**.
 
 ## 💜 Credits
 
