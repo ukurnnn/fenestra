@@ -38,7 +38,18 @@ The same bar in the three interface styles — switch with `qs ipc call style se
 |---|---|---|
 | ![glass](docs/screenshots/style-glass.png) | ![classic](docs/screenshots/style-classic.png) | ![obsidian](docs/screenshots/style-obsidian.png) |
 
-<!-- Full desktop / Control Center / launcher screenshots coming soon. -->
+### Desktop
+
+![desktop](docs/screenshots/desktop.png)
+
+### Control Center & launcher
+
+<table>
+<tr>
+<td width="60%" valign="top"><img src="docs/screenshots/control-center.png" alt="Control Center — bar settings"></td>
+<td width="40%" valign="top"><img src="docs/screenshots/launcher.png" alt="Launcher"></td>
+</tr>
+</table>
 
 ## ✨ Features
 
