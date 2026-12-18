@@ -841,7 +841,7 @@ PanelWindow {
     function settingsImportErrorText(code) {
         if (code === 2) return "Файл не найден"
         if (code === 3) return "Файл повреждён: некорректный JSON"
-        if (code === 4) return "Это не резервная копия настроек zabava"
+        if (code === 4) return "Это не резервная копия настроек Fenestra"
         if (code === 5) return "Не удалось записать настройки"
         if (code === 6) return "Не удалось сохранить файл"
         return "Не удалось выполнить операцию"
@@ -2636,7 +2636,7 @@ PanelWindow {
                                 anchors.rightMargin: 10
                                 enabled: !root.settingsBusy
                                 text: root.settingsImportPath
-                                placeholderText: "Например, /home/user/Загрузки/zabava-backup.json"
+                                placeholderText: "Например, /home/user/Загрузки/fenestra-backup.json"
                                 placeholderTextColor: Theme.fgMuted
                                 color: Theme.fg
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
