@@ -31,11 +31,12 @@ jobs:
       - name: Run qmllint
         # Quickshell modules aren't available in CI, so unresolved-import warnings are expected.
         # Modern qmllint only fails on real errors (e.g. QML syntax errors).
+        # Environment-dependent categories are reported as info; code-level warnings stay warnings.
         run: |
           set -euo pipefail
           shopt -s globstar nullglob
           QMLLINT="$(python -c 'import PySide6, os; print(os.path.join(os.path.dirname(PySide6.__file__), "qmllint"))')"
           files=(**/*.qml)
           echo "Linting ${#files[@]} QML files with $("$QMLLINT" --version)"
-          "$QMLLINT" "${files[@]}" > qmllint.log 2>&1 || { grep -iE "error|syntax" qmllint.log | head -50; exit 1; }
+          "$QMLLINT" --import info --missing-property info --unresolved-type info --incompatible-type info "${files[@]}" > qmllint.log 2>&1 || { grep -iE "error|syntax" qmllint.log | head -50; exit 1; }
           echo "qmllint: no errors ($(grep -c 'Warning' qmllint.log || true) warnings)"
