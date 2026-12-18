@@ -28,6 +28,7 @@
 3. **Страница ЦУ.** Добавьте `controlcenter/CCFooPage.qml` на `Item` с `property var cc: null`; внутри используйте `CCTile`/`CCTileGrid`, `GlassSurface`, `Theme` и существующие элементы. Добавьте запись `{ id: "foo", icon: "…", label: "…" }` в `ControlCenter.qml` → `pages`, `Loader` с `source: "controlcenter/CCFooPage.qml"` в `pageArea` и ветку в `contentCount`/переходах клавиатуры, если страница нестандартная. Доступ из IPC: `qs ipc call controlcenter open foo`. Если у страницы есть поименованные настройки, добавьте их в `ControlCenter.qml` → `searchIndex` (`{ page: "foo", label: "…", kw: "…" }`), чтобы они находились через поиск ЦУ.
 4. **Тексты.** Пользовательские строки — на русском; даты/время и склонения — через `I18n`.
 5. **Проверка.** `timeout 8 qs -p shell/shell.qml` (без QML-предупреждений), затем живой IPC-вызов и `git status`.
+6. **Тесты.** `python3 -m unittest discover -s tests -v` (бэкапы настроек: экспорт, импорт, миграции, сброс). Запускаются в CI.
 
 ## Adding a module
 
