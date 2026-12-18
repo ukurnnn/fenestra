@@ -1,11 +1,13 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="zabava — a glassy Quickshell desktop for Niri" width="100%">
+  <img src=".github/assets/banner.svg" alt="Fenestra — a glassy Quickshell desktop for Niri" width="100%">
 </p>
 
 <p align="center">
   <b>A complete Wayland desktop shell built on <a href="https://quickshell.outfoxxed.me/">Quickshell</a>, made for <a href="https://github.com/YaLTeR/niri">Niri</a>.</b><br>
   Bar, launcher, control center, notifications, dock, desktop widgets, lock screen, Matugen theming and an optional greetd greeter — all in QML.
 </p>
+
+<p align="center"><sub><i>Fenestra</i> is Latin for “window”: a shell for Niri's windows, made of glass. Formerly called <i>zabava</i>; settings backups from that name still import.</sub></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Quickshell-QML-cba6f7?style=for-the-badge&logo=qt&logoColor=white&labelColor=1e1e2e" alt="Quickshell / QML">

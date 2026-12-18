@@ -16,6 +16,9 @@ FILES = [
     "notification-config.json",
     "screenshot-config.json",
 ]
+# Backups written before the rename carry "zabava"; keep accepting them on import.
+APP_ID = "fenestra"
+LEGACY_APP_IDS = ("zabava",)
 MODULES = ["workspaces", "window", "mpris", "clock", "volume", "sysmon", "layout", "network", "tray", "power"]
 
 
@@ -262,7 +265,7 @@ def cmd_export(config_dir, repo_dir):
             obj = load_defaults(repo_dir, name)
         files[name] = obj
     payload = {
-        "app": "zabava",
+        "app": APP_ID,
         "version": 1,
         "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "files": files,
@@ -271,10 +274,10 @@ def cmd_export(config_dir, repo_dir):
         out_dir = downloads_dir()
         os.makedirs(out_dir, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        path = os.path.join(out_dir, "zabava-backup-" + stamp + ".json")
+        path = os.path.join(out_dir, "fenestra-backup-" + stamp + ".json")
         n = 2
         while os.path.exists(path):
-            path = os.path.join(out_dir, "zabava-backup-" + stamp + "-" + str(n) + ".json")
+            path = os.path.join(out_dir, "fenestra-backup-" + stamp + "-" + str(n) + ".json")
             n += 1
         with open(path, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
@@ -292,7 +295,7 @@ def cmd_import(backup, config_dir, repo_dir):
         data = read_json(path)
     except Exception:
         sys.exit(3)
-    if not isinstance(data, dict) or data.get("app") != "zabava" or not isinstance(data.get("files"), dict):
+    if not isinstance(data, dict) or data.get("app") not in (APP_ID,) + LEGACY_APP_IDS or not isinstance(data.get("files"), dict):
         sys.exit(4)
     files = data["files"]
     known = [name for name in FILES if name in files]
