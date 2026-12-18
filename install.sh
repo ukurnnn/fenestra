@@ -225,11 +225,11 @@ fi
 if [[ "$DO_DEPS" -eq 0 && "$DO_LINK" -eq 0 && "$DO_COPY" -eq 0 && "$DO_GREETER" -eq 0 ]]; then
   info "No action selected. Starting interactive setup (use --help for options)."
   echo
-  echo "Source: $SCRIPT_DIR"
+  echo "Source: $SCRIPT_DIR/shell"
   echo "Target: $TARGET_DIR"
   echo
   if confirm "Install dependencies?"; then DO_DEPS=1; fi
-  if [[ ! -e "$TARGET_DIR" || "$TARGET_DIR" != "$SCRIPT_DIR" ]]; then
+  if [[ ! -e "$TARGET_DIR" || "$TARGET_DIR" != "$SCRIPT_DIR/shell" ]]; then
     if confirm "Symlink config to $TARGET_DIR?"; then DO_LINK=1; fi
   fi
   if confirm "Install greetd greeter (system-wide, sudo)?"; then DO_GREETER=1; fi
@@ -407,7 +407,7 @@ ensure_parent_dir() {
 
 link_config() {
   local src dst
-  src="$(cd -- "$SCRIPT_DIR" && pwd -P)"
+  src="$(cd -- "$SCRIPT_DIR/shell" && pwd -P)"
   dst="$(realpath -m -- "$TARGET_DIR")"
 
   if [[ "$src" == "$dst" ]] || { [[ -e "$dst" || -L "$dst" ]] && [[ "$src" -ef "$dst" ]]; }; then
@@ -435,7 +435,7 @@ link_config() {
 
 copy_config() {
   local src dst
-  src="$(cd -- "$SCRIPT_DIR" && pwd -P)"
+  src="$(cd -- "$SCRIPT_DIR/shell" && pwd -P)"
   dst="$(realpath -m -- "$TARGET_DIR")"
 
   if [[ "$src" == "$dst" ]] || { [[ -e "$dst" || -L "$dst" ]] && [[ "$src" -ef "$dst" ]]; }; then
@@ -513,7 +513,7 @@ EOF
 
 main() {
   echo "${BOLD}Quickshell config installer${RESET}"
-  echo "Source: $SCRIPT_DIR"
+  echo "Source: $SCRIPT_DIR/shell"
   echo "Target: $TARGET_DIR"
   echo
 

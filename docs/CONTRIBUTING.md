@@ -4,6 +4,8 @@
 
 ## Repository layout
 
+Вся оболочка лежит в `shell/` (это и есть Quickshell-конфиг, его линкует `install.sh`). Пути ниже — относительно `shell/`.
+
 - `shell.qml` — main shell entrypoint (bar, popups, windows wiring, IPC handlers)
 - `ControlCenter.qml`, `*Popup.qml`, `*Module.qml` — UI components/modules
 - `controlcenter/CC*Page.qml` + `CCTile.qml`, `CCTileGrid.qml` — страницы и плитки центра управления
@@ -12,6 +14,7 @@
 - `Theme.qml`, `BarConfig.qml`, `DockConfig.qml`, `WidgetConfig.qml`, `NiriService.qml`, `NotificationService.qml`, `ScreenshotService.qml`, `Dependencies.qml` — singletons/services
 - `ConfigGuard.qml` — проверка конфигов при старте, бэкапы `.bak` и одно уведомление о проблемах
 - `greeter/` — greetd greeter (`shell.qml`, `launch.sh`, `deploy.sh`, polkit rule)
+- `shell/tools/settings-backup.py` — экспорт/импорт/сброс настроек (вызывается из Control Center)
 - `install.sh` — dependency/config/greeter installer
 - `docs/screenshots/` — скриншоты трёх стилей интерфейса
 - Defaults in repo: `*.default.json`; runtime state/config/cache are created in XDG directories on first run
@@ -24,7 +27,7 @@
 2. **Сохранение.** Пишите JSON через `FileView`/временный `Process` (атомарно: временный файл + `mv`) и сохраняйте `watchChanges` для внешних правок. Не используйте внешние тени и постоянные таймеры: анимация только по событию, поверхности — через `GlassSurface`, цвета/шрифты/радиусы — из `Theme`, пустые состояния и ошибки — через `StatusMessage`.
 3. **Страница ЦУ.** Добавьте `controlcenter/CCFooPage.qml` на `Item` с `property var cc: null`; внутри используйте `CCTile`/`CCTileGrid`, `GlassSurface`, `Theme` и существующие элементы. Добавьте запись `{ id: "foo", icon: "…", label: "…" }` в `ControlCenter.qml` → `pages`, `Loader` с `source: "controlcenter/CCFooPage.qml"` в `pageArea` и ветку в `contentCount`/переходах клавиатуры, если страница нестандартная. Доступ из IPC: `qs ipc call controlcenter open foo`. Если у страницы есть поименованные настройки, добавьте их в `ControlCenter.qml` → `searchIndex` (`{ page: "foo", label: "…", kw: "…" }`), чтобы они находились через поиск ЦУ.
 4. **Тексты.** Пользовательские строки — на русском; даты/время и склонения — через `I18n`.
-5. **Проверка.** `timeout 8 qs -p shell.qml` (без QML-предупреждений), затем живой IPC-вызов и `git status`.
+5. **Проверка.** `timeout 8 qs -p shell/shell.qml` (без QML-предупреждений), затем живой IPC-вызов и `git status`.
 
 ## Adding a module
 

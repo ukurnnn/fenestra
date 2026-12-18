@@ -65,7 +65,7 @@ cd ~/src/fenestra
 qs                      # or: qs -p ~/.config/quickshell/shell.qml
 ```
 
-Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
+The shell lives in `shell/`; `--link` and `--copy` take that folder as the Quickshell config. Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
 
 <details>
 <summary><b>Installer options</b></summary>
