@@ -11,7 +11,7 @@ ShellRoot {
 
     readonly property string userName: {
         var u = Quickshell.env("USER")
-        return (u && u !== "") ? u : "Пользователь"
+        return (u && u !== "") ? u : I18n.t("Пользователь", "User")
     }
 
     property string password: ""
@@ -44,7 +44,7 @@ ShellRoot {
         if (!pam.start()) {
             root.authenticating = false
             root.pendingPassword = ""
-            root.errorText = "Не удалось запустить проверку PAM"
+            root.errorText = I18n.t("Не удалось запустить проверку PAM", "Could not start PAM check")
         }
     }
 
@@ -85,10 +85,10 @@ ShellRoot {
                 return
             }
             root.password = ""
-            if (result === PamResult.MaxTries) root.errorText = "Слишком много попыток входа"
-            else if (root._responded) root.errorText = "Неверный пароль"
-            else if (root._pamError === PamError.StartFailed) root.errorText = "Не удалось запустить проверку PAM"
-            else root.errorText = "Ошибка проверки пароля"
+            if (result === PamResult.MaxTries) root.errorText = I18n.t("Слишком много попыток входа", "Too many sign-in attempts")
+            else if (root._responded) root.errorText = I18n.t("Неверный пароль", "Incorrect password")
+            else if (root._pamError === PamError.StartFailed) root.errorText = I18n.t("Не удалось запустить проверку PAM", "Could not start PAM check")
+            else root.errorText = I18n.t("Ошибка проверки пароля", "Password check failed")
         }
     }
 
@@ -176,7 +176,7 @@ ShellRoot {
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: "Введите пароль"
+                                text: I18n.t("Введите пароль", "Enter the password")
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((Math.max(10, Math.round(11 * surface.uiScale))) * FontConfig.scale)}
@@ -199,7 +199,7 @@ ShellRoot {
                                     anchors.fill: parent
                                     anchors.leftMargin: 12
                                     anchors.rightMargin: 12
-                                    placeholderText: "Пароль"
+                                    placeholderText: I18n.t("Пароль", "Password")
                                     placeholderTextColor: Theme.fgMuted
                                     color: Theme.fg
                                     font.family: FontConfig.family
@@ -230,7 +230,7 @@ ShellRoot {
                             Text {
                                 width: parent.width
                                 visible: root.authenticating || root.errorText !== ""
-                                text: root.authenticating ? "Проверка…" : root.errorText
+                                text: root.authenticating ? I18n.t("Проверка…", "Checking…") : root.errorText
                                 color: root.authenticating ? Theme.fgMuted : Theme.red
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((Math.max(10, Math.round(11 * surface.uiScale))) * FontConfig.scale)
@@ -249,7 +249,7 @@ ShellRoot {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: root.authenticating ? "Проверка…" : "Разблокировать"
+                                    text: root.authenticating ? I18n.t("Проверка…", "Checking…") : I18n.t("Разблокировать", "Unlock")
                                     color: parent.active ? Theme.bg : Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((12) * FontConfig.scale)

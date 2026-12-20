@@ -26,7 +26,7 @@ Flickable {
         bottomPadding: 16
 
         Text {
-            text: "Шрифт интерфейса"
+            text: I18n.t("Шрифт интерфейса", "Interface font")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -61,7 +61,7 @@ Flickable {
                         font.pixelSize: Math.round((20) * FontConfig.scale)}
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Aa Бб Вв 0123 — 50%"
+                        text: I18n.t("Aa Бб Вв 0123 — 50%", "Aa Bb Cc 0123 — 50%")
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((22) * FontConfig.scale)
@@ -71,7 +71,7 @@ Flickable {
 
                 Text {
                     width: parent.width
-                    text: "Съешь ещё этих мягких французских булок, да выпей чаю."
+                    text: I18n.t("Съешь ещё этих мягких французских булок, да выпей чаю.", "The quick brown fox jumps over the lazy dog.")
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -80,7 +80,7 @@ Flickable {
 
                 Text {
                     width: parent.width
-                    text: "Иконки: 󰕾 󰖩 󰍛 󰐥 󰅒 󰏘 󰥔 󰝰"
+                    text: I18n.t("Иконки: 󰕾 󰖩 󰍛 󰐥 󰅒 󰏘 󰥔 󰝰", "Icons: 󰕾 󰖩 󰍛 󰐥 󰅒 󰏘 󰥔 󰝰")
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((14) * FontConfig.scale)}
@@ -92,7 +92,7 @@ Flickable {
                     font.pixelSize: Math.round((10) * FontConfig.scale)
                     text: {
                         var m = FontConfig.metaFor(FontConfig.family)
-                        return "Активно: " + (m ? m.label : FontConfig.family)
+                        return I18n.t("Активно: ", "Active: ") + (m ? m.label : FontConfig.family)
                     }
                 }
             }
@@ -101,7 +101,7 @@ Flickable {
         Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
 
         Text {
-            text: "Доступные шрифты"
+            text: I18n.t("Доступные шрифты", "Available fonts")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -110,7 +110,7 @@ Flickable {
 
         Text {
             width: parent.width
-            text: "Все варианты — Nerd Font с иконками, поэтому глифы интерфейса остаются на месте. Изменение применяется сразу ко всему интерфейсу."
+            text: I18n.t("Все варианты — Nerd Font с иконками, поэтому глифы интерфейса остаются на месте. Изменение применяется сразу ко всему интерфейсу.", "All options include Nerd Font icons. Changes apply immediately throughout the shell.")
             color: Theme.fgMuted
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -207,7 +207,7 @@ Flickable {
             width: parent.width
             spacing: 8
             Text {
-                text: "Размер шрифта"
+                text: I18n.t("Размер шрифта", "Font size")
                 color: Theme.fg
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -339,8 +339,8 @@ Flickable {
                     keyboardFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === FontConfig.availableFonts.length + FontConfig.scalePresets.length
                     active: FontConfig.family === FontConfig.defaultFamily
                     icon: "󰑓"
-                    text: "Сбросить шрифт"
-                    subtext: "вернуть JetBrains Mono"
+                    text: I18n.t("Сбросить шрифт", "Reset font")
+                    subtext: I18n.t("вернуть JetBrains Mono", "restore JetBrains Mono")
                     onClicked: FontConfig.reset()
                 }
             }

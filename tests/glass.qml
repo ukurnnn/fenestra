@@ -62,21 +62,30 @@ ShellRoot {
             } else if (step === 2) {
                 if (launcher.visible || center.currentPage !== "colors" || !center.activeLoader.item) return
                 if (center.sections.length !== 10 || center.sectionTabs.length !== 2) return
+                if (!center.expanded.colors || center.expanded.power) return
+                center.setExpanded("colors", false)
+                if (center.expanded.colors || center.currentPage !== "colors") return
                 center.moveSidebar(1)
             } else if (step === 3) {
                 if (center.currentPage !== "fonts" || center.sectionId !== "colors" || !center.activeLoader.item) return
+                if (!center.expanded.colors) return
+                I18n.select("en")
                 center.openPage("power")
             } else if (step === 4) {
                 if (center.currentPage !== "power" || center.sectionTabs.length !== 2) return
-                center.openSearch("обновления")
+                if (!center.expanded.colors || !center.expanded.power || center.currentEntry.label !== "Power") return
+                center.setExpanded("power", false)
+                center.openSearch("updates")
                 if (!center.searchResults.length) return
                 center.gotoSearchResult(center.searchResults[0].page)
             } else if (step === 5) {
                 if (center.currentPage !== "updates" || center.sectionId !== "power" ||
                         !center.activeLoader.item || center.searchQuery !== "") return
+                if (!center.expanded.power || center.currentEntry.label !== "Updates") return
+                I18n.select("ru")
                 center.openSearch("test")
             } else {
-                if (center.searchQuery !== "test") return
+                if (center.searchQuery !== "test" || center.currentEntry.label !== "Обновления") return
                 center.visible = false
                 console.log("GLASS_OVERLAYS_OK")
                 Qt.quit()

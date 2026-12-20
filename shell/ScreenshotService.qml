@@ -93,11 +93,11 @@ Item {
     function setDirectory(v) {
         var p = normalizeDirectory(v)
         if (!validDirectory(p)) {
-            root.message = "Путь должен быть абсолютным или начинаться с ~/"
+            root.message = I18n.t("Путь должен быть абсолютным или начинаться с ~/", "Path must be absolute or start with ~/")
             return false
         }
         root.directory = p
-        root.message = "Сохранено"
+        root.message = I18n.t("Сохранено", "Saved")
         root.save()
         return true
     }
@@ -105,11 +105,11 @@ Item {
     function setRecordingDirectory(v) {
         var p = normalizeDirectory(v)
         if (!validDirectory(p)) {
-            root.message = "Путь должен быть абсолютным или начинаться с ~/"
+            root.message = I18n.t("Путь должен быть абсолютным или начинаться с ~/", "Path must be absolute or start with ~/")
             return false
         }
         root.recordingDirectory = p
-        root.message = "Сохранено"
+        root.message = I18n.t("Сохранено", "Saved")
         root.save()
         return true
     }
@@ -240,12 +240,12 @@ Item {
         if (!root.showNotification) return
         var openAction = {
             identifier: "open",
-            text: "Открыть",
+            text: I18n.t("Открыть", "Open"),
             invoke: function() { Quickshell.execDetached(["xdg-open", path]) }
         }
         NotificationService.addNotification({
-            appName: "Скриншоты",
-            summary: "Скриншот сохранён",
+            appName: I18n.t("Скриншоты", "Screenshots"),
+            summary: I18n.t("Скриншот сохранён", "Screenshot saved"),
             body: path,
             image: path,
             preview: true,
@@ -258,12 +258,12 @@ Item {
         if (!root.showNotification) return
         var openAction = {
             identifier: "open",
-            text: "Открыть",
+            text: I18n.t("Открыть", "Open"),
             invoke: function() { Quickshell.execDetached(["xdg-open", path]) }
         }
         NotificationService.addNotification({
-            appName: "Запись экрана",
-            summary: "Запись сохранена",
+            appName: I18n.t("Запись экрана", "Screen recording"),
+            summary: I18n.t("Запись сохранена", "Recording saved"),
             body: path,
             urgency: 1,
             actions: [openAction]
@@ -273,8 +273,8 @@ Item {
     function notifyError(text) {
         root.message = text
         NotificationService.addNotification({
-            appName: "Скриншоты",
-            summary: "Не удалось выполнить действие",
+            appName: I18n.t("Скриншоты", "Screenshots"),
+            summary: I18n.t("Не удалось выполнить действие", "Action failed"),
             body: text,
             urgency: 1
         })
@@ -303,7 +303,7 @@ Item {
 
     function captureArea() {
         if (!Dependencies.has("slurp") || !Dependencies.has("grim")) {
-            root.notifyError("Не найдены slurp или grim. Установите: pacman -S slurp grim")
+            root.notifyError(I18n.t("Не найдены slurp или grim. Установите: pacman -S slurp grim", "Missing slurp or grim. Install with pacman -S slurp grim"))
             return false
         }
         var path = root.makeScreenshotPath()
@@ -324,7 +324,7 @@ Item {
 
     function captureScreen() {
         if (!Dependencies.has("grim") && !Dependencies.has("niri")) {
-            root.notifyError("Не найдены grim или niri. Установите: pacman -S grim niri")
+            root.notifyError(I18n.t("Не найдены grim или niri. Установите: pacman -S grim niri", "Missing grim or niri. Install with pacman -S grim niri"))
             return false
         }
         var path = root.makeScreenshotPath()
@@ -343,7 +343,7 @@ Item {
 
     function captureWindow() {
         if (!Dependencies.has("niri")) {
-            root.notifyError("Не найден niri для снимка окна. Установите: pacman -S niri")
+            root.notifyError(I18n.t("Не найден niri для снимка окна. Установите: pacman -S niri", "Missing niri. Install with pacman -S niri"))
             return false
         }
         var path = root.makeScreenshotPath()
@@ -385,8 +385,8 @@ Item {
             return
         }
         if (code === 2 || code === 3) return
-        if (code === 127) root.notifyError("Не найдены niri, grim или slurp. Установите зависимости.")
-        else root.notifyError("Не удалось сделать скриншот.")
+        if (code === 127) root.notifyError(I18n.t("Не найдены niri, grim или slurp. Установите зависимости.", "Missing niri, grim or slurp."))
+        else root.notifyError(I18n.t("Не удалось сделать скриншот.", "Screenshot failed."))
     }
 
     Process {
@@ -411,9 +411,9 @@ Item {
             root.recording = false
             root.recordingPath = ""
             stopTimer.stop()
-            if (code === 127) root.notifyError("Не найден wf-recorder или wl-screenrec. Установите один из них.")
+            if (code === 127) root.notifyError(I18n.t("Не найден wf-recorder или wl-screenrec. Установите один из них.", "Install wf-recorder or wl-screenrec."))
             else if (code === 0 || wasStop) root.notifyRecordingSaved(path)
-            else root.notifyError("Запись экрана завершилась с ошибкой.")
+            else root.notifyError(I18n.t("Запись экрана завершилась с ошибкой.", "Screen recording failed."))
         }
     }
 
@@ -429,7 +429,7 @@ Item {
     function startRecording() {
         if (root.recording || recordProc.running) return false
         if (!Dependencies.available("record")) {
-            root.notifyError("Не найден wf-recorder или wl-screenrec. Установите один из них: pacman -S wf-recorder")
+            root.notifyError(I18n.t("Не найден wf-recorder или wl-screenrec. Установите один из них: pacman -S wf-recorder", "Install wf-recorder or wl-screenrec with pacman -S wf-recorder"))
             return false
         }
         var path = root.makeRecordingPath()

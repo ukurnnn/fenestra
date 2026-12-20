@@ -12,12 +12,12 @@ Item {
     // Курируемый список установленных Nerd Font-семейств. Патченные под
     // иконки шрифты, поэтому глифы бара/меню (󰕾 󰖩 …) рисуются корректно.
     readonly property var availableFonts: [
-        { id: "jetbrains", family: "JetBrainsMono Nerd Font", label: "JetBrains Mono",  note: "По умолчанию" },
-        { id: "firacode",  family: "FiraCode Nerd Font",      label: "Fira Code",       note: "Лигатуры" },
-        { id: "hack",      family: "Hack Nerd Font",          label: "Hack",            note: "Строгий" },
-        { id: "cascadia",  family: "CaskaydiaCove Nerd Font", label: "Cascadia Code",   note: "Мягкие концы" },
-        { id: "sauce",     family: "SauceCodePro Nerd Font",  label: "Source Code Pro", note: "Нейтральный" },
-        { id: "meslo",     family: "MesloLGS Nerd Font",      label: "MesloLGS",        note: "Терминальный" }
+        { id: "jetbrains", family: "JetBrainsMono Nerd Font", label: "JetBrains Mono",  note: I18n.t("По умолчанию", "Default") },
+        { id: "firacode",  family: "FiraCode Nerd Font",      label: "Fira Code",       note: I18n.t("Лигатуры", "Ligatures") },
+        { id: "hack",      family: "Hack Nerd Font",          label: "Hack",            note: I18n.t("Строгий", "Clean") },
+        { id: "cascadia",  family: "CaskaydiaCove Nerd Font", label: "Cascadia Code",   note: I18n.t("Мягкие концы", "Soft corners") },
+        { id: "sauce",     family: "SauceCodePro Nerd Font",  label: "Source Code Pro", note: I18n.t("Нейтральный", "Neutral") },
+        { id: "meslo",     family: "MesloLGS Nerd Font",      label: "MesloLGS",        note: I18n.t("Терминальный", "Terminal") }
     ]
 
     readonly property string defaultFamily: "JetBrainsMono Nerd Font"

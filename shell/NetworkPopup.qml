@@ -47,7 +47,7 @@ PopupWindow {
 
     function formatSpeed(bytesPerSec) {
         var b = Math.max(0, Number(bytesPerSec) || 0)
-        var units = ["Б/с", "КиБ/с", "МиБ/с", "ГиБ/с"]
+        var units = [I18n.t("Б/с", "B/s"), I18n.t("КиБ/с", "KiB/s"), I18n.t("МиБ/с", "MiB/s"), I18n.t("ГиБ/с", "GiB/s")]
         var i = 0
         while (b >= 1024 && i < units.length - 1) { b /= 1024; i++ }
         var digits = i === 0 ? 0 : (b >= 100 ? 0 : (b >= 10 ? 1 : 2))
@@ -282,7 +282,7 @@ PopupWindow {
 
                     Text {
                         width: parent.width - 70
-                        text: "Сеть"
+                        text: I18n.t("Сеть", "Network")
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
@@ -311,8 +311,8 @@ PopupWindow {
                     visible: !root.toolAvailable
                     kind: "error"
                     icon: "󰖪"
-                    title: "nmcli не найден"
-                    hint: "Установите networkmanager, чтобы управлять сетью."
+                    title: I18n.t("nmcli не найден", "nmcli not found")
+                    hint: I18n.t("Установите networkmanager, чтобы управлять сетью.", "Install NetworkManager to manage networks.")
                 }
 
                 Rectangle {
@@ -349,7 +349,7 @@ PopupWindow {
                                 Text {
                                     width: parent.width
                                     text: {
-                                        if (root.connType === "none") return "Нет подключения"
+                                        if (root.connType === "none") return I18n.t("Нет подключения", "Offline")
                                         if (root.connType === "ethernet") return "Ethernet"
                                         return root.ssid !== "" ? root.ssid : "Wi-Fi"
                                     }
@@ -363,7 +363,7 @@ PopupWindow {
                                 Text {
                                     width: parent.width
                                     text: {
-                                        if (root.connType === "none") return "Устройство не подключено"
+                                        if (root.connType === "none") return I18n.t("Устройство не подключено", "Device disconnected")
                                         var parts = []
                                         if (root.device !== "") parts.push(root.device)
                                         if (root.ipAddr !== "") parts.push(root.ipAddr)
@@ -388,14 +388,14 @@ PopupWindow {
                             Column {
                                 width: (parent.width - 10) / 2
                                 spacing: 2
-                                Text { text: "󰁅 Загрузка"; color: Theme.green; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                Text { text: I18n.t("󰁅 Загрузка", "󰁅 Download"); color: Theme.green; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                 Text { text: root.formatSpeed(root.rxSpeed); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
                             }
 
                             Column {
                                 width: (parent.width - 10) / 2
                                 spacing: 2
-                                Text { text: "󰁝 Отдача"; color: Theme.orange; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                Text { text: I18n.t("󰁝 Отдача", "󰁝 Upload"); color: Theme.orange; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                 Text { text: root.formatSpeed(root.txSpeed); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
                             }
                         }
@@ -492,7 +492,7 @@ PopupWindow {
                     spacing: 8
 
                     Text {
-                        text: "Wi-Fi сети"
+                        text: I18n.t("Wi-Fi сети", "Wi-Fi networks")
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -500,7 +500,7 @@ PopupWindow {
                     }
 
                     Text {
-                        text: root.scanning ? "(поиск...)" : ""
+                        text: root.scanning ? I18n.t("(поиск...)", "(scanning…)") : ""
                         color: Theme.fgMuted
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -583,7 +583,7 @@ PopupWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.inUse ? "Подключено" : modelData.signal + "%"
+                                            text: modelData.inUse ? I18n.t("Подключено", "Connected") : modelData.signal + "%"
                                             color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -616,7 +616,7 @@ PopupWindow {
                         visible: root.wifiNetworks.length === 0
                         kind: root.scanning ? "info" : "empty"
                         icon: root.scanning ? "" : "󰖪"
-                        title: root.scanning ? "Поиск сетей…" : "Сети не найдены"
+                        title: root.scanning ? I18n.t("Поиск сетей…", "Scanning for networks…") : I18n.t("Сети не найдены", "No networks found")
                     }
                 }
 
@@ -641,7 +641,7 @@ PopupWindow {
                             font.pixelSize: Math.round((13) * FontConfig.scale)}
 
                         Text {
-                            text: root.wifiEnabled ? "Выключить Wi-Fi" : "Включить Wi-Fi"
+                            text: root.wifiEnabled ? I18n.t("Выключить Wi-Fi", "Disable Wi-Fi") : I18n.t("Включить Wi-Fi", "Enable Wi-Fi")
                             color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((12) * FontConfig.scale)}

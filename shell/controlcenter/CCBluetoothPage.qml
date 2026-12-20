@@ -39,7 +39,7 @@ ColumnLayout {
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: BluetoothService.powered ? "󰂯" : "󰂲"; color: BluetoothService.powered ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? "Вкл" : "Выкл"; color: BluetoothService.powered ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? I18n.t("Вкл", "On") : I18n.t("Выкл", "Off"); color: BluetoothService.powered ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                         }
                                         MouseArea { id: btPowerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BluetoothService.togglePower() }
                                     }
@@ -58,7 +58,7 @@ ColumnLayout {
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter
-                                                text: BluetoothService.scanning ? "Остановить" : "Поиск"
+                                                text: BluetoothService.scanning ? I18n.t("Остановить", "Stop") : I18n.t("Поиск", "Scan")
                                                 color: BluetoothService.scanning ? Theme.onAccent : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : Theme.fgMuted)
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                             }
@@ -74,7 +74,7 @@ ColumnLayout {
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰡦"; color: refreshBtMouse.containsMouse ? Theme.hoverAccent() : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: "Обновить"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: I18n.t("Обновить", "Refresh"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                         }
                                         MouseArea { id: refreshBtMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { BluetoothService.refresh(); BluetoothService.refreshDevices() } }
                                     }
@@ -117,8 +117,8 @@ ColumnLayout {
                                             anchors.centerIn: parent; spacing: 2
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.iconGlyph || "󰂯"; color: modelData.connected ? Theme.accent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: modelData.name || modelData.mac; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true; elide: Text.ElideRight }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: (modelData.connected ? "Подключено" : (modelData.paired ? "Сопряжено" : "Найдено")) + (modelData.battery >= 0 ? " • " + modelData.battery + "%" : ""); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; opacity: BluetoothService.busy ? 0.6 : 1; text: modelData.connected ? "Отключить" : (modelData.paired ? "Подключить" : "Сопрячь"); color: modelData.connected ? Theme.red : Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: (modelData.connected ? I18n.t("Подключено", "Connected") : (modelData.paired ? I18n.t("Сопряжено", "Paired") : I18n.t("Найдено", "Found"))) + (modelData.battery >= 0 ? " • " + modelData.battery + "%" : ""); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; opacity: BluetoothService.busy ? 0.6 : 1; text: modelData.connected ? I18n.t("Отключить", "Disconnect") : (modelData.paired ? I18n.t("Подключить", "Connect") : I18n.t("Сопрячь", "Pair")); color: modelData.connected ? Theme.red : Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true }
                                         }
                                         MouseArea {
                                             id: btRowMouse
@@ -133,8 +133,8 @@ ColumnLayout {
                                     visible: !BluetoothService.available || (BluetoothService.powered && (BluetoothService.devices || []).length === 0)
                                     kind: BluetoothService.scanning ? "info" : "empty"
                                     icon: BluetoothService.scanning ? "" : "󰂲"
-                                    title: !BluetoothService.available ? "Bluetooth недоступен" : (BluetoothService.scanning ? "Идёт поиск устройств…" : "Нет устройств")
-                                    hint: BluetoothService.available && !BluetoothService.scanning ? "Включите адаптер или запустите поиск" : ""
+                                    title: !BluetoothService.available ? I18n.t("Bluetooth недоступен", "Bluetooth unavailable") : (BluetoothService.scanning ? I18n.t("Идёт поиск устройств…", "Scanning for devices…") : I18n.t("Нет устройств", "No devices"))
+                                    hint: BluetoothService.available && !BluetoothService.scanning ? I18n.t("Включите адаптер или запустите поиск", "Enable the adapter or start scanning") : ""
                                 }
                             }
                         }

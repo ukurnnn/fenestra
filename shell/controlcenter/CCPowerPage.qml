@@ -41,7 +41,7 @@ Flickable {
                                             width: parent.width
                                             spacing: 8
                                             Text { text: "󰾅"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
-                                            Text { Layout.fillWidth: true; text: "Профиль питания"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
+                                            Text { Layout.fillWidth: true; text: I18n.t("Профиль питания", "Power profile"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
                                             Text { text: PowerProfileService.labelFor(PowerProfileService.current); color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
                                         }
 
@@ -96,7 +96,7 @@ Flickable {
                                 }
 
                                 Text {
-                                    text: "Управление сеансом"
+                                    text: I18n.t("Управление сеансом", "Session controls")
                                     color: Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round(14 * FontConfig.scale)
@@ -122,11 +122,11 @@ Flickable {
 
                                         Repeater {
                                             model: [
-                                                { icon: "󰌾", label: "Заблокировать", cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
-                                                { icon: "󰍃", label: "Выйти из сессии", cmd: ["niri", "msg", "action", "quit", "-s"], danger: true },
-                                                { icon: "󰒲", label: "Сон", cmd: ["systemctl", "suspend"], danger: true },
-                                                { icon: "󰜉", label: "Перезагрузка", cmd: ["systemctl", "reboot"], danger: true },
-                                                { icon: "󰐥", label: "Выключение", cmd: ["systemctl", "poweroff"], danger: true }
+                                                { icon: "󰌾", label: I18n.t("Заблокировать", "Lock"), cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
+                                                { icon: "󰍃", label: I18n.t("Выйти из сессии", "Sign out"), cmd: ["niri", "msg", "action", "quit", "-s"], danger: true },
+                                                { icon: "󰒲", label: I18n.t("Сон", "Sleep"), cmd: ["systemctl", "suspend"], danger: true },
+                                                { icon: "󰜉", label: I18n.t("Перезагрузка", "Restart"), cmd: ["systemctl", "reboot"], danger: true },
+                                                { icon: "󰐥", label: I18n.t("Выключение", "Shut down"), cmd: ["systemctl", "poweroff"], danger: true }
                                             ]
                                             delegate: Rectangle {
                                                 required property var modelData
@@ -169,7 +169,7 @@ Flickable {
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         visible: modelData.danger
-                                                        text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : "Удержать"
+                                                        text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать", "Hold")
                                                         color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -226,7 +226,7 @@ Flickable {
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             Text {
-                                                text: "Обновления системы"
+                                                text: I18n.t("Обновления системы", "System updates")
                                                 color: Theme.fg
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(13 * FontConfig.scale)
@@ -234,11 +234,11 @@ Flickable {
                                             }
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: UpdatesService.checking ? "Идёт проверка…"
-                                                    : UpdatesService.errorText ? "Проверка недоступна"
-                                                    : !UpdatesService.lastCheck ? "Ещё не проверялось"
-                                                    : UpdatesService.hasUpdates ? "Пакетов для обновления — " + UpdatesService.count
-                                                    : "Все пакеты актуальны"
+                                                text: UpdatesService.checking ? I18n.t("Идёт проверка…", "Checking…")
+                                                    : UpdatesService.errorText ? I18n.t("Проверка недоступна", "Check unavailable")
+                                                    : !UpdatesService.lastCheck ? I18n.t("Ещё не проверялось", "Not checked yet")
+                                                    : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count
+                                                    : I18n.t("Все пакеты актуальны", "All packages are up to date")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(11 * FontConfig.scale)

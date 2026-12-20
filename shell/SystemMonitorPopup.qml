@@ -95,14 +95,14 @@ PopupWindow {
                     font.pixelSize: Math.round((15) * FontConfig.scale)}
                 Text {
                     Layout.fillWidth: true
-                    text: "Система"
+                    text: I18n.t("Система", "System")
                     color: Theme.fg
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((13) * FontConfig.scale)
                     font.bold: true
                 }
                 Text {
-                    text: "60 с"
+                    text: I18n.t("60 с", "60 s")
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -164,7 +164,7 @@ PopupWindow {
                 visible: SystemStats.tempAvailable
 
                 Text {
-                    text: "Темп."
+                    text: I18n.t("Темп.", "Temp.")
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)}

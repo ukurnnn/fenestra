@@ -20,20 +20,20 @@ Item {
 
     // all: true — нужны все команды, иначе достаточно любой из списка.
     readonly property var specs: [
-        { id: "network", cmds: ["nmcli"], title: "сеть (NetworkManager)", pkgs: ["networkmanager"], report: true },
+        { id: "network", cmds: ["nmcli"], title: I18n.t("сеть (NetworkManager)", "network (NetworkManager)"), pkgs: ["networkmanager"], report: true },
         { id: "bluetooth", cmds: ["bluetoothctl"], title: "Bluetooth", pkgs: ["bluez-utils"], report: true },
-        { id: "screenshots", cmds: ["grim", "slurp"], title: "скриншоты", pkgs: ["grim", "slurp"], report: true, all: true },
-        { id: "record", cmds: ["wf-recorder", "wl-screenrec"], title: "запись экрана", pkgs: ["wf-recorder"], report: true },
-        { id: "cava", cmds: ["cava"], title: "визуализатор", pkgs: ["cava"], report: true },
+        { id: "screenshots", cmds: ["grim", "slurp"], title: I18n.t("скриншоты", "screenshots"), pkgs: ["grim", "slurp"], report: true, all: true },
+        { id: "record", cmds: ["wf-recorder", "wl-screenrec"], title: I18n.t("запись экрана", "screen recording"), pkgs: ["wf-recorder"], report: true },
+        { id: "cava", cmds: ["cava"], title: I18n.t("визуализатор", "visualizer"), pkgs: ["cava"], report: true },
         { id: "niri", cmds: ["niri"], title: "Niri", pkgs: ["niri"], report: true },
-        { id: "clipboard", cmds: ["wl-copy"], title: "буфер обмена", pkgs: ["wl-clipboard"], report: false },
-        { id: "fd", cmds: ["fd"], title: "быстрый поиск файлов", pkgs: ["fd"], report: false },
-        { id: "sensors", cmds: ["sensors"], title: "датчики", pkgs: ["lm_sensors"], report: false },
-        { id: "brightnessctl", cmds: ["brightnessctl"], title: "яркость", pkgs: ["brightnessctl"], report: false },
-        { id: "ddcutil", cmds: ["ddcutil"], title: "яркость DDC/CI", pkgs: ["ddcutil"], report: false },
-        { id: "powerprofilesctl", cmds: ["powerprofilesctl"], title: "профили питания", pkgs: ["power-profiles-daemon"], report: false },
-        { id: "headsetcontrol", cmds: ["headsetcontrol"], title: "гарнитуры", pkgs: ["headsetcontrol"], report: false },
-        { id: "updates", cmds: ["pacman", "checkupdates"], title: "обновления", pkgs: ["pacman-contrib"], report: false }
+        { id: "clipboard", cmds: ["wl-copy"], title: I18n.t("буфер обмена", "clipboard"), pkgs: ["wl-clipboard"], report: false },
+        { id: "fd", cmds: ["fd"], title: I18n.t("быстрый поиск файлов", "fast file search"), pkgs: ["fd"], report: false },
+        { id: "sensors", cmds: ["sensors"], title: I18n.t("датчики", "sensors"), pkgs: ["lm_sensors"], report: false },
+        { id: "brightnessctl", cmds: ["brightnessctl"], title: I18n.t("яркость", "brightness"), pkgs: ["brightnessctl"], report: false },
+        { id: "ddcutil", cmds: ["ddcutil"], title: I18n.t("яркость DDC/CI", "DDC/CI brightness"), pkgs: ["ddcutil"], report: false },
+        { id: "powerprofilesctl", cmds: ["powerprofilesctl"], title: I18n.t("профили питания", "power profiles"), pkgs: ["power-profiles-daemon"], report: false },
+        { id: "headsetcontrol", cmds: ["headsetcontrol"], title: I18n.t("гарнитуры", "headsets"), pkgs: ["headsetcontrol"], report: false },
+        { id: "updates", cmds: ["pacman", "checkupdates"], title: I18n.t("обновления", "updates"), pkgs: ["pacman-contrib"], report: false }
     ]
 
     function has(cmd) {
@@ -81,9 +81,9 @@ Item {
             lines.push(s.pkgs.join(" ") + " — " + s.title)
         }
         NotificationService.addNotification({
-            appName: "Забава",
-            summary: "Не все зависимости установлены",
-            body: "Некоторые функции ограничены. Установите: " + lines.join("; ") + ".",
+            appName: I18n.t("Забава", "Zabava"),
+            summary: I18n.t("Не все зависимости установлены", "Missing dependencies"),
+            body: I18n.t("Некоторые функции ограничены. Установите: ", "Some features are unavailable. Install: ") + lines.join("; ") + ".",
             urgency: 1
         })
     }

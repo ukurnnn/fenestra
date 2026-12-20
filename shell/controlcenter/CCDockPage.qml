@@ -48,7 +48,7 @@ Flickable {
         spacing: 14
 
         Text {
-            text: "Док"
+            text: I18n.t("Док", "Dock")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -56,7 +56,7 @@ Flickable {
         }
 
         Text {
-            text: "Размер дока"
+            text: I18n.t("Размер дока", "Dock size")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -122,7 +122,7 @@ Flickable {
         }
 
         Text {
-            text: "Положение"
+            text: I18n.t("Положение", "Position")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -140,10 +140,10 @@ Flickable {
                 minTileWidth: 96
                 tileHeight: 68
                 model: [
-                    { id: "bottom", label: "Внизу", icon: "󰅀" },
-                    { id: "left", label: "Слева", icon: "󰅁" },
-                    { id: "right", label: "Справа", icon: "󰅂" },
-                    { id: "top", label: "Сверху", icon: "󰅃" }
+                    { id: "bottom", label: I18n.t("Внизу", "Bottom"), icon: "󰅀" },
+                    { id: "left", label: I18n.t("Слева", "Left"), icon: "󰅁" },
+                    { id: "right", label: I18n.t("Справа", "Right"), icon: "󰅂" },
+                    { id: "top", label: I18n.t("Сверху", "Top"), icon: "󰅃" }
                 ]
                 tileDelegate: CCTile {
                     required property var modelData
@@ -165,7 +165,7 @@ Flickable {
         }
 
         Text {
-            text: "Приложения и порядок в доке"
+            text: I18n.t("Приложения и порядок в доке", "Dock applications and order")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -173,7 +173,7 @@ Flickable {
         }
 
         Text {
-            text: "Клик — закрепить или убрать · стрелки — порядок иконок в доке"
+            text: I18n.t("Клик — закрепить или убрать · стрелки — порядок иконок в доке", "Click to pin or remove. Use arrows to reorder.")
             color: Theme.fgMuted
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -347,8 +347,8 @@ Flickable {
 
         Text {
             text: DockConfig.pinnedApps.length === 0
-                  ? "Закрепите хотя бы одно приложение"
-                  : "Док скрыт: ни один закреплённый ID не соответствует видимому установленному приложению"
+                  ? I18n.t("Закрепите хотя бы одно приложение", "Pin at least one app")
+                  : I18n.t("Док скрыт: ни один закреплённый ID не соответствует видимому установленному приложению", "Dock hidden. No pinned apps are available.")
             visible: DockConfig.resolvedPins.length === 0
             color: Theme.yellow
             font.family: FontConfig.family

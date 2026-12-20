@@ -69,12 +69,12 @@ Item {
         root._notified = true
         var parts = []
         if (root._broken.length > 0)
-            parts.push("Сохранены как .bak: " + root._broken.join(", "))
+            parts.push(I18n.t("Сохранены как .bak: ", "Saved as .bak: ") + root._broken.join(", "))
         if (root._fixed.length > 0)
-            parts.push("Исправлены недопустимые значения: " + root._fixed.join(", "))
+            parts.push(I18n.t("Исправлены недопустимые значения: ", "Invalid values corrected: ") + root._fixed.join(", "))
         NotificationService.addNotification({
-            appName: "Настройки",
-            summary: "Настройки проверены",
+            appName: I18n.t("Настройки", "Settings"),
+            summary: I18n.t("Настройки проверены", "Settings checked"),
             body: parts.join(" · "),
             urgency: 1
         })

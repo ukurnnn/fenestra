@@ -27,17 +27,17 @@ Item {
     property bool compact: false
 
     readonly property var moduleMeta: ({
-        workspaces: { name: "Рабочие столы", icon: "󰍹" },
-        window:     { name: "Активное окно",  icon: "󰖯" },
-        mpris:      { name: "Медиа",         icon: "󰎆" },
-        clock:      { name: "Часы/Погода",   icon: "󰥔" },
-        volume:     { name: "Громкость",     icon: "󰕾" },
-        sysmon:     { name: "Мониторинг",    icon: "󰍛" },
-        updates:    { name: "Обновления",    icon: "󰚰" },
-        layout:     { name: "Раскладка",     icon: "󰌌" },
-        network:    { name: "Сеть",          icon: "󰖩" },
-        tray:       { name: "Трей",          icon: "󰇙" },
-        power:      { name: "Питание",       icon: "󰐥" }
+        workspaces: { name: I18n.t("Рабочие столы", "Workspaces"), icon: "󰍹" },
+        window:     { name: I18n.t("Активное окно", "Active window"),  icon: "󰖯" },
+        mpris:      { name: I18n.t("Медиа", "Media"),         icon: "󰎆" },
+        clock:      { name: I18n.t("Часы/Погода", "Clock/Weather"),   icon: "󰥔" },
+        volume:     { name: I18n.t("Громкость", "Volume"),     icon: "󰕾" },
+        sysmon:     { name: I18n.t("Мониторинг", "Monitor"),    icon: "󰍛" },
+        updates:    { name: I18n.t("Обновления", "Updates"),    icon: "󰚰" },
+        layout:     { name: I18n.t("Раскладка", "Layout"),     icon: "󰌌" },
+        network:    { name: I18n.t("Сеть", "Network"),          icon: "󰖩" },
+        tray:       { name: I18n.t("Трей", "Tray"),          icon: "󰇙" },
+        power:      { name: I18n.t("Питание", "Power"),       icon: "󰐥" }
     })
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")

@@ -20,15 +20,16 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
 
     function plural(n) {
+        if (I18n.english) return n === 1 ? "update" : "updates"
         var m10 = n % 10, m100 = n % 100
-        if (m10 === 1 && m100 !== 11) return "обновление"
-        if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return "обновления"
-        return "обновлений"
+        if (m10 === 1 && m100 !== 11) return I18n.t("обновление", "update")
+        if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return I18n.t("обновления", "updates")
+        return I18n.t("обновлений", "updates")
     }
 
     function checkTime(t) {
-        if (!t || t <= 0) return "ещё не проверялось"
-        return "проверено " + Qt.formatDateTime(new Date(t * 1000), "dd.MM в HH:mm")
+        if (!t || t <= 0) return I18n.t("ещё не проверялось", "not checked yet")
+        return I18n.t("проверено ", "checked ") + Qt.formatDateTime(new Date(t * 1000), I18n.t("dd.MM в HH:mm", "dd.MM HH:mm"))
     }
 
     Column {
@@ -38,7 +39,7 @@ Flickable {
         bottomPadding: 16
 
         Text {
-            text: "Обновления системы"
+            text: I18n.t("Обновления системы", "System updates")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -77,11 +78,11 @@ Flickable {
 
                     Text {
                         width: parent.width
-                        text: UpdatesService.checking ? "Проверка…"
-                            : UpdatesService.errorText || !UpdatesService.lastCheck ? "Проверка недоступна"
+                        text: UpdatesService.checking ? I18n.t("Проверка…", "Checking…")
+                            : UpdatesService.errorText || !UpdatesService.lastCheck ? I18n.t("Проверка недоступна", "Check unavailable")
                             : UpdatesService.hasUpdates
                                 ? (UpdatesService.count + " " + pageUpdates.plural(UpdatesService.count))
-                                : "Система обновлена"
+                                : I18n.t("Система обновлена", "System up to date")
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((16) * FontConfig.scale)
@@ -130,7 +131,7 @@ Flickable {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Проверить"
+                        text: I18n.t("Проверить", "Check")
                         color: (checkBtn.hov || checkBtn.kbd) ? Theme.onAccent : Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -170,7 +171,7 @@ Flickable {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Обновить"
+                        text: I18n.t("Обновить", "Refresh")
                         color: UpdatesService.hasUpdates ? Theme.onAccent : Theme.fgMuted
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -190,7 +191,7 @@ Flickable {
 
         Text {
             visible: UpdatesService.hasUpdates
-            text: "Пакеты (" + UpdatesService.count + ")"
+            text: I18n.t("Пакеты (", "Packages (") + UpdatesService.count + ")"
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -217,8 +218,8 @@ Flickable {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
-                    text: UpdatesService.checking ? "Идёт проверка обновлений…"
-                        : UpdatesService.errorText || (UpdatesService.lastCheck ? "Все пакеты актуальны" : "Запустите проверку")
+                    text: UpdatesService.checking ? I18n.t("Идёт проверка обновлений…", "Checking for updates…")
+                        : UpdatesService.errorText || (UpdatesService.lastCheck ? I18n.t("Все пакеты актуальны", "All packages are up to date") : I18n.t("Запустите проверку", "Run a check"))
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)

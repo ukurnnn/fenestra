@@ -20,19 +20,19 @@ Item {
     }
     function refreshStatus() {
         if (!available) {
-            statusMessage = "Bluetooth недоступен (bluetoothctl/bluez не найден)"
+            statusMessage = I18n.t("Bluetooth недоступен (bluetoothctl/bluez не найден)", "Bluetooth unavailable (bluetoothctl/bluez missing)")
             return
         }
         if (!powered) {
-            statusMessage = "Bluetooth выключен"
+            statusMessage = I18n.t("Bluetooth выключен", "Bluetooth off")
             return
         }
         if (scanning) {
-            statusMessage = "Идёт поиск устройств…"
+            statusMessage = I18n.t("Идёт поиск устройств…", "Scanning for devices…")
             return
         }
         var n = devices ? devices.length : 0
-        statusMessage = "Bluetooth включён" + (n > 0 ? " · устройств: " + n : "")
+        statusMessage = I18n.t("Bluetooth включён", "Bluetooth on") + (n > 0 ? I18n.t(" · устройств: ", " · devices: ") + n : "")
     }
     function refresh() {
         if (!toolAvailable) {

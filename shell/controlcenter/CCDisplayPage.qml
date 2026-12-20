@@ -52,9 +52,9 @@ Flickable {
                                             Column {
                                                 width: parent.width - 130
                                                 spacing: 2
-                                                Text { text: "Яркость экрана"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                                Text { text: I18n.t("Яркость экрана", "Screen brightness"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                                 Text {
-                                                    text: BrightnessService.statusMessage !== "" ? BrightnessService.statusMessage : (BrightnessService.available ? ("Устройство: " + (BrightnessService.device || "backlight")) : (BrightnessService.ready ? "Устройство подсветки не найдено" : "Определение устройства..."))
+                                                    text: BrightnessService.statusMessage !== "" ? BrightnessService.statusMessage : (BrightnessService.available ? (I18n.t("Устройство: ", "Device: ") + (BrightnessService.device || "backlight")) : (BrightnessService.ready ? I18n.t("Устройство подсветки не найдено", "No backlight found") : I18n.t("Определение устройства...", "Detecting device…")))
                                                     color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); wrapMode: Text.WordWrap; width: parent.width
                                                 }
                                             }
@@ -102,7 +102,7 @@ Flickable {
                                                 function updateFromX(x) {
                                                     var p = Math.round(Math.max(0, Math.min(1, x / width)) * 100)
                                                     BrightnessService.setPercent(p)
-                                                    if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: "Яркость: " + p + "%", value: p })
+                                                    if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + p + "%", value: p })
                                                 }
                                                 onPressed: (mouse) => updateFromX(mouse.x)
                                                 onPositionChanged: (mouse) => { if (pressed) updateFromX(mouse.x) }
@@ -110,7 +110,7 @@ Flickable {
                                                     var step = wheel.angleDelta.y > 0 ? 5 : -5
                                                     var p = Math.max(0, Math.min(100, BrightnessService.percent + step))
                                                     BrightnessService.setPercent(p)
-                                                    if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: "Яркость: " + p + "%", value: p })
+                                                    if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + p + "%", value: p })
                                                 }
                                             }
                                         }
@@ -138,7 +138,7 @@ Flickable {
                                                     active: BrightnessService.percent === modelData
                                                     onClicked: {
                                                         BrightnessService.setPercent(modelData)
-                                                        if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: "Яркость: " + modelData + "%", value: modelData })
+                                                        if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + modelData + "%", value: modelData })
                                                     }
                                                 }
                                             }
@@ -147,7 +147,7 @@ Flickable {
                                         Text {
                                             width: parent.width
                                             visible: !BrightnessService.available
-                                            text: BrightnessService.statusMessage !== "" ? BrightnessService.statusMessage : "Управление яркостью недоступно: не найдено поддерживаемое устройство подсветки (backlight/brightnessctl/ddcutil)."
+                                            text: BrightnessService.statusMessage !== "" ? BrightnessService.statusMessage : I18n.t("Управление яркостью недоступно: не найдено поддерживаемое устройство подсветки (backlight/brightnessctl/ddcutil).", "No supported brightness device found (backlight/brightnessctl/ddcutil).")
                                             color: Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((11) * FontConfig.scale)

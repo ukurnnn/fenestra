@@ -107,7 +107,7 @@ Item {
         for (var i = 0; i < h.length; i++) {
             var it = h[i]
             if (!it) continue
-            var name = String(it.appName || "Приложение")
+            var name = String(it.appName || I18n.t("Приложение", "Application"))
             var g = map[name]
             if (!g) {
                 g = { appName: name, items: [], count: 0 }
@@ -169,7 +169,7 @@ Item {
     }
 
     function addNotification(notif) {
-        var app = (notif && notif.appName) ? String(notif.appName) : "Приложение"
+        var app = (notif && notif.appName) ? String(notif.appName) : I18n.t("Приложение", "Application")
         var summary = (notif && notif.summary) ? String(notif.summary) : ""
         var body = (notif && notif.body) ? String(notif.body) : ""
         var urgency = Number((notif && notif.urgency !== undefined) ? notif.urgency : 1)

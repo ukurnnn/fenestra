@@ -7,7 +7,7 @@ Item {
     implicitHeight: 24
 
     // Раскладка приходит из NiriService (event-stream), поллинг не нужен
-    readonly property string currentLayout: NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU"
+    readonly property string currentLayout: NiriService.layoutLabel
 
     Row {
         id: contentRow

@@ -19,13 +19,13 @@ Item {
     function backendLabel() {
         if (backend === "powerprofilesctl") return "powerprofilesctl"
         if (backend === "governor") return "cpufreq governor"
-        return backend || "не найден"
+        return backend || I18n.t("не найден", "not found")
     }
 
     function labelFor(p) {
-        if (p === "power-saver") return "Экономия"
-        if (p === "balanced") return "Сбалансированный"
-        if (p === "performance") return "Производительность"
+        if (p === "power-saver") return I18n.t("Экономия", "Power saver")
+        if (p === "balanced") return I18n.t("Сбалансированный", "Balanced")
+        if (p === "performance") return I18n.t("Производительность", "Performance")
         return p || ""
     }
 
@@ -100,7 +100,7 @@ Item {
                     root.backend = ""
                     root.current = ""
                     root.profiles = []
-                    root.statusMessage = "Профили питания недоступны (нет powerprofilesctl и cpufreq)"
+                    root.statusMessage = I18n.t("Профили питания недоступны (нет powerprofilesctl и cpufreq)", "No power profiles (powerprofilesctl and cpufreq missing)")
                     return
                 }
                 var p = txt.split("\t")
@@ -115,9 +115,9 @@ Item {
                 root.profiles = out
                 root.available = root.backend !== "" && out.length > 0
                 if (root.available) {
-                    root.statusMessage = I18n.backend + ": " + root.backendLabel() + (root.backend === "governor" ? " (может потребоваться pkexec)" : "")
+                    root.statusMessage = I18n.backend + ": " + root.backendLabel() + (root.backend === "governor" ? I18n.t(" (может потребоваться pkexec)", " (may require pkexec)") : "")
                 } else {
-                    root.statusMessage = "Профили питания недоступны"
+                    root.statusMessage = I18n.t("Профили питания недоступны", "Power profiles unavailable")
                 }
             }
         }

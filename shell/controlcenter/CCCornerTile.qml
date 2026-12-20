@@ -15,10 +15,10 @@ Rectangle {
     signal clicked()
 
     function label(c) {
-        if (c === "top-left") return "Сверху слева"
-        if (c === "top-right") return "Сверху справа"
-        if (c === "bottom-left") return "Снизу слева"
-        if (c === "bottom-right") return "Снизу справа"
+        if (c === "top-left") return I18n.t("Сверху слева", "Top left")
+        if (c === "top-right") return I18n.t("Сверху справа", "Top right")
+        if (c === "bottom-left") return I18n.t("Снизу слева", "Bottom left")
+        if (c === "bottom-right") return I18n.t("Снизу справа", "Bottom right")
         return c
     }
 

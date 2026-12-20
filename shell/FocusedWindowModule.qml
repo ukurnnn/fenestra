@@ -11,9 +11,9 @@ Item {
     readonly property bool hasWindow: rawTitle !== "" || appId !== ""
     readonly property var desktopEntry: findEntry(appId)
     readonly property string appName: {
-        if (!hasWindow) return "Рабочий стол"
+        if (!hasWindow) return I18n.t("Рабочий стол", "Desktop")
         if (desktopEntry && desktopEntry.name) return String(desktopEntry.name)
-        return appId !== "" ? prettyAppId(appId) : "Окно"
+        return appId !== "" ? prettyAppId(appId) : I18n.t("Окно", "Window")
     }
     readonly property string titleText: cleanTitle(rawTitle)
     readonly property bool hasTitle: titleText !== "" && titleText.toLowerCase() !== appName.toLowerCase()
@@ -32,7 +32,7 @@ Item {
 
     function prettyAppId(id) {
         var s = String(id || "").replace(/\.desktop$/i, "").replace(/[._-]+/g, " ").trim()
-        if (s === "") return "Окно"
+        if (s === "") return I18n.t("Окно", "Window")
         return s.charAt(0).toUpperCase() + s.slice(1)
     }
 

@@ -73,12 +73,12 @@ Item {
     }
 
     function statusText() {
-        if (available) return "Устройство: " + (device || backend || "backlight")
-        if (!ready) return "Определение устройства..."
-        if (ddcutilInstalled && !i2cPresent) return "DDC/CI: ddcutil установлен, но нет /dev/i2c-* (нужен i2c-dev и права/перезагрузка)"
-        if (ddcutilInstalled && i2cPresent && ddcMonitors.length === 0) return "DDC/CI: ddcutil и i2c есть, но мониторы не обнаружены (включите DDC/CI в OSD)"
-        if (ddcutilInstalled) return "DDC/CI: ddcutil найден, но яркость недоступна"
-        return "Устройство подсветки не найдено (backlight/brightnessctl/ddcutil)"
+        if (available) return I18n.t("Устройство: ", "Device: ") + (device || backend || "backlight")
+        if (!ready) return I18n.t("Определение устройства...", "Detecting device…")
+        if (ddcutilInstalled && !i2cPresent) return I18n.t("DDC/CI: ddcutil установлен, но нет /dev/i2c-* (нужен i2c-dev и права/перезагрузка)", "DDC/CI needs i2c-dev and access to /dev/i2c-*")
+        if (ddcutilInstalled && i2cPresent && ddcMonitors.length === 0) return I18n.t("DDC/CI: ddcutil и i2c есть, но мониторы не обнаружены (включите DDC/CI в OSD)", "No monitors detected. Enable DDC/CI in monitor settings.")
+        if (ddcutilInstalled) return I18n.t("DDC/CI: ddcutil найден, но яркость недоступна", "DDC/CI brightness unavailable")
+        return I18n.t("Устройство подсветки не найдено (backlight/brightnessctl/ddcutil)", "No backlight device found (backlight/brightnessctl/ddcutil)")
     }
 
     Process {

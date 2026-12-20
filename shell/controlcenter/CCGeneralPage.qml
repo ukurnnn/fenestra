@@ -27,7 +27,7 @@ Flickable {
                                 width: parent.width
                                 spacing: 10
 
-                                Text { text: "Быстрые действия"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Быстрые действия", "Quick actions"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -69,7 +69,7 @@ Flickable {
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
-                                                    text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
+                                                    text: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel
                                                     color: actionTile.active ? Theme.onAccent : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -92,7 +92,7 @@ Flickable {
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
-                                                    text: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU")
+                                                    text: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel
                                                     color: actionTile.active ? Theme.onAccent : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -103,7 +103,7 @@ Flickable {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"])
+                                                onClicked: NiriService.nextLayout()
                                             }
                                         }
                                     }
@@ -120,12 +120,12 @@ Flickable {
                                         minTileWidth: 96
                                         tileHeight: 84
                                         model: [
-                                            { icon: "󰀻", label: "Приложения", idx: 2, action: function() { cc.openAndClose(cc.appLauncher) } },
-                                            { icon: "󰅇", label: "Буфер", idx: 3, action: function() { cc.openAndClose(cc.clipboardMenu) } },
-                                            { icon: "󰃭", label: "Календарь", idx: 4, action: function() { cc.openAndClose(cc.calendarPopup) } },
-                                            { icon: "󰏘", label: "Тема", idx: 5, action: function() { cc.currentPage = "colors" } },
-                                            { icon: "󰎆", label: "Плеер", idx: 6, action: function() { cc.openAndClose(cc.playerPopup) } },
-                                            { icon: "󰐥", label: "Питание", idx: 7, action: function() { cc.openAndClose(cc.powerMenu) } }
+                                            { icon: "󰀻", label: I18n.t("Приложения", "Applications"), idx: 2, action: function() { cc.openAndClose(cc.appLauncher) } },
+                                            { icon: "󰅇", label: I18n.t("Буфер", "Clipboard"), idx: 3, action: function() { cc.openAndClose(cc.clipboardMenu) } },
+                                            { icon: "󰃭", label: I18n.t("Календарь", "Calendar"), idx: 4, action: function() { cc.openAndClose(cc.calendarPopup) } },
+                                            { icon: "󰏘", label: I18n.t("Тема", "Theme"), idx: 5, action: function() { cc.currentPage = "colors" } },
+                                            { icon: "󰎆", label: I18n.t("Плеер", "Player"), idx: 6, action: function() { cc.openAndClose(cc.playerPopup) } },
+                                            { icon: "󰐥", label: I18n.t("Питание", "Power"), idx: 7, action: function() { cc.openAndClose(cc.powerMenu) } }
                                         ]
                                         tileDelegate: Rectangle {
                                             required property var modelData
@@ -193,7 +193,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: "Скриншоты и запись"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Скриншоты и запись", "Screenshots and recording"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Rectangle {
                                     width: parent.width
@@ -216,7 +216,7 @@ Flickable {
                                             Text {
                                                 width: 120
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                text: "Папка скриншотов"
+                                                text: I18n.t("Папка скриншотов", "Screenshot folder")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -254,7 +254,7 @@ Flickable {
                                             Text {
                                                 width: 120
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                text: "Папка записей"
+                                                text: I18n.t("Папка записей", "Recording folder")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -326,7 +326,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: "Устройство"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Устройство", "Device"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Rectangle {
                                     width: parent.width
@@ -355,14 +355,14 @@ Flickable {
                                             spacing: 1
                                             Text {
                                                 width: parent.width
-                                                text: cc.devHost !== "" ? cc.devHost : "Устройство"
+                                                text: cc.devHost !== "" ? cc.devHost : I18n.t("Устройство", "Device")
                                                 color: Theme.fg
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true
                                                 elide: Text.ElideRight
                                             }
                                             Text {
                                                 width: parent.width
-                                                text: (cc.devOs !== "" ? cc.devOs : "Система") + (cc.devArch !== "" ? " · " + cc.devArch : "") + (cc.devUptimeSec > 0 ? " · " + cc.formatUptimeSec(cc.devUptimeSec) : "")
+                                                text: (cc.devOs !== "" ? cc.devOs : I18n.t("Система", "System")) + (cc.devArch !== "" ? " · " + cc.devArch : "") + (cc.devUptimeSec > 0 ? " · " + cc.formatUptimeSec(cc.devUptimeSec) : "")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                 elide: Text.ElideRight
@@ -386,11 +386,11 @@ Flickable {
                                     Repeater {
                                         model: [
                                             { icon: "󰍛", label: "RAM", value: cc.devRamTotalKb > 0 ? (cc.devRamPct + "% · " + cc.formatKb(cc.devRamUsedKb) + "/" + cc.formatKb(cc.devRamTotalKb)) : "—", tint: cc.deviceUsageColor(cc.devRamPct) },
-                                            { icon: "󰋊", label: "Диск /", value: cc.devDiskTotalKb > 0 ? (cc.devDiskPct + "% · " + cc.formatKb(cc.devDiskUsedKb) + "/" + cc.formatKb(cc.devDiskTotalKb)) : "—", tint: cc.deviceUsageColor(cc.devDiskPct) },
-                                            { icon: "󰾴", label: "Подкачка", value: cc.devSwapTotalKb > 0 ? (cc.devSwapPct + "% · " + cc.formatKb(cc.devSwapUsedKb) + "/" + cc.formatKb(cc.devSwapTotalKb)) : "Не настроен", tint: cc.deviceUsageColor(cc.devSwapPct) },
-                                            { icon: "󰏔", label: "Обновления", value: cc.devUpdatesCount < 0 ? "Недоступно" : (cc.devUpdatesCount + " доступно"), tint: cc.devUpdatesCount > 0 ? Theme.yellow : Theme.accent },
-                                            { icon: "󰌽", label: "Ядро", value: cc.devKernel !== "" ? cc.devKernel : "—", tint: Theme.accent },
-                                            { icon: "󰍹", label: "Сессия", value: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("DESKTOP_SESSION") || "—") + (Quickshell.env("XDG_SESSION_TYPE") ? " · " + Quickshell.env("XDG_SESSION_TYPE") : ""), tint: Theme.accent }
+                                            { icon: "󰋊", label: I18n.t("Диск /", "Disk /"), value: cc.devDiskTotalKb > 0 ? (cc.devDiskPct + "% · " + cc.formatKb(cc.devDiskUsedKb) + "/" + cc.formatKb(cc.devDiskTotalKb)) : "—", tint: cc.deviceUsageColor(cc.devDiskPct) },
+                                            { icon: "󰾴", label: I18n.t("Подкачка", "Swap"), value: cc.devSwapTotalKb > 0 ? (cc.devSwapPct + "% · " + cc.formatKb(cc.devSwapUsedKb) + "/" + cc.formatKb(cc.devSwapTotalKb)) : I18n.t("Не настроен", "Not configured"), tint: cc.deviceUsageColor(cc.devSwapPct) },
+                                            { icon: "󰏔", label: I18n.t("Обновления", "Updates"), value: cc.devUpdatesCount < 0 ? I18n.t("Недоступно", "Unavailable") : (cc.devUpdatesCount + I18n.t(" доступно", " available")), tint: cc.devUpdatesCount > 0 ? Theme.yellow : Theme.accent },
+                                            { icon: "󰌽", label: I18n.t("Ядро", "Kernel"), value: cc.devKernel !== "" ? cc.devKernel : "—", tint: Theme.accent },
+                                            { icon: "󰍹", label: I18n.t("Сессия", "Session"), value: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("DESKTOP_SESSION") || "—") + (Quickshell.env("XDG_SESSION_TYPE") ? " · " + Quickshell.env("XDG_SESSION_TYPE") : ""), tint: Theme.accent }
                                         ]
                                         delegate: Rectangle {
                                             required property var modelData
@@ -455,7 +455,7 @@ Flickable {
                                         Row {
                                             width: parent.width; spacing: 8
                                             visible: cc.devGpuEdgeTemp >= 0 || cc.devGpuPowerW >= 0 || cc.devGpuSclkMhz >= 0 || cc.devGpuMclkMhz >= 0
-                                            Text { width: 70; text: "GPU ст."; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                            Text { width: 70; text: I18n.t("GPU ст.", "GPU state"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             Text {
                                                 width: parent.width - 78
                                                 text: {
@@ -474,7 +474,7 @@ Flickable {
                                             width: parent.width
                                             spacing: 6
                                             visible: cc.devTemps && cc.devTemps.length > 0
-                                            Text { width: 70; height: 16; verticalAlignment: Text.AlignVCenter; text: "Темп."; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                            Text { width: 70; height: 16; verticalAlignment: Text.AlignVCenter; text: I18n.t("Темп.", "Temp."); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             Repeater {
                                                 model: (cc.devTemps || []).slice(0, 6)
                                                 delegate: Rectangle {
@@ -486,7 +486,7 @@ Flickable {
                                                     Text {
                                                         id: tLabel
                                                         anchors.centerIn: parent
-                                                        text: (modelData.label || "Датчик") + " " + Math.round(Number(modelData.value || 0)) + "°C"
+                                                        text: (modelData.label || I18n.t("Датчик", "Sensor")) + " " + Math.round(Number(modelData.value || 0)) + "°C"
                                                         color: (Number(modelData.value || 0) >= 85) ? Theme.red : ((Number(modelData.value || 0) >= 70) ? Theme.orange : Theme.fg)
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                                 }
@@ -496,7 +496,7 @@ Flickable {
                                 }
 
                                 Text {
-                                    text: "Настройки"
+                                    text: I18n.t("Настройки", "Settings")
                                     color: Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -515,9 +515,9 @@ Flickable {
                                         maxColumns: 3
                                         tileHeight: 84
                                         model: [
-                                            { icon: "󰆓", label: "Экспорт", idx: 8, action: function() { cc.exportSettings() } },
-                                            { icon: "󰉋", label: "Импорт", idx: 9, action: function() { cc.openSettingsDialog("import") } },
-                                            { icon: "󰆴", label: "Сброс", idx: 10, action: function() { cc.openSettingsDialog("reset") } }
+                                            { icon: "󰆓", label: I18n.t("Экспорт", "Export"), idx: 8, action: function() { cc.exportSettings() } },
+                                            { icon: "󰉋", label: I18n.t("Импорт", "Import"), idx: 9, action: function() { cc.openSettingsDialog("import") } },
+                                            { icon: "󰆴", label: I18n.t("Сброс", "Reset"), idx: 10, action: function() { cc.openSettingsDialog("reset") } }
                                         ]
                                         tileDelegate: Rectangle {
                                             required property var modelData
@@ -591,7 +591,7 @@ Flickable {
                                 Text {
                                     width: parent.width
                                     visible: !cc.themeTransfer && cc.settingsBusy && cc.settingsDialogMode === ""
-                                    text: "Сохранение резервной копии…"
+                                    text: I18n.t("Сохранение резервной копии…", "Saving backup…")
                                     color: Theme.accent
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)}
