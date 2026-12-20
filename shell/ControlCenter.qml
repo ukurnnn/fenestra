@@ -2355,6 +2355,7 @@ PanelWindow {
 
             GlassSurface {
                 id: wifiDialogCard
+                backdropItem: Theme.glassBlur ? contentRow : null
                 anchors.centerIn: parent
                 width: Math.min(420, parent.width - 48)
                 height: dialogCol.implicitHeight + 32
@@ -2568,6 +2569,7 @@ PanelWindow {
 
             GlassSurface {
                 id: settingsDialogCard
+                backdropItem: Theme.glassBlur ? contentRow : null
                 anchors.centerIn: parent
                 width: Math.min(460, parent.width - 48)
                 height: settingsDialogCol.implicitHeight + 32
@@ -2759,6 +2761,7 @@ PanelWindow {
 
             GlassSurface {
                 id: notifScheduleDialogCard
+                backdropItem: Theme.glassBlur ? contentRow : null
                 anchors.centerIn: parent
                 width: Math.min(420, parent.width - 48)
                 height: notifSchedCol.implicitHeight + 32

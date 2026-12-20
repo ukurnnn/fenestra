@@ -1,93 +1,102 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 
+// A panel with a native translucent backing, or a refracting lens when an
+// independent item from this window is available. Children never enter the capture.
 Item {
     id: root
-
-    // Основные настройки материала
-    property Item backdropItem: null
-    property real radius: 22
-    property color tintColor: Qt.rgba(1.0, 1.0, 1.0, 0.14)
-    property real edgeThickness: 20.0
-    property real refractionStrength: 20.0
-    property real chromaticAberration: 0.24
-    property real blurRadius: 8.5
-    property real specularStrength: 0.90
-    property bool interactiveLight: true
-
     default property alias contentData: contentContainer.data
 
-    // Внутреннее состояние для плавного слежения света за курсором
-    property real _targetMouseX: width * 0.25
-    property real _targetMouseY: height * 0.25
-    property real _smoothMouseX: _targetMouseX
-    property real _smoothMouseY: _targetMouseY
-    property real _mouseIntensity: hoverHandler.hovered ? 1.0 : 0.0
-
-    Behavior on _smoothMouseX { SmoothedAnimation { velocity: 1400 } }
-    Behavior on _smoothMouseY { SmoothedAnimation { velocity: 1400 } }
-    Behavior on _mouseIntensity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-
-    // Пустой 2x2 источник, чтобы sampler2D всегда был валиден в режиме без backdropItem
-    Rectangle {
-        id: fallbackBackdrop
-        width: 2
-        height: 2
-        color: "transparent"
-        opacity: 0.0
+    // Use one shared source for adjacent panels, or pass an item for a single lens.
+    property GlassSource source: null
+    property Item backdropItem: null
+    property real blurRadius: 8.5
+    readonly property GlassSource capture: source ?? (localSource.item as GlassSource)
+    property point sourceOffset: {
+        const item = capture?.sourceItem
+        if (!item || !parent) return Qt.point(0, 0)
+        // Track the lens position explicitly. mapToItem alone doesn't notify on drag.
+        return parent.mapToItem(item, x, y)
     }
 
-    // Захват области фона строго под текущим виджетом
-    ShaderEffectSource {
-        id: backdropCapture
-        anchors.fill: parent
+    property real radius: Math.min(width, height) * 0.5
+    property bool notch: false
+    property real notchFlare: 12
+    property real bubbleDiameter: 0
+    property real gap: height * 0.15
+    property real fusion: height * 0.24
+    readonly property real extent: width + (bubbleDiameter > 0 ? gap + bubbleDiameter : 0)
+    property bool shadow: false
+    readonly property real padding: shadow ? Math.ceil(span * 0.55 + 3) : 0
+
+    // Keep the bevel thin on large panels, proportional on small buttons.
+    property real edgeThickness: Math.min(24, Math.min(width, height) * 0.315)
+    readonly property real span: Math.max(1, edgeThickness / 0.315)
+    property real refractionStrength: 0.86 * span
+    property real chromaticAberration: 0.029
+    property real frost: 0.8
+    property real shade: 0.225
+    property color tintColor: Qt.rgba(1, 1, 1, 0.06)
+    property color rimColor: "white"
+    property color innerGlow: "transparent"
+    property color underlay: "transparent"
+    property real rimStrength: 1
+    property real rimWidth: 1
+    property real specularStrength: 1
+    property real sweep: -1
+    property real sweepOpacity: 0
+    property bool interactiveLight: true
+    property real lightPower: hover.hovered ? 1 : 0
+    property point lightPosition: hover.point.position
+    readonly property bool supported: GraphicsInfo.api !== GraphicsInfo.Software
+                                      && shader.status !== ShaderEffect.Error
+    Behavior on lightPower {
+        enabled: root.interactiveLight
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+    HoverHandler { id: hover; enabled: root.interactiveLight && root.visible }
+
+    Loader {
+        id: localSource
+        active: !root.source && !!root.backdropItem && root.visible && root.supported
         visible: false
-        live: true
-        smooth: true
-        sourceItem: root.backdropItem !== null ? root.backdropItem : fallbackBackdrop
-        sourceRect: {
-            if (!root.backdropItem) return Qt.rect(0, 0, 2, 2);
-            // Читаем геометрию явно, чтобы привязка обновлялась при перемещении/анимациях
-            const _rx = root.x;
-            const _ry = root.y;
-            const _rw = root.width;
-            const _rh = root.height;
-            const pt = root.mapToItem(root.backdropItem, 0, 0);
-            return Qt.rect(pt.x, pt.y, Math.max(1, _rw), Math.max(1, _rh));
+        sourceComponent: GlassSource {
+            sourceItem: root.backdropItem
+            blurRadius: root.blurRadius
         }
     }
 
-    // Стеклянный шейдер
+    // Keep both sampler bindings valid while the texture loader is inactive
+    // or is being released on a style change. No offscreen image is allocated.
+    ShaderEffectSource { id: empty; visible: false }
+
     ShaderEffect {
         id: shader
-        anchors.fill: parent
-
-        property var source: backdropCapture
-        property color tintColor: root.tintColor
-        property size itemSize: Qt.size(Math.max(2, width), Math.max(2, height))
-        property point mousePos: Qt.point(root._smoothMouseX, root._smoothMouseY)
-        property real cornerRadius: root.radius
-        property real edgeThickness: root.edgeThickness
-        property real refractionStrength: root.refractionStrength
-        property real chromaticAberration: root.chromaticAberration
-        property real blurRadius: root.blurRadius
-        property real specularStrength: root.specularStrength
-        property real mouseStrength: root._mouseIntensity
-        property real hasSource: root.backdropItem !== null ? 1.0 : 0.0
-
+        visible: root.supported && root.width > 0 && root.height > 0
+        x: -root.padding
+        y: -root.padding
+        width: root.extent + 2 * root.padding
+        height: root.height + 2 * root.padding
+        property var backdrop: root.capture ?? empty
+        property var blurred: root.capture?.blurred ?? empty
+        property vector4d body: Qt.vector4d(root.width, root.height, root.radius, root.padding)
+        property vector4d bubble: Qt.vector4d(root.bubbleDiameter * 0.5, root.gap, root.fusion, root.extent)
+        property vector4d region: Qt.vector4d(root.sourceOffset.x, root.sourceOffset.y,
+                                              root.capture?.w ?? 1, root.capture?.h ?? 1)
+        property vector4d optics: Qt.vector4d(root.refractionStrength, root.chromaticAberration,
+                                              root.frost, root.shade)
+        property vector4d shine: Qt.vector4d(root.lightPosition.x, root.lightPosition.y,
+                                             root.lightPower, root.specularStrength)
+        property vector4d profile: Qt.vector4d(root.span, root.notch ? root.notchFlare : -1,
+                                               root.capture?.sourceItem ? 1 : 0, root.rimWidth)
+        property vector4d finish: Qt.vector4d(root.rimStrength, root.sweep, root.sweepOpacity, 0)
+        property color tint: root.tintColor
+        property color rim: root.rimColor
+        property color glow: root.innerGlow
+        property color backing: root.underlay
         fragmentShader: Qt.resolvedUrl("../shaders/liquidglass.frag.qsb")
+        onStatusChanged: if (status === ShaderEffect.Error) console.warn(log)
     }
-
-    // Пассивное отслеживание курсора без перехвата кликов
-    HoverHandler {
-        id: hoverHandler
-        enabled: root.interactiveLight
-        onPointChanged: {
-            root._targetMouseX = point.position.x;
-            root._targetMouseY = point.position.y;
-        }
-    }
-
-    // Контейнер для дочерних элементов
     Item {
         id: contentContainer
         anchors.fill: parent

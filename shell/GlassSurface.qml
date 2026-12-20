@@ -1,11 +1,9 @@
 import QtQuick
 import QtQuick.Shapes
-import Quickshell
+import "liquid-glass/components" as Glass
 
-// Стеклянная поверхность: нейтральные слои (заливка, кромка, верхний блик,
-// свечение) плюс оверлей шейдера — блики SDF-фаски и свет за курсором.
-// Реальный фон под поверхностью размывает niri (background-effect), поэтому
-// стекло нативно следует за сменой обоев и рабочих столов.
+// Keep the public surface API and the original solid rendering for classic
+// and obsidian. A source must be a separate layer of the same QQuickWindow.
 Item {
     id: root
 
@@ -34,52 +32,66 @@ Item {
 
     // Стекло включается стилем темы; classic/obsidian остаются сплошными.
     readonly property bool glass: Theme.glassEnabled && !Theme.obsidianActive
-    readonly property bool shaderActive: root.glass && liquidFx.status !== ShaderEffect.Error
-                                       && (root.base.a > 0 || root.borderWidth > 0 || root.highlight)
-
-    // Блик за курсором: обновляется только по событиям мыши.
-    property real _pointerX: root.width * 0.5
-    property real _pointerY: root.height * 0.5
-    property real _pointerOpacity: 0
-    Behavior on _pointerX { enabled: root.shaderActive; SmoothedAnimation { velocity: 1400 } }
-    Behavior on _pointerY { enabled: root.shaderActive; SmoothedAnimation { velocity: 1400 } }
-    Behavior on _pointerOpacity {
-        enabled: root.shaderActive
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-    }
-    HoverHandler {
-        id: pointerHover
-        enabled: root.shaderActive
-        onPointChanged: {
-            if (root.shaderActive && hovered && point) {
-                root._pointerX = point.position.x
-                root._pointerY = point.position.y
-            }
-        }
-        onHoveredChanged: {
-            root._pointerOpacity = hovered ? 1.0 : 0.0
-            if (hovered && point) {
-                root._pointerX = point.position.x
-                root._pointerY = point.position.y
-            }
-        }
-    }
-
+    property alias backdropItem: lens.backdropItem
+    property alias glassSource: lens.source
+    readonly property bool shaderActive: glass && lens.supported
+                                          && (base.a > 0 || borderWidth > 0 || highlight)
     default property alias content: contentLayer.data
 
-    // Контур скруглённого прямоугольника для PathSvg.
-    function roundedRectPath(x, y, w, h, r) {
-        if (w <= 0 || h <= 0) return ""
-        r = Math.max(0, Math.min(r, Math.min(w, h) / 2))
-        return "M " + (x + r) + " " + y +
-               " H " + (x + w - r) +
-               " A " + r + " " + r + " 0 0 1 " + (x + w) + " " + (y + r) +
-               " V " + (y + h - r) +
-               " A " + r + " " + r + " 0 0 1 " + (x + w - r) + " " + (y + h) +
-               " H " + (x + r) +
-               " A " + r + " " + r + " 0 0 1 " + x + " " + (y + h - r) +
-               " V " + (y + r) +
-               " A " + r + " " + r + " 0 0 1 " + (x + r) + " " + y + " Z"
+    // Animate the tint once, regardless of which rendering path is active.
+    property color surfaceTint: base
+    Behavior on surfaceTint {
+        enabled: root.animateColor
+        ColorAnimation { duration: 180 }
+    }
+
+    Glass.LiquidGlass {
+        id: lens
+        anchors.fill: parent
+        visible: root.shaderActive
+        radius: root.effectiveRadius
+        notch: root.notch
+        notchFlare: root.notchFlare
+        tintColor: root.surfaceTint
+        rimColor: root.edge
+        innerGlow: root.highlight ? root.innerGlow : "transparent"
+        // A modal over transparent QML content must obscure the original text.
+        underlay: root.backdropItem ? Theme.bg : "transparent"
+        sourceOffset: {
+            const item = lens.capture?.sourceItem
+            if (!item || !root.parent) return Qt.point(0, 0)
+            return root.parent.mapToItem(item, root.x, root.y)
+        }
+        rimWidth: root.borderWidth
+        rimStrength: root.borderWidth > 0 ? Theme.glassBorderStrength : 0
+        specularStrength: root.highlight ? Theme.glassHighlightStrength : 0
+        interactiveLight: root.highlight
+        frost: Theme.glassBlur ? (root.backdropItem ? 1 : 0.9) : 0
+        sweepOpacity: root.sheen && root.sheenActive && Theme.sheenEnabled ? 0.18 * root.sheenOpacity : 0
+        SequentialAnimation on sweep {
+            running: lens.visible && lens.sweepOpacity > 0
+            loops: Animation.Infinite
+            NumberAnimation {
+                from: -0.5
+                to: 1.5
+                duration: root.sheenDuration
+                easing.type: Easing.InOutSine
+            }
+            PauseAnimation { duration: root.sheenPause }
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: !root.notch && !root.shaderActive
+        radius: root.effectiveRadius
+        color: root.surfaceTint
+        border.width: root.borderWidth
+        border.color: root.edge
+        Behavior on border.color {
+            enabled: root.animateColor
+            ColorAnimation { duration: 180 }
+        }
     }
 
     // Замкнутый контур капли-чёлки (top attached к y=0, вогнутые верхние
@@ -102,178 +114,18 @@ Item {
                " A " + f + " " + f + " 0 0 0 0 0 Z"
     }
 
-    // Кольцо шириной 1–1.5 px: внешний контур + внутренний вырез.
-    // Заливка odd-even, поэтому кромка повторяет скругление целиком.
-    function rimPath() {
-        var w = root.width
-        var h = root.height
-        if (w <= 0 || h <= 0) return ""
-        var r = root.effectiveRadius
-        var bw = Math.max(1.0, Math.min(1.5, root.borderWidth))
-        var inset = 0.5
-        var outer = roundedRectPath(inset, inset, w - 2 * inset, h - 2 * inset, r)
-        var inner = roundedRectPath(inset + bw, inset + bw,
-                                    w - 2 * (inset + bw), h - 2 * (inset + bw),
-                                    Math.max(0, r - bw))
-        return outer + " " + inner
-    }
-
-    // Liquid Glass: SDF-фаска с бликами и светом за курсором поверх blur niri.
-    ShaderEffect {
-        id: liquidFx
-        anchors.fill: parent
-        visible: root.shaderActive
-        z: 5
-
-        property size itemSize: Qt.size(Math.max(2, root.width), Math.max(2, root.height))
-        property point mousePos: Qt.point(root._pointerX, root._pointerY)
-        property real cornerRadius: root.effectiveRadius
-        property real edgeThickness: Math.max(2, Math.min(20, Math.min(root.width, root.height) * 0.45))
-        property real specularStrength: Theme.glassHighlightStrength * (0.35 + 0.65 * Theme.glassBorderStrength)
-        property real mouseStrength: root._pointerOpacity
-        property real notchMode: root.notch ? 1.0 : 0.0
-        property real notchFlare: root.notch ? root.notchFlare : 0.0
-        property color baseColor: root.base
-        property real fillMode: root.notch ? 1.0 : 0.0
-
-        fragmentShader: Qt.resolvedUrl("shaders/liquidglass.frag.qsb")
-    }
-
-    // 1. Нейтральная заливка 4–8% без цветности (Theme.glassPanel).
-    Rectangle {
-        id: baseLayer
-        anchors.fill: parent
-        visible: !root.notch
-        radius: root.effectiveRadius
-        color: root.base
-        border.width: root.glass ? 0 : root.borderWidth
-        border.color: root.edge
-        z: 1
-
-        Behavior on color {
-            enabled: root.animateColor
-            ColorAnimation { duration: 180 }
-        }
-        Behavior on border.color {
-            enabled: root.animateColor
-            ColorAnimation { duration: 180 }
-        }
-    }
-
-    // Заливка капли-чёлки без стекла (в стекле её рисует шейдер по своему SDF).
     Shape {
-        id: notchBase
         anchors.fill: parent
-        visible: root.notch && !root.glass
-        z: 1
-
+        visible: root.notch && !root.shaderActive
         ShapePath {
-            fillColor: root.base
+            fillColor: root.surfaceTint
             strokeColor: root.edge
-            strokeWidth: root.glass ? 0 : root.borderWidth
+            strokeWidth: root.borderWidth
             joinStyle: ShapePath.RoundJoin
             PathSvg { path: root.notch ? root.dropletPath() : "" }
         }
     }
 
-    // 2. Кромка по всему контуру: светлая с верхне-левого края, гаснет,
-    //    снизу-справа тонкая тёмная. Градиент заливки кольца не сэмплирует
-    //    фон — работает одинаково на светлом и тёмном.
-    Shape {
-        id: rim
-        anchors.fill: parent
-        visible: root.glass && root.borderWidth > 0 && !root.notch
-        z: 2
-
-        ShapePath {
-            fillRule: ShapePath.OddEvenFill
-            strokeWidth: 0
-            fillGradient: LinearGradient {
-                x1: 0
-                y1: 0
-                x2: rim.width
-                y2: rim.height
-                GradientStop { position: 0.0; color: Theme.glassLine(0.55) }
-                GradientStop { position: 0.42; color: Theme.glassLine(0.10) }
-                GradientStop { position: 0.62; color: Theme.glassDarkLine(0.10) }
-                GradientStop { position: 1.0; color: Theme.glassDarkLine(0.45) }
-            }
-            PathSvg { path: root.rimPath() }
-        }
-    }
-
-    // 3. Внутреннее свечение у края: 1–2% белого на 12–20 px вниз.
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: Math.min(1, root.borderWidth)
-        radius: Math.max(0, root.effectiveRadius - 1)
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: root.innerGlow }
-            GradientStop { position: Math.min(0.5, 18 / Math.max(1, root.height)); color: "transparent" }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-        visible: root.glass && root.highlight && !root.notch
-        z: 3
-    }
-
-    // 4. Короткая дуга-блик вдоль верхнего края.
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: Math.max(1, root.borderWidth)
-        width: Math.min(parent.width * 0.45, 260)
-        height: 2
-        radius: 1
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.5; color: Theme.glassHighlight }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-        opacity: root.highlight ? 1 : 0
-        visible: root.glass && root.highlight && !root.notch
-        z: 4
-    }
-
-    // 5. Clipped diagonal sheen sweep.
-    Item {
-        id: sheenLayer
-        anchors.fill: parent
-        anchors.margins: Math.min(1, root.borderWidth)
-        clip: true
-        visible: root.sheen && Theme.glassEnabled && Theme.sheenEnabled
-        z: 6
-
-        Rectangle {
-            id: sheenBand
-            width: parent.width * 0.14
-            height: parent.height * 1.4
-            y: -parent.height * 0.2
-            rotation: 16
-            radius: width / 2
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 0.5; color: Theme.glassHighlightSoft }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-            opacity: root.sheenOpacity
-
-            SequentialAnimation on x {
-                running: root.sheenActive && sheenLayer.visible
-                loops: Animation.Infinite
-                NumberAnimation {
-                    from: -sheenBand.width * 1.5
-                    to: sheenLayer.width + sheenBand.width
-                    duration: root.sheenDuration
-                    easing.type: Easing.InOutSine
-                }
-                PauseAnimation { duration: root.sheenPause }
-            }
-        }
-    }
-
-    // 6. Consumer content, always above the decorative layers.
     Item {
         id: contentLayer
         anchors.fill: parent

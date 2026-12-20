@@ -77,7 +77,33 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 | `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
-Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 removes the wallpaper-copy lens and its refraction/aberration fields; obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`) are ignored without errors. In the `glass` style every surface is a native transparent layer over niri's blur of the real background, with an overlay shader adding SDF bevel highlights and a cursor light (`shaders/liquidglass.frag`, compiled to `shaders/liquidglass.frag.qsb` with `/usr/lib/qt6/bin/qsb --qt6 -o shaders/liquidglass.frag.qsb shaders/liquidglass.frag`). Buttons and tiles in `glass` use translucent fills (`Theme.emphasis`, `accentButton`, `hoverButton`, `chipFill`) with light text (`onAccent`) instead of solid accent blocks. Blur strength, vibrancy and grain are configured in niri (`blur { passes, noise }` and the `background-effect` layer rule for `^quickshell`).
+Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
+
+### Liquid Glass
+
+Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Obsidian keep their solid surfaces.
+
+The shell and the interactive preview use the same material in `shell/liquid-glass/`. On transparent Wayland surfaces, Niri blurs the actual desktop and the shader draws the rounded edge, inner shading and cursor highlights. The shader cannot sample other applications' pixels. Control Center dialogs can refract their own underlying QML content while blur is enabled. No screen capture is required.
+
+To refract a static wallpaper across the top bar, set `FENESTRA_GLASS_WALLPAPER` to a local image URL before starting Quickshell. For example, from the repository root:
+
+```sh
+FENESTRA_GLASS_WALLPAPER="file://$HOME/Pictures/wallpaper.jpg" qs -p shell/shell.qml
+```
+
+The bar uses one shared strip of the image with a centered, aspect-preserving crop. Leave the variable unset for live compositor transparency or a changing wallpaper.
+
+Run `qs -p shell/liquid-glass/preview.qml` to test the lens in a separate window. Drag the controls, click the heart to join or separate the shapes, press Space to animate the background or use the arrow keys to change palettes. The wheel adjusts refraction, Shift + wheel adjusts frost, H hides the icons, R resets the scene and Esc exits.
+
+The compiled Qt 6 shaders are checked in. After changing GLSL, rebuild them from the repository root with Qt Shader Tools:
+
+```sh
+for shader in shell/liquid-glass/shaders/*.frag; do
+    "${QSB:-/usr/lib/qt6/bin/qsb}" --qt6 -o "$shader.qsb" "$shader" || exit 1
+done
+```
+
+Buttons and tiles in `glass` use translucent fills (`Theme.emphasis`, `accentButton`, `hoverButton`, `chipFill`) with light text (`onAccent`) instead of solid accent blocks. Blur strength, vibrancy and grain are configured in niri (`blur { passes, noise }` and the `background-effect` layer rule for `^quickshell`).
 
 Keep the layer-rule `saturation` neutral (`1.00`). Values above `1.0` also affect full-screen transparent desktop-widget surfaces and tint the whole wallpaper blue. A working niri setup:
 

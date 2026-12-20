@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import "."
+import "liquid-glass/components" as Glass
 
 ShellRoot {
     id: rootShell
@@ -140,6 +141,32 @@ ShellRoot {
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && sysIsland.visible ? sysIsland : null; radius: sysIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && updIsland.visible ? updIsland : null; radius: updIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && volIsland.visible ? volIsland : null; radius: volIsland.radius }
+        }
+
+        // Layer-shell does not expose the pixels of other windows to GLSL.
+        // Opt in to a wallpaper lens for the reserved bar strip only. One
+        // small capture is shared by all islands, even while the layout moves.
+        readonly property string glassWallpaper: Quickshell.env("FENESTRA_GLASS_WALLPAPER") || ""
+        readonly property Glass.GlassSource barTexture: barImage.status === Image.Ready
+                                                       && Theme.glassEnabled ? barCapture : null
+        Item {
+            id: barStrip
+            visible: false
+            width: parent.width
+            height: parent.height + 32
+            Image {
+                id: barImage
+                width: barStrip.width
+                height: mainPanel.screen?.height ?? barStrip.height
+                asynchronous: true
+                fillMode: Image.PreserveAspectCrop
+                source: Theme.glassEnabled ? mainPanel.glassWallpaper : ""
+            }
+        }
+        Glass.GlassSource {
+            id: barCapture
+            sourceItem: mainPanel.barTexture ? barStrip : null
+            blurRadius: 4
         }
 
         property var moduleItems: ({
@@ -283,6 +310,7 @@ ShellRoot {
 
         GlassSurface {
             id: monoBarBg
+            glassSource: mainPanel.barTexture
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -318,6 +346,7 @@ ShellRoot {
         // ширина симметрично следует за заполнением в обе стороны.
         GlassSurface {
             id: dynamicBar
+            glassSource: mainPanel.barTexture
             readonly property bool active: BarConfig.style === "dynamic"
             readonly property real contentWidth: dynamicLeftRow.implicitWidth
                                                   + dynamicCenterRow.implicitWidth
@@ -379,6 +408,7 @@ ShellRoot {
 
         GlassSurface {
             id: wsIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "workspaces"
             anchors.left: parent.left
             anchors.top: parent.top
@@ -470,6 +500,7 @@ ShellRoot {
 
         GlassSurface {
             id: windowIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "window"
             anchors.left: wsIsland.right
             anchors.top: parent.top
@@ -499,6 +530,7 @@ ShellRoot {
 
         GlassSurface {
             id: mprisIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "mpris"
             anchors.left: windowIsland.right
             anchors.top: parent.top
@@ -544,6 +576,7 @@ ShellRoot {
         // ===== ЦЕНТР: Один островок =====
         GlassSurface {
             id: centerIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "clock"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
@@ -630,6 +663,7 @@ ShellRoot {
 
         GlassSurface {
             id: powerIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "power"
             anchors.right: parent.right
             anchors.top: parent.top
@@ -672,6 +706,7 @@ ShellRoot {
 
         GlassSurface {
             id: trayIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "tray"
             anchors.right: powerIsland.left
             anchors.top: parent.top
@@ -703,6 +738,7 @@ ShellRoot {
 
         GlassSurface {
             id: netIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "network"
             anchors.right: trayIsland.left
             anchors.top: parent.top
@@ -748,6 +784,7 @@ ShellRoot {
 
         GlassSurface {
             id: layoutIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "layout"
             anchors.right: netIsland.left
             anchors.top: parent.top
@@ -778,6 +815,7 @@ ShellRoot {
 
         GlassSurface {
             id: sysIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "sysmon"
             anchors.right: layoutIsland.left
             anchors.top: parent.top
@@ -827,6 +865,7 @@ ShellRoot {
 
         GlassSurface {
             id: updIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "updates"
             anchors.right: sysIsland.left
             anchors.top: parent.top
@@ -880,6 +919,7 @@ ShellRoot {
 
         GlassSurface {
             id: volIsland
+            glassSource: mainPanel.barTexture
             property string moduleId: "volume"
             anchors.right: sysIsland.left
             anchors.top: parent.top
