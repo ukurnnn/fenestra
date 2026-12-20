@@ -1,9 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
-import "liquid-glass/components" as Glass
 
-// Keep the public surface API and the original solid rendering for classic
-// and obsidian. A source must be a separate layer of the same QQuickWindow.
+// The window and its content own input, focus and sizing. The glass is
+// a single non-interactive shader over the compositor's transparent surface.
 Item {
     id: root
 
@@ -32,11 +31,9 @@ Item {
 
     // Стекло включается стилем темы; classic/obsidian остаются сплошными.
     readonly property bool glass: Theme.glassEnabled && !Theme.obsidianActive
-    property alias backdropItem: lens.backdropItem
-    property Glass.GlassSource glassSource: null
-    // Offset of a popup or an anchored layer within its output, in logical pixels.
-    property point screenOffset: Qt.point(0, 0)
-    readonly property bool shaderActive: glass && lens.supported
+    readonly property bool shaderActive: glass && GraphicsInfo.api !== GraphicsInfo.Software
+                                          && lens.status !== ShaderEffect.Error
+                                          && width > 0 && height > 0
                                           && (base.a > 0 || borderWidth > 0 || highlight)
     default property alias content: contentLayer.data
 
@@ -47,69 +44,36 @@ Item {
         ColorAnimation { duration: 180 }
     }
 
-    // A ShaderEffectSource cannot span Wayland windows. Recreate only the
-    // visible part of Silk for this surface and leave hidden panels unloaded.
-    Loader {
-        id: silk
-        active: root.shaderActive && Theme.silkEnabled && !root.glassSource && !root.backdropItem
-                && root.visible && root.opacity > 0 && root.width > 0 && root.height > 0
-        visible: false
-        readonly property point origin: {
-            if (!active || !root.parent) return Qt.point(0, 0)
-            // Include the moving container of draggable desktop widgets.
-            const container = root.parent
-            const p = container.parent
-                    ? container.parent.mapToItem(null, container.x + root.x, container.y + root.y)
-                    : Qt.point(root.x, root.y)
-            return Qt.point(Math.round(p.x + root.screenOffset.x), Math.round(p.y + root.screenOffset.y))
-        }
-        sourceComponent: Glass.GlassSource {
-            readonly property int margin: Math.ceil(lens.span * 0.55 + 3)
-            sourceItem: Glass.Silk {
-                width: Math.max(1, root.Screen.width)
-                height: Math.max(1, root.Screen.height)
-            }
-            sourceRect: {
-                const x = Math.max(0, silk.origin.x - margin)
-                const y = Math.max(0, silk.origin.y - margin)
-                const right = Math.min(root.Screen.width, silk.origin.x + Math.ceil(root.width) + margin)
-                const bottom = Math.min(root.Screen.height, silk.origin.y + Math.ceil(root.height) + margin)
-                return Qt.rect(x, y, Math.max(1, right - x), Math.max(1, bottom - y))
-            }
-            blurRadius: lens.span * 0.072
-        }
+    HoverHandler {
+        id: hover
+        enabled: root.visible && root.shaderActive && root.highlight
+        blocking: false
     }
 
-    Glass.LiquidGlass {
+    // No ShaderEffectSource, hidden windows or dynamic texture loaders here.
+    // In particular, opening the launcher animates its height from zero.
+    ShaderEffect {
         id: lens
         anchors.fill: parent
         visible: root.shaderActive
-        source: root.glassSource ?? (silk.item as Glass.GlassSource)
-        shadow: !root.notch
-        density: Theme.glassOpacity / 0.75
-        // Text needs more contrast on bright Silk bands than the large glyphs.
-        shade: Theme.silkEnabled && !root.backdropItem ? 0.54 : 0.225
-        radius: root.effectiveRadius
-        notch: root.notch
-        notchFlare: root.notchFlare
-        tintColor: root.surfaceTint
-        rimColor: root.edge
-        innerGlow: root.highlight ? root.innerGlow : "transparent"
-        // A modal over transparent QML content must obscure the original text.
-        underlay: root.backdropItem ? Theme.bg : "transparent"
-        sourceOffset: {
-            if (silk.item && lens.capture === silk.item)
-                return Qt.point(silk.origin.x - lens.capture.sourceRect.x, silk.origin.y - lens.capture.sourceRect.y)
-            const item = lens.capture?.sourceItem
-            if (!item || !root.parent) return Qt.point(0, 0)
-            return root.parent.mapToItem(item, root.x, root.y)
-        }
-        rimWidth: root.borderWidth
-        rimStrength: root.borderWidth > 0 ? Theme.glassBorderStrength : 0
-        specularStrength: root.highlight ? Theme.glassHighlightStrength : 0
-        interactiveLight: root.highlight
-        frost: Theme.glassBlur ? (root.backdropItem ? 1 : 0.8) : 0
-        sweepOpacity: root.sheen && root.sheenActive && Theme.sheenEnabled ? 0.18 * root.sheenOpacity : 0
+        enabled: false
+        readonly property real span: Math.max(1, Math.min(width, height,
+                                                   Math.max(24, root.effectiveRadius * 0.63) / 0.315))
+        property real light: hover.hovered ? 1 : 0
+        Behavior on light { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        property real sweep: -1
+        readonly property real sweepOpacity: root.sheen && root.sheenActive && Theme.sheenEnabled
+                                              ? 0.18 * root.sheenOpacity : 0
+        property vector4d body: Qt.vector4d(width, height, root.effectiveRadius, 0)
+        property vector4d shine: Qt.vector4d(hover.point.position.x, hover.point.position.y, light,
+                                              root.highlight ? Theme.glassHighlightStrength : 0)
+        property vector4d profile: Qt.vector4d(span, root.notch ? root.notchFlare : -1, 0, root.borderWidth)
+        property vector4d finish: Qt.vector4d(root.borderWidth > 0 ? Theme.glassBorderStrength : 0,
+                                               sweep, sweepOpacity, Theme.glassOpacity)
+        property color tint: root.surfaceTint
+        property color rim: root.edge
+        property color glow: root.highlight ? root.innerGlow : "transparent"
+        fragmentShader: Qt.resolvedUrl("liquid-glass/shaders/native.frag.qsb")
         SequentialAnimation on sweep {
             running: lens.visible && lens.sweepOpacity > 0
             loops: Animation.Infinite

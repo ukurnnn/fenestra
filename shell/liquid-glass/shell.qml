@@ -8,8 +8,10 @@ import "components"
 ShellRoot {
     id: root
 
-    property string wallpaperPath: Quickshell.env("FENESTRA_GLASS_WALLPAPER") || ""
-    SilkDesktop { active: root.wallpaperPath === "" }
+    // Укажите путь к вашим обоям (например "/home/user/Pictures/wall.jpg"),
+    // чтобы бар напрямую преломлял обои без плагинов композитора.
+    // Если оставить "" — бар работает поверх системного блюра Hyprland/Niri.
+    property string wallpaperPath: ""
     property bool darkGlass: true
     property bool demoOpen: false
 
@@ -41,12 +43,16 @@ ShellRoot {
             // Клики мимо стеклянной пилюли проходят сквозь окно к приложениям
             mask: Region { item: barGlass }
 
-            BarSource {
-                id: barSource
-                width: barWindow.width
-                height: barWindow.height + barWindow.margins.top
-                screenHeight: barWindow.screen.height
-                wallpaper: root.wallpaperPath
+            // Невидимая подложка обоев (если указан wallpaperPath) для рефракции в баре
+            Image {
+                id: barWallpaperSource
+                visible: false
+                width: barWindow.screen.width
+                height: barWindow.screen.height
+                x: 0
+                y: -barWindow.margins.top
+                fillMode: Image.PreserveAspectCrop
+                source: root.wallpaperPath !== "" ? ("file://" + root.wallpaperPath) : ""
             }
 
             LiquidGlass {
@@ -56,9 +62,7 @@ ShellRoot {
                 height: 44
                 radius: 22
 
-                source: barSource.ready ? barSource : null
-                sourceOffset: Qt.point(x, y + barWindow.margins.top)
-                shade: root.darkGlass ? 0.54 : 0.225
+                backdropItem: barWallpaperSource.status === Image.Ready ? barWallpaperSource : null
                 tintColor: root.darkGlass
                     ? Qt.rgba(0.07, 0.09, 0.14, 0.34)
                     : Qt.rgba(1.0, 1.0, 1.0, 0.18)

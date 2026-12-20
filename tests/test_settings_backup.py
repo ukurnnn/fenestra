@@ -53,14 +53,6 @@ class SanitizeTests(unittest.TestCase):
         self.assertEqual(out["glassOpacity"], 0.75)
         self.assertEqual(out["glassPreset"], "balanced")
 
-    def test_silk_default_and_explicit_opt_out(self):
-        defaults = self.defaults("ui-style.json")
-        for value, expected in ((None, True), ("false", True), (False, False), (True, True)):
-            obj = {"uiStyle": "glass", "uiStyleVersion": 6}
-            if value is not None:
-                obj["glassSilk"] = value
-            self.assertIs(sb.sanitize("ui-style.json", obj, defaults)["glassSilk"], expected)
-
     def test_ui_style_infers_style_from_legacy_fields(self):
         d = self.defaults("ui-style.json")
         self.assertEqual(sb.sanitize("ui-style.json", {"glassPreset": "obsidian"}, d)["uiStyle"], "obsidian")

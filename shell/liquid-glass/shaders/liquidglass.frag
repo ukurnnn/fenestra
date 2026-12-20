@@ -5,19 +5,25 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     vec4 body;       // width, height, radius, shadow padding
+#ifndef NATIVE_GLASS
     vec4 bubble;     // circle radius, gap, smooth union width, total width
     vec4 region;     // origin in backdrop, backdrop size
     vec4 optics;     // lens depth, dispersion, blur mix, shading
+#endif
     vec4 shine;      // pointer position, pointer energy, specular gain
     vec4 profile;    // optical scale, notch flare or -1, textured, rim width
     vec4 finish;     // rim strength, sweep position, sweep opacity, tint density
     vec4 tint;       // Qt passes premultiplied colors
     vec4 rim;
     vec4 glow;
+#ifndef NATIVE_GLASS
     vec4 backing;
+#endif
 };
+#ifndef NATIVE_GLASS
 layout(binding = 1) uniform sampler2D backdrop;
 layout(binding = 2) uniform sampler2D blurred;
+#endif
 
 float sat(float f) { return clamp(f,0.0,1.0); }
 float sq(float f) { return f*f; }
@@ -47,6 +53,9 @@ vec3 field(vec2 p) {
     float d = length(outside) + min(max(q.x,q.y),0.0) - r;
     vec2 n = max(q.x,q.y)>0.0 ? unit(outside) : (q.x>q.y ? vec2(1.,0.) : vec2(0.,1.));
     vec3 a = vec3(d,n*sign(v));
+#ifdef NATIVE_GLASS
+    return a;
+#else
     if (bubble.x<=0.0) return a;
     vec2 u = p - vec2(body.x+bubble.y+bubble.x, h.y);
     vec3 b = vec3(length(u)-bubble.x,unit(u));
@@ -55,8 +64,10 @@ vec3 field(vec2 p) {
     vec3 m = mix(b,a,f);
     m.x -= k*f*(1.0-f);
     return m;
+#endif
 }
 
+#ifndef NATIVE_GLASS
 // All sampled materials share the preview's optical path. Composite transparent
 // QML layers over their backing before shading and keep Qt's premultiplied alpha.
 vec4 sampleGlass(vec2 p, vec2 bend, vec2 n, float z, float depth, float fresnel) {
@@ -82,19 +93,27 @@ vec4 sampleGlass(vec2 p, vec2 bend, vec2 n, float z, float depth, float fresnel)
     return mix(c,reflected,0.07*exp(-depth*34.)+0.30*fresnel);
 }
 
+#endif
+
 void main() {
     float h = profile.x;
+#ifdef NATIVE_GLASS
+    vec2 p = qt_TexCoord0 * body.xy;
+#else
     vec2 p = qt_TexCoord0 * (vec2(bubble.w,body.y) + 2.0*body.w) - body.w;
+#endif
     vec3 surface = field(p);
     float aa = max(fwidth(surface.x),0.001);
     float mask = 1.0-smoothstep(-0.65*aa,0.65*aa,surface.x);
     vec4 under = vec4(0.);
+#ifndef NATIVE_GLASS
     if (body.w>0.0 && mask<1.0) {
         float ds = field(p-vec2(0.,h*0.102)).x;
         float shadow = 0.225*exp(-sq(max(ds,0.)/(0.150*h)))
                      + 0.085*exp(-max(surface.x,0.)/(0.032*h));
         under = vec4(vec3(0.024,0.035,0.09)*shadow,shadow);
     }
+#endif
     if (mask<=0.) {
         fragColor = under*qt_Opacity;
         return;
@@ -108,12 +127,21 @@ void main() {
     float slope = z*z*inversesqrt(max(0.0005,1.0-z*z*z));
     vec3 N = normalize(vec3(surface.yz*slope,1.0));
     vec3 ray = refract(vec3(0.,0.,-1.),N,1.0/1.49);
+#ifdef NATIVE_GLASS
+    // Layer-shell does not expose desktop pixels. Keep the center transparent
+    // and use the refracted ray for a narrow dark/light pair at the shoulder.
+    float travel = length(ray.xy) / max(-ray.z, 0.2);
+    float shoulder = smoothstep(0.0, 0.13, inside) * travel;
+    vec4 glass = mix(tint, vec4(0.025, 0.035, 0.07, 1.0), 0.42*shoulder*finish.w);
+    const bool textured = false;
+#else
     vec2 bend = ray.xy / max(-ray.z,0.2) * optics.x;
     float fresnel = 0.035 + 0.965*pow(max(0.,1.0-N.z),3.0);
     bool textured = profile.z>0.5;
     vec4 glass = tint;
     if (textured)
         glass = sampleGlass(p,bend,n,z,inside,fresnel);
+#endif
 
     float edge = exp(-inside*34.);
     float occlusion = 0.285*exp(-sq((inside-0.036)/0.028))*finish.x;
