@@ -83,13 +83,13 @@ Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "o
 
 Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Obsidian keep their solid surfaces.
 
-Glass applies the preview’s rounded highlights, inner shading and cursor light to transparent shell surfaces. Niri supplies background blur. The shell does not install a background layer, capture the desktop or replace player controls. Old `glassSilk` settings are ignored.
+Fenestra draws the panel material in `GlassSurface.qml` with `native.frag.qsb`. The brightest reflections fall on opposite corners. The panel tint responds to text lightness and the opacity setting, and a soft shadow extends beyond the panel without changing the input or blur region. Niri supplies background blur. The shell does not install a background layer, capture the desktop or replace player controls. Old `glassSilk` settings are ignored.
 
-The standalone preview can refract its own image. Wayland does not provide the pixels of other applications to the panel shader, so the shell uses a variant of the same shader without image samplers.
+The standalone lens has its own image to refract. The native panel shader has no image samplers and cannot bend pixels from other Wayland clients. To evaluate the actual panel material, open the launcher and Control Center in Glass mode.
 
 Run `qs -p shell/liquid-glass/preview.qml` to test the lens in a separate window. Drag the controls, click the heart to join or separate the shapes, press Space to animate the background or use the arrow keys to change palettes. The wheel adjusts refraction, Shift + wheel adjusts frost, H hides the icons, R resets the scene and Esc exits.
 
-To exercise the launcher and Control Center, run `FENESTRA_TEST_GLASS=1 python3 -m unittest discover -s tests -p test_glass.py -v` in a Wayland session with Quickshell and layer-shell support. This briefly opens both windows in a temporary configuration. The standard test suite checks the shader packs and bindings without opening a window.
+To exercise the launcher and Control Center, run `FENESTRA_TEST_GLASS=1 python3 -m unittest discover -s tests -p test_glass.py -v` in a Wayland session with Quickshell and layer-shell support. This briefly opens both windows in a temporary configuration and checks the native shader’s highlights, shadow and transparency on a test pattern. The standard test suite checks the shader packs and bindings without opening a window.
 
 The compiled Qt 6 shaders are checked in. After changing GLSL, rebuild them from the repository root with Qt Shader Tools:
 

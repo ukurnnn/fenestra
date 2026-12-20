@@ -54,20 +54,26 @@ Item {
     // In particular, opening the launcher animates its height from zero.
     ShaderEffect {
         id: lens
+        // Reserve paint space only. The panel, input mask and blur region
+        // keep their original bounds, even during open/close animations.
+        readonly property real padding: root.notch || !root.highlight ? 0
+            : Math.min(24, Math.ceil(0.14 * Math.min(root.width, root.height)))
         anchors.fill: parent
+        anchors.margins: -padding
         visible: root.shaderActive
         enabled: false
-        readonly property real span: Math.max(1, Math.min(width, height,
+        readonly property real span: Math.max(1, Math.min(root.width, root.height,
                                                    Math.max(24, root.effectiveRadius * 0.63) / 0.315))
         property real light: hover.hovered ? 1 : 0
         Behavior on light { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         property real sweep: -1
         readonly property real sweepOpacity: root.sheen && root.sheenActive && Theme.sheenEnabled
                                               ? 0.18 * root.sheenOpacity : 0
-        property vector4d body: Qt.vector4d(width, height, root.effectiveRadius, 0)
+        property vector4d body: Qt.vector4d(root.width, root.height, root.effectiveRadius, padding)
         property vector4d shine: Qt.vector4d(hover.point.position.x, hover.point.position.y, light,
                                               root.highlight ? Theme.glassHighlightStrength : 0)
-        property vector4d profile: Qt.vector4d(span, root.notch ? root.notchFlare : -1, 0, root.borderWidth)
+        property vector4d profile: Qt.vector4d(span, root.notch ? root.notchFlare : -1,
+                                               Theme.fg.hslLightness, root.borderWidth)
         property vector4d finish: Qt.vector4d(root.borderWidth > 0 ? Theme.glassBorderStrength : 0,
                                                sweep, sweepOpacity, Theme.glassOpacity)
         property color tint: root.surfaceTint
