@@ -60,7 +60,8 @@ class GlassTests(unittest.TestCase):
             style = json.loads((shell / "ui-style.default.json").read_text())
             style.update(uiStyle="glass", glassSilk=True)
             (shell / "ui-style.json").write_text(json.dumps(style))
-            env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config),
+            image = home / "panel.ppm"
+            env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config), PANEL_IMAGE=str(image),
                        XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
                        XDG_DATA_HOME=str(home / ".local/share"))
             result = subprocess.run(["qs", "-p", str(script)], cwd=home, env=env,
@@ -68,6 +69,29 @@ class GlassTests(unittest.TestCase):
                                     text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertIn("GLASS_OVERLAYS_OK", result.stdout)
+            self.assertIn("PANEL_IMAGE_OK", result.stdout)
+            pixel = self.read_red_channel(image, 384, 224)
+            # Opposite corners catch the light. The shadow fades outside
+            # the original bounds without filling the whole transparent area.
+            self.assertGreater(pixel(74, 24), pixel(309, 24) + 20)
+            self.assertGreater(pixel(309, 199), pixel(74, 199) + 20)
+            self.assertLess(pixel(192, 204), pixel(192, 222) - 5)
+            self.assertAlmostEqual(pixel(192, 222), 128, delta=2)
+            # Preserve detail through the face but attenuate white behind text.
+            self.assertGreater(pixel(288, 112) - pixel(96, 112), 80)
+            self.assertLess(pixel(288, 112), 200)
+
+    def read_red_channel(self, image, width, height):
+        fmt, size, maximum, pixels = image.read_bytes().split(b"\n", 3)
+        self.assertEqual((fmt, maximum), (b"P6", b"255"))
+        w, h = map(int, size.split())
+
+        def pixel(x, y):
+            # Sample the same logical coordinates on HiDPI outputs.
+            px, py = int((x + 0.5) * w / width), int((y + 0.5) * h / height)
+            return pixels[(py * w + px) * 3]
+
+        return pixel
 
     @unittest.skipUnless(os.getenv("FENESTRA_TEST_GLASS") == "1", "requires Quickshell and Wayland")
     def test_refraction_does_not_fold(self):
@@ -82,14 +106,10 @@ class GlassTests(unittest.TestCase):
                                     text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertIn("EDGE_IMAGE_OK", result.stdout)
-            fmt, size, maximum, pixels = image.read_bytes().split(b"\n", 3)
-            self.assertEqual((fmt, maximum), (b"P6", b"255"))
-            w, h = map(int, size.split())
+            pixel = self.read_red_channel(image, 480, 256)
 
             def column(x):
-                # Sample the same logical coordinates on HiDPI outputs.
-                px = int((x + 0.5) * w / 480)
-                return [pixels[(int((y + 0.5) * h / 256) * w + px) * 3] for y in range(256)]
+                return [pixel(x, y) for y in range(256)]
 
             reference = column(5)
             for x, depth in ((120, 17), (360, 4)):
