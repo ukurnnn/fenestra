@@ -26,7 +26,7 @@ Flickable {
                                 bottomPadding: 16
 
                                 Text {
-                                    text: "Стиль бара"
+                                    text: I18n.t("Стиль бара", "Bar style")
                                     color: Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -44,10 +44,10 @@ Flickable {
                                         minTileWidth: 112
                                         tileHeight: 84
                                         model: [
-                                            { id: "islands", icon: "󰕰", label: "Островки", note: "По секциям" },
-                                            { id: "dynamic", icon: "󰝰", label: "Dynamic Island", note: "Центр, растёт в обе стороны" },
-                                            { id: "monolithic", icon: "󰘔", label: "Монолитный", note: "Плавающий" },
-                                            { id: "full", icon: "󰍹", label: "На всю ширину", note: "От края до края" }
+                                            { id: "islands", icon: "󰕰", label: I18n.t("Островки", "Islands"), note: I18n.t("По секциям", "Sections") },
+                                            { id: "dynamic", icon: "󰝰", label: "Dynamic Island", note: I18n.t("Центр, растёт в обе стороны", "Expands from center") },
+                                            { id: "monolithic", icon: "󰘔", label: I18n.t("Монолитный", "Unified"), note: I18n.t("Плавающий", "Floating") },
+                                            { id: "full", icon: "󰍹", label: I18n.t("На всю ширину", "Full width"), note: I18n.t("От края до края", "Edge to edge") }
                                         ]
                                         tileDelegate: CCTile {
                                             required property var modelData
@@ -68,7 +68,7 @@ Flickable {
 
                                 Text {
                                     width: parent.width
-                                    text: "Текущий режим: " + (BarConfig.style === "full" ? "монолитный на всю ширину (от края до края)" : (BarConfig.style === "monolithic" ? "монолитный (плавающий)" : (BarConfig.style === "dynamic" ? "Dynamic Island (по центру, растёт в обе стороны)" : "островки")))
+                                    text: I18n.t("Текущий режим: ", "Current mode: ") + (BarConfig.style === "full" ? I18n.t("монолитный на всю ширину (от края до края)", "full width (edge to edge)") : (BarConfig.style === "monolithic" ? I18n.t("монолитный (плавающий)", "unified (floating)") : (BarConfig.style === "dynamic" ? I18n.t("Dynamic Island (по центру, растёт в обе стороны)", "Dynamic Island (expands from center)") : I18n.t("островки", "islands"))))
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -76,7 +76,7 @@ Flickable {
                                 Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
 
                                 Text {
-                                    text: "Модули бара"
+                                    text: I18n.t("Модули бара", "Bar modules")
                                     color: Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -85,7 +85,7 @@ Flickable {
 
                                 Text {
                                     width: parent.width
-                                    text: "Расположение как на баре: слева, центр, справа. Меняйте секцию, порядок и видимость — изменения применяются сразу."
+                                    text: I18n.t("Расположение как на баре: слева, центр, справа. Меняйте секцию, порядок и видимость — изменения применяются сразу.", "Arrange modules in the left, center and right sections. Changes take effect immediately.")
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -104,7 +104,7 @@ Flickable {
                                         anchors.fill: parent
                                         anchors.margins: 8
                                         horizontalAlignment: Text.AlignHCenter
-                                        text: "󰉢  Слева      ·      󰘞  Центр      ·      󰉣  Справа"
+                                        text: I18n.t("󰉢  Слева      ·      󰘞  Центр      ·      󰉣  Справа", "󰉢  Left      ·      󰘞  Center      ·      󰉣  Right")
                                         color: Theme.fgMuted
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -119,9 +119,9 @@ Flickable {
 
                                     Repeater {
                                         model: [
-                                            { id: "left", title: "Слева", icon: "󰉢" },
-                                            { id: "center", title: "Центр", icon: "󰘞" },
-                                            { id: "right", title: "Справа", icon: "󰉣" }
+                                            { id: "left", title: I18n.t("Слева", "Left"), icon: "󰉢" },
+                                            { id: "center", title: I18n.t("Центр", "Center"), icon: "󰘞" },
+                                            { id: "right", title: I18n.t("Справа", "Right"), icon: "󰉣" }
                                         ]
 
                                         delegate: Rectangle {
@@ -270,9 +270,9 @@ Flickable {
                                                                     minTileWidth: 48
                                                                     tileHeight: 28
                                                                         model: [
-                                                                            { id: "left", icon: "󰉢", label: "Слева" },
-                                                                            { id: "center", icon: "󰘞", label: "Центр" },
-                                                                            { id: "right", icon: "󰉣", label: "Справа" }
+                                                                            { id: "left", icon: "󰉢", label: I18n.t("Слева", "Left") },
+                                                                            { id: "center", icon: "󰘞", label: I18n.t("Центр", "Center") },
+                                                                            { id: "right", icon: "󰉣", label: I18n.t("Справа", "Right") }
                                                                         ]
                                                                         tileDelegate: Rectangle {
                                                                             required property var modelData
@@ -309,7 +309,7 @@ Flickable {
 
                                                             Text {
                                                                 visible: isHidden
-                                                                text: "Скрыт на баре"
+                                                                text: I18n.t("Скрыт на баре", "Hidden on bar")
                                                                 color: Theme.fgMuted
                                                                 font.family: FontConfig.family
                                                                 font.pixelSize: Math.round((9) * FontConfig.scale)}
@@ -322,7 +322,7 @@ Flickable {
                                                     visible: ((BarConfig.moduleOrder && BarConfig.moduleOrder[sectionCard.sectionId]) ? BarConfig.moduleOrder[sectionCard.sectionId].length : 0) === 0
                                                     compact: true
                                                     centered: true
-                                                    title: "Нет модулей"
+                                                    title: I18n.t("Нет модулей", "No modules")
                                                 }
                                             }
                                         }
@@ -349,8 +349,8 @@ Flickable {
                                             height: actionsGrid.tileHeight
                                             active: modelData === "mini" && BarConfig.compact
                                             icon: modelData === "mini" ? "󰪞" : "󰑓"
-                                            text: modelData === "mini" ? "Мини-статистика" : "Сбросить"
-                                            subtext: modelData === "mini" ? "звук · нагрузка · вайфай" : "порядок и видимость"
+                                            text: modelData === "mini" ? I18n.t("Мини-статистика", "Compact stats") : I18n.t("Сбросить", "Reset")
+                                            subtext: modelData === "mini" ? I18n.t("звук · нагрузка · вайфай", "sound · load · Wi-Fi") : I18n.t("порядок и видимость", "order and visibility")
                                             onClicked: {
                                                 if (modelData === "mini") BarConfig.setCompact(!BarConfig.compact)
                                                 else BarConfig.resetModuleLayout()

@@ -22,11 +22,11 @@ PanelWindow {
     IpcHandler { target: "powermenu"; function toggle(): void { root.visible = !root.visible } }
 
     readonly property var actions: [
-        { icon: "󰌾", label: "Заблокировать", cmd: ["qs", "ipc", "call", "lock", "lock"], dangerous: false },
-        { icon: "󰍃", label: "Выйти", cmd: ["niri", "msg", "action", "quit", "-s"], dangerous: true },
-        { icon: "󰒲", label: "Сон", cmd: ["systemctl", "suspend"], dangerous: true },
-        { icon: "󰜉", label: "Перезагрузка", cmd: ["systemctl", "reboot"], dangerous: true },
-        { icon: "󰐥", label: "Выключение", cmd: ["systemctl", "poweroff"], dangerous: true }
+        { icon: "󰌾", label: I18n.t("Заблокировать", "Lock"), cmd: ["qs", "ipc", "call", "lock", "lock"], dangerous: false },
+        { icon: "󰍃", label: I18n.t("Выйти", "Sign out"), cmd: ["niri", "msg", "action", "quit", "-s"], dangerous: true },
+        { icon: "󰒲", label: I18n.t("Сон", "Sleep"), cmd: ["systemctl", "suspend"], dangerous: true },
+        { icon: "󰜉", label: I18n.t("Перезагрузка", "Restart"), cmd: ["systemctl", "reboot"], dangerous: true },
+        { icon: "󰐥", label: I18n.t("Выключение", "Shut down"), cmd: ["systemctl", "poweroff"], dangerous: true }
     ]
     property int holdDuration: 900
 
@@ -70,8 +70,8 @@ PanelWindow {
                 Text { text: "󰐥"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 0
-                    Text { text: "Питание"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale); font.bold: true }
-                    Text { text: PowerProfileService.available ? (PowerProfileService.labelFor(PowerProfileService.current) + " • " + PowerProfileService.backendLabel()) : "Профили недоступны"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight; Layout.fillWidth: true }
+                    Text { text: I18n.t("Питание", "Power"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale); font.bold: true }
+                    Text { text: PowerProfileService.available ? (PowerProfileService.labelFor(PowerProfileService.current) + " • " + PowerProfileService.backendLabel()) : I18n.t("Профили недоступны", "Profiles unavailable"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight; Layout.fillWidth: true }
                 }
                 Rectangle {
                     width: 28; height: 28; radius: 8
@@ -95,7 +95,7 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "Профиль питания"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
+                        Text { text: I18n.t("Профиль питания", "Power profile"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
                         Item { Layout.fillWidth: true }
                         Text {
                             visible: PowerProfileService.busy
@@ -174,14 +174,14 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         visible: !PowerProfileService.available
-                        text: PowerProfileService.statusMessage || "Недоступно"
+                        text: PowerProfileService.statusMessage || I18n.t("Недоступно", "Unavailable")
                         color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap
                     }
 
                     Text {
                         Layout.fillWidth: true
                         visible: PowerProfileService.available && PowerProfileService.backend === "governor"
-                        text: "Переключение может запросить pkexec"
+                        text: I18n.t("Переключение может запросить pkexec", "Switching may require pkexec")
                         color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); wrapMode: Text.WordWrap
                     }
                 }
@@ -190,7 +190,7 @@ PanelWindow {
             Item { Layout.fillHeight: true }
 
             // Power actions at bottom
-            Text { text: "Действия"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
+            Text { text: I18n.t("Действия", "Actions"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
 
             Item {
                 Layout.fillWidth: true

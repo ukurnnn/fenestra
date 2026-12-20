@@ -45,13 +45,13 @@ Flickable {
                                                 spacing: 2
                                                 Text {
                                                     width: parent.width
-                                                    text: cc.netConnType === "none" ? "Нет подключения" : (cc.netConnType === "ethernet" ? "Ethernet" : (cc.netSsid !== "" ? cc.netSsid : "Wi-Fi"))
+                                                    text: cc.netConnType === "none" ? I18n.t("Нет подключения", "Offline") : (cc.netConnType === "ethernet" ? "Ethernet" : (cc.netSsid !== "" ? cc.netSsid : "Wi-Fi"))
                                                     color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true; elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     text: {
-                                                        if (cc.netConnType === "none") return "Устройство не подключено"
+                                                        if (cc.netConnType === "none") return I18n.t("Устройство не подключено", "Device disconnected")
                                                         var parts = []
                                                         if (cc.netDevice !== "") parts.push(cc.netDevice)
                                                         if (cc.netIpAddr !== "") parts.push(cc.netIpAddr)
@@ -81,7 +81,7 @@ Flickable {
                                                 Behavior on color { ColorAnimation { duration: 130 } }
                                                 Text {
                                                     anchors.centerIn: parent
-                                                    text: "Забыть"
+                                                    text: I18n.t("Забыть", "Forget")
                                                     color: forgetNetMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 MouseArea {
@@ -150,7 +150,7 @@ Flickable {
                                     spacing: 8
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "Wi-Fi сети"; color: Theme.fg
+                                        text: I18n.t("Wi-Fi сети", "Wi-Fi networks"); color: Theme.fg
                                         font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true
                                     }
                                     Rectangle {
@@ -164,7 +164,7 @@ Flickable {
                                         Text {
                                             id: hiddenNetLabel
                                             anchors.centerIn: parent
-                                            text: "Скрытая сеть"
+                                            text: I18n.t("Скрытая сеть", "Hidden network")
                                             color: hiddenNetMouse.containsMouse ? Theme.fg : Theme.fgMuted
                                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                         MouseArea {
@@ -218,13 +218,13 @@ Flickable {
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: modelData.security && modelData.security !== "--" ? modelData.security : "Открытая"
+                                                    text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.t("Открытая", "Open")
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: parent.pendingConnect ? "Подключение…" : (parent.pendingDisconnect ? "Отключение…" : (modelData.inUse ? "Подключено · " + modelData.signal + "%" : modelData.signal + "%"))
+                                                    text: parent.pendingConnect ? I18n.t("Подключение…", "Connecting…") : (parent.pendingDisconnect ? I18n.t("Отключение…", "Disconnecting…") : (modelData.inUse ? I18n.t("Подключено · ", "Connected · ") + modelData.signal + "%" : modelData.signal + "%"))
                                                     color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                                 }
@@ -241,7 +241,7 @@ Flickable {
                                         visible: cc.netWifiNetworks.length === 0
                                         kind: cc.netScanning ? "info" : "empty"
                                         icon: cc.netScanning ? "" : "󰖪"
-                                        title: cc.netScanning ? "Поиск сетей…" : "Сети не найдены"
+                                        title: cc.netScanning ? I18n.t("Поиск сетей…", "Scanning for networks…") : I18n.t("Сети не найдены", "No networks found")
                                     }
                                 }
                             }

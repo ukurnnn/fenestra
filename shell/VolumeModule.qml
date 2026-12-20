@@ -21,7 +21,7 @@ Item {
         var muted = root.sinkAudio.muted
         var vol = Math.round(root.sinkAudio.volume * 100)
         var icon = muted ? "󰝟" : (vol < 30 ? "󰕿" : (vol < 70 ? "󰖀" : "󰕾"))
-        root.osd.showOsd({ icon: icon, label: muted ? ("Звук: " + vol + "% (выкл)") : ("Громкость: " + vol + "%"), value: vol, muted: muted })
+        root.osd.showOsd({ icon: icon, label: muted ? (I18n.t("Звук: ", "Sound: ") + vol + I18n.t("% (выкл)", "% (muted)")) : (I18n.t("Громкость: ", "Volume: ") + vol + "%"), value: vol, muted: muted })
     }
 
     function showSourceOsd(mutedOverride) {
@@ -29,7 +29,7 @@ Item {
         var muted = (mutedOverride !== undefined) ? mutedOverride : root.sourceAudio.muted
         var vol = Math.round(root.sourceAudio.volume * 100)
         var icon = muted ? "󰍭" : "󰍬"
-        root.osd.showOsd({ icon: icon, label: muted ? ("Микрофон: выкл") : ("Микрофон: " + vol + "%"), value: vol, muted: muted })
+        root.osd.showOsd({ icon: icon, label: muted ? (I18n.t("Микрофон: выкл", "Mic muted")) : (I18n.t("Микрофон: ", "Microphone: ") + vol + "%"), value: vol, muted: muted })
     }
 
     PwObjectTracker {

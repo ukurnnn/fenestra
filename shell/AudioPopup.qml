@@ -218,7 +218,7 @@ PopupWindow {
     }
 
     function streamLabel(n) {
-        if (!n) return "Приложение"
+        if (!n) return I18n.t("Приложение", "Application")
         try {
             if (n.properties) {
                 var p = n.properties
@@ -229,7 +229,7 @@ PopupWindow {
                 if (media !== "") return media
             }
         } catch (e) {}
-        return n.description || n.nickname || n.name || "Приложение"
+        return n.description || n.nickname || n.name || I18n.t("Приложение", "Application")
     }
 
     function setDefaultSink(node) {
@@ -304,7 +304,7 @@ PopupWindow {
                         font.pixelSize: Math.round((16) * FontConfig.scale)}
 
                     Text {
-                        text: "Звук"
+                        text: I18n.t("Звук", "Sound")
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
@@ -359,7 +359,7 @@ PopupWindow {
                                 }
 
                                 Text {
-                                    text: "Вывод"
+                                    text: I18n.t("Вывод", "Output")
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -584,7 +584,7 @@ PopupWindow {
                                 }
 
                                 Text {
-                                    text: "Микрофон"
+                                    text: I18n.t("Микрофон", "Microphone")
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -731,7 +731,7 @@ PopupWindow {
                         spacing: 8
 
                         Text {
-                            text: "Приложения"
+                            text: I18n.t("Приложения", "Applications")
                             color: Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -743,7 +743,7 @@ PopupWindow {
                             visible: root.streamNodes().length === 0
                             compact: true
                             centered: false
-                            title: "Нет активных потоков"
+                            title: I18n.t("Нет активных потоков", "No active streams")
                         }
 
                         Repeater {

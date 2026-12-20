@@ -180,7 +180,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Буфер обмена"
+                    text: I18n.t("Буфер обмена", "Clipboard")
                     color: Theme.fg
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((16) * FontConfig.scale)
@@ -233,7 +233,7 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
-                    placeholderText: "Поиск..."
+                    placeholderText: I18n.t("Поиск...", "Search…")
                     placeholderTextColor: Theme.fgMuted
                     color: Theme.fg
                     font.family: FontConfig.family
@@ -360,8 +360,8 @@ PanelWindow {
                     visible: root.filteredItems.length === 0
                     maxWidth: 300
                     icon: "󰅇"
-                    title: root.searchText === "" ? "История пуста" : "Ничего не найдено"
-                    hint: root.searchText === "" ? "Скопируйте что-нибудь — записи появятся здесь" : "Измените запрос или очистите поиск"
+                    title: root.searchText === "" ? I18n.t("История пуста", "History is empty") : I18n.t("Ничего не найдено", "No results")
+                    hint: root.searchText === "" ? I18n.t("Скопируйте что-нибудь — записи появятся здесь", "Copy something to see it here") : I18n.t("Измените запрос или очистите поиск", "Change or clear your search")
                 }
             }
         }

@@ -45,7 +45,7 @@ PanelWindow {
     }
 
     function updatedText() {
-        if (!weatherModule || !weatherModule.lastUpdated) return "нет данных"
+        if (!weatherModule || !weatherModule.lastUpdated) return I18n.t("нет данных", "no data")
         return Qt.formatDateTime(new Date(weatherModule.lastUpdated), "HH:mm")
     }
 
@@ -105,7 +105,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Погода"
+                    text: I18n.t("Погода", "Weather")
                     color: Theme.fg
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((15) * FontConfig.scale)
@@ -194,7 +194,7 @@ PanelWindow {
 
                         Text {
                             Layout.fillWidth: true
-                            text: weatherModule && weatherModule.condition !== "" ? weatherModule.condition : "Нет данных о погоде"
+                            text: weatherModule && weatherModule.condition !== "" ? weatherModule.condition : I18n.t("Нет данных о погоде", "No weather data")
                             color: Theme.fgMuted
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -214,10 +214,10 @@ PanelWindow {
 
                 Repeater {
                     model: [
-                        { icon: "󰖐", label: "Ощущается", value: weatherModule ? root.infoValue(weatherModule.feelsLike) : "—" },
-                        { icon: "󰖌", label: "Влажность", value: weatherModule ? root.infoValue(weatherModule.humidity) : "—" },
-                        { icon: "󰖝", label: "Ветер", value: weatherModule ? root.infoValue(weatherModule.wind) : "—" },
-                        { icon: "󰍎", label: "Место", value: weatherModule ? root.infoValue(weatherModule.location) : "—" }
+                        { icon: "󰖐", label: I18n.t("Ощущается", "Feels like"), value: weatherModule ? root.infoValue(weatherModule.feelsLike) : "—" },
+                        { icon: "󰖌", label: I18n.t("Влажность", "Humidity"), value: weatherModule ? root.infoValue(weatherModule.humidity) : "—" },
+                        { icon: "󰖝", label: I18n.t("Ветер", "Wind"), value: weatherModule ? root.infoValue(weatherModule.wind) : "—" },
+                        { icon: "󰍎", label: I18n.t("Место", "Location"), value: weatherModule ? root.infoValue(weatherModule.location) : "—" }
                     ]
 
                     delegate: Rectangle {
@@ -270,7 +270,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: weatherModule && weatherModule.loading ? "Обновление..." : ("Обновлено: " + root.updatedText())
+                    text: weatherModule && weatherModule.loading ? I18n.t("Обновление...", "Updating…") : (I18n.t("Обновлено: ", "Updated: ") + root.updatedText())
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((10) * FontConfig.scale)

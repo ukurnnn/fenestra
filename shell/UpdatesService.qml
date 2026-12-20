@@ -42,7 +42,7 @@ Item {
             root.checking = false
             if (code !== 0 || status !== 0 || (!results.text.trim() && errors.text.trim())) {
                 // Keep the last successful list and its timestamp on errors.
-                root.errorText = code === 127 ? "Нет checkupdates или pacman" : "Не удалось проверить обновления"
+                root.errorText = code === 127 ? I18n.t("Нет checkupdates или pacman", "Neither checkupdates nor pacman is installed") : I18n.t("Не удалось проверить обновления", "Could not check for updates")
                 return
             }
             root.errorText = ""

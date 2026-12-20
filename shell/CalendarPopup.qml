@@ -35,7 +35,7 @@ PanelWindow {
     }
 
     function weatherLabel() {
-        if (!weatherReady()) return "Нет данных о погоде"
+        if (!weatherReady()) return I18n.t("Нет данных о погоде", "No weather data")
         var t = weatherModule.weatherText
         var c = weatherModule.condition || ""
         return (c !== "" ? c + " · " : "") + t
@@ -338,7 +338,7 @@ PanelWindow {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "Сегодня"
+                    text: I18n.t("Сегодня", "Today")
                     color: todayArea.containsMouse ? Theme.onAccent : Theme.fg
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((12) * FontConfig.scale)}

@@ -84,7 +84,7 @@ Flickable {
 
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    text: cc.mediaPlaying ? "Сейчас играет" : "Медиа"
+                                                    text: cc.mediaPlaying ? I18n.t("Сейчас играет", "Now playing") : I18n.t("Медиа", "Media")
                                                     color: Theme.fgMuted
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -92,7 +92,7 @@ Flickable {
 
                                             Text {
                                                 width: parent.width
-                                                text: cc.mediaTitle !== "" ? cc.mediaTitle : "Ничего не играет"
+                                                text: cc.mediaTitle !== "" ? cc.mediaTitle : I18n.t("Ничего не играет", "Nothing playing")
                                                 color: Theme.fg
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -102,7 +102,7 @@ Flickable {
 
                                             Text {
                                                 width: parent.width
-                                                text: cc.mediaArtist !== "" ? cc.mediaArtist : "Выберите трек в плеере"
+                                                text: cc.mediaArtist !== "" ? cc.mediaArtist : I18n.t("Выберите трек в плеере", "Select a track in your player")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -151,7 +151,7 @@ Flickable {
                                                     Text {
                                                         id: openPlayerLabel
                                                         anchors.centerIn: parent
-                                                        text: "󰐾  Плеер"
+                                                        text: I18n.t("󰐾  Плеер", "󰐾  Player")
                                                         color: Theme.fgMuted
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -181,7 +181,7 @@ Flickable {
                                             Column {
                                                 width: parent.width - 70; spacing: 2
                                                 Text { width: parent.width; text: cc.nodeName(cc.sink); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight }
-                                                Text { text: "Вывод"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                                Text { text: I18n.t("Вывод", "Output"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             }
                                             Text { anchors.verticalCenter: parent.verticalCenter; text: (cc && cc.sinkAudio) ? Math.round(cc.sinkAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
                                         }
@@ -279,7 +279,7 @@ Flickable {
                                             Column {
                                                 width: parent.width - 70; spacing: 2
                                                 Text { width: parent.width; text: cc.nodeName(cc.source); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight }
-                                                Text { text: "Микрофон"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                                Text { text: I18n.t("Микрофон", "Microphone"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             }
                                             Text { anchors.verticalCenter: parent.verticalCenter; text: (cc && cc.sourceAudio) ? Math.round(cc.sourceAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
                                         }
@@ -354,14 +354,14 @@ Flickable {
                                         id: appMixCol
                                         anchors.fill: parent; anchors.margins: 10; spacing: 8
 
-                                        Text { text: "Приложения"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true }
+                                        Text { text: I18n.t("Приложения", "Applications"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true }
 
                                         StatusMessage {
                                             width: parent.width
                                             visible: cc.streamNodes().length === 0
                                             compact: true
                                             centered: false
-                                            title: "Нет активных потоков"
+                                            title: I18n.t("Нет активных потоков", "No active streams")
                                         }
 
                                         Repeater {
@@ -450,7 +450,7 @@ Flickable {
                                     border.color: Theme.chipFillHover
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                     Behavior on border.color { ColorAnimation { duration: 150 } }
-                                    Text { anchors.centerIn: parent; text: "Открыть аудио-попап"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
+                                    Text { anchors.centerIn: parent; text: I18n.t("Открыть аудио-попап", "Open audio panel"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
                                     MouseArea { id: openAudioMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.audioPopup) }
                                 }
                             }

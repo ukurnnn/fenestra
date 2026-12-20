@@ -90,55 +90,56 @@ PanelWindow {
     property bool searchFocused: false
     // `page` — id страницы, `label` — что найдётся, `kw` — синонимы для поиска.
     readonly property var searchIndex: [
+        { page: "general", label: I18n.t("Язык интерфейса", "Interface language"), kw: "language язык русский английский english ru en" },
         { page: "network", label: "Wi-Fi", kw: "вайфай беспроводная сеть wifi вкл выкл радио" },
-        { page: "network", label: "Wi-Fi сети", kw: "список доступные подключиться точка доступа" },
-        { page: "network", label: "Пароль Wi-Fi", kw: "ввод пароля подключение сеть" },
-        { page: "network", label: "Скрытая сеть", kw: "hidden ssid подключиться" },
-        { page: "network", label: "Забыть сеть", kw: "удалить подключение" },
-        { page: "network", label: "Сохранённые сети", kw: "профили известные подключения" },
-        { page: "audio", label: "Громкость", kw: "звук volume громче тише громкость" },
-        { page: "audio", label: "Микрофон", kw: "mic mute заглушить источник" },
-        { page: "audio", label: "Вывод звука", kw: "устройства вывода колонки наушники sink" },
-        { page: "audio", label: "Эквалайзер", kw: "eq настройка звука" },
-        { page: "display", label: "Яркость экрана", kw: "brightness подсветка монитор" },
-        { page: "display", label: "Питание дисплея", kw: "таймаут гашение экрана" },
-        { page: "display", label: "Ночной режим", kw: "night light тёплые цвета" },
-        { page: "notifications", label: "Уведомления", kw: "нотификации всплывающие баннеры" },
-        { page: "notifications", label: "Не беспокоить (DND)", kw: "dnd do not disturb тишина режим" },
-        { page: "notifications", label: "Расписание DND", kw: "расписание не беспокоить время" },
-        { page: "notifications", label: "История уведомлений", kw: "журнал список лог" },
-        { page: "bar", label: "Стиль бара", kw: "бар полоса панель острова style" },
-        { page: "bar", label: "Модули бара", kw: "модули порядок видимость настройка" },
-        { page: "bar", label: "Расположение модулей", kw: "слева центр справа секции" },
-        { page: "bar", label: "Компактный режим бара", kw: "компакт кольца mini compact" },
-        { page: "dock", label: "Док", kw: "dock панель приложений нижняя" },
-        { page: "dock", label: "Размер дока", kw: "иконки размер масштаб" },
-        { page: "dock", label: "Положение дока", kw: "снизу слева справа позиция" },
-        { page: "dock", label: "Приложения в доке", kw: "закрепить порядок иконки" },
-        { page: "widgets", label: "Часы на рабочем столе", kw: "виджет часы clock digital analog" },
-        { page: "widgets", label: "Размер часов", kw: "масштаб часов размер" },
-        { page: "widgets", label: "Статистика", kw: "виджет stats кольца график cpu ram" },
-        { page: "widgets", label: "Размер статистики", kw: "масштаб статистики размер" },
-        { page: "widgets", label: "Сбросить положение", kw: "расположение виджетов reset" },
-        { page: "colors", label: "Тема", kw: "цвета палитра theme colors импорт экспорт профиль оформление" },
-        { page: "colors", label: "Стиль интерфейса", kw: "стекло glass classic obsidian стиль ui" },
-        { page: "colors", label: "Автоподбор цветов", kw: "matugen обои waypaper динамическая палитра" },
-        { page: "colors", label: "Пресеты цветов", kw: "catppuccin nord gruvbox dracula палитры" },
-        { page: "colors", label: "Размытие и прозрачность", kw: "blur прозрачность стекло эффект автоконтраст" },
-        { page: "fonts", label: "Шрифт интерфейса", kw: "шрифт font typeface начертание" },
-        { page: "fonts", label: "Доступные шрифты", kw: "nerd font jetbrains fira hack список" },
-        { page: "fonts", label: "Размер шрифта", kw: "масштаб scale крупнее мельче" },
-        { page: "fonts", label: "Сбросить шрифт", kw: "reset вернуть по умолчанию" },
-        { page: "updates", label: "Обновления системы", kw: "система updates пакеты pacman обновить" },
-        { page: "updates", label: "Проверить обновления", kw: "checkupdates проверка список пакетов" },
-        { page: "updates", label: "Обновить систему", kw: "upgrade pacman -Syu установка" },
-        { page: "power", label: "Профиль питания", kw: "система power profile производительность эконом" },
-        { page: "power", label: "Блокировка", kw: "lock экран заблокировать" },
-        { page: "power", label: "Выход и перезагрузка", kw: "logout reboot shutdown выключить" },
-        { page: "general", label: "Общие настройки", kw: "система общие информация" },
-        { page: "general", label: "Скриншоты и запись", kw: "папка скриншотов запись экрана screenshot" },
-        { page: "general", label: "Устройство", kw: "железо cpu ram gpu информация" },
-        { page: "general", label: "Раскладка клавиатуры", kw: "keyboard layout язык en ru" }
+        { page: "network", label: I18n.t("Wi-Fi сети", "Wi-Fi networks"), kw: "список доступные подключиться точка доступа" },
+        { page: "network", label: I18n.t("Пароль Wi-Fi", "Wi-Fi password"), kw: "ввод пароля подключение сеть" },
+        { page: "network", label: I18n.t("Скрытая сеть", "Hidden network"), kw: "hidden ssid подключиться" },
+        { page: "network", label: I18n.t("Забыть сеть", "Forget network"), kw: "удалить подключение" },
+        { page: "network", label: I18n.t("Сохранённые сети", "Saved networks"), kw: "профили известные подключения" },
+        { page: "audio", label: I18n.t("Громкость", "Volume"), kw: "звук volume громче тише громкость" },
+        { page: "audio", label: I18n.t("Микрофон", "Microphone"), kw: "mic mute заглушить источник" },
+        { page: "audio", label: I18n.t("Вывод звука", "Audio output"), kw: "устройства вывода колонки наушники sink" },
+        { page: "audio", label: I18n.t("Эквалайзер", "Equalizer"), kw: "eq настройка звука" },
+        { page: "display", label: I18n.t("Яркость экрана", "Screen brightness"), kw: "brightness подсветка монитор" },
+        { page: "display", label: I18n.t("Питание дисплея", "Display power"), kw: "таймаут гашение экрана" },
+        { page: "display", label: I18n.t("Ночной режим", "Night mode"), kw: "night light тёплые цвета" },
+        { page: "notifications", label: I18n.t("Уведомления", "Notifications"), kw: "нотификации всплывающие баннеры" },
+        { page: "notifications", label: I18n.t("Не беспокоить (DND)", "Do not disturb (DND)"), kw: "dnd do not disturb тишина режим" },
+        { page: "notifications", label: I18n.t("Расписание DND", "DND schedule"), kw: "расписание не беспокоить время" },
+        { page: "notifications", label: I18n.t("История уведомлений", "Notification history"), kw: "журнал список лог" },
+        { page: "bar", label: I18n.t("Стиль бара", "Bar style"), kw: "бар полоса панель острова style" },
+        { page: "bar", label: I18n.t("Модули бара", "Bar modules"), kw: "модули порядок видимость настройка" },
+        { page: "bar", label: I18n.t("Расположение модулей", "Module layout"), kw: "слева центр справа секции" },
+        { page: "bar", label: I18n.t("Компактный режим бара", "Compact bar"), kw: "компакт кольца mini compact" },
+        { page: "dock", label: I18n.t("Док", "Dock"), kw: "dock панель приложений нижняя" },
+        { page: "dock", label: I18n.t("Размер дока", "Dock size"), kw: "иконки размер масштаб" },
+        { page: "dock", label: I18n.t("Положение дока", "Dock position"), kw: "снизу слева справа позиция" },
+        { page: "dock", label: I18n.t("Приложения в доке", "Dock apps"), kw: "закрепить порядок иконки" },
+        { page: "widgets", label: I18n.t("Часы на рабочем столе", "Desktop clock"), kw: "виджет часы clock digital analog" },
+        { page: "widgets", label: I18n.t("Размер часов", "Clock size"), kw: "масштаб часов размер" },
+        { page: "widgets", label: I18n.t("Статистика", "Statistics"), kw: "виджет stats кольца график cpu ram" },
+        { page: "widgets", label: I18n.t("Размер статистики", "Statistics size"), kw: "масштаб статистики размер" },
+        { page: "widgets", label: I18n.t("Сбросить положение", "Reset position"), kw: "расположение виджетов reset" },
+        { page: "colors", label: I18n.t("Тема", "Theme"), kw: "цвета палитра theme colors import export profile palette импорт экспорт профиль оформление" },
+        { page: "colors", label: I18n.t("Стиль интерфейса", "Interface style"), kw: "стекло glass classic obsidian стиль ui" },
+        { page: "colors", label: I18n.t("Автоподбор цветов", "Automatic colors"), kw: "matugen обои waypaper динамическая палитра" },
+        { page: "colors", label: I18n.t("Пресеты цветов", "Color presets"), kw: "catppuccin nord gruvbox dracula палитры" },
+        { page: "colors", label: I18n.t("Размытие и прозрачность", "Blur and transparency"), kw: "blur auto contrast glass прозрачность стекло эффект автоконтраст" },
+        { page: "fonts", label: I18n.t("Шрифт интерфейса", "Interface font"), kw: "шрифт fonts font typeface начертание" },
+        { page: "fonts", label: I18n.t("Доступные шрифты", "Available fonts"), kw: "nerd font jetbrains fira hack список" },
+        { page: "fonts", label: I18n.t("Размер шрифта", "Font size"), kw: "масштаб scale крупнее мельче" },
+        { page: "fonts", label: I18n.t("Сбросить шрифт", "Reset font"), kw: "reset вернуть по умолчанию" },
+        { page: "updates", label: I18n.t("Обновления системы", "System updates"), kw: "система updates пакеты pacman обновить" },
+        { page: "updates", label: I18n.t("Проверить обновления", "Check for updates"), kw: "checkupdates проверка список пакетов" },
+        { page: "updates", label: I18n.t("Обновить систему", "Update system"), kw: "upgrade pacman -Syu установка" },
+        { page: "power", label: I18n.t("Профиль питания", "Power profile"), kw: "система system power profile производительность эконом" },
+        { page: "power", label: I18n.t("Блокировка", "Lock screen"), kw: "lock экран заблокировать" },
+        { page: "power", label: I18n.t("Выход и перезагрузка", "Sign out and restart"), kw: "logout reboot shutdown выключить" },
+        { page: "general", label: I18n.t("Общие настройки", "General settings"), kw: "система общие информация" },
+        { page: "general", label: I18n.t("Скриншоты и запись", "Screenshots and recording"), kw: "папка скриншотов запись экрана screenshot" },
+        { page: "general", label: I18n.t("Устройство", "Device"), kw: "железо cpu ram gpu информация" },
+        { page: "general", label: I18n.t("Раскладка клавиатуры", "Keyboard layout"), kw: "keyboard layout язык en ru" }
     ]
     readonly property var searchResults: {
         var q = root.searchQuery.toLowerCase().trim()
@@ -286,7 +287,7 @@ PanelWindow {
     readonly property string matugenColorsPath: configDir + "/matugen-colors.json"
     readonly property var stonePalette: {"bg": "#2d3033", "surface": "#36393d", "surface1": "#41454a", "overlay": "#949494", "fg": "#e8e8e6", "fgMuted": "#bdbdb8", "accent": "#6f9eb0", "accent2": "#aba884", "green": "#8faa84", "yellow": "#aba884", "orange": "#949494", "red": "#c07a7a", "mauve": "#6f9eb0"}
     readonly property var colorPresets: [
-        { id: "wallpaper",        name: "Автоподбор цветов",  mode: "dynamic", kind: "wallpaper", seed: "#7aa2f7", swatches: ["#6c7086", "#b4befe", "#89b4fa"] },
+        { id: "wallpaper",        name: I18n.t("Автоподбор цветов", "Automatic colors"),  mode: "dynamic", kind: "wallpaper", seed: "#7aa2f7", swatches: ["#6c7086", "#b4befe", "#89b4fa"] },
         { id: "stone-trio",       name: "Stone Trio",         mode: "dark",    kind: "custom",   seed: "#6f9eb0", palette: {"bg": "#2d3033", "surface": "#36393d", "surface1": "#41454a", "overlay": "#949494", "fg": "#e8e8e6", "fgMuted": "#bdbdb8", "accent": "#6f9eb0", "accent2": "#aba884", "green": "#8faa84", "yellow": "#aba884", "orange": "#949494", "red": "#c07a7a", "mauve": "#6f9eb0"} },
         { id: "catppuccin-mocha", name: "Catppuccin Mocha",   mode: "dark",    seed: "#89b4fa", swatches: ["#6c7086", "#cba6f7", "#89b4fa"] },
         { id: "nord",             name: "Nord",               mode: "dark",    seed: "#88c0d0", swatches: ["#4c566a", "#b48ead", "#88c0d0"] },
@@ -309,18 +310,18 @@ PanelWindow {
     ]
 
     readonly property var pages: [
-        { id: "network", icon: "󰖩", label: "Сеть" },
-        { id: "audio", icon: "󰕾", label: "Звук" },
-        { id: "display", icon: "󰃟", label: "Дисплей" },
-        { id: "notifications", icon: "󰂚", label: "Уведомления" },
-        { id: "bar", icon: "󰕰", label: "Бар" },
-        { id: "dock", icon: "󰅒", label: "Док" },
-        { id: "widgets", icon: "󰥔", label: "Виджеты" },
-        { id: "colors", icon: "󰏘", label: "Цвета", section: "Тема" },
-        { id: "fonts", icon: "󰛖", label: "Шрифты", parentId: "colors" },
-        { id: "power", icon: "󰐥", label: "Питание", section: "Система" },
-        { id: "updates", icon: "󰚰", label: "Обновления", parentId: "power" },
-        { id: "general", icon: "󰒓", label: "Общие" }
+        { id: "network", icon: "󰖩", label: I18n.t("Сеть", "Network") },
+        { id: "audio", icon: "󰕾", label: I18n.t("Звук", "Sound") },
+        { id: "display", icon: "󰃟", label: I18n.t("Дисплей", "Display") },
+        { id: "notifications", icon: "󰂚", label: I18n.t("Уведомления", "Notifications") },
+        { id: "bar", icon: "󰕰", label: I18n.t("Бар", "Bar") },
+        { id: "dock", icon: "󰅒", label: I18n.t("Док", "Dock") },
+        { id: "widgets", icon: "󰥔", label: I18n.t("Виджеты", "Widgets") },
+        { id: "colors", icon: "󰏘", childIcon: "󰸌", label: I18n.t("Цвета", "Colors"), section: I18n.t("Тема", "Theme") },
+        { id: "fonts", icon: "󰛖", label: I18n.t("Шрифты", "Fonts"), parentId: "colors" },
+        { id: "power", icon: "󰍹", childIcon: "󰐥", label: I18n.t("Питание", "Power"), section: I18n.t("Система", "System") },
+        { id: "updates", icon: "󰚰", label: I18n.t("Обновления", "Updates"), parentId: "power" },
+        { id: "general", icon: "󰒓", label: I18n.t("Общие", "General") }
     ]
 
     // Stable page IDs serve search, IPC and the keyboard. Only the sidebar
@@ -332,7 +333,37 @@ PanelWindow {
     readonly property var sectionTabs: sectionEntry.section
         ? pages.filter(p => p.id === sectionId || p.parentId === sectionId) : []
 
+    readonly property int menuHeight: Math.max(38, Math.round(30 * FontConfig.scale))
+    property var expanded: ({})
+    readonly property var menuRows: {
+        const rows = []
+        for (const section of sections) {
+            if (section.section) {
+                rows.push({ id: section.id, title: section.section, icon: section.icon, group: true })
+                for (const child of pages.filter(p => p.id === section.id || p.parentId === section.id))
+                    rows.push({ id: child.id, title: child.label, icon: child.childIcon || child.icon, parentId: section.id })
+            } else {
+                rows.push({ id: section.id, title: section.label, icon: section.icon })
+            }
+        }
+        return rows
+    }
+
+    function setExpanded(id, open) {
+        if (!!expanded[id] === open) return
+        const next = Object.assign({}, expanded)
+        next[id] = open
+        expanded = next
+        Qt.callLater(() => navFlick.ensureActiveVisible(id))
+    }
+
+    function revealPage(id) {
+        const page = pages[pageIndex(id)]
+        if (page.parentId || page.section) setExpanded(page.parentId || id, true)
+    }
+
     function selectPage(id) {
+        revealPage(id)
         searchInput.text = ""
         root.searchQuery = ""
         root.navZone = "sidebar"
@@ -532,7 +563,7 @@ PanelWindow {
             if (idx >= 0 && idx < cmds.length && !cmds[idx].danger) { root.visible = false; Quickshell.execDetached(cmds[idx].cmd) }
         } else if (currentPage === "general") {
             if (idx === 0) refreshDeviceInfo()
-            else if (idx === 1) Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"])
+            else if (idx === 1) NiriService.nextLayout()
             else if (idx === 2) openAndClose(appLauncher)
             else if (idx === 3) openAndClose(clipboardMenu)
             else if (idx === 4) openAndClose(calendarPopup)
@@ -577,6 +608,7 @@ PanelWindow {
     }
 
     onCurrentPageChanged: {
+        revealPage(currentPage)
         contentFocusIndex = 0
         if (root.loadedPages[root.currentPage] !== true) {
             var lp = {}
@@ -620,9 +652,9 @@ PanelWindow {
         var kib = Number(kb)
         var mib = kib / 1024
         var gib = mib / 1024
-        if (gib >= 1) return gib.toFixed(gib >= 10 ? 1 : 2) + " ГиБ"
-        if (mib >= 1) return mib.toFixed(mib >= 10 ? 0 : 1) + " МиБ"
-        return Math.round(kib) + " КиБ"
+        if (gib >= 1) return gib.toFixed(gib >= 10 ? 1 : 2) + I18n.t(" ГиБ", " GiB")
+        if (mib >= 1) return mib.toFixed(mib >= 10 ? 0 : 1) + I18n.t(" МиБ", " MiB")
+        return Math.round(kib) + I18n.t(" КиБ", " KiB")
     }
     function formatUptimeSec(sec) {
         sec = Math.max(0, Math.floor(Number(sec) || 0))
@@ -630,9 +662,9 @@ PanelWindow {
         var h = Math.floor((sec % 86400) / 3600)
         var m = Math.floor((sec % 3600) / 60)
         var parts = []
-        if (d > 0) parts.push(d + " д")
-        if (h > 0 || d > 0) parts.push(h + " ч")
-        parts.push(m + " мин")
+        if (d > 0) parts.push(d + I18n.t(" д", " d"))
+        if (h > 0 || d > 0) parts.push(h + I18n.t(" ч", " h"))
+        parts.push(m + I18n.t(" мин", " min"))
         return parts.join(" ")
     }
     function deviceUsageColor(pct) {
@@ -686,7 +718,7 @@ PanelWindow {
         return out
     }
     function streamLabel(n) {
-        if (!n) return "Приложение"
+        if (!n) return I18n.t("Приложение", "Application")
         try {
             if (n.properties) {
                 var p = n.properties
@@ -697,7 +729,7 @@ PanelWindow {
                 if (media !== "") return media
             }
         } catch (e) {}
-        return n.description || n.nickname || n.name || "Приложение"
+        return n.description || n.nickname || n.name || I18n.t("Приложение", "Application")
     }
     function setDefaultSink(node) {
         if (!node) return
@@ -751,9 +783,9 @@ PanelWindow {
     function submitWifiDialog() {
         if (root.wifiDialogBusy) return
         var ssid = (root.wifiDialogSsid || "").trim()
-        if (ssid === "") { root.wifiDialogError = "Введите имя сети"; return }
+        if (ssid === "") { root.wifiDialogError = I18n.t("Введите имя сети", "Enter the network name"); return }
         var pass = root.wifiDialogPassword
-        if (root.wifiDialogMode !== "hidden" && pass === "") { root.wifiDialogError = "Введите пароль"; return }
+        if (root.wifiDialogMode !== "hidden" && pass === "") { root.wifiDialogError = I18n.t("Введите пароль", "Enter the password"); return }
         root.wifiDialogError = ""
         root.runNetAction("connect", ssid, pass, root.wifiDialogMode === "hidden")
     }
@@ -834,7 +866,7 @@ PanelWindow {
         if (root.settingsBusy) return
         if (root.settingsDialogMode === "import") {
             var p = (root.settingsImportPath || "").trim()
-            if (p === "") { root.settingsDialogError = "Укажите путь к файлу"; return }
+            if (p === "") { root.settingsDialogError = I18n.t("Укажите путь к файлу", "Enter a file path"); return }
             root.settingsDialogError = ""
             root.settingsBusy = true
             settingsProc.kind = "import"
@@ -849,12 +881,12 @@ PanelWindow {
         }
     }
     function settingsImportErrorText(code) {
-        if (code === 2) return "Файл не найден"
-        if (code === 3) return "Файл повреждён: некорректный JSON"
-        if (code === 4) return "Это не резервная копия настроек Fenestra"
-        if (code === 5) return "Не удалось записать настройки"
-        if (code === 6) return "Не удалось сохранить файл"
-        return "Не удалось выполнить операцию"
+        if (code === 2) return I18n.t("Файл не найден", "File not found")
+        if (code === 3) return I18n.t("Файл повреждён: некорректный JSON", "Invalid JSON file")
+        if (code === 4) return I18n.t("Это не резервная копия настроек Fenestra", "Invalid Fenestra backup")
+        if (code === 5) return I18n.t("Не удалось записать настройки", "Could not write settings")
+        if (code === 6) return I18n.t("Не удалось сохранить файл", "Could not save file")
+        return I18n.t("Не удалось выполнить операцию", "Operation failed")
     }
     function openNotifScheduleDialog() {
         if (root.notifScheduleDialogOpen) return
@@ -875,15 +907,15 @@ PanelWindow {
         var s = (root.notifScheduleStartEdit || "").trim()
         var e = (root.notifScheduleEndEdit || "").trim()
         if (!NotificationService.validTime(s) || !NotificationService.validTime(e)) {
-            root.notifScheduleError = "Укажите время в формате ЧЧ:ММ"
+            root.notifScheduleError = I18n.t("Укажите время в формате ЧЧ:ММ", "Enter a time in HH:MM format")
             return
         }
         if (s === e) {
-            root.notifScheduleError = "Время начала и конца не должно совпадать"
+            root.notifScheduleError = I18n.t("Время начала и конца не должно совпадать", "Start and end times must differ")
             return
         }
         if (!NotificationService.setScheduleRange(s, e)) {
-            root.notifScheduleError = "Не удалось сохранить расписание"
+            root.notifScheduleError = I18n.t("Не удалось сохранить расписание", "Could not save schedule")
             return
         }
         root.notifScheduleError = ""
@@ -894,9 +926,9 @@ PanelWindow {
     function netPendingText() {
         if (!root.netActionBusy) return ""
         if (root.netPendingAction === "connect" || root.netPendingAction === "up")
-            return root.netPendingSsid !== "" ? "Подключение к «" + root.netPendingSsid + "»…" : "Подключение…"
-        if (root.netPendingAction === "disconnect") return "Отключение…"
-        if (root.netPendingAction === "forget") return "Удаление профиля сети…"
+            return root.netPendingSsid !== "" ? I18n.t("Подключение к «", "Connecting to «") + root.netPendingSsid + "»…" : I18n.t("Подключение…", "Connecting…")
+        if (root.netPendingAction === "disconnect") return I18n.t("Отключение…", "Disconnecting…")
+        if (root.netPendingAction === "forget") return I18n.t("Удаление профиля сети…", "Removing network profile…")
         return ""
     }
     function netErrorText(raw, kind) {
@@ -904,24 +936,24 @@ PanelWindow {
         if (t.indexOf("secrets were required") !== -1 || t.indexOf("no secrets") !== -1 ||
             t.indexOf("invalid") !== -1 || t.indexOf("password") !== -1 ||
             t.indexOf("802.1x") !== -1 || t.indexOf("wpa") !== -1 || t.indexOf("psk") !== -1)
-            return "Неверный пароль"
+            return I18n.t("Неверный пароль", "Incorrect password")
         if (t.indexOf("no network with ssid") !== -1 || t.indexOf("not found") !== -1 ||
             t.indexOf("no such") !== -1)
-            return "Сеть не найдена"
+            return I18n.t("Сеть не найдена", "Network not found")
         if (t.indexOf("unknown connection") !== -1)
-            return kind === "forget" ? "Не удалось забыть сеть" : "Сеть не найдена"
+            return kind === "forget" ? I18n.t("Не удалось забыть сеть", "Could not forget network") : I18n.t("Сеть не найдена", "Network not found")
         if (t.indexOf("timeout") !== -1 || t.indexOf("timed out") !== -1)
-            return "Истекло время ожидания подключения"
+            return I18n.t("Истекло время ожидания подключения", "Connection timed out")
         if (t.indexOf("networkmanager is not running") !== -1 || t.indexOf("network manager is not running") !== -1)
-            return "Служба NetworkManager не запущена"
+            return I18n.t("Служба NetworkManager не запущена", "NetworkManager is not running")
         if (t.indexOf("not authorized") !== -1 || t.indexOf("permission") !== -1)
-            return "Недостаточно прав"
+            return I18n.t("Недостаточно прав", "Permission denied")
         if (t.indexOf("no wi-fi device") !== -1 || t.indexOf("no wifi device") !== -1)
-            return "Wi-Fi адаптер не найден"
-        if (kind === "forget") return "Не удалось забыть сеть"
-        if (kind === "disconnect") return "Не удалось отключиться от сети"
-        if (kind === "up") return "Не удалось подключиться к сохранённой сети"
-        return "Не удалось подключиться к сети"
+            return I18n.t("Wi-Fi адаптер не найден", "Wi-Fi adapter not found")
+        if (kind === "forget") return I18n.t("Не удалось забыть сеть", "Could not forget network")
+        if (kind === "disconnect") return I18n.t("Не удалось отключиться от сети", "Could not disconnect")
+        if (kind === "up") return I18n.t("Не удалось подключиться к сохранённой сети", "Could not connect to saved network")
+        return I18n.t("Не удалось подключиться к сети", "Could not connect")
     }
     function finishNetAction(exitCode, raw) {
         var kind = netActionProc.kind
@@ -957,7 +989,7 @@ PanelWindow {
         root.themeApplyName = preset.name || preset.id || ""
         root.themeApplyBusy = true
         root.themeApplyStatus = ""
-        root.themeApplyMessage = "Применение: " + root.themeApplyName + "..."
+        root.themeApplyMessage = I18n.t("Применение: ", "Applying: ") + root.themeApplyName + "..."
         var out = root.matugenColorsPath
         if (preset.kind === "custom" && preset.palette) {
             root.themeWallpaperPath = ""
@@ -970,7 +1002,7 @@ PanelWindow {
             } catch (e) {
                 root.themeApplyBusy = false
                 root.themeApplyStatus = "error"
-                root.themeApplyMessage = "Ошибка подготовки палитры"
+                root.themeApplyMessage = I18n.t("Ошибка подготовки палитры", "Could not prepare palette")
             }
         } else if (preset.kind === "wallpaper") {
             var mode = root.wallpaperColorMode || "dark"
@@ -1255,10 +1287,10 @@ PanelWindow {
                     if (root.themeTransfer) root.lastThemePath = outText
                     else root.lastBackupPath = outText
                     root.settingsStatusOk = true
-                    root.settingsStatus = "Экспорт сохранён: " + outText
+                    root.settingsStatus = I18n.t("Экспорт сохранён: ", "Saved to: ") + outText
                 } else {
                     root.settingsStatusOk = false
-                    root.settingsStatus = "Не удалось сохранить резервную копию"
+                    root.settingsStatus = I18n.t("Не удалось сохранить резервную копию", "Could not save backup")
                 }
             } else if (kind === "import") {
                 if (code === 0) {
@@ -1269,7 +1301,7 @@ PanelWindow {
                     keyHandler.focus = true
                     keyHandler.forceActiveFocus()
                     root.settingsStatusOk = true
-                    root.settingsStatus = root.themeTransfer ? "Оформление импортировано" : "Настройки импортированы"
+                    root.settingsStatus = root.themeTransfer ? I18n.t("Оформление импортировано", "Theme imported") : I18n.t("Настройки импортированы", "Settings imported")
                 } else {
                     root.settingsDialogError = root.settingsImportErrorText(code)
                 }
@@ -1282,7 +1314,7 @@ PanelWindow {
                     keyHandler.focus = true
                     keyHandler.forceActiveFocus()
                     root.settingsStatusOk = true
-                    root.settingsStatus = "Настройки сброшены к значениям по умолчанию"
+                    root.settingsStatus = I18n.t("Настройки сброшены к значениям по умолчанию", "Default settings restored")
                 } else {
                     root.settingsDialogError = root.settingsImportErrorText(code)
                     Qt.callLater(function() {
@@ -1466,12 +1498,12 @@ PanelWindow {
             root.themeApplyBusy = false
             if (code === 0) {
                 root.themeApplyStatus = "ok"
-                root.themeApplyMessage = "Применено: " + (root.themeApplyName || "тема")
+                root.themeApplyMessage = I18n.t("Применено: ", "Applied: ") + (root.themeApplyName || I18n.t("тема", "theme"))
             } else {
                 root.themeApplyStatus = "error"
-                var msg = "Ошибка применения"
-                if (code === 2) msg = "Обои не найдены (waypaper/config)"
-                else msg = "Ошибка применения (код " + code + ")"
+                var msg = I18n.t("Ошибка применения", "Could not apply")
+                if (code === 2) msg = I18n.t("Обои не найдены (waypaper/config)", "Wallpaper not found (waypaper/config)")
+                else msg = I18n.t("Ошибка применения (код ", "Could not apply (code ") + code + ")"
                 root.themeApplyMessage = msg
             }
             themeStatusTimer.restart()
@@ -1567,6 +1599,12 @@ PanelWindow {
             }
 
             if (root.navZone === "sidebar") {
+                if (root.sectionTabs.length && (event.key === Qt.Key_Left ||
+                        (event.key === Qt.Key_Right && !root.expanded[root.sectionId]))) {
+                    root.setExpanded(root.sectionId, event.key === Qt.Key_Right)
+                    event.accepted = true
+                    return
+                }
                 if (event.key === Qt.Key_Up || event.key === Qt.Key_K) {
                     root.moveSidebar(-1); event.accepted = true
                 } else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
@@ -1846,7 +1884,10 @@ PanelWindow {
 
                     Text {
                         id: sideTitle
-                        text: "Центр управления"
+                        width: parent.width
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 10
+                        text: I18n.t("Центр управления", "Control Center")
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -1919,7 +1960,7 @@ PanelWindow {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: searchInput.text === ""
-                                    text: "Поиск настроек"
+                                    text: I18n.t("Поиск настроек", "Search settings")
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -1956,13 +1997,22 @@ PanelWindow {
 
                         // Держим активную кнопку навигации в зоне видимости
                         // (переключение страниц с клавиатуры).
-                        function ensureActiveVisible() {
+                        function ensureActiveVisible(groupId) {
                             if (root.searchQuery !== "") return
-                            var idx = root.sections.findIndex(p => p.id === root.sectionId)
-                            var top = idx * (38 + navCol.spacing)
-                            if (top < navFlick.contentY) navFlick.contentY = top
-                            else if (top + 38 > navFlick.contentY + navFlick.height)
-                                navFlick.contentY = top + 38 - navFlick.height
+                            let top = 0
+                            for (const row of root.menuRows) {
+                                if (row.parentId && !root.expanded[row.parentId]) continue
+                                const target = groupId ? row.group && row.id === groupId
+                                    : row.group ? row.id === root.sectionId && !root.expanded[row.id]
+                                    : row.id === root.currentPage
+                                if (target) {
+                                    const bottom = top + (groupId && root.expanded[groupId] ? 3 : 1) * root.menuHeight
+                                    if (top < contentY) contentY = top
+                                    else if (bottom > contentY + height) contentY = Math.min(top, bottom - height)
+                                    return
+                                }
+                                top += root.menuHeight
+                            }
                         }
                         Connections {
                             target: root
@@ -1983,65 +2033,81 @@ PanelWindow {
                         Column {
                             id: navCol
                             width: parent.width
-                            spacing: 6
+                            spacing: 0
                             visible: root.searchQuery === ""
 
-                        Repeater {
-                            model: root.sections
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: parent.width
-                                height: 38
-                                radius: 10
-                                color: root.sectionId === modelData.id
-                                    ? Theme.emphasis(true, false, false)
-                                    : (sideMouse.containsMouse ? Theme.emphasis(false, false, true) : Theme.chipFill)
-                                border.color: root.sectionId === modelData.id
-                                    ? Theme.accent
-                                    : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface1)
-                                border.width: 1
-                                Behavior on color { ColorAnimation { duration: 150 } }
-
-                                Row {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 8
-                                    spacing: 8
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 18
-                                        text: modelData.icon
-                                        color: root.sectionId === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fg
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((18) * FontConfig.scale)}
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - 44
-                                        text: modelData.section || modelData.label
-                                        color: root.sectionId === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((11) * FontConfig.scale)
-                                        elide: Text.ElideRight
+                            Repeater {
+                                model: root.menuRows
+                                delegate: Item {
+                                    id: menuRow
+                                    required property var modelData
+                                    readonly property bool expanded: !!root.expanded[modelData.id]
+                                    readonly property bool active: modelData.group
+                                        ? !expanded && root.sectionId === modelData.id
+                                        : root.currentPage === modelData.id
+                                    width: navCol.width
+                                    height: root.menuHeight
+                                    visible: !modelData.parentId || !!root.expanded[modelData.parentId]
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: modelData.title
+                                    Accessible.selected: active
+                                    Accessible.onPressAction: activate()
+                                    function activate() {
+                                        if (modelData.group) root.setExpanded(modelData.id, !expanded)
+                                        else root.selectPage(modelData.id)
                                     }
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 10
-                                        text: modelData.section ? "󰕰" : (root.sectionId === modelData.id ? "›" : "")
-                                        color: root.sectionId === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                }
 
-                                MouseArea {
-                                    id: sideMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.selectPage(modelData.id)
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: menuRow.modelData.parentId ? 17 : 0
+                                        anchors.topMargin: 1
+                                        anchors.bottomMargin: 1
+                                        radius: 10
+                                        color: menuRow.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                            : sideMouse.containsMouse ? Theme.chipFillHover : "transparent"
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 10
+                                            Text {
+                                                Layout.preferredWidth: 18
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: menuRow.modelData.icon
+                                                color: menuRow.active ? Theme.accent : Theme.fg
+                                                font.family: FontConfig.family
+                                                font.pixelSize: Math.round(16 * FontConfig.scale)
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: menuRow.modelData.title
+                                                color: menuRow.active || sideMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                                                font.family: FontConfig.family
+                                                font.pixelSize: Math.round(12 * FontConfig.scale)
+                                                font.bold: menuRow.active
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                visible: !!menuRow.modelData.group
+                                                text: ""
+                                                rotation: menuRow.expanded ? 180 : 0
+                                                Behavior on rotation { enabled: Theme.sheenEnabled; NumberAnimation { duration: 150 } }
+                                                color: Theme.fg
+                                                font.family: FontConfig.family
+                                                font.pixelSize: 16
+                                            }
+                                        }
+                                        MouseArea {
+                                            id: sideMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: menuRow.activate()
+                                        }
+                                    }
                                 }
                             }
-                        }
                         }
 
                         Column {
@@ -2060,8 +2126,8 @@ PanelWindow {
                                     anchors.leftMargin: 6
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root.searchResults.length === 0
-                                        ? "Ничего не найдено"
-                                        : ("Найдено: " + root.searchResults.length)
+                                        ? I18n.t("Ничего не найдено", "No results")
+                                        : (I18n.t("Найдено: ", "Results: ") + root.searchResults.length)
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -2156,7 +2222,7 @@ PanelWindow {
 
                         Text {
                             Layout.fillWidth: true
-                            text: root.sectionEntry.section || root.sectionEntry.label
+                            text: root.currentEntry.label
                             elide: Text.ElideRight
                             color: Theme.fg
                             font.family: FontConfig.family
@@ -2165,11 +2231,11 @@ PanelWindow {
                         }
 
                         CCSectionTabs {
-                            visible: root.sectionTabs.length > 1
-                            Layout.preferredWidth: Math.min(implicitWidth, headerRow.width * 0.65)
-                            tabs: root.sectionTabs
-                            current: root.currentPage
-                            onSelected: id => root.selectPage(id)
+                            Layout.preferredWidth: Math.round(92 * FontConfig.scale)
+                            Accessible.name: I18n.t("Язык интерфейса", "Interface language")
+                            tabs: [{ id: "ru", label: "RU" }, { id: "en", label: "EN" }]
+                            current: I18n.language
+                            onSelected: id => I18n.select(id)
                         }
 
                         Rectangle {
@@ -2225,9 +2291,9 @@ PanelWindow {
                                     if (modelData === "wifi") return "Wi-Fi"
                                     if (modelData === "bt") return "BT"
                                     if (modelData === "dnd") return "DND"
-                                    if (modelData === "mic") return "Мик"
-                                    if (!PowerProfileService.available) return "Питание"
-                                    return PowerProfileService.current === "performance" ? "Произв." : (PowerProfileService.current === "power-saver" ? "Эконом." : "Баланс")
+                                    if (modelData === "mic") return I18n.t("Мик", "Mic")
+                                    if (!PowerProfileService.available) return I18n.t("Питание", "Power")
+                                    return PowerProfileService.current === "performance" ? I18n.t("Произв.", "Perf.") : (PowerProfileService.current === "power-saver" ? I18n.t("Эконом.", "Saver") : I18n.t("Баланс", "Balanced"))
                                 }
                                 active: {
                                     if (modelData === "wifi") return root.netWifiEnabled
@@ -2359,7 +2425,7 @@ PanelWindow {
                         id: escHint
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: (root.sectionTabs.length > 1 ? "Ctrl+Tab — сменить вкладку     " : "") + "Esc — закрыть"
+                        text: (root.sectionTabs.length > 1 ? I18n.t("Ctrl+Tab — сменить подпункт     ", "Ctrl+Tab — next item     ") : "") + I18n.t("Esc — закрыть", "Esc — close")
                         color: Theme.fgMuted
                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                 }
@@ -2422,7 +2488,7 @@ PanelWindow {
                             font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
-                            text: root.wifiDialogMode === "hidden" ? "Скрытая сеть" : "Подключение к сети"
+                            text: root.wifiDialogMode === "hidden" ? I18n.t("Скрытая сеть", "Hidden network") : I18n.t("Подключение к сети", "Join network")
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
@@ -2442,7 +2508,7 @@ PanelWindow {
                         spacing: 4
                         visible: root.wifiDialogMode === "hidden"
                         Text {
-                            text: "Имя сети (SSID)"
+                            text: I18n.t("Имя сети (SSID)", "Network name (SSID)")
                             color: Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
@@ -2460,7 +2526,7 @@ PanelWindow {
                                 anchors.leftMargin: 10
                                 anchors.rightMargin: 10
                                 enabled: !root.wifiDialogBusy
-                                placeholderText: "Например, HomeWiFi"
+                                placeholderText: I18n.t("Например, HomeWiFi", "e.g. HomeWiFi")
                                 placeholderTextColor: Theme.fgMuted
                                 color: Theme.fg
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -2479,7 +2545,7 @@ PanelWindow {
                         width: parent.width
                         spacing: 4
                         Text {
-                            text: root.wifiDialogMode === "hidden" ? "Пароль (если требуется)" : "Пароль"
+                            text: root.wifiDialogMode === "hidden" ? I18n.t("Пароль (если требуется)", "Password (if required)") : I18n.t("Пароль", "Password")
                             color: Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
@@ -2498,7 +2564,7 @@ PanelWindow {
                                 anchors.rightMargin: 10
                                 enabled: !root.wifiDialogBusy
                                 echoMode: TextInput.Password
-                                placeholderText: root.wifiDialogMode === "hidden" ? "Необязательно" : "Введите пароль"
+                                placeholderText: root.wifiDialogMode === "hidden" ? I18n.t("Необязательно", "Optional") : I18n.t("Введите пароль", "Enter the password")
                                 placeholderTextColor: Theme.fgMuted
                                 color: Theme.fg
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -2528,7 +2594,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             visible: root.wifiDialogBusy
-                            text: "󰑓 Подключение…"
+                            text: I18n.t("󰑓 Подключение…", "󰑓 Connecting…")
                             color: Theme.accent
                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                         Rectangle {
@@ -2541,7 +2607,7 @@ PanelWindow {
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Text {
                                 anchors.centerIn: parent
-                                text: "Отмена"
+                                text: I18n.t("Отмена", "Cancel")
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                             MouseArea {
@@ -2562,7 +2628,7 @@ PanelWindow {
                             Behavior on color { ColorAnimation { duration: 120 } }
                             Text {
                                 anchors.centerIn: parent
-                                text: root.wifiDialogBusy ? "Подключение…" : "Подключиться"
+                                text: root.wifiDialogBusy ? I18n.t("Подключение…", "Connecting…") : I18n.t("Подключиться", "Connect")
                                 color: root.wifiDialogBusy ? Theme.fgMuted : Theme.onAccent
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }
@@ -2635,7 +2701,7 @@ PanelWindow {
                             font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
-                            text: root.settingsDialogMode === "reset" ? "Сброс настроек" : (root.themeTransfer ? "Импорт темы" : "Импорт настроек")
+                            text: root.settingsDialogMode === "reset" ? I18n.t("Сброс настроек", "Reset settings") : (root.themeTransfer ? I18n.t("Импорт темы", "Import theme") : I18n.t("Импорт настроек", "Import settings"))
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
@@ -2644,7 +2710,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         visible: root.settingsDialogMode === "reset"
-                        text: "Вернуть оформление, панель, док, виджеты и цвета к значениям по умолчанию? Текущие настройки будут заменены."
+                        text: I18n.t("Вернуть оформление, панель, док, виджеты и цвета к значениям по умолчанию? Текущие настройки будут заменены.", "Restore the default appearance, bar, dock, widgets and colors? This replaces your settings.")
                         color: Theme.fgMuted
                         font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                         wrapMode: Text.WordWrap
@@ -2656,7 +2722,7 @@ PanelWindow {
                         visible: root.settingsDialogMode === "import"
 
                         Text {
-                            text: "Путь к файлу резервной копии (.json)"
+                            text: I18n.t("Путь к файлу резервной копии (.json)", "Backup file path (.json)")
                             color: Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
@@ -2675,7 +2741,7 @@ PanelWindow {
                                 anchors.rightMargin: 10
                                 enabled: !root.settingsBusy
                                 text: root.settingsImportPath
-                                placeholderText: "Например, /home/user/Загрузки/fenestra-backup.json"
+                                placeholderText: I18n.t("Например, /home/user/Загрузки/fenestra-backup.json", "e.g. /home/user/Downloads/fenestra-backup.json")
                                 placeholderTextColor: Theme.fgMuted
                                 color: Theme.fg
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -2690,7 +2756,7 @@ PanelWindow {
                         }
                         Text {
                             width: parent.width
-                            text: root.themeTransfer ? "Из файла будут применены только стиль, цвета, стекло и шрифт." : "Настройки из файла заменят текущие. Поддерживаются копии, созданные кнопкой «Экспорт»."
+                            text: root.themeTransfer ? I18n.t("Из файла будут применены только стиль, цвета, стекло и шрифт.", "Only style, colors, glass and font will be imported.") : I18n.t("Настройки из файла заменят текущие. Поддерживаются копии, созданные кнопкой «Экспорт».", "This will replace your settings. Select a file created via Export.")
                             color: Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                             wrapMode: Text.WordWrap
@@ -2713,7 +2779,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             visible: root.settingsBusy
-                            text: root.settingsDialogMode === "reset" ? "󰑓 Сброс…" : "󰑓 Импорт…"
+                            text: root.settingsDialogMode === "reset" ? I18n.t("󰑓 Сброс…", "󰑓 Resetting…") : I18n.t("󰑓 Импорт…", "󰑓 Importing…")
                             color: Theme.accent
                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
 
@@ -2727,7 +2793,7 @@ PanelWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "Отмена"
+                                text: I18n.t("Отмена", "Cancel")
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                             MouseArea {
@@ -2755,8 +2821,8 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: root.settingsDialogMode === "reset"
-                                    ? (root.settingsBusy ? "Сброс…" : "Сбросить")
-                                    : (root.settingsBusy ? "Импорт…" : "Импортировать")
+                                    ? (root.settingsBusy ? I18n.t("Сброс…", "Resetting…") : I18n.t("Сбросить", "Reset"))
+                                    : (root.settingsBusy ? I18n.t("Импорт…", "Importing…") : I18n.t("Импортировать", "Import"))
                                 color: root.settingsBusy ? Theme.fgMuted : Theme.onAccent
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }
@@ -2826,7 +2892,7 @@ PanelWindow {
                             font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
-                            text: "Расписание DND"
+                            text: I18n.t("Расписание DND", "DND schedule")
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
@@ -2834,7 +2900,7 @@ PanelWindow {
 
                     Text {
                         width: parent.width
-                        text: "Время начала и конца в формате ЧЧ:ММ. Если конец раньше начала, интервал переходит через полночь."
+                        text: I18n.t("Время начала и конца в формате ЧЧ:ММ. Если конец раньше начала, интервал переходит через полночь.", "Enter start and end times in HH:MM format. An earlier end time means the schedule crosses midnight.")
                         color: Theme.fgMuted
                         font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                         wrapMode: Text.WordWrap
@@ -2848,7 +2914,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 4
                             Text {
-                                text: "Начало"
+                                text: I18n.t("Начало", "Start")
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Rectangle {
@@ -2885,7 +2951,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 4
                             Text {
-                                text: "Конец"
+                                text: I18n.t("Конец", "End")
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Rectangle {
@@ -2945,7 +3011,7 @@ PanelWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "Отмена"
+                                text: I18n.t("Отмена", "Cancel")
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                             MouseArea {
@@ -2966,7 +3032,7 @@ PanelWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "Сохранить"
+                                text: I18n.t("Сохранить", "Save")
                                 color: Theme.onAccent
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }

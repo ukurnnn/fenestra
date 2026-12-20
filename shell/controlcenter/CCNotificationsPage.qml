@@ -86,24 +86,24 @@ Flickable {
                     return "󰂚"
                 }
                 text: {
-                    if (modelData.kind === "dnd") return NotificationService.dnd ? "DND включён" : "DND выключен"
-                    if (modelData.kind === "clear") return "Очистить всё"
-                    if (modelData.kind === "schedule") return NotificationService.scheduleEnabled ? "Расписание: вкл" : "Расписание: выкл"
-                    return NotificationService.allowUrgent ? "Срочные: вкл" : "Срочные: выкл"
+                    if (modelData.kind === "dnd") return NotificationService.dnd ? I18n.t("DND включён", "DND on") : I18n.t("DND выключен", "DND off")
+                    if (modelData.kind === "clear") return I18n.t("Очистить всё", "Clear all")
+                    if (modelData.kind === "schedule") return NotificationService.scheduleEnabled ? I18n.t("Расписание: вкл", "Schedule on") : I18n.t("Расписание: выкл", "Schedule off")
+                    return NotificationService.allowUrgent ? I18n.t("Срочные: вкл", "Urgent on") : I18n.t("Срочные: выкл", "Urgent off")
                 }
                 subtext: {
                     if (modelData.kind === "dnd") {
-                        if (NotificationService.scheduleActive) return "По расписанию"
-                        if (NotificationService.manualDnd) return "Вручную"
-                        return "Включить вручную"
+                        if (NotificationService.scheduleActive) return I18n.t("По расписанию", "Scheduled")
+                        if (NotificationService.manualDnd) return I18n.t("Вручную", "Manual")
+                        return I18n.t("Включить вручную", "Enable manually")
                     }
                     if (modelData.kind === "clear") {
                         var n = NotificationService.history ? NotificationService.history.length : 0
-                        return n > 0 ? "Уведомлений: " + n : "История пуста"
+                        return n > 0 ? I18n.t("Уведомлений: ", "Notifications: ") + n : I18n.t("История пуста", "History is empty")
                     }
                     if (modelData.kind === "schedule")
                         return NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
-                    return "Пропускать при DND"
+                    return I18n.t("Пропускать при DND", "Allow during DND")
                 }
                 active: {
                     if (modelData.kind === "dnd") return NotificationService.dnd
@@ -143,14 +143,14 @@ Flickable {
                     font.family: FontConfig.family; font.pixelSize: Math.round((15) * FontConfig.scale)}
                 Text {
                     Layout.fillWidth: true
-                    text: "Расписание DND: " + NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
-                          + (NotificationService.scheduleActive ? " · действует сейчас" : "")
+                    text: I18n.t("Расписание DND: ", "DND schedule: ") + NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
+                          + (NotificationService.scheduleActive ? I18n.t(" · действует сейчас", " · active now") : "")
                     color: Theme.fg
                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                     elide: Text.ElideRight
                 }
                 Text {
-                    text: "Изменить"
+                    text: I18n.t("Изменить", "Edit")
                     color: Theme.accent
                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                 }
@@ -167,7 +167,7 @@ Flickable {
 
         Text {
             visible: NotificationService.history && NotificationService.history.length > 0
-            text: "История уведомлений"
+            text: I18n.t("История уведомлений", "Notification history")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -187,7 +187,7 @@ Flickable {
                 anchors.centerIn: parent
                 compact: true
                 icon: "󰂜"
-                title: "Нет уведомлений"
+                title: I18n.t("Нет уведомлений", "No notifications")
             }
         }
 
@@ -223,7 +223,7 @@ Flickable {
                             font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.kind === "header" ? (modelData.appName || "Приложение") : ""
+                            text: modelData.kind === "header" ? (modelData.appName || I18n.t("Приложение", "Application")) : ""
                             color: Theme.accent
                             font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true
                             elide: Text.ElideRight
@@ -242,7 +242,7 @@ Flickable {
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         }
                         Text {
-                            text: "Очистить"
+                            text: I18n.t("Очистить", "Clear")
                             color: groupClearMouse.containsMouse ? Theme.red : Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                             MouseArea {
@@ -280,7 +280,7 @@ Flickable {
                             spacing: 6
                             Text {
                                 visible: rowWrap.notification.urgency === 2
-                                text: "Срочно"
+                                text: I18n.t("Срочно", "Urgent")
                                 color: Theme.red
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true
                             }
@@ -358,7 +358,7 @@ Flickable {
                                             anchors.centerIn: parent
                                             width: 72
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.text || modelData.identifier || "Действие"
+                                            text: modelData.text || modelData.identifier || I18n.t("Действие", "Action")
                                             color: aMouse.containsMouse ? Theme.onAccent : Theme.fg
                                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight

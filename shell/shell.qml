@@ -798,6 +798,11 @@ ShellRoot {
                 id: layoutRow
                 anchors.centerIn: parent
             }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: NiriService.nextLayout()
+            }
         }
 
         GlassSurface {
@@ -1047,7 +1052,7 @@ ShellRoot {
             }
             osd.showOsd({
                 icon: BrightnessService.percent >= 67 ? "󰃠" : (BrightnessService.percent >= 34 ? "󰃟" : "󰃞"),
-                label: "Яркость: " + BrightnessService.percent + "%",
+                label: I18n.t("Яркость: ", "Brightness: ") + BrightnessService.percent + "%",
                 value: BrightnessService.percent
             })
         }
@@ -1058,7 +1063,7 @@ ShellRoot {
         function onKeyboardLayoutIdxChanged() {
             osd.showOsd({
                 icon: "󰌌",
-                label: "Раскладка: " + (NiriService.keyboardLayoutIdx === 0 ? "EN" : "RU"),
+                label: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel,
                 value: -1
             })
         }

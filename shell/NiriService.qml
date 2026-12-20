@@ -12,6 +12,24 @@ Item {
 
     // Индекс текущей раскладки (приходит из event-stream, без поллинга)
     property int keyboardLayoutIdx: 0
+    property var layoutNames: []
+    readonly property string layoutLabel: {
+        const name = String(layoutNames[keyboardLayoutIdx] || "").trim()
+        if (!name) return keyboardLayoutIdx === 0 ? "EN" : keyboardLayoutIdx === 1 ? "RU" : String(keyboardLayoutIdx + 1)
+        if (/^English/i.test(name)) return "EN"
+        if (/^Russian/i.test(name)) return "RU"
+        return name.slice(0, 3).toUpperCase()
+    }
+
+    function applyLayouts(layouts) {
+        if (!layouts || !Number.isInteger(layouts.current_idx)) return
+        if (Array.isArray(layouts.names)) root.layoutNames = layouts.names
+        root.keyboardLayoutIdx = layouts.current_idx
+    }
+
+    function nextLayout() {
+        Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"])
+    }
 
     // Начальное состояние
     Process {
@@ -58,7 +76,7 @@ Item {
             onStreamFinished: {
                 try {
                     const layouts = JSON.parse(this.text)
-                    root.keyboardLayoutIdx = layouts.current_idx
+                    root.applyLayouts(layouts)
                 } catch (e) {
                     // ignore
                 }
@@ -157,7 +175,7 @@ Item {
             root.allWorkspaces = list
         }
         else if (event.KeyboardLayoutsChanged) {
-            root.keyboardLayoutIdx = event.KeyboardLayoutsChanged.keyboard_layouts.current_idx
+            root.applyLayouts(event.KeyboardLayoutsChanged.keyboard_layouts)
         }
         else if (event.KeyboardLayoutSwitched) {
             root.keyboardLayoutIdx = event.KeyboardLayoutSwitched.idx

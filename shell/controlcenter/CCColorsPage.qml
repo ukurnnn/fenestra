@@ -37,7 +37,7 @@ Flickable {
                                         spacing: 8
 
                                         Text {
-                                            text: "Текущая схема"
+                                            text: I18n.t("Текущая схема", "Current palette")
                                             color: Theme.fg
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -66,7 +66,7 @@ Flickable {
                                             width: parent.width
                                             spacing: 8
                                             Repeater {
-                                                model: ["Экспорт темы", "Импорт темы"]
+                                                model: [I18n.t("Экспорт темы", "Export theme"), I18n.t("Импорт темы", "Import theme")]
                                                 delegate: Rectangle {
                                                     required property int index
                                                     required property string modelData
@@ -126,7 +126,7 @@ Flickable {
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 24
-                                                    text: cc.themeApplyMessage !== "" ? cc.themeApplyMessage : (cc.themeApplyBusy ? "Применение темы..." : "Тема применена")
+                                                    text: cc.themeApplyMessage !== "" ? cc.themeApplyMessage : (cc.themeApplyBusy ? I18n.t("Применение темы...", "Applying theme…") : I18n.t("Тема применена", "Theme applied"))
                                                     color: Theme.fg
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -136,7 +136,7 @@ Flickable {
 
                                         Text {
                                             width: parent.width
-                                            text: "В тему входят палитра, стиль стекла, шрифт и его размер. Обои останутся прежними."
+                                            text: I18n.t("В тему входят палитра, стиль стекла, шрифт и его размер. Обои останутся прежними.", "Themes include colors, glass settings, font and size. Your wallpaper stays unchanged.")
                                             color: Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -145,7 +145,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: "Стиль интерфейса"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Стиль интерфейса", "Interface style"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -173,7 +173,7 @@ Flickable {
                                             keyboardFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
                                             active: Theme.uiStyle === modelData.id
                                             icon: modelData.icon
-                                            text: modelData.id === "glass" ? "Стекло" : (modelData.id === "classic" ? "Классика" : "Обсидиан")
+                                            text: modelData.id === "glass" ? I18n.t("Стекло", "Glass") : (modelData.id === "classic" ? I18n.t("Классика", "Classic") : I18n.t("Обсидиан", "Obsidian"))
                                             onClicked: Theme.setUiStyle(modelData.id)
                                         }
                                     }
@@ -284,9 +284,9 @@ Flickable {
                                                     minTileWidth: 85
                                                     tileHeight: 32
                                                     model: [
-                                                        { id: "light", label: "Лёгкое" },
-                                                        { id: "balanced", label: "Сбаланс." },
-                                                        { id: "strong", label: "Яркое" }
+                                                        { id: "light", label: I18n.t("Лёгкое", "Light") },
+                                                        { id: "balanced", label: I18n.t("Сбаланс.", "Balanced") },
+                                                        { id: "strong", label: I18n.t("Яркое", "Vivid") }
                                                     ]
                                                     tileDelegate: Rectangle {
                                                         required property var modelData
@@ -327,13 +327,13 @@ Flickable {
                                                 }
                                             }
 
-                                            GlassSlider { label: "Прозрачность"; value: Theme.glassOpacity; minVal: 0.5; maxVal: 1.0; onMoved: (v) => Theme.setGlassOpacity(v) }
-                                            GlassSlider { label: "Блики"; value: Theme.glassHighlightStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassHighlightStrength(v) }
-                                            GlassSlider { label: "Кромка"; value: Theme.glassBorderStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassBorderStrength(v) }
+                                            GlassSlider { label: I18n.t("Прозрачность", "Transparency"); value: Theme.glassOpacity; minVal: 0.5; maxVal: 1.0; onMoved: (v) => Theme.setGlassOpacity(v) }
+                                            GlassSlider { label: I18n.t("Блики", "Highlights"); value: Theme.glassHighlightStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassHighlightStrength(v) }
+                                            GlassSlider { label: I18n.t("Кромка", "Rim"); value: Theme.glassBorderStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassBorderStrength(v) }
 
                                             Text {
                                                 width: parent.width
-                                                text: "Автоконтраст меняет плотность стекла с учётом палитры и размытия."
+                                                text: I18n.t("Автоконтраст меняет плотность стекла с учётом палитры и размытия.", "Auto contrast adjusts glass density to match the palette and blur.")
                                                 color: Theme.fgMuted
                                                 wrapMode: Text.Wrap
                                                 font.family: FontConfig.family
@@ -350,9 +350,9 @@ Flickable {
                                                     minTileWidth: 125
                                                     tileHeight: 32
                                                     model: [
-                                                        { id: "sheen", label: "Анимация" },
-                                                        { id: "blur", label: "Размытие" },
-                                                        { id: "adaptive", label: "Автоконтраст" }
+                                                        { id: "sheen", label: I18n.t("Анимация", "Animation") },
+                                                        { id: "blur", label: I18n.t("Размытие", "Blur") },
+                                                        { id: "adaptive", label: I18n.t("Автоконтраст", "Auto contrast") }
                                                     ]
                                                     tileDelegate: Rectangle {
                                                         required property var modelData
@@ -372,7 +372,7 @@ Flickable {
                                                             anchors.margins: 4
                                                             horizontalAlignment: Text.AlignHCenter
                                                             verticalAlignment: Text.AlignVCenter
-                                                            text: modelData.label + ": " + (enabledFlag ? "вкл" : "выкл")
+                                                            text: modelData.label + ": " + (enabledFlag ? I18n.t("вкл", "on") : I18n.t("выкл", "off"))
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
@@ -398,7 +398,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: "Matugen (автоподбор цветов)"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Matugen (автоподбор цветов)", "Matugen (automatic colors)"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -507,7 +507,7 @@ Flickable {
                                 Row {
                                     spacing: 8
                                     Text { text: "󰖔"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                    Text { text: "Тёмные темы"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                    Text { text: I18n.t("Тёмные темы", "Dark themes"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                 }
 
                                 Item {
@@ -578,7 +578,7 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: "Тёмная · " + cc.presetSwatches(modelData).join(" ")
+                                                        text: I18n.t("Тёмная · ", "Dark · ") + cc.presetSwatches(modelData).join(" ")
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
@@ -610,7 +610,7 @@ Flickable {
                                 Row {
                                     spacing: 8
                                     Text { text: "󰖨"; color: Theme.yellow; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                    Text { text: "Светлые темы"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                    Text { text: I18n.t("Светлые темы", "Light themes"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                 }
 
                                 Item {
@@ -682,7 +682,7 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: "Светлая · " + cc.presetSwatches(modelData).join(" ")
+                                                        text: I18n.t("Светлая · ", "Light · ") + cc.presetSwatches(modelData).join(" ")
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
@@ -725,7 +725,7 @@ Flickable {
 
                                         Text {
                                             width: parent.width
-                                            text: "Стиль сохраняется в ui-style.json в XDG config. «Автоподбор цветов» берёт палитру из waypaper (matugen image, dark/light)."
+                                            text: I18n.t("Стиль сохраняется в ui-style.json в XDG config. «Автоподбор цветов» берёт палитру из waypaper (matugen image, dark/light).", "Style is saved in ui-style.json in XDG config. Automatic colors use the Waypaper palette via Matugen.")
                                             color: Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)

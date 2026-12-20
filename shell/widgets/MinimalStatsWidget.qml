@@ -18,7 +18,7 @@ Item {
     readonly property string ramLabel: {
         var used = SystemStats.ramUsedMb / 1024
         var total = SystemStats.ramTotalMb / 1024
-        return "ОЗУ " + used.toFixed(1) + "/" + total.toFixed(1) + " ГБ"
+        return I18n.t("ОЗУ ", "RAM ") + used.toFixed(1) + "/" + total.toFixed(1) + I18n.t(" ГБ", " GB")
     }
 
     // Маска ввода: только сам текст (у Row/Column плотные неявные размеры).
@@ -70,7 +70,7 @@ Item {
             y: cpuValueText.y + cpuValueText.height + 4 * root.uiScale
             width: root.cellWidth
             horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
-            text: "ЦП"
+            text: I18n.t("ЦП", "CPU")
             color: Theme.fg
             opacity: 0.8
             font.family: FontConfig.family

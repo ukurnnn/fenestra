@@ -24,8 +24,14 @@ To reset a specific area, remove the corresponding runtime file and restart/relo
 ## Control Center
 
 **Тема** groups Цвета and Шрифты. **Система** groups Питание and Обновления.
-Click a tab or press Ctrl+Tab to switch within a group. Search and IPC open
-the matching tab directly. The page IDs remain `colors`, `fonts`, `power` and `updates`.
+Click the chevron or group name to expand or collapse its sidebar submenu.
+Select a child entry or press Ctrl+Tab to switch within a group. Search and IPC
+expand the matching group and open the page directly. The page IDs remain `colors`, `fonts`, `power` and `updates`.
+
+The RU / EN switch in the Control Center header changes the shell language immediately.
+The selection defaults to Russian and is stored separately in
+`${XDG_CONFIG_HOME:-~/.config}/quickshell/language.json`. Clicking the keyboard
+indicator on the bar cycles Niri input layouts independently of this setting.
 
 Use **Тема → Цвета → Экспорт темы** to save a `fenestra-theme-*.json` file.
 **Импорт темы** reads only the style, palette, preset settings and font, even

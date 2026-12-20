@@ -103,7 +103,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Тема оформления"
+                    text: I18n.t("Тема оформления", "Theme")
                     color: Theme.fg
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((16) * FontConfig.scale)
@@ -242,7 +242,7 @@ PanelWindow {
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: "← → выбрать · Enter применить · Esc закрыть"
+                text: I18n.t("← → выбрать · Enter применить · Esc закрыть", "← → select · Enter apply · Esc close")
                 color: Theme.fgMuted
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((10) * FontConfig.scale)}

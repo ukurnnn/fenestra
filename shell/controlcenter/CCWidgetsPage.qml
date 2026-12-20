@@ -32,7 +32,7 @@ Flickable {
         bottomPadding: 16
 
         Text {
-            text: "Часы на рабочем столе"
+            text: I18n.t("Часы на рабочем столе", "Desktop clock")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -49,7 +49,7 @@ Flickable {
 
             Text {
                 anchors.centerIn: parent
-                text: WidgetConfig.editMode ? "Завершить редактирование" : "Редактировать виджеты"
+                text: WidgetConfig.editMode ? I18n.t("Завершить редактирование", "Finish editing") : I18n.t("Редактировать виджеты", "Edit widgets")
                 color: WidgetConfig.editMode ? Theme.onAccent : Theme.fg
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -73,7 +73,7 @@ Flickable {
 
             Text {
                 anchors.centerIn: parent
-                text: "Сбросить положение"
+                text: I18n.t("Сбросить положение", "Reset position")
                 color: Theme.fgMuted
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -100,7 +100,7 @@ Flickable {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Размер часов"
+                    text: I18n.t("Размер часов", "Clock size")
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -158,7 +158,7 @@ Flickable {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Размер статистики"
+                    text: I18n.t("Размер статистики", "Statistics size")
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -222,14 +222,14 @@ Flickable {
                     keyboardFocused: pageWidgets.isFocused(clockStyleGrid, index)
                     active: WidgetConfig.clockStyle === modelData
                     icon: modelData === "analog" ? "󱑂" : (modelData === "minimal" ? "󰦪" : "󰺗")
-                    text: modelData === "analog" ? "Круглые" : (modelData === "minimal" ? "Минимальные" : "Обычные")
+                    text: modelData === "analog" ? I18n.t("Круглые", "Round") : (modelData === "minimal" ? I18n.t("Минимальные", "Minimal") : I18n.t("Обычные", "Standard"))
                     onClicked: WidgetConfig.setClockStyle(modelData)
                 }
             }
         }
 
         Text {
-            text: "Статистика"
+            text: I18n.t("Статистика", "Statistics")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -238,7 +238,7 @@ Flickable {
 
         Text {
             width: parent.width
-            text: "Кольца или живой график за последние 60 секунд."
+            text: I18n.t("Кольца или живой график за последние 60 секунд.", "Rings or a live graph of the last 60 seconds.")
             color: Theme.fgMuted
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -266,7 +266,7 @@ Flickable {
                     keyboardFocused: pageWidgets.isFocused(statsModeGrid, index)
                     active: WidgetConfig.statsMode === modelData
                     icon: modelData === "graph" ? "󰄪" : (modelData === "minimal" ? "󰦪" : "󰞯")
-                    text: modelData === "graph" ? "График" : (modelData === "minimal" ? "Минимальные" : "Кольца")
+                    text: modelData === "graph" ? I18n.t("График", "Graph") : (modelData === "minimal" ? I18n.t("Минимальные", "Minimal") : I18n.t("Кольца", "Rings"))
                     onClicked: WidgetConfig.setStatsMode(modelData)
                 }
             }
@@ -275,7 +275,7 @@ Flickable {
         Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
 
         Text {
-            text: "Угол часов"
+            text: I18n.t("Угол часов", "Clock corner")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -310,14 +310,14 @@ Flickable {
 
         Text {
             width: parent.width
-            text: "Своё положение"
+            text: I18n.t("Своё положение", "Custom position")
             visible: WidgetConfig.clockPosition === "custom"
             color: Theme.fgMuted
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)}
 
         Text {
-            text: "Угол статистики"
+            text: I18n.t("Угол статистики", "Stats corner")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -352,14 +352,14 @@ Flickable {
 
         Text {
             width: parent.width
-            text: "Своё положение"
+            text: I18n.t("Своё положение", "Custom position")
             visible: WidgetConfig.statsPosition === "custom"
             color: Theme.fgMuted
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)}
 
         Text {
-            text: "Расположение метрик"
+            text: I18n.t("Расположение метрик", "Metrics layout")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -387,14 +387,14 @@ Flickable {
                     keyboardFocused: pageWidgets.isFocused(orientationGrid, index)
                     active: WidgetConfig.statsOrientation === modelData
                     icon: modelData === "row" ? "󰡎" : "󰡏"
-                    text: modelData === "row" ? "Строка" : "Колонка"
+                    text: modelData === "row" ? I18n.t("Строка", "Row") : I18n.t("Колонка", "Column")
                     onClicked: WidgetConfig.setStatsOrientation(modelData)
                 }
             }
         }
 
         Text {
-            text: "Видимость и секунды"
+            text: I18n.t("Видимость и секунды", "Visibility and seconds")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -424,7 +424,7 @@ Flickable {
                           : modelData === "clocks" ? WidgetConfig.clocksEnabled
                           : WidgetConfig.statsEnabled
                     icon: modelData === "seconds" ? "󰔛" : (modelData === "clocks" ? "󰥔" : "󰄨")
-                    text: modelData === "seconds" ? "Секунды" : (modelData === "clocks" ? "Часы" : "Статистика")
+                    text: modelData === "seconds" ? I18n.t("Секунды", "Seconds") : (modelData === "clocks" ? I18n.t("Часы", "Clock") : I18n.t("Статистика", "Statistics"))
                     onClicked: {
                         if (modelData === "seconds") WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
                         else if (modelData === "clocks") WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)

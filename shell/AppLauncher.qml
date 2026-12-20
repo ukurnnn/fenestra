@@ -370,7 +370,7 @@ PanelWindow {
             base.sort(compareApps)
             var out0 = []
             for (var i = 0; i < base.length; i++)
-                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? "ЗАП" : "" })
+                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? I18n.t("ЗАП", "REC") : "" })
             return out0
         }
         var scored = []
@@ -396,7 +396,7 @@ PanelWindow {
         })
         var out = []
         for (var j = 0; j < scored.length && j < launcher.maxSearchResults; j++)
-            out.push({ type: "app", app: scored[j].app, badge: launcher.isRunningByUser(scored[j].app) ? "ЗАП" : "" })
+            out.push({ type: "app", app: scored[j].app, badge: launcher.isRunningByUser(scored[j].app) ? I18n.t("ЗАП", "REC") : "" })
         return out
     }
 
@@ -488,7 +488,7 @@ PanelWindow {
             type: "conv", icon: "󰑗",
             title: shown + " " + u2,
             subtitle: String(raw).trim() + " → " + u2,
-            value: shown, badge: "КОНВ"
+            value: shown, badge: I18n.t("КОНВ", "CONV")
         }
     }
 
@@ -601,8 +601,8 @@ PanelWindow {
         var shown = launcher.formatNumber(v)
         return {
             type: "calc", icon: "󰃬", title: shown,
-            subtitle: orig + " • Enter копировать",
-            value: shown, badge: "КАЛЬК"
+            subtitle: orig + I18n.t(" • Enter копировать", " • Enter to copy"),
+            value: shown, badge: I18n.t("КАЛЬК", "CALC")
         }
     }
 
@@ -641,9 +641,9 @@ PanelWindow {
         for (var j = 0; j < scored.length && j < 5; j++) {
             var win = scored[j].w
             out.push({
-                type: "window", icon: "󰖯", badge: "ОКНО",
-                title: win.title || win.appId || "Окно",
-                subtitle: (win.appId || "Окно") + (win.workspaceId ? " · рабочий стол " + win.workspaceId : ""),
+                type: "window", icon: "󰖯", badge: I18n.t("ОКНО", "WINDOW"),
+                title: win.title || win.appId || I18n.t("Окно", "Window"),
+                subtitle: (win.appId || I18n.t("Окно", "Window")) + (win.workspaceId ? I18n.t(" · рабочий стол ", " · workspace ") + win.workspaceId : ""),
                 windowId: win.id
             })
         }
@@ -662,9 +662,9 @@ PanelWindow {
             var preview = launcher.clipPreview(it.text)
             if (preview.length > 120) preview = preview.substring(0, 120) + "…"
             out.push({
-                type: "clip", icon: "󰅇", badge: "БУФ",
+                type: "clip", icon: "󰅇", badge: I18n.t("БУФ", "CLIP"),
                 title: preview,
-                subtitle: "Буфер обмена",
+                subtitle: I18n.t("Буфер обмена", "Clipboard"),
                 clipId: it.id
             })
             if (out.length >= 4) break
@@ -681,8 +681,8 @@ PanelWindow {
             mode = "command"
             var cmd = t.substring(1).trim()
             displayItems = cmd.length === 0
-                ? [{ type: "info", icon: "󰆍", title: "Команда", subtitle: "> команда • Enter для запуска", badge: "КОМ" }]
-                : [{ type: "command", icon: "󰆍", title: cmd, subtitle: "Запустить в shell", cmd: cmd, badge: "КОМ" }]
+                ? [{ type: "info", icon: "󰆍", title: I18n.t("Команда", "Command"), subtitle: I18n.t("> команда • Enter для запуска", "> command • Enter to run"), badge: I18n.t("КОМ", "CMD") }]
+                : [{ type: "command", icon: "󰆍", title: cmd, subtitle: I18n.t("Запустить в shell", "Run in shell"), cmd: cmd, badge: I18n.t("КОМ", "CMD") }]
             resultsList.currentIndex = 0
             return
         }
@@ -691,11 +691,11 @@ PanelWindow {
             mode = "calc"
             var expr = t.substring(1).trim()
             if (expr.length === 0) {
-                displayItems = [{ type: "info", icon: "󰃬", title: "Калькулятор", subtitle: "= 2+2 • %, sqrt(), sin()", badge: "КАЛЬК" }]
+                displayItems = [{ type: "info", icon: "󰃬", title: I18n.t("Калькулятор", "Calculator"), subtitle: "= 2+2 • %, sqrt(), sin()", badge: I18n.t("КАЛЬК", "CALC") }]
             } else {
                 var res = launcher.computeCalc(expr, true)
                 if (res) displayItems = [res]
-                else displayItems = [{ type: "info", icon: "󰃬", title: "Ошибка", subtitle: expr, badge: "КАЛЬК" }]
+                else displayItems = [{ type: "info", icon: "󰃬", title: I18n.t("Ошибка", "Error"), subtitle: expr, badge: I18n.t("КАЛЬК", "CALC") }]
             }
             resultsList.currentIndex = 0
             return
@@ -705,8 +705,8 @@ PanelWindow {
             mode = "web"
             var q = t.substring(1).trim()
             displayItems = q.length === 0
-                ? [{ type: "info", icon: "󰜏", title: "Поиск в вебе", subtitle: "? запрос • откроется в браузере", badge: "ВЕБ" }]
-                : [{ type: "web", icon: "󰜏", title: q, subtitle: "Искать в DuckDuckGo", query: q, badge: "ВЕБ" }]
+                ? [{ type: "info", icon: "󰜏", title: I18n.t("Поиск в вебе", "Web search"), subtitle: I18n.t("? запрос • откроется в браузере", "? query • opens in browser"), badge: I18n.t("ВЕБ", "WEB") }]
+                : [{ type: "web", icon: "󰜏", title: q, subtitle: I18n.t("Искать в DuckDuckGo", "Search DuckDuckGo"), query: q, badge: I18n.t("ВЕБ", "WEB") }]
             resultsList.currentIndex = 0
             return
         }
@@ -715,11 +715,11 @@ PanelWindow {
             mode = "files"
             var fq = t.substring(1).trim()
             if (fq.length === 0) {
-                displayItems = [{ type: "info", icon: "󰈞", title: "Поиск файлов", subtitle: "/ имя или часть пути", badge: "ФАЙЛ" }]
+                displayItems = [{ type: "info", icon: "󰈞", title: I18n.t("Поиск файлов", "File search"), subtitle: I18n.t("/ имя или часть пути", "/ name or partial path"), badge: I18n.t("ФАЙЛ", "FILE") }]
                 resultsList.currentIndex = 0
                 return
             }
-            displayItems = [{ type: "info", icon: "󰈞", title: "Поиск файлов...", subtitle: fq, badge: "ФАЙЛ" }]
+            displayItems = [{ type: "info", icon: "󰈞", title: I18n.t("Поиск файлов...", "Searching files…"), subtitle: fq, badge: I18n.t("ФАЙЛ", "FILE") }]
             fileProc.query = fq
             var qEsc = shellQuote(fq)
             fileProc.command = ["bash", "-lc",
@@ -864,9 +864,9 @@ PanelWindow {
                     if (p === "") continue
                     var parts = p.split("/")
                     var name = parts[parts.length - 1] || p
-                    out.push({ type: "file", icon: "󰈔", title: name, subtitle: p, path: p, badge: "ФАЙЛ" })
+                    out.push({ type: "file", icon: "󰈔", title: name, subtitle: p, path: p, badge: I18n.t("ФАЙЛ", "FILE") })
                 }
-                if (out.length === 0) out.push({ type: "info", icon: "󰈞", title: "Ничего не найдено", subtitle: fileProc.query, badge: "ФАЙЛ" })
+                if (out.length === 0) out.push({ type: "info", icon: "󰈞", title: I18n.t("Ничего не найдено", "No results"), subtitle: fileProc.query, badge: I18n.t("ФАЙЛ", "FILE") })
                 launcher.displayItems = out
                 resultsList.currentIndex = 0
             }
@@ -924,7 +924,7 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
-                        placeholderText: "Окна, приложения, буфер  ·  = calc  ·  > cmd  ·  ? web  ·  / files"
+                        placeholderText: I18n.t("Окна, приложения, буфер  ·  = calc  ·  > cmd  ·  ? web  ·  / files", "Windows, apps, clipboard  ·  = calc  ·  > cmd  ·  ? web  ·  / files")
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg
                         font.family: FontConfig.family

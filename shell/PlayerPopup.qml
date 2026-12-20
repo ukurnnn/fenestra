@@ -48,9 +48,9 @@ PopupWindow {
 
     readonly property real shownPos: dragging ? dragPos : position
     readonly property real progress: length > 0 ? Math.max(0, Math.min(1, shownPos / length)) : 0
-    readonly property string playerName: player ? (player.identity || "Плеер") : ""
+    readonly property string playerName: player ? (player.identity || I18n.t("Плеер", "Player")) : ""
     readonly property bool canSeekNow: player !== null && length > 0 && player.canSeek !== false
-    readonly property string loopLabel: loopState === 1 ? "Трек" : (loopState === 2 ? "Плейлист" : "Выкл")
+    readonly property string loopLabel: loopState === 1 ? I18n.t("Трек", "Track") : (loopState === 2 ? I18n.t("Плейлист", "Playlist") : I18n.t("Выкл", "Off"))
 
     function isFreshPlayer(candidate) {
         if (!candidate || candidate.playbackState === MprisPlaybackState.Stopped) return false
@@ -509,7 +509,7 @@ PopupWindow {
                     spacing: 2
                     Text {
                         Layout.fillWidth: true
-                        text: root.trackText !== "" ? root.trackText : "Неизвестный трек"
+                        text: root.trackText !== "" ? root.trackText : I18n.t("Неизвестный трек", "Unknown track")
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((20) * FontConfig.scale)
@@ -518,7 +518,7 @@ PopupWindow {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: root.artistText !== "" ? root.artistText : "Неизвестный исполнитель"
+                        text: root.artistText !== "" ? root.artistText : I18n.t("Неизвестный исполнитель", "Unknown artist")
                         color: Theme.fgMuted
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -713,7 +713,7 @@ PopupWindow {
                     spacing: 8
                     Text {
                         visible: root.shuffle || root.loopState !== 0
-                        text: (root.shuffle ? "󰒟 Перемешивание" : "") + (root.shuffle && root.loopState !== 0 ? "  ·  " : "") + (root.loopState !== 0 ? ("󰑖 Повтор: " + root.loopLabel) : "")
+                        text: (root.shuffle ? I18n.t("󰒟 Перемешивание", "󰒟 Shuffle") : "") + (root.shuffle && root.loopState !== 0 ? "  ·  " : "") + (root.loopState !== 0 ? (I18n.t("󰑖 Повтор: ", "󰑖 Repeat: ") + root.loopLabel) : "")
                         color: Theme.fgMuted
                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                         elide: Text.ElideRight
@@ -723,7 +723,7 @@ PopupWindow {
                     Text {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        text: "Space — пауза  ·  ←/→ — перемотка  ·  Shift+←/→ — трек  ·  ↑/↓ — громкость"
+                        text: I18n.t("Space — пауза  ·  ←/→ — перемотка  ·  Shift+←/→ — трек  ·  ↑/↓ — громкость", "Space — pause  ·  ←/→ — seek  ·  Shift+←/→ — track  ·  ↑/↓ — volume")
                         color: Theme.overlay
                         font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)
                         elide: Text.ElideRight
@@ -739,8 +739,8 @@ PopupWindow {
             icon: "󰎆"
             iconSize: 30
             maxWidth: 300
-            title: "Ничего не играет"
-            hint: "Запустите музыку или видео в любом MPRIS-плеере"
+            title: I18n.t("Ничего не играет", "Nothing playing")
+            hint: I18n.t("Запустите музыку или видео в любом MPRIS-плеере", "Start playback in an MPRIS player")
         }
     }
 }
