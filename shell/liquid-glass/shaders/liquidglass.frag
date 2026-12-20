@@ -70,10 +70,10 @@ vec3 field(vec2 p) {
 #ifndef NATIVE_GLASS
 // All sampled materials share the preview's optical path. Composite transparent
 // QML layers over their backing before shading and keep Qt's premultiplied alpha.
-vec4 sampleGlass(vec2 p, vec2 bend, vec2 n, float z, float depth, float fresnel) {
+vec4 sampleGlass(vec2 p, vec2 bend, float depth, float fresnel) {
     vec2 base = region.xy + p;
     vec2 uv = (base + bend)/region.zw;
-    vec2 split = bend*optics.y/region.zw;
+    vec2 split = bend*clamp(optics.y, 0.0, 0.1)/region.zw;
     vec4 sharp = texture(backdrop,uv);
     sharp.r = texture(backdrop,uv-split).r;
     sharp.b = texture(backdrop,uv+split).b;
@@ -87,10 +87,12 @@ vec4 sampleGlass(vec2 p, vec2 bend, vec2 n, float z, float depth, float fresnel)
     c.rgb *= 1.0-optics.w*(0.36+0.82*smoothstep(0.18,0.95,lum))
                          *(0.47+0.53*face);
     c.rgb = mix(c.rgb,vec3(0.91,0.955,1.0)*c.a,(0.051+0.029*face)*finish.w);
-    vec2 reflection = (base+n*profile.x*(0.12+0.38*z*z))/region.zw;
+    // A distant mirrored tap can duplicate a line even on the flat face.
+    // Keep the soft highlight local, with zero parallax on the silhouette.
+    vec2 reflection = (base + 0.5*bend)/region.zw;
     vec4 reflected = texture(blurred,reflection);
     reflected += (1.0-reflected.a)*backing;
-    return mix(c,reflected,0.07*exp(-depth*34.)+0.30*fresnel);
+    return mix(c,reflected,(0.07+0.30*fresnel)*exp(-depth*34.));
 }
 
 #endif
@@ -123,7 +125,11 @@ void main() {
     // gradient at the neck to soften the transition as the two shapes meet.
     float inside = max(0.,-surface.x)/h;
     vec2 n = unit(surface.yz);
-    float z = sat(1.0-inside/0.315);
+    // Keep the curved part within the corner radius. Beyond the arc center
+    // the nearest edge changes abruptly and its normal is no longer unique.
+    float bevel = min(0.315*h, max(1.0, body.z));
+    float t = sat(-surface.x / bevel);
+    float z = 1.0 - t;
     float slope = z*z*inversesqrt(max(0.0005,1.0-z*z*z));
     vec3 N = normalize(vec3(surface.yz*slope,1.0));
     vec3 ray = refract(vec3(0.,0.,-1.),N,1.0/1.49);
@@ -131,16 +137,21 @@ void main() {
     // Layer-shell does not expose desktop pixels. Keep the center transparent
     // and use the refracted ray for a narrow dark/light pair at the shoulder.
     float travel = length(ray.xy) / max(-ray.z, 0.2);
-    float shoulder = smoothstep(0.0, 0.13, inside) * travel;
+    float shoulder = 4.0 * t * travel;
     vec4 glass = mix(tint, vec4(0.025, 0.035, 0.07, 1.0), 0.42*shoulder*finish.w);
     const bool textured = false;
 #else
-    vec2 bend = ray.xy / max(-ray.z,0.2) * optics.x;
+    // The path through the glass starts at zero at the rim. The refracted
+    // slope goes to zero at the flat face. For this profile and IOR the
+    // steepest fall of t * |ray.xy / ray.z| is ~0.117 per unit t. Even
+    // with 10% dispersion, 6.4 * 1.1 * 0.117 < 1 keeps samples in order.
+    float path = min(max(optics.x, 0.0) * 1.6, bevel * 6.4) * t;
+    vec2 bend = ray.xy / max(-ray.z,0.2) * path;
     float fresnel = 0.035 + 0.965*pow(max(0.,1.0-N.z),3.0);
     bool textured = profile.z>0.5;
     vec4 glass = tint;
     if (textured)
-        glass = sampleGlass(p,bend,n,z,inside,fresnel);
+        glass = sampleGlass(p,bend,inside,fresnel);
 #endif
 
     float edge = exp(-inside*34.);

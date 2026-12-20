@@ -68,3 +68,37 @@ class GlassTests(unittest.TestCase):
                                     text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertIn("GLASS_OVERLAYS_OK", result.stdout)
+
+    @unittest.skipUnless(os.getenv("FENESTRA_TEST_GLASS") == "1", "requires Quickshell and Wayland")
+    def test_refraction_does_not_fold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = shutil.copytree(GLASS, Path(tmp) / "glass")
+            script = root / "edge.qml"
+            shutil.copyfile(Path(__file__).with_name("glass-edge.qml"), script)
+            image = root / "edge.ppm"
+            result = subprocess.run(["qs", "-p", str(script)], cwd=root,
+                                    env=dict(os.environ, EDGE_IMAGE=str(image)),
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    text=True, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("EDGE_IMAGE_OK", result.stdout)
+            fmt, size, maximum, pixels = image.read_bytes().split(b"\n", 3)
+            self.assertEqual((fmt, maximum), (b"P6", b"255"))
+            w, h = map(int, size.split())
+
+            def column(x):
+                # Sample the same logical coordinates on HiDPI outputs.
+                px = int((x + 0.5) * w / 480)
+                return [pixels[(int((y + 0.5) * h / 256) * w + px) * 3] for y in range(256)]
+
+            reference = column(5)
+            for x, depth in ((120, 17), (360, 4)):
+                with self.subTest(x=x):
+                    profile = column(x)
+                    # A grayscale ramp must remain ordered across both edges.
+                    for y, (a, b) in enumerate(zip(profile, profile[1:])):
+                        self.assertGreaterEqual(b, a - 1, f"fold at y={y}")
+                        self.assertLessEqual(b, a + 10, f"jump at y={y}")
+                    self.assertAlmostEqual(profile[128], reference[128], delta=1)
+                    self.assertGreater(profile[28 + depth], reference[28 + depth] + 2)
+                    self.assertLess(profile[227 - depth], reference[227 - depth] - 2)
