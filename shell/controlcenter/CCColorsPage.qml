@@ -291,9 +291,7 @@ Flickable {
 
                                             Text {
                                                 width: parent.width
-                                                text: Theme.wallpaperOverride !== ""
-                                                    ? "Фон задан через FENESTRA_GLASS_WALLPAPER."
-                                                    : "Silk добавляет фон из превью. Отключите его, чтобы вернуть свои обои и размытие niri."
+                                                text: "Размытие, насыщенность и зерно задаёт niri: blur { passes, noise } и layer-rule background-effect."
                                                 color: Theme.fgMuted
                                                 wrapMode: Text.Wrap
                                                 font.family: FontConfig.family
@@ -312,7 +310,7 @@ Flickable {
                                                     model: [
                                                         { id: "sheen", label: "Анимация" },
                                                         { id: "blur", label: "Размытие" }
-                                                    ].concat(Theme.wallpaperOverride === "" ? [{ id: "silk", label: "Фон Silk" }] : [])
+                                                    ]
                                                     tileDelegate: Rectangle {
                                                         required property var modelData
                                                         Layout.preferredWidth: toggleGrid.tileWidth
@@ -320,8 +318,7 @@ Flickable {
                                                         width: toggleGrid.tileWidth
                                                         height: toggleGrid.tileHeight
                                                         radius: 14
-                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled
-                                                            : modelData.id === "silk" ? Theme.glassSilk : Theme.glassBlur
+                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : Theme.glassBlur
                                                         color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.chipFill
                                                         border.color: Theme.chipFillHover
                                                         border.width: 1
@@ -347,7 +344,6 @@ Flickable {
                                                             cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
                                                                 if (modelData.id === "sheen") Theme.setSheenEnabled(!Theme.sheenEnabled)
-                                                                else if (modelData.id === "silk") Theme.setGlassSilk(!Theme.glassSilk)
                                                                 else Theme.setGlassBlur(!Theme.glassBlur)
                                                             }
                                                         }

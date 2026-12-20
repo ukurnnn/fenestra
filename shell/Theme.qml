@@ -129,9 +129,9 @@ Item {
     property color bg:        root.obsidianActive ? root.solidBg : color("bg")
     property color surface:   root.obsidianActive ? root.solidSurface : color("surface")
     property color surface1:  root.obsidianActive ? root.solidSurface1 : color("surface1")
-    property color overlay:   root.silkEnabled ? "#d2ddf6" : color("overlay")
-    property color fg:        root.silkEnabled ? "#ffffff" : color("fg")
-    property color fgMuted:   root.silkEnabled ? "#e6efff" : color("fgMuted")
+    property color overlay:   color("overlay")
+    property color fg:        color("fg")
+    property color fgMuted:   color("fgMuted")
     property color accent:    color("accent")
     property color accent2:   color("accent2")
     property color green:     color("green")
@@ -146,10 +146,6 @@ Item {
     property string uiStyle: "classic"
     readonly property bool obsidianActive: root.uiStyle === "obsidian"
     readonly property bool glassEnabled: root.uiStyle === "glass"
-    property bool glassSilk: true
-    readonly property string wallpaperOverride: Quickshell.env("FENESTRA_GLASS_WALLPAPER") || ""
-    readonly property string glassWallpaper: wallpaperOverride || (glassSilk ? "" : "native")
-    readonly property bool silkEnabled: glassEnabled && glassWallpaper === ""
     property real glassOpacity: 0.75
     property real glassHighlightStrength: 1.0
     property real glassBorderStrength: 1.0
@@ -206,8 +202,9 @@ Item {
 
             // v3 → v4: убраны зерно, сила размытия и px-ширина кромки;
             // старые ключи игнорируются, параметры сбрасываются на дефолты.
-            // v5 → v6: старые параметры glassRefraction и glassAberration
-            // игнорируются. Геометрия новой линзы зависит от размера панели.
+            // v5 → v6: убраны линза и копия обоев (glassRefraction,
+            // glassAberration молча игнорируются) — стекло нативное, поверх
+            // blur композитора.
             if (v < 4) {
                 root.glassOpacity = 0.75
                 root.glassHighlightStrength = 1.0
@@ -222,9 +219,6 @@ Item {
                 if (obj.glassPreset !== undefined && !presetValid) root._uiStyleSanitized = true
                 root.glassPreset = presetValid ? preset : "balanced"
             }
-            root.glassSilk = obj.glassSilk !== false
-            if (obj.glassSilk !== undefined && typeof obj.glassSilk !== "boolean")
-                root._uiStyleSanitized = true
             if (obj.glassBlur !== undefined) {
                 if (typeof obj.glassBlur === "boolean") root.glassBlur = obj.glassBlur
                 else {
@@ -297,7 +291,6 @@ Item {
             glassHighlightStrength: root.glassHighlightStrength,
             glassBorderStrength: root.glassBorderStrength,
             glassBlur: root.glassBlur,
-            glassSilk: root.glassSilk,
             sheenEnabled: root.sheenEnabled,
             glassPreset: root.glassPreset
         }
@@ -372,7 +365,6 @@ Item {
     function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassSilk(v) { root.glassSilk = v === true; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
 

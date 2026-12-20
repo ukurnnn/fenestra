@@ -75,7 +75,6 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 | `uiStyle` | string | Interface style: `glass`, `classic`, or `obsidian`. |
 | `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
 | `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
-| `glassSilk` | boolean | Show the preview background in Glass. Defaults to `true`. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
 Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
@@ -84,25 +83,13 @@ Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "o
 
 Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Obsidian keep their solid surfaces.
 
-Glass uses the preview’s Silk shader on a static, click-through background layer on each output. Switching styles or turning off **Фон Silk** in the Glass settings reveals your original desktop. Fenestra does not rewrite your wallpaper settings. The bar shares one small texture across its islands. Other windows render their own region of Silk, so the lens can bend the same pattern without capturing the screen. Text panels use more shading for readability.
+Glass applies the preview’s rounded highlights, inner shading and cursor light to transparent shell surfaces. Niri supplies background blur. The shell does not install a background layer, capture the desktop or replace player controls. Old `glassSilk` settings are ignored.
 
-The player popup uses the preview’s capsule, including the moving highlights and merging heart. Previous, play/pause and next control the selected MPRIS player. The heart pins that player in the popup. Click it again to resume automatic selection. This is a local selection and does not change favorites in your music service.
-
-The optional `FENESTRA_GLASS_WALLPAPER` environment variable overrides the Silk toggle for that process. Choose one of these commands from the repository root.
-
-```sh
-# Keep the desktop visible through translucent panels with Niri blur.
-FENESTRA_GLASS_WALLPAPER=native qs -p shell/shell.qml
-
-# Use a matching center-cropped wallpaper texture for the top bar only.
-FENESTRA_GLASS_WALLPAPER="file://$HOME/Pictures/wallpaper.jpg" qs -p shell/shell.qml
-```
-
-The capsule keeps its own Silk texture in both modes. Control Center dialogs can refract their underlying QML content when blur is enabled. The shader cannot sample other applications’ pixels.
+The standalone preview can refract its own image. Wayland does not provide the pixels of other applications to the panel shader, so the shell uses a variant of the same shader without image samplers.
 
 Run `qs -p shell/liquid-glass/preview.qml` to test the lens in a separate window. Drag the controls, click the heart to join or separate the shapes, press Space to animate the background or use the arrow keys to change palettes. The wheel adjusts refraction, Shift + wheel adjusts frost, H hides the icons, R resets the scene and Esc exits.
 
-To compare the popup controls and preview pixel by pixel, run `FENESTRA_TEST_GLASS=1 python3 -m unittest discover -s tests -p test_glass.py -v` in a graphical session with Quickshell. The standard test suite checks the shader packs and bindings without opening a window.
+To exercise the launcher and Control Center, run `FENESTRA_TEST_GLASS=1 python3 -m unittest discover -s tests -p test_glass.py -v` in a Wayland session with Quickshell and layer-shell support. This briefly opens both windows in a temporary configuration. The standard test suite checks the shader packs and bindings without opening a window.
 
 The compiled Qt 6 shaders are checked in. After changing GLSL, rebuild them from the repository root with Qt Shader Tools:
 
@@ -110,6 +97,8 @@ The compiled Qt 6 shaders are checked in. After changing GLSL, rebuild them from
 for shader in shell/liquid-glass/shaders/*.frag; do
     "${QSB:-/usr/lib/qt6/bin/qsb}" --qt6 -o "$shader.qsb" "$shader" || exit 1
 done
+"${QSB:-/usr/lib/qt6/bin/qsb}" --qt6 -D NATIVE_GLASS \
+    -o shell/liquid-glass/shaders/native.frag.qsb shell/liquid-glass/shaders/liquidglass.frag
 ```
 
 Buttons and tiles in `glass` use translucent fills (`Theme.emphasis`, `accentButton`, `hoverButton`, `chipFill`) with light text (`onAccent`) instead of solid accent blocks. Blur strength, vibrancy and grain are configured in niri (`blur { passes, noise }` and the `background-effect` layer rule for `^quickshell`).
