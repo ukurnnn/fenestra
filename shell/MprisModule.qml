@@ -183,7 +183,7 @@ Item {
 
     Timer {
         interval: 1000
-        running: root.player !== null && root.playing
+        running: root.visible && root.player !== null && root.playing
         repeat: true
         onTriggered: {
             if (root.player) {

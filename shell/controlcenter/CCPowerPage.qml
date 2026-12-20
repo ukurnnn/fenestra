@@ -95,6 +95,14 @@ Flickable {
                                     }
                                 }
 
+                                Text {
+                                    text: "Управление сеансом"
+                                    color: Theme.fg
+                                    font.family: FontConfig.family
+                                    font.pixelSize: Math.round(14 * FontConfig.scale)
+                                    font.bold: true
+                                }
+
                                 Item {
                                     width: parent.width
                                     readonly property int rows: Math.ceil(5 / tiles.cols)
@@ -104,12 +112,12 @@ Flickable {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
-                                        readonly property int tileW: 96
+                                        readonly property real tileW: Math.max(0, (width - gap * (cols - 1)) / cols)
                                         readonly property int tileH: 80
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (tileW + gap))))
+                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (108 * FontConfig.scale + gap))))
                                         columns: cols
-                                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                        columnSpacing: gap
                                         rowSpacing: gap
 
                                         Repeater {
@@ -123,7 +131,8 @@ Flickable {
                                             delegate: Rectangle {
                                                 required property var modelData
                                                 required property int index
-                                                width: 96
+                                                Layout.preferredWidth: tiles.tileW
+                                                width: tiles.tileW
                                                 height: 80
                                                 radius: 14
                                                 color: pHoldArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
@@ -150,7 +159,7 @@ Flickable {
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
-                                                        width: 84
+                                                        width: tiles.tileW - 8
                                                         horizontalAlignment: Text.AlignHCenter
                                                         text: modelData.label
                                                         color: Theme.fg
@@ -168,6 +177,7 @@ Flickable {
                                                 MouseArea {
                                                     id: pHoldArea
                                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    enabled: cc.visible && cc.currentPage === "power"
                                                     property real holdProgress: 0
                                                     property bool fired: false
                                                     property int holdMs: 900
@@ -183,7 +193,7 @@ Flickable {
                                                         id: pHoldTimer
                                                         interval: 16; repeat: true
                                                         onTriggered: {
-                                                            if (!pHoldArea.pressed) { stop(); pHoldArea.holdProgress = 0; return }
+                                                            if (!pHoldArea.enabled || !pHoldArea.pressed || !pHoldArea.containsMouse) { stop(); pHoldArea.holdProgress = 0; return }
                                                             pHoldArea.holdProgress = Math.min(1, pHoldArea.holdProgress + (16 / pHoldArea.holdMs))
                                                             if (pHoldArea.holdProgress >= 1 && !pHoldArea.fired) {
                                                                 pHoldArea.fired = true; stop(); cc.visible = false; Quickshell.execDetached(modelData.cmd); pHoldArea.holdProgress = 0
@@ -193,6 +203,61 @@ Flickable {
                                                 }
                                             }
                                         }
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    implicitHeight: summary.implicitHeight + 28
+                                    radius: 14
+                                    color: updatesLink.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                    border.color: updatesLink.containsMouse ? Theme.accent : Theme.chipFillHover
+                                    RowLayout {
+                                        id: summary
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 14
+                                        Text {
+                                            text: "󰚰"
+                                            color: UpdatesService.errorText ? Theme.orange : Theme.accent
+                                            font.family: FontConfig.family
+                                            font.pixelSize: Math.round(24 * FontConfig.scale)
+                                        }
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: "Обновления системы"
+                                                color: Theme.fg
+                                                font.family: FontConfig.family
+                                                font.pixelSize: Math.round(13 * FontConfig.scale)
+                                                font.bold: true
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: UpdatesService.checking ? "Идёт проверка…"
+                                                    : UpdatesService.errorText ? "Проверка недоступна"
+                                                    : !UpdatesService.lastCheck ? "Ещё не проверялось"
+                                                    : UpdatesService.hasUpdates ? "Пакетов для обновления — " + UpdatesService.count
+                                                    : "Все пакеты актуальны"
+                                                color: Theme.fgMuted
+                                                font.family: FontConfig.family
+                                                font.pixelSize: Math.round(11 * FontConfig.scale)
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+                                        Text {
+                                            text: "›"
+                                            color: Theme.accent
+                                            font.family: FontConfig.family
+                                            font.pixelSize: Math.round(20 * FontConfig.scale)
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: updatesLink
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: cc.selectPage("updates")
                                     }
                                 }
                             }

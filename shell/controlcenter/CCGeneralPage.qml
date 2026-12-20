@@ -590,7 +590,7 @@ Flickable {
 
                                 Text {
                                     width: parent.width
-                                    visible: cc.settingsBusy && cc.settingsDialogMode === ""
+                                    visible: !cc.themeTransfer && cc.settingsBusy && cc.settingsDialogMode === ""
                                     text: "Сохранение резервной копии…"
                                     color: Theme.accent
                                     font.family: FontConfig.family
@@ -598,7 +598,7 @@ Flickable {
 
                                 Text {
                                     width: parent.width
-                                    visible: !cc.settingsBusy && cc.settingsStatus !== ""
+                                    visible: !cc.themeTransfer && !cc.settingsBusy && cc.settingsStatus !== ""
                                     text: cc.settingsStatus
                                     color: cc.settingsStatusOk ? Theme.fgMuted : Theme.red
                                     font.family: FontConfig.family

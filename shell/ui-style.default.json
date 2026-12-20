@@ -5,6 +5,7 @@
   "glassHighlightStrength": 1.0,
   "glassBorderStrength": 1.0,
   "glassBlur": true,
+  "glassAdaptive": true,
   "sheenEnabled": true,
   "glassPreset": "balanced"
 }

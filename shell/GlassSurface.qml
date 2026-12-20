@@ -50,6 +50,26 @@ Item {
         blocking: false
     }
 
+    // Neighbours are assigned by the bar only for contiguous islands.
+    // The left item owns the spring so both halves always agree.
+    property GlassSurface leftIsland: null
+    property GlassSurface rightIsland: null
+    readonly property bool interactive: shaderActive && visible && highlight && Theme.sheenEnabled
+    readonly property bool nearLeft: interactive && hover.hovered && hover.point.position.x < 26
+    readonly property bool nearRight: interactive && hover.hovered && hover.point.position.x > width - 26
+    readonly property real corner: Math.min(width/2, height/2, effectiveRadius)
+    property real join: interactive && rightIsland && rightIsland.interactive
+        && (nearRight || rightIsland.nearLeft) ? 1 : 0
+    Behavior on join {
+        enabled: root.interactive && !!root.rightIsland
+        SpringAnimation { spring: 4; damping: 0.40; epsilon: 0.002 }
+    }
+    PointHandler {
+        id: press
+        enabled: root.interactive
+        acceptedButtons: Qt.LeftButton
+    }
+
     // No ShaderEffectSource, hidden windows or dynamic texture loaders here.
     // In particular, opening the launcher animates its height from zero.
     ShaderEffect {
@@ -64,24 +84,31 @@ Item {
         enabled: false
         readonly property real span: Math.max(1, Math.min(root.width, root.height,
                                                    Math.max(24, root.effectiveRadius * 0.63) / 0.315))
+        property real pressure: press.active ? 1 : 0
+        Behavior on pressure {
+            enabled: root.interactive
+            SpringAnimation { spring: 5; damping: 0.34; epsilon: 0.001 }
+        }
         property real light: hover.hovered ? 1 : 0
         Behavior on light { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         property real sweep: -1
         readonly property real sweepOpacity: root.sheen && root.sheenActive && Theme.sheenEnabled
                                               ? 0.18 * root.sheenOpacity : 0
+        property vector4d joins: Qt.vector4d(root.leftIsland?.join ?? 0, root.join,
+                                              root.leftIsland?.corner ?? 0, root.rightIsland?.corner ?? 0)
         property vector4d body: Qt.vector4d(root.width, root.height, root.effectiveRadius, padding)
-        property vector4d shine: Qt.vector4d(hover.point.position.x, hover.point.position.y, light,
+        property vector4d shine: Qt.vector4d(hover.point.position.x, hover.point.position.y, light + 0.5 * pressure,
                                               root.highlight ? Theme.glassHighlightStrength : 0)
         property vector4d profile: Qt.vector4d(span, root.notch ? root.notchFlare : -1,
                                                Theme.fg.hslLightness, root.borderWidth)
         property vector4d finish: Qt.vector4d(root.borderWidth > 0 ? Theme.glassBorderStrength : 0,
-                                               sweep, sweepOpacity, Theme.glassOpacity)
+                                               sweep, sweepOpacity, Theme.glassDensity)
         property color tint: root.surfaceTint
         property color rim: root.edge
         property color glow: root.highlight ? root.innerGlow : "transparent"
         fragmentShader: Qt.resolvedUrl("liquid-glass/shaders/native.frag.qsb")
         SequentialAnimation on sweep {
-            running: lens.visible && lens.sweepOpacity > 0
+            running: lens.visible && lens.sweepOpacity > 0 && lens.shine.w > 0 && root.opacity > 0
             loops: Animation.Infinite
             NumberAnimation {
                 from: -0.5

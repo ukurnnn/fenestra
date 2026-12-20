@@ -21,6 +21,16 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 
 To reset a specific area, remove the corresponding runtime file and restart/reload Quickshell; defaults will be used again.
 
+## Control Center
+
+**Тема** groups Цвета and Шрифты. **Система** groups Питание and Обновления.
+Click a tab or press Ctrl+Tab to switch within a group. Search and IPC open
+the matching tab directly. The page IDs remain `colors`, `fonts`, `power` and `updates`.
+
+Use **Тема → Цвета → Экспорт темы** to save a `fenestra-theme-*.json` file.
+**Импорт темы** reads only the style, palette, preset settings and font, even
+from a full backup. It leaves the wallpaper, bar layout and other settings alone.
+
 ## `bar-config.json`
 
 Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: `bar-config.default.json`).
@@ -55,7 +65,7 @@ Missing or invalid `position` values fall back to `bottom`; older configs withou
 
 ## `font-config.json`
 
-Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` (default: `font-config.default.json`). The UI typeface is chosen in Control Center → "Шрифты" and applied to the whole shell (bar, popups, menus, Control Center).
+Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` (default: `font-config.default.json`). The UI typeface is chosen in Control Center → "Тема" → "Шрифты" and applied to the whole shell (bar, popups, menus, Control Center).
 
 | Field | Type | Description |
 |---|---|---|
@@ -74,6 +84,7 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 | `uiStyleVersion` | number | Config schema version (current: `6`). |
 | `uiStyle` | string | Interface style: `glass`, `classic`, or `obsidian`. |
 | `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
+| `glassAdaptive` | boolean | Adjust glass density using palette contrast and blur state without sampling the desktop. Defaults to `true`. |
 | `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 

@@ -48,12 +48,12 @@ Item {
         return false
     }
 
-    function applyConfigText(txt, fromDefault) {
     function loadDefaults() {
         if (defaultCfgFile.preload) defaultCfgFile.reload()
         else defaultCfgFile.preload = true
     }
 
+    function applyConfigText(txt, fromDefault) {
         var text = (txt || "").trim()
         if (text === "") return false
         try {

@@ -61,6 +61,19 @@ ShellRoot {
                 })
             } else if (step === 2) {
                 if (launcher.visible || center.currentPage !== "colors" || !center.activeLoader.item) return
+                if (center.sections.length !== 10 || center.sectionTabs.length !== 2) return
+                center.moveSidebar(1)
+            } else if (step === 3) {
+                if (center.currentPage !== "fonts" || center.sectionId !== "colors" || !center.activeLoader.item) return
+                center.openPage("power")
+            } else if (step === 4) {
+                if (center.currentPage !== "power" || center.sectionTabs.length !== 2) return
+                center.openSearch("обновления")
+                if (!center.searchResults.length) return
+                center.gotoSearchResult(center.searchResults[0].page)
+            } else if (step === 5) {
+                if (center.currentPage !== "updates" || center.sectionId !== "power" ||
+                        !center.activeLoader.item || center.searchQuery !== "") return
                 center.openSearch("test")
             } else {
                 if (center.searchQuery !== "test") return

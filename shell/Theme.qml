@@ -150,6 +150,14 @@ Item {
     property real glassHighlightStrength: 1.0
     property real glassBorderStrength: 1.0
     property bool glassBlur: true
+    property bool glassAdaptive: true
+    // Use the palette as a brightness estimate without capturing the desktop.
+    readonly property real glassDensity: {
+        if (!root.glassAdaptive) return root.glassOpacity
+        const luma = root.bg.r * 0.213 + root.bg.g * 0.715 + root.bg.b * 0.072
+        const contrast = root.fg.hslLightness > 0.5 ? 1 - luma : luma
+        return Math.min(1, root.glassOpacity * (1.18 - 0.24 * contrast + (root.glassBlur ? 0 : 0.12)))
+    }
     property bool sheenEnabled: true
     property int uiRevision: 0
     property string glassPreset: "balanced"
@@ -219,6 +227,7 @@ Item {
                 if (obj.glassPreset !== undefined && !presetValid) root._uiStyleSanitized = true
                 root.glassPreset = presetValid ? preset : "balanced"
             }
+            root.glassAdaptive = obj.glassAdaptive !== false
             if (obj.glassBlur !== undefined) {
                 if (typeof obj.glassBlur === "boolean") root.glassBlur = obj.glassBlur
                 else {
@@ -291,6 +300,7 @@ Item {
             glassHighlightStrength: root.glassHighlightStrength,
             glassBorderStrength: root.glassBorderStrength,
             glassBlur: root.glassBlur,
+            glassAdaptive: root.glassAdaptive,
             sheenEnabled: root.sheenEnabled,
             glassPreset: root.glassPreset
         }
@@ -365,6 +375,7 @@ Item {
     function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
+    function setGlassAdaptive(v) { root.glassAdaptive = v === true; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
 

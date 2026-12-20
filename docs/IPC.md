@@ -19,7 +19,7 @@ The launcher and Control Center share exclusive keyboard focus. Opening one clos
 
 | Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()`, `isOpen()`, `open(page)`, `search(query)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
+| `controlcenter` | `toggle()`, `isOpen()`, `current()` (selected page id), `open(page)`, `search(query)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
 | `launcher` | `toggle()`, `isOpen()` | `qs ipc call launcher toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |

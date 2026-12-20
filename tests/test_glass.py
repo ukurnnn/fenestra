@@ -29,6 +29,8 @@ class GlassTests(unittest.TestCase):
                 self.assertEqual(len(payload), int.from_bytes(data[:4], "big"))
                 glsl = source.read_text()
                 block = glsl.split("uniform buf {", 1)[1].split("};", 1)[0]
+                # The native-only branch has its own binding check below.
+                block = re.sub(r"#else.*?#endif", "", block, flags=re.S)
                 names = re.findall(r"\b\w+\s+(\w+)\s*;", block)
                 names += re.findall(r"uniform sampler2D\s+(\w+)\s*;", glsl)
                 for name in names:
@@ -41,7 +43,7 @@ class GlassTests(unittest.TestCase):
         surface = (GLASS.parent / "GlassSurface.qml").read_text()
         self.assertIn("liquid-glass/shaders/native.frag.qsb", surface)
         native = zlib.decompress((GLASS / "shaders/native.frag.qsb").read_bytes()[4:])
-        for name in ("body", "shine", "profile", "finish", "tint", "rim", "glow"):
+        for name in ("body", "shine", "profile", "finish", "tint", "rim", "glow", "joins"):
             self.assertTrue(name.encode("utf-16-be") in native, name)
             self.assertRegex(surface, rf"property\s+\w+\s+{name}\s*:")
         for name in ("backdrop", "blurred"):

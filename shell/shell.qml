@@ -40,6 +40,7 @@ ShellRoot {
         function open(page: string): void { controlCenter.openPage(page) }
         function search(query: string): void { controlCenter.openSearch(query) }
         function isOpen(): bool { return controlCenter.visible }
+        function current(): string { return controlCenter.currentPage }
     }
 
     IpcHandler {
@@ -172,6 +173,8 @@ ShellRoot {
         })
 
         function resetItemAnchors(item) {
+            item.leftIsland = null
+            item.rightIsland = null
             item.anchors.left = undefined
             item.anchors.right = undefined
             item.anchors.top = undefined
@@ -276,6 +279,12 @@ ShellRoot {
                         }
                     } else if (side === "center") {
                         item.anchors.horizontalCenter = mainPanel.contentItem.horizontalCenter
+                    }
+                    if (prev && style === "islands") {
+                        const left = side === "left" ? prev : item
+                        const right = side === "left" ? item : prev
+                        left.rightIsland = right
+                        right.leftIsland = left
                     }
                     prev = item
                 }
@@ -551,7 +560,7 @@ ShellRoot {
                 CavaModule {
                     id: cavaRow
                     anchors.verticalCenter: parent.verticalCenter
-                    active: mprisContent.player !== null && mprisContent.player.isPlaying === true && Dependencies.available("cava")
+                    active: mprisIsland.visible && mprisContent.player !== null && mprisContent.player.isPlaying === true && Dependencies.available("cava")
                 }
             }
         }
