@@ -75,6 +75,7 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 | `uiStyle` | string | Interface style: `glass`, `classic`, or `obsidian`. |
 | `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
 | `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
+| `glassSilk` | boolean | Show the preview background in Glass. Defaults to `true`. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
 Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
@@ -83,17 +84,25 @@ Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "o
 
 Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Obsidian keep their solid surfaces.
 
-The shell and the interactive preview use the same material in `shell/liquid-glass/`. On transparent Wayland surfaces, Niri blurs the actual desktop and the shader draws the rounded edge, inner shading and cursor highlights. The shader cannot sample other applications' pixels. Control Center dialogs can refract their own underlying QML content while blur is enabled. No screen capture is required.
+Glass uses the preview’s Silk shader on a static, click-through background layer on each output. Switching styles or turning off **Фон Silk** in the Glass settings reveals your original desktop. Fenestra does not rewrite your wallpaper settings. The bar shares one small texture across its islands. Other windows render their own region of Silk, so the lens can bend the same pattern without capturing the screen. Text panels use more shading for readability.
 
-To refract a static wallpaper across the top bar, set `FENESTRA_GLASS_WALLPAPER` to a local image URL before starting Quickshell. For example, from the repository root:
+The player popup uses the preview’s capsule, including the moving highlights and merging heart. Previous, play/pause and next control the selected MPRIS player. The heart pins that player in the popup. Click it again to resume automatic selection. This is a local selection and does not change favorites in your music service.
+
+The optional `FENESTRA_GLASS_WALLPAPER` environment variable overrides the Silk toggle for that process. Choose one of these commands from the repository root.
 
 ```sh
+# Keep the desktop visible through translucent panels with Niri blur.
+FENESTRA_GLASS_WALLPAPER=native qs -p shell/shell.qml
+
+# Use a matching center-cropped wallpaper texture for the top bar only.
 FENESTRA_GLASS_WALLPAPER="file://$HOME/Pictures/wallpaper.jpg" qs -p shell/shell.qml
 ```
 
-The bar uses one shared strip of the image with a centered, aspect-preserving crop. Leave the variable unset for live compositor transparency or a changing wallpaper.
+The capsule keeps its own Silk texture in both modes. Control Center dialogs can refract their underlying QML content when blur is enabled. The shader cannot sample other applications’ pixels.
 
 Run `qs -p shell/liquid-glass/preview.qml` to test the lens in a separate window. Drag the controls, click the heart to join or separate the shapes, press Space to animate the background or use the arrow keys to change palettes. The wheel adjusts refraction, Shift + wheel adjusts frost, H hides the icons, R resets the scene and Esc exits.
+
+To compare the popup controls and preview pixel by pixel, run `FENESTRA_TEST_GLASS=1 python3 -m unittest discover -s tests -p test_glass.py -v` in a graphical session with Quickshell. The standard test suite checks the shader packs and bindings without opening a window.
 
 The compiled Qt 6 shaders are checked in. After changing GLSL, rebuild them from the repository root with Qt Shader Tools:
 

@@ -10,7 +10,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 optics;     // lens depth, dispersion, blur mix, shading
     vec4 shine;      // pointer position, pointer energy, specular gain
     vec4 profile;    // optical scale, notch flare or -1, textured, rim width
-    vec4 finish;     // rim strength, sweep position and opacity
+    vec4 finish;     // rim strength, sweep position, sweep opacity, tint density
     vec4 tint;       // Qt passes premultiplied colors
     vec4 rim;
     vec4 glow;
@@ -57,8 +57,8 @@ vec3 field(vec2 p) {
     return m;
 }
 
-// No desktop sampling: on layer-shell surfaces this branch is skipped.
-// The compositor supplies the real, changing background through the alpha channel.
+// All sampled materials share the preview's optical path. Composite transparent
+// QML layers over their backing before shading and keep Qt's premultiplied alpha.
 vec4 sampleGlass(vec2 p, vec2 bend, vec2 n, float z, float depth, float fresnel) {
     vec2 base = region.xy + p;
     vec2 uv = (base + bend)/region.zw;
@@ -69,13 +69,17 @@ vec4 sampleGlass(vec2 p, vec2 bend, vec2 n, float z, float depth, float fresnel)
     vec4 soft = texture(blurred,uv);
     float frost = optics.z*(0.12+0.88*smoothstep(0.024,0.227,depth));
     vec4 c = mix(sharp,soft,frost);
+    c += (1.0-c.a)*backing;
+    float face = smoothstep(0.0,0.19,depth);
     float lum = luma(c.rgb);
     c.rgb = mix(vec3(lum),c.rgb,1.11);
     c.rgb *= 1.0-optics.w*(0.36+0.82*smoothstep(0.18,0.95,lum))
-                         *(0.47+0.53*smoothstep(0.0,0.19,depth));
+                         *(0.47+0.53*face);
+    c.rgb = mix(c.rgb,vec3(0.91,0.955,1.0)*c.a,(0.051+0.029*face)*finish.w);
     vec2 reflection = (base+n*profile.x*(0.12+0.38*z*z))/region.zw;
-    c = mix(c,texture(blurred,reflection),0.07*exp(-depth*34.)+0.30*fresnel);
-    return vec4(clamp(c.rgb,vec3(0.),vec3(c.a)),c.a);
+    vec4 reflected = texture(blurred,reflection);
+    reflected += (1.0-reflected.a)*backing;
+    return mix(c,reflected,0.07*exp(-depth*34.)+0.30*fresnel);
 }
 
 void main() {
@@ -106,21 +110,14 @@ void main() {
     vec3 ray = refract(vec3(0.,0.,-1.),N,1.0/1.49);
     vec2 bend = ray.xy / max(-ray.z,0.2) * optics.x;
     float fresnel = 0.035 + 0.965*pow(max(0.,1.0-N.z),3.0);
-    vec4 glass = vec4(0.);
-    if (profile.z>0.5)
+    bool textured = profile.z>0.5;
+    vec4 glass = tint;
+    if (textured)
         glass = sampleGlass(p,bend,n,z,inside,fresnel);
-    glass += (1.-glass.a)*backing;
-    glass = tint + (1.-tint.a)*glass;
-    vec4 top = glow * (0.32*exp(-p.y/min(16.,h*0.22)));
-    glass = top + (1.-top.a)*glass;
 
-    // Inner occlusion also works over native Niri blur, without baking in
-    // a wallpaper or taking a screenshot of windows beneath the panel.
     float edge = exp(-inside*34.);
-    float width = max(0.0085*h,0.72*profile.w);
-    float lip = 1.-smoothstep(0.18*width,width+0.45*aa,-surface.x);
     float occlusion = 0.285*exp(-sq((inside-0.036)/0.028))*finish.x;
-    glass = mix(glass,vec4(0.014,0.023,0.048,1.),occlusion);
+    glass = mix(glass,vec4(0.,0.,0.,1.),occlusion);
 
     vec2 delta = (p-shine.xy)/h;
     float energy = shine.z*exp(-dot(delta,delta)*1.25);
@@ -128,21 +125,34 @@ void main() {
     float axial = dot(n,dir);
     float lobe = pow(abs(axial),4.0);
     float skim = pow(abs(dot(n,unit(vec2(0.94,-0.34)))),12.0);
+    float d = surface.x;
+    float border = 1.0-smoothstep(0.002*h,0.0085*h*max(1.,profile.w)+0.45*aa,-d);
     float thread = exp(-sq((inside-0.012)/0.0045));
-    float contour = (0.12+0.94*lobe+0.40*skim)*lip + (0.05+0.41*lobe)*thread;
-    // Preserve colored urgency, media and widget-edit outlines.
-    vec3 line = mix(vec3(1.),rim.rgb/max(rim.a,0.001),rim.a);
-    glass = mix(glass,vec4(line,1.),sat(finish.x*max(contour,rim.a*lip)));
-    float glare = (0.18+0.26*lobe+0.27*skim)*edge;
-    glare += 0.13*exp(-sq((inside-0.056)/0.020))*(0.25+0.75*lobe);
-    glare += 0.13*pow(max(0.,-n.y),4.)*exp(-inside*9.);
-    glare += energy*(0.14+0.63*exp(-inside*12.));
-    glare += 0.06*pow(abs(n.y),3.)*exp(-sq((inside-0.058)/0.052));
-    glare += 0.17*fresnel+0.04*z;
+    float reflection = 0.13*exp(-sq((inside-0.056)/0.020)) * (0.25+0.75*lobe);
+    float contour = (0.12+0.94*lobe+0.40*skim)*border + (0.05+0.41*lobe)*thread;
+    float glare = contour*finish.x + (0.18+0.26*lobe+0.27*skim)*edge*shine.w;
+    glare += shine.w*(reflection + 0.13*pow(max(0.,-n.y),4.)*exp(-inside*9.));
+    glare += shine.w*energy*(0.14+0.63*exp(-inside*12.));
+    glare += shine.w*0.06*pow(abs(n.y),3.)*exp(-sq((inside-0.058)/0.052));
     if (finish.z>0.) {
         float sweep = (p.x+0.28*(p.y-0.5*body.y))/body.x - finish.y;
-        glare += finish.z*exp(-sq(sweep/0.063));
+        glare += shine.w*finish.z*exp(-sq(sweep/0.063));
     }
-    glass = mix(glass,vec4(1.),sat(glare*shine.w));
+    glass = mix(glass,vec4(1.),sat(glare));
+    vec3 caustic = vec3(0.122,0.141,0.160)*pow(abs(axial),14.0)*edge
+                 + vec3(0.022,0.032,0.039)*(1.0-smoothstep(0.04,0.34,inside));
+    caustic *= shine.w;
+    glass.rgb += caustic;
+    glass.a += (1.0-glass.a)*caustic.b;
+
+    // Colored notification edges and media accents remain visible without
+    // flattening the directional highlights with a second white outline.
+    if (rim.r!=rim.g || rim.g!=rim.b)
+        glass = mix(glass,rim+(1.-rim.a)*glass,border*finish.x);
+    if (!textured || glow.r!=glow.g || glow.g!=glow.b) {
+        vec4 top = glow*(0.32*exp(-max(0.,p.y)/min(16.,h*0.22)));
+        glass = top+(1.-top.a)*glass;
+    }
+    glass.rgb = clamp(glass.rgb,vec3(0.),vec3(glass.a));
     fragColor = mix(under,glass,mask)*qt_Opacity;
 }

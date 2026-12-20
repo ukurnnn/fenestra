@@ -45,6 +45,7 @@ PanelWindow {
     }
 
     GlassSurface {
+        screenOffset: Qt.point(0, Screen.height - root.height)
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom

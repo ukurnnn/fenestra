@@ -11,8 +11,8 @@ ShaderEffectSource {
     readonly property alias blurred: vertical
     readonly property real stepSize: Math.max(0, blurRadius) / 2.95
     readonly property real reduction: Math.max(1, stepSize)
-    readonly property real w: Math.max(1, sourceItem ? sourceItem.width : 1)
-    readonly property real h: Math.max(1, sourceItem ? sourceItem.height : 1)
+    readonly property real w: Math.max(1, sourceRect.width > 0 ? sourceRect.width : (sourceItem?.width ?? 1))
+    readonly property real h: Math.max(1, sourceRect.height > 0 ? sourceRect.height : (sourceItem?.height ?? 1))
     readonly property size reduced: Qt.size(Math.max(1, Math.ceil(w / reduction)),
                                            Math.max(1, Math.ceil(h / reduction)))
     ShaderEffectSource {

@@ -12,7 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tests for profiles, first-run and niri-binds; a test that checks the bar module list against `BarConfig.qml`.
 
 ### Changed
-- The Glass style and interactive lens demo now share one shader. Control Center dialogs refract their background, and the top bar can use a shared wallpaper texture. Run `qs -p shell/liquid-glass/preview.qml` to try the effect.
+- Glass now uses the preview’s Silk background and refraction on panels and the bar. Turn off **Фон Silk** in Glass settings to keep your desktop wallpaper visible.
+- The player popup and `qs -p shell/liquid-glass/preview.qml` share the same playback capsule. The heart pins the selected player in the popup.
 
 ### Fixed
 - Importing a settings backup (or applying a profile) dropped the **Updates** module from the bar.
