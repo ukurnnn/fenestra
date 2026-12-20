@@ -1,0 +1,22 @@
+layer-rule {
+    match namespace="^fenestra-controlcenter-glass$"
+    geometry-corner-radius 20
+    background-effect {
+        blur true
+        xray false
+        liquid-glass {
+            refraction-strength 5.0
+            power-factor 2
+            refraction-power 1.0
+            glow-weight 0.0001
+            edge-lighting 0.35
+            saturation 1.08
+            vibrancy 0.2
+            adaptive-dim 0.62
+            adaptive-boost 0.0
+            physical-refraction 0
+            lens-distortion 0.16
+            fringing 0.08
+        }
+    }
+}

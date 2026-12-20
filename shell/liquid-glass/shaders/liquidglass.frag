@@ -19,6 +19,7 @@ layout(std140, binding = 0) uniform buf {
 #ifndef NATIVE_GLASS
     vec4 backing;
 #else
+    vec2 material;   // reading surface, compositor refraction
     vec4 joins;      // left/right spring progress, adjacent corner radii
 #endif
 };
@@ -153,6 +154,20 @@ void main() {
     vec3 medium = mix(vec3(0.94,0.96,1.0), vec3(0.018,0.028,0.062), smoothstep(0.30,0.70,profile.z));
     vec4 glass = mix(tint, vec4(medium,1.0), absorption);
 
+    // Give text a stable backing while leaving a clear curved shoulder.
+    // The opt-in compositor already attenuates bright pixels behind the glass.
+    if (material.x > 0.5) {
+        float dark = smoothstep(0.35,0.65,profile.z);
+        vec3 ink = mix(vec3(0.97,0.98,1.),vec3(0.037,0.054,0.097),dark);
+        float thickness = sqrt(sat(t*(2.-t)));
+        float weight = mix(0.43,0.94,thickness);
+        float veil = mix(0.52,0.20,material.y) + finish.w*0.40;
+        glass = vec4(ink,1.) * (weight*veil);
+        float sky = sq(sat(1.-0.74*uv.x-uv.y));
+        float spill = sq(sat(uv.x+0.64*uv.y-0.64));
+        glass = mix(glass,vec4(0.71,0.84,1.,1.),(0.11*sky+0.065*spill)*shine.w);
+    }
+
     vec2 toLight = (shine.xy-p) / mix(60.,155.,panel);
     float cursor = shine.z > 0.0 ? shine.z * exp(-dot(toLight,toLight)) : 0.0;
     float sweep = (p.x + 0.28*(p.y-0.5*body.y))/body.x - finish.y;
@@ -197,6 +212,17 @@ void main() {
         glass = mix(glass, vec4(1.), sat(spec*aperture));
         if (rim.r!=rim.g || rim.g!=rim.b)
             glass = mix(glass, rim+(1.-rim.a)*glass, line*finish.x);
+    }
+    if (material.x > 0.5 && t < 1.) {
+        // A tightly focused reflection travels around the curved corners.
+        vec2 normal = surface.yz;
+        float oblique = abs(dot(normal,unit(vec2(0.55,0.84))));
+        float arc = abs(2.*normal.x*normal.y);
+        float fresnel = pow(1.-t,5.);
+        float focus = exp(-sq((depth-3.1)/1.35));
+        float energy = (0.52*fresnel + 0.28*focus)*(0.16+0.84*oblique);
+        vec3 lightColor = mix(vec3(0.49,0.77,1.),vec3(1.,0.93,0.82),uv.x);
+        glass = mix(glass,vec4(lightColor,1.),sat(energy*(0.5+1.3*arc)*shine.w));
     }
     vec4 top = glow * (0.24*exp(-max(0.,p.y)/min(16.,profile.x*0.22)));
     glass = top+(1.-top.a)*glass;

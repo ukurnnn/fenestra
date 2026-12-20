@@ -137,6 +137,18 @@ layer-rule {
 
 `xray false` blurs what is actually under the surface; `noise 0.000` removes grain.
 
+### Optional Control Center refraction
+
+The Glass style works on stock Niri. A denser center keeps labels legible while the curved edge catches light. No extra compositor or desktop capture is required.
+
+For real refraction behind the Control Center, use a separate [Niri-glass](https://github.com/zaroutt/Niri-glass) session. Tested with overlay `72ee163` on Niri 26.04 (`49fc611`). Keep the following settings out of your normal session.
+
+1. Copy the [layer rule](examples/control-center-niri-glass.kdl) into the test compositor's config. Only the dedicated backing layer matches. Remove any older experimental liquid-glass rule targeting the full-screen `quickshell-controlcenter` surface.
+2. Launch the test shell from the checkout with `FENESTRA_NIRI_GLASS=1 qs -p shell/shell.qml`.
+3. Select Glass, enable blur and use a dark palette with light text. The example dims bright backgrounds. The screenshots used two blur passes, offset 2.5 and noise 0.01. These are global compositor options and the example leaves them unchanged.
+
+The optional surface tracks the panel size and position. It accepts no input. The original overlay handles keyboard focus, dragging, dialogs and clicks outside the panel. Light palettes with dark text, disabled blur and non-glass styles skip the extra surface. Restart the shell without the environment variable to revert. The variable is an explicit opt-in, so only set it when the patched compositor and layer rule are both available.
+
 ## Color presets
 
 Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):

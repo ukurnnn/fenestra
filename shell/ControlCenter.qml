@@ -19,8 +19,35 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    // Refraction follows the geometry of the layer, not its blur region.
+    // Keep input, dialogs and the outside click target on the original overlay.
+    readonly property bool useGlassLayer: Quickshell.env("FENESTRA_NIRI_GLASS") === "1"
+        && Theme.glassEnabled && Theme.glassBlur && Theme.fg.hslLightness > 0.5
+
+    LazyLoader {
+        active: root.visible && root.useGlassLayer && panel.width > 0 && panel.height > 0
+        PanelWindow {
+            id: backing
+            screen: root.screen
+            anchors { top: true; left: true }
+            margins { top: Math.round(panel.y); left: Math.round(panel.x) }
+            implicitWidth: Math.round(panel.width)
+            implicitHeight: Math.round(panel.height)
+            exclusiveZone: 0
+            color: "transparent"
+            mask: Region {}
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            visible: false
+            Component.onCompleted: {
+                backing.WlrLayershell.namespace = "fenestra-controlcenter-glass"
+                backing.visible = true
+            }
+        }
+    }
+
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null; radius: panel.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.useGlassLayer ? panel : null; radius: panel.radius }
     }
 
     property var panelWindow: null
@@ -1812,6 +1839,8 @@ PanelWindow {
 
     GlassSurface {
         id: panel
+        readingSurface: true
+        compositorGlass: root.useGlassLayer
         x: Math.round((parent.width - width) / 2 + root.panelOffsetX)
         y: Math.round((parent.height - height) / 2 + root.panelOffsetY)
         width: Math.min(860, parent.width - 40)

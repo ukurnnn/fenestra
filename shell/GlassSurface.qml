@@ -15,6 +15,8 @@ Item {
     readonly property real effectiveRadius: Theme.obsidianActive ? Theme.uiRadius : root.radius
     property int borderWidth: 1
     property bool highlight: true
+    property bool readingSurface: false
+    property bool compositorGlass: false
     // Чёлка/капля: поверхность притоплена к верхней кромке, верхние углы
     // вогнутые (вытекает сверху), нижние — обычное скругление.
     property bool notch: false
@@ -103,6 +105,7 @@ Item {
                                                Theme.fg.hslLightness, root.borderWidth)
         property vector4d finish: Qt.vector4d(root.borderWidth > 0 ? Theme.glassBorderStrength : 0,
                                                sweep, sweepOpacity, Theme.glassDensity)
+        property vector2d material: Qt.vector2d(root.readingSurface ? 1 : 0, root.compositorGlass ? 1 : 0)
         property color tint: root.surfaceTint
         property color rim: root.edge
         property color glow: root.highlight ? root.innerGlow : "transparent"
@@ -124,7 +127,8 @@ Item {
         anchors.fill: parent
         visible: !root.notch && !root.shaderActive
         radius: root.effectiveRadius
-        color: root.surfaceTint
+        color: root.readingSurface && root.glass
+            ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Math.min(1, 0.53 + 0.36 * Theme.glassDensity)) : root.surfaceTint
         border.width: root.borderWidth
         border.color: root.edge
         Behavior on border.color {

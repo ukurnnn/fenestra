@@ -43,7 +43,7 @@ class GlassTests(unittest.TestCase):
         surface = (GLASS.parent / "GlassSurface.qml").read_text()
         self.assertIn("liquid-glass/shaders/native.frag.qsb", surface)
         native = zlib.decompress((GLASS / "shaders/native.frag.qsb").read_bytes()[4:])
-        for name in ("body", "shine", "profile", "finish", "tint", "rim", "glow", "joins"):
+        for name in ("body", "shine", "profile", "finish", "tint", "rim", "glow", "material", "joins"):
             self.assertTrue(name.encode("utf-16-be") in native, name)
             self.assertRegex(surface, rf"property\s+\w+\s+{name}\s*:")
         for name in ("backdrop", "blurred"):
