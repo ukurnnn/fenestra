@@ -21,8 +21,12 @@ PanelWindow {
 
     // Refraction follows the geometry of the layer, not its blur region.
     // Keep input, dialogs and the outside click target on the original overlay.
-    readonly property bool useGlassLayer: Quickshell.env("FENESTRA_NIRI_GLASS") === "1"
-        && Theme.glassEnabled && Theme.glassBlur && Theme.fg.hslLightness > 0.5
+    readonly property bool useGlassLayer: Theme.controlCenterRefraction
+
+    // Keep contrast local to the controls so the clear rim remains visible.
+    readonly property color labelInk: useGlassLayer ? "#ffffff" : Theme.fg
+    readonly property color detailInk: useGlassLayer ? "#eef3ff" : Theme.fgMuted
+    readonly property color groupFill: useGlassLayer ? "#54081321" : Theme.chipFill
 
     LazyLoader {
         active: root.visible && root.useGlassLayer && panel.width > 0 && panel.height > 0
@@ -1898,7 +1902,7 @@ PanelWindow {
                 Layout.preferredWidth: 190
                 Layout.fillHeight: true
                 radius: 14
-                color: Theme.glassCard
+                color: root.useGlassLayer ? root.groupFill : Theme.glassCard
                 border.color: Theme.glassBorder
                 border.width: Theme.glassEnabled && !Theme.obsidianActive ? 1 : 0
                 // Высоту панели задаёт контент страницы или sidebarMinHeight;
@@ -1917,7 +1921,7 @@ PanelWindow {
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 10
                         text: I18n.t("Центр управления", "Control Center")
-                        color: Theme.fg
+                        color: root.labelInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((13) * FontConfig.scale)
                         font.bold: true
@@ -1948,7 +1952,7 @@ PanelWindow {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "󰍉"
-                                color: searchInput.activeFocus ? Theme.accent : Theme.fgMuted
+                                color: searchInput.activeFocus ? Theme.accent : root.detailInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((13) * FontConfig.scale)
                             }
@@ -1957,7 +1961,7 @@ PanelWindow {
                                 id: searchInput
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 46
-                                color: Theme.fg
+                                color: root.labelInk
                                 selectionColor: Theme.accent
                                 selectedTextColor: Theme.onAccent
                                 font.family: FontConfig.family
@@ -1990,7 +1994,7 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: searchInput.text === ""
                                     text: I18n.t("Поиск настроек", "Search settings")
-                                    color: Theme.fgMuted
+                                    color: root.detailInk
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)
                                 }
@@ -2000,7 +2004,7 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: searchInput.text !== ""
                                 text: "󰅖"
-                                color: clearSearchArea.containsMouse ? Theme.red : Theme.fgMuted
+                                color: clearSearchArea.containsMouse ? Theme.red : root.detailInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((12) * FontConfig.scale)
                                 MouseArea {
@@ -2104,14 +2108,14 @@ PanelWindow {
                                                 Layout.preferredWidth: 18
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: menuRow.modelData.icon
-                                                color: menuRow.active ? Theme.accent : Theme.fg
+                                                color: menuRow.active ? Theme.accent : root.labelInk
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(16 * FontConfig.scale)
                                             }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: menuRow.modelData.title
-                                                color: menuRow.active || sideMouse.containsMouse ? Theme.fg : Theme.fgMuted
+                                                color: menuRow.active || sideMouse.containsMouse ? root.labelInk : root.detailInk
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(12 * FontConfig.scale)
                                                 font.bold: menuRow.active
@@ -2122,7 +2126,7 @@ PanelWindow {
                                                 text: ""
                                                 rotation: menuRow.expanded ? 180 : 0
                                                 Behavior on rotation { enabled: Theme.sheenEnabled; NumberAnimation { duration: 150 } }
-                                                color: Theme.fg
+                                                color: root.labelInk
                                                 font.family: FontConfig.family
                                                 font.pixelSize: 16
                                             }
@@ -2157,7 +2161,7 @@ PanelWindow {
                                     text: root.searchResults.length === 0
                                         ? I18n.t("Ничего не найдено", "No results")
                                         : (I18n.t("Найдено: ", "Results: ") + root.searchResults.length)
-                                    color: Theme.fgMuted
+                                    color: root.detailInk
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((10) * FontConfig.scale)
                                 }
@@ -2190,7 +2194,7 @@ PanelWindow {
                                         Text {
                                             width: parent.width
                                             text: searchItem.modelData.label
-                                            color: (searchItem.selected || searchItem.hov) ? Theme.onAccent : Theme.fg
+                                            color: (searchItem.selected || searchItem.hov) ? Theme.onAccent : root.labelInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((11) * FontConfig.scale)
                                             font.bold: true
@@ -2199,7 +2203,7 @@ PanelWindow {
                                         Text {
                                             width: parent.width
                                             text: root.labelForPage(searchItem.modelData.page)
-                                            color: (searchItem.selected || searchItem.hov) ? Theme.onAccent : Theme.fgMuted
+                                            color: (searchItem.selected || searchItem.hov) ? Theme.onAccent : root.detailInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((9) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -2253,7 +2257,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: root.currentEntry.label
                             elide: Text.ElideRight
-                            color: Theme.fg
+                            color: root.labelInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((17) * FontConfig.scale)
                             font.bold: true
@@ -2278,7 +2282,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
-                                color: closeArea.containsMouse ? Theme.onAccent : Theme.fgMuted
+                                color: closeArea.containsMouse ? Theme.onAccent : root.detailInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                             MouseArea {
                                 id: closeArea
@@ -2455,7 +2459,7 @@ PanelWindow {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: (root.sectionTabs.length > 1 ? I18n.t("Ctrl+Tab — сменить подпункт     ", "Ctrl+Tab — next item     ") : "") + I18n.t("Esc — закрыть", "Esc — close")
-                        color: Theme.fgMuted
+                        color: root.detailInk
                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                 }
             }

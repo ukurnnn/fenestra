@@ -27,7 +27,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 12
-                                    color: Theme.chipFill
+                                    color: cc.groupFill
                                     implicitHeight: curSchemeCol.implicitHeight + 20
 
                                     Column {
@@ -38,7 +38,7 @@ Flickable {
 
                                         Text {
                                             text: I18n.t("Текущая схема", "Current palette")
-                                            color: Theme.fg
+                                            color: cc.labelInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((13) * FontConfig.scale)
                                             font.bold: true
@@ -80,7 +80,7 @@ Flickable {
                                                     Text {
                                                         anchors.centerIn: parent
                                                         text: modelData
-                                                        color: Theme.fg
+                                                        color: cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round(11 * FontConfig.scale)
                                                     }
@@ -98,7 +98,7 @@ Flickable {
                                             width: parent.width
                                             visible: cc.themeTransfer && cc.settingsStatus !== ""
                                             text: cc.settingsStatus
-                                            color: cc.settingsStatusOk ? Theme.fg : Theme.red
+                                            color: cc.settingsStatusOk ? cc.labelInk : Theme.red
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round(11 * FontConfig.scale)
                                             wrapMode: Text.WrapAnywhere
@@ -127,7 +127,7 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 24
                                                     text: cc.themeApplyMessage !== "" ? cc.themeApplyMessage : (cc.themeApplyBusy ? I18n.t("Применение темы...", "Applying theme…") : I18n.t("Тема применена", "Theme applied"))
-                                                    color: Theme.fg
+                                                    color: cc.labelInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
@@ -137,7 +137,7 @@ Flickable {
                                         Text {
                                             width: parent.width
                                             text: I18n.t("В тему входят палитра, стиль стекла, шрифт и его размер. Обои останутся прежними.", "Themes include colors, glass settings, font and size. Your wallpaper stays unchanged.")
-                                            color: Theme.fgMuted
+                                            color: cc.detailInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             wrapMode: Text.WordWrap
@@ -145,7 +145,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: I18n.t("Стиль интерфейса", "Interface style"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Стиль интерфейса", "Interface style"); color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -189,7 +189,7 @@ Flickable {
                                     Rectangle {
                                         width: parent.width
                                         radius: 10
-                                        color: Theme.chipFill
+                                        color: cc.groupFill
                                         implicitHeight: glassTuneCol.implicitHeight + 16
 
                                         Column {
@@ -214,7 +214,7 @@ Flickable {
                                                     width: 110
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: gs.label
-                                                    color: Theme.fgMuted
+                                                    color: cc.detailInk
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((11) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -268,7 +268,7 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     horizontalAlignment: Text.AlignRight
                                                     text: Math.round(gs.value * 100) + "%"
-                                                    color: Theme.fg
+                                                    color: cc.labelInk
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             }
@@ -310,7 +310,7 @@ Flickable {
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
-                                                            color: active ? Theme.onAccent : Theme.fg
+                                                            color: active ? Theme.onAccent : cc.labelInk
                                                             font.family: FontConfig.family
                                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                                             font.bold: active
@@ -334,7 +334,7 @@ Flickable {
                                             Text {
                                                 width: parent.width
                                                 text: I18n.t("Автоконтраст меняет плотность стекла с учётом палитры и размытия.", "Auto contrast adjusts glass density to match the palette and blur.")
-                                                color: Theme.fgMuted
+                                                color: cc.detailInk
                                                 wrapMode: Text.Wrap
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -376,7 +376,7 @@ Flickable {
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
-                                                            color: enabledFlag ? Theme.onAccent : Theme.fg
+                                                            color: enabledFlag ? Theme.onAccent : cc.labelInk
                                                             font.family: FontConfig.family
                                                             font.pixelSize: Math.round((10) * FontConfig.scale)}
 
@@ -398,7 +398,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: I18n.t("Matugen (автоподбор цветов)", "Matugen (automatic colors)"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Matugen (автоподбор цветов)", "Matugen (automatic colors)"); color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -448,7 +448,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -460,7 +460,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -477,7 +477,7 @@ Flickable {
                                                     Text {
                                                         anchors.centerIn: parent
                                                         text: cc.wallpaperColorMode === "dark" ? I18n.dark : I18n.light
-                                                        color: cc.activeColorPreset === modelData.id && cc.wallpaperColorMode === "dark" ? Theme.fg : (cc.wallpaperColorMode === "light" ? Theme.bg : Theme.fg)
+                                                        color: cc.activeColorPreset === modelData.id && cc.wallpaperColorMode === "dark" ? cc.labelInk : (cc.wallpaperColorMode === "light" ? Theme.bg : cc.labelInk)
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                     MouseArea {
@@ -506,8 +506,8 @@ Flickable {
 
                                 Row {
                                     spacing: 8
-                                    Text { text: "󰖔"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                    Text { text: I18n.t("Тёмные темы", "Dark themes"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                    Text { text: "󰖔"; color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                    Text { text: I18n.t("Тёмные темы", "Dark themes"); color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                 }
 
                                 Item {
@@ -570,7 +570,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -582,7 +582,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -610,7 +610,7 @@ Flickable {
                                 Row {
                                     spacing: 8
                                     Text { text: "󰖨"; color: Theme.yellow; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                    Text { text: I18n.t("Светлые темы", "Light themes"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                    Text { text: I18n.t("Светлые темы", "Light themes"); color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                 }
 
                                 Item {
@@ -674,7 +674,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fg
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -686,7 +686,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.fgMuted
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -714,7 +714,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 10
-                                    color: Theme.chipFill
+                                    color: cc.groupFill
                                     implicitHeight: noteCol.implicitHeight + 16
 
                                     Column {
@@ -726,7 +726,7 @@ Flickable {
                                         Text {
                                             width: parent.width
                                             text: I18n.t("Стиль сохраняется в ui-style.json в XDG config. «Автоподбор цветов» берёт палитру из waypaper (matugen image, dark/light).", "Style is saved in ui-style.json in XDG config. Automatic colors use the Waypaper palette via Matugen.")
-                                            color: Theme.fgMuted
+                                            color: cc.detailInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             wrapMode: Text.WordWrap
