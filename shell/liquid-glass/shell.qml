@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -10,7 +11,7 @@ ShellRoot {
     // Укажите путь к вашим обоям (например "/home/user/Pictures/wall.jpg"),
     // чтобы бар напрямую преломлял обои без плагинов композитора.
     // Если оставить "" — бар работает поверх системного блюра Hyprland/Niri.
-    property string wallpaperPath: ""
+    property string wallpaperPath: Quickshell.env("FENESTRA_GLASS_WALLPAPER") || ""
     property bool darkGlass: true
     property bool demoOpen: false
 
@@ -51,7 +52,7 @@ ShellRoot {
                 x: 0
                 y: -barWindow.margins.top
                 fillMode: Image.PreserveAspectCrop
-                source: root.wallpaperPath !== "" ? ("file://" + root.wallpaperPath) : ""
+                source: root.wallpaperPath
             }
 
             LiquidGlass {
@@ -61,7 +62,7 @@ ShellRoot {
                 height: 44
                 radius: 22
 
-                backdropItem: root.wallpaperPath !== "" ? barWallpaperSource : null
+                backdropItem: barWallpaperSource.status === Image.Ready ? barWallpaperSource : null
                 tintColor: root.darkGlass
                     ? Qt.rgba(0.07, 0.09, 0.14, 0.34)
                     : Qt.rgba(1.0, 1.0, 1.0, 0.18)
@@ -99,6 +100,7 @@ ShellRoot {
                         id: themeBtn
                         implicitWidth: themeLbl.implicitWidth + 18
                         implicitHeight: 28
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.darkGlass = !root.darkGlass
 
@@ -122,6 +124,7 @@ ShellRoot {
                         id: demoBtn
                         implicitWidth: demoLbl.implicitWidth + 18
                         implicitHeight: 28
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.demoOpen = !root.demoOpen
 
@@ -157,114 +160,17 @@ ShellRoot {
         }
     }
 
-    // Выдвижное окно с перетаскиваемой линзой над ярким фоном для проверки рефракции
-    PanelWindow {
-        visible: root.demoOpen
-        anchors.top: true
-        margins.top: 66
-        implicitWidth: 520
-        implicitHeight: 320
-        color: "transparent"
-        WlrLayershell.namespace: "quickshell"
-
-        LiquidGlass {
-            anchors.fill: parent
-            radius: 26
-            tintColor: Qt.rgba(0.05, 0.07, 0.12, 0.45)
-
-            // Яркий процедурный фон внутри стенда, который будет преломлять линза
-            Item {
-                id: demoCanvas
+    Loader {
+        active: root.demoOpen
+        sourceComponent: FloatingWindow {
+            title: "Liquid Glass"
+            visible: true
+            implicitWidth: 900
+            implicitHeight: 540
+            onClosed: root.demoOpen = false
+            LensDemo {
                 anchors.fill: parent
-                anchors.margins: 12
-                clip: true
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 18
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "#0f172a" }
-                        GradientStop { position: 0.5; color: "#1e1b4b" }
-                        GradientStop { position: 1.0; color: "#064e3b" }
-                    }
-                }
-
-                // Геометрия и текст на фоне, чтобы было отчётливо видно преломление
-                Rectangle {
-                    x: 45; y: 36; width: 120; height: 120; radius: 60
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#f43f5e" }
-                        GradientStop { position: 1.0; color: "#f59e0b" }
-                    }
-                }
-                Rectangle {
-                    x: 270; y: 110; width: 170; height: 140; radius: 28
-                    rotation: 18
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#38bdf8" }
-                        GradientStop { position: 1.0; color: "#818cf8" }
-                    }
-                }
-                Grid {
-                    anchors.centerIn: parent
-                    columns: 6
-                    spacing: 28
-                    Repeater {
-                        model: 18
-                        Text {
-                            text: "GLASS"
-                            color: Qt.rgba(1, 1, 1, 0.32)
-                            font.pixelSize: 16
-                            font.weight: Font.Bold
-                        }
-                    }
-                }
-
-                // Перетаскиваемая капля Liquid Glass
-                LiquidGlass {
-                    id: lensCard
-                    x: 135
-                    y: 75
-                    width: 230
-                    height: 145
-                    radius: 34
-
-                    backdropItem: demoCanvas
-                    tintColor: root.darkGlass
-                        ? Qt.rgba(0.08, 0.10, 0.16, 0.20)
-                        : Qt.rgba(1.0, 1.0, 1.0, 0.16)
-                    edgeThickness: 24.0
-                    refractionStrength: 28.0
-                    chromaticAberration: 0.32
-                    blurRadius: 7.0
-
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        spacing: 4
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "Liquid Glass"
-                            color: "#ffffff"
-                            font.pixelSize: 18
-                            font.weight: Font.Bold
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "Перетащи меня"
-                            color: Qt.rgba(1, 1, 1, 0.8)
-                            font.pixelSize: 12
-                        }
-                    }
-
-                    DragHandler {
-                        target: lensCard
-                        xAxis.minimum: 0
-                        xAxis.maximum: demoCanvas.width - lensCard.width
-                        yAxis.minimum: 0
-                        yAxis.maximum: demoCanvas.height - lensCard.height
-                    }
-                }
+                onDismissed: root.demoOpen = false
             }
         }
     }

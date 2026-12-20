@@ -1,140 +1,148 @@
 #version 440
-
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
-
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    vec4 tintColor;
-    vec2 itemSize;
-    vec2 mousePos;
-    float cornerRadius;
-    float edgeThickness;
-    float refractionStrength;
-    float chromaticAberration;
-    float blurRadius;
-    float specularStrength;
-    float mouseStrength;
-    float hasSource;
+    vec4 body;       // width, height, radius, shadow padding
+    vec4 bubble;     // circle radius, gap, smooth union width, total width
+    vec4 region;     // origin in backdrop, backdrop size
+    vec4 optics;     // lens depth, dispersion, blur mix, shading
+    vec4 shine;      // pointer position, pointer energy, specular gain
+    vec4 profile;    // optical scale, notch flare or -1, textured, rim width
+    vec4 finish;     // rim strength, sweep position and opacity
+    vec4 tint;       // Qt passes premultiplied colors
+    vec4 rim;
+    vec4 glow;
+    vec4 backing;
 };
+layout(binding = 1) uniform sampler2D backdrop;
+layout(binding = 2) uniform sampler2D blurred;
 
-layout(binding = 1) uniform sampler2D source;
+float sat(float f) { return clamp(f,0.0,1.0); }
+float sq(float f) { return f*f; }
+float luma(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
+vec2 unit(vec2 v) { return v * inversesqrt(max(dot(v,v),0.00001)); }
 
-// SDF скруглённого прямоугольника
-float sdRoundedBox(vec2 p, vec2 b, float r) {
-    vec2 q = abs(p) - b + vec2(r);
-    return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+// Return signed distance and analytic outward gradient. The top of the notch
+// runs into the screen edge, so it has no horizontal rim.
+vec3 field(vec2 p) {
+    vec2 h = body.xy * 0.5;
+    vec2 v = p - h;
+    if (profile.y >= 0.0) {
+        float f = min(profile.y,min(0.5*h.x,h.y));
+        if (p.y < f) {
+            vec2 arc = vec2(abs(v.x)-h.x,p.y-f);
+            return vec3(f-length(arc), -unit(arc)*vec2(sign(v.x),1.0));
+        }
+        float r = clamp(body.z,0.0,min(h.x-f,h.y));
+        vec2 q = vec2(abs(v.x)-h.x+f,v.y-h.y)+r;
+        vec2 side = q.x > q.y ? vec2(1.,0.) : vec2(0.,1.);
+        vec2 n = max(q.x,q.y)>0.0 ? unit(max(q,0.0)) : side;
+        return vec3(length(max(q,0.0))+min(max(q.x,q.y),0.0)-r,n*vec2(sign(v.x),1.));
+    }
+    float r = clamp(body.z, 0.0, min(h.x,h.y));
+    vec2 q = abs(v) - h + r;
+    vec2 outside = max(q,0.0);
+    float d = length(outside) + min(max(q.x,q.y),0.0) - r;
+    vec2 n = max(q.x,q.y)>0.0 ? unit(outside) : (q.x>q.y ? vec2(1.,0.) : vec2(0.,1.));
+    vec3 a = vec3(d,n*sign(v));
+    if (bubble.x<=0.0) return a;
+    vec2 u = p - vec2(body.x+bubble.y+bubble.x, h.y);
+    vec3 b = vec3(length(u)-bubble.x,unit(u));
+    float k = max(0.001,bubble.z);
+    float f = sat(0.5 + 0.5*(b.x-a.x)/k);
+    vec3 m = mix(b,a,f);
+    m.x -= k*f*(1.0-f);
+    return m;
 }
 
-// Внешняя нормаль к границе скруглённого прямоугольника
-vec2 sdRoundedBoxNormal(vec2 p, vec2 b, float r) {
-    vec2 d = abs(p) - b + vec2(r);
-    vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
-    if (d.x > 0.0 && d.y > 0.0) {
-        return s * (d / max(length(d), 1e-4));
-    }
-    return (d.x > d.y) ? vec2(s.x, 0.0) : vec2(0.0, s.y);
-}
-
-// Мягкое матовое размытие по спирали Фогеля (12 сэмплов)
-vec4 sampleBlurred(vec2 uv, vec2 texelScale, float radius) {
-    if (radius <= 0.1) {
-        return texture(source, clamp(uv, vec2(0.001), vec2(0.999)));
-    }
-    vec4 acc = vec4(0.0);
-    const int SAMPLES = 12;
-    const float GOLDEN_ANGLE = 2.39996323;
-    for (int i = 0; i < SAMPLES; i++) {
-        float fi = float(i);
-        float r = sqrt((fi + 0.5) / float(SAMPLES)) * radius;
-        float a = fi * GOLDEN_ANGLE;
-        vec2 offset = vec2(cos(a), sin(a)) * r * texelScale;
-        acc += texture(source, clamp(uv + offset, vec2(0.001), vec2(0.999)));
-    }
-    return acc / float(SAMPLES);
+// No desktop sampling: on layer-shell surfaces this branch is skipped.
+// The compositor supplies the real, changing background through the alpha channel.
+vec4 sampleGlass(vec2 p, vec2 bend, vec2 n, float z, float depth, float fresnel) {
+    vec2 base = region.xy + p;
+    vec2 uv = (base + bend)/region.zw;
+    vec2 split = bend*optics.y/region.zw;
+    vec4 sharp = texture(backdrop,uv);
+    sharp.r = texture(backdrop,uv-split).r;
+    sharp.b = texture(backdrop,uv+split).b;
+    vec4 soft = texture(blurred,uv);
+    float frost = optics.z*(0.12+0.88*smoothstep(0.024,0.227,depth));
+    vec4 c = mix(sharp,soft,frost);
+    float lum = luma(c.rgb);
+    c.rgb = mix(vec3(lum),c.rgb,1.11);
+    c.rgb *= 1.0-optics.w*(0.36+0.82*smoothstep(0.18,0.95,lum))
+                         *(0.47+0.53*smoothstep(0.0,0.19,depth));
+    vec2 reflection = (base+n*profile.x*(0.12+0.38*z*z))/region.zw;
+    c = mix(c,texture(blurred,reflection),0.07*exp(-depth*34.)+0.30*fresnel);
+    return vec4(clamp(c.rgb,vec3(0.),vec3(c.a)),c.a);
 }
 
 void main() {
-    vec2 safeSize = max(itemSize, vec2(2.0));
-    vec2 halfSize = safeSize * 0.5;
-    vec2 p = (qt_TexCoord0 - vec2(0.5)) * safeSize;
-
-    float r = clamp(cornerRadius, 0.0, min(halfSize.x, halfSize.y) - 0.5);
-    float dist = sdRoundedBox(p, halfSize, r);
-
-    // Сглаженная альфа-маска контура
-    float shapeMask = 1.0 - smoothstep(-0.8, 0.8, dist);
-    if (shapeMask <= 0.001) {
-        fragColor = vec4(0.0);
+    float h = profile.x;
+    vec2 p = qt_TexCoord0 * (vec2(bubble.w,body.y) + 2.0*body.w) - body.w;
+    vec3 surface = field(p);
+    float aa = max(fwidth(surface.x),0.001);
+    float mask = 1.0-smoothstep(-0.65*aa,0.65*aa,surface.x);
+    vec4 under = vec4(0.);
+    if (body.w>0.0 && mask<1.0) {
+        float ds = field(p-vec2(0.,h*0.102)).x;
+        float shadow = 0.225*exp(-sq(max(ds,0.)/(0.150*h)))
+                     + 0.085*exp(-max(surface.x,0.)/(0.032*h));
+        under = vec4(vec3(0.024,0.035,0.09)*shadow,shadow);
+    }
+    if (mask<=0.) {
+        fragColor = under*qt_Opacity;
         return;
     }
 
-    vec2 n2 = sdRoundedBoxNormal(p, halfSize, r);
-    float depth = max(0.0, -dist);
-    float bezel = max(2.0, edgeThickness);
-    float t = clamp(depth / bezel, 0.0, 1.0);
+    // Trace the curved shoulder with Snell's law. Keep the unnormalized
+    // gradient at the neck to soften the transition as the two shapes meet.
+    float inside = max(0.,-surface.x)/h;
+    vec2 n = unit(surface.yz);
+    float z = sat(1.0-inside/0.315);
+    float slope = z*z*inversesqrt(max(0.0005,1.0-z*z*z));
+    vec3 N = normalize(vec3(surface.yz*slope,1.0));
+    vec3 ray = refract(vec3(0.,0.,-1.),N,1.0/1.49);
+    vec2 bend = ray.xy / max(-ray.z,0.2) * optics.x;
+    float fresnel = 0.035 + 0.965*pow(max(0.,1.0-N.z),3.0);
+    vec4 glass = vec4(0.);
+    if (profile.z>0.5)
+        glass = sampleGlass(p,bend,n,z,inside,fresnel);
+    glass += (1.-glass.a)*backing;
+    glass = tint + (1.-tint.a)*glass;
+    vec4 top = glow * (0.32*exp(-p.y/min(16.,h*0.22)));
+    glass = top + (1.-top.a)*glass;
 
-    // Выпуклый профиль линзы (максимальный изгиб у самой кромки)
-    float edgeCurve = pow(max(1e-5, 1.0 - t), 2.2);
-    vec2 normPos = p / max(halfSize, vec2(1.0));
-    vec2 lensOffset = -normPos * 0.012;
+    // Inner occlusion also works over native Niri blur, without baking in
+    // a wallpaper or taking a screenshot of windows beneath the panel.
+    float edge = exp(-inside*34.);
+    float width = max(0.0085*h,0.72*profile.w);
+    float lip = 1.-smoothstep(0.18*width,width+0.45*aa,-surface.x);
+    float occlusion = 0.285*exp(-sq((inside-0.036)/0.028))*finish.x;
+    glass = mix(glass,vec4(0.014,0.023,0.048,1.),occlusion);
 
-    // Световой расчёт: студийный верхне-левый свет + контр-отражение
-    vec2 lightDir = normalize(vec2(-0.62, -0.78));
-    float dirRim = pow(max(1e-5, dot(n2, lightDir)), 2.2);
-    float backRim = pow(max(1e-5, dot(n2, -lightDir)), 3.2) * 0.45;
-
-    float hairline = exp(-depth * 0.65);
-    float bevelSheen = exp(-depth * 0.16) * (0.28 + 0.72 * (dirRim + backRim));
-
-    // Живой блик, следующий за курсором по краю стекла
-    float pointerDist = length(p - (mousePos - halfSize));
-    float pointerFalloff = exp(-pointerDist / max(36.0, min(safeSize.x, safeSize.y) * 0.45));
-    float pointerRim = pointerFalloff * (hairline * 0.9 + edgeCurve * 0.45) * mouseStrength;
-
-    float totalSpec = (hairline * (0.35 + 0.85 * dirRim + backRim) + bevelSheen * 0.38) * specularStrength + pointerRim;
-    float diagGloss = smoothstep(-0.65, 0.65, -dot(normPos, vec2(0.55, 0.83))) * 0.055 * specularStrength;
-
-    if (hasSource > 0.5) {
-        vec2 texel = 1.0 / safeSize;
-        vec2 disp = -n2 * (edgeCurve * refractionStrength * texel) + lensOffset * (refractionStrength * 0.04);
-
-        // Дисперсия (разделение R, G, B по краю линзы)
-        float ca = chromaticAberration * edgeCurve;
-        vec2 uvR = qt_TexCoord0 + disp * (1.0 - ca);
-        vec2 uvG = qt_TexCoord0 + disp;
-        vec2 uvB = qt_TexCoord0 + disp * (1.0 + ca);
-
-        float localBlur = blurRadius * mix(0.45, 1.0, t);
-
-        vec3 glassBg;
-        if (ca > 0.005) {
-            float cr = sampleBlurred(uvR, texel, localBlur).r;
-            vec4 cg = sampleBlurred(uvG, texel, localBlur);
-            float cb = sampleBlurred(uvB, texel, localBlur).b;
-            glassBg = vec3(cr, cg.g, cb);
-        } else {
-            glassBg = sampleBlurred(uvG, texel, localBlur).rgb;
-        }
-
-        // Лёгкий буст сочности цветов за стеклом (vibrancy)
-        float lum = dot(glassBg, vec3(0.299, 0.587, 0.114));
-        glassBg = mix(vec3(lum), glassBg, 1.18);
-
-        vec3 col = mix(glassBg, tintColor.rgb, tintColor.a);
-        col *= (1.0 - hairline * 0.08);
-        col += vec3(1.0) * (totalSpec * 0.55 + diagGloss);
-
-        fragColor = vec4(col * shapeMask, shapeMask) * qt_Opacity;
-    } else {
-        // Режим оверлея поверх системного блюра композитора
-        float tintA = tintColor.a;
-        float rimA = clamp(totalSpec * 0.65 + diagGloss * 0.9, 0.0, 0.85);
-        float outA = clamp(tintA + rimA * (1.0 - tintA * 0.5), 0.0, 1.0) * shapeMask;
-
-        // В Qt 6 требуется premultiplied alpha
-        vec3 premulRgb = tintColor.rgb * tintA + vec3(1.0) * rimA;
-        fragColor = vec4(premulRgb * shapeMask, outA) * qt_Opacity;
+    vec2 delta = (p-shine.xy)/h;
+    float energy = shine.z*exp(-dot(delta,delta)*1.25);
+    vec2 dir = unit(vec2(-0.49,-0.87)+shine.z*0.33*unit(-delta));
+    float axial = dot(n,dir);
+    float lobe = pow(abs(axial),4.0);
+    float skim = pow(abs(dot(n,unit(vec2(0.94,-0.34)))),12.0);
+    float thread = exp(-sq((inside-0.012)/0.0045));
+    float contour = (0.12+0.94*lobe+0.40*skim)*lip + (0.05+0.41*lobe)*thread;
+    // Preserve colored urgency, media and widget-edit outlines.
+    vec3 line = mix(vec3(1.),rim.rgb/max(rim.a,0.001),rim.a);
+    glass = mix(glass,vec4(line,1.),sat(finish.x*max(contour,rim.a*lip)));
+    float glare = (0.18+0.26*lobe+0.27*skim)*edge;
+    glare += 0.13*exp(-sq((inside-0.056)/0.020))*(0.25+0.75*lobe);
+    glare += 0.13*pow(max(0.,-n.y),4.)*exp(-inside*9.);
+    glare += energy*(0.14+0.63*exp(-inside*12.));
+    glare += 0.06*pow(abs(n.y),3.)*exp(-sq((inside-0.058)/0.052));
+    glare += 0.17*fresnel+0.04*z;
+    if (finish.z>0.) {
+        float sweep = (p.x+0.28*(p.y-0.5*body.y))/body.x - finish.y;
+        glare += finish.z*exp(-sq(sweep/0.063));
     }
+    glass = mix(glass,vec4(1.),sat(glare*shine.w));
+    fragColor = mix(under,glass,mask)*qt_Opacity;
 }
