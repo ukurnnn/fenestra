@@ -1,9 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Io
+import "liquid-glass/components" as Glass
 import "player-selection.js" as PlayerSelection
 
 PopupWindow {
@@ -237,6 +239,7 @@ PopupWindow {
     CloseHandler { target: root }
 
     GlassSurface {
+        screenOffset: Qt.point(root.anchor.rect.x, root.anchor.rect.y)
         id: playerCard
         anchors.fill: parent
         radius: 24
@@ -300,6 +303,16 @@ PopupWindow {
             visible: root.player !== null
 
             Rectangle {
+                id: coverMask
+                antialiasing: true
+                visible: false
+                width: coverBox.width
+                height: coverBox.height
+                radius: coverBox.radius
+                layer.enabled: coverBox.layer.enabled
+            }
+
+            Rectangle {
                 id: coverBox
                 Layout.preferredWidth: 196
                 Layout.preferredHeight: 196
@@ -307,6 +320,12 @@ PopupWindow {
                 radius: 18
                 color: Theme.chipFill
                 clip: true
+                // Rectangular clipping alone lets the art cover the rounded corners.
+                layer.enabled: playerCard.shaderActive && root.visible
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: coverMask
+                }
                 border.color: root.albumArt !== "" ? Theme.chipFillHover : "transparent"
                 border.width: 1
 
@@ -637,7 +656,33 @@ PopupWindow {
 
                     Item { Layout.fillWidth: true }
 
+                    Loader {
+                        id: transport
+                        active: playerCard.shaderActive && root.visible && !!root.player
+                        visible: active
+                        Layout.preferredWidth: 224
+                        Layout.preferredHeight: 52
+                        sourceComponent: Glass.Transport {
+                            playing: root.player?.isPlaying ?? false
+                            joined: root.pinnedId !== "" && root.pinnedId === root.player?.identity
+                            previousEnabled: root.player?.canGoPrevious !== false
+                            nextEnabled: root.player?.canGoNext !== false
+                            playEnabled: playing ? root.player?.canPause !== false : root.player?.canPlay !== false
+                            pinEnabled: !!root.player?.identity
+                            onActivated: index => {
+                                if (!root.player) return
+                                switch (index) {
+                                case 0: root.player.previous(); break
+                                case 1: root.player.togglePlaying(); break
+                                case 2: root.player.next(); break
+                                case 3: root.selectPlayer(joined ? "" : root.player.identity); break
+                                }
+                            }
+                        }
+                    }
+
                     Row {
+                        visible: !transport.active
                         spacing: 10
                         Rectangle {
                             width: 40; height: 40; radius: 20

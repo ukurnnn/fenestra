@@ -88,7 +88,7 @@ def sanitize(name, obj, defaults):
                         out[key] = v
             if obj.get("glassPreset") in ("", "light", "balanced", "strong"):
                 out["glassPreset"] = obj["glassPreset"]
-        for key in ("glassBlur", "sheenEnabled"):
+        for key in ("glassBlur", "glassSilk", "sheenEnabled"):
             if isinstance(obj.get(key), bool):
                 out[key] = obj[key]
     elif name == "widget-config.json":

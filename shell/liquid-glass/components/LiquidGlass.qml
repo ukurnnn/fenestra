@@ -26,16 +26,17 @@ Item {
     property real gap: height * 0.15
     property real fusion: height * 0.24
     readonly property real extent: width + (bubbleDiameter > 0 ? gap + bubbleDiameter : 0)
-    property bool shadow: false
+    property bool shadow: true
     readonly property real padding: shadow ? Math.ceil(span * 0.55 + 3) : 0
 
     // Keep the bevel thin on large panels, proportional on small buttons.
-    property real edgeThickness: Math.min(24, Math.min(width, height) * 0.315)
+    property real edgeThickness: Math.min(Math.max(24, radius * 0.63), Math.min(width, height) * 0.315)
     readonly property real span: Math.max(1, edgeThickness / 0.315)
     property real refractionStrength: 0.86 * span
     property real chromaticAberration: 0.029
     property real frost: 0.8
     property real shade: 0.225
+    property real density: 1
     property color tintColor: Qt.rgba(1, 1, 1, 0.06)
     property color rimColor: "white"
     property color innerGlow: "transparent"
@@ -89,7 +90,7 @@ Item {
                                              root.lightPower, root.specularStrength)
         property vector4d profile: Qt.vector4d(root.span, root.notch ? root.notchFlare : -1,
                                                root.capture?.sourceItem ? 1 : 0, root.rimWidth)
-        property vector4d finish: Qt.vector4d(root.rimStrength, root.sweep, root.sweepOpacity, 0)
+        property vector4d finish: Qt.vector4d(root.rimStrength, root.sweep, root.sweepOpacity, root.density)
         property color tint: root.tintColor
         property color rim: root.rimColor
         property color glow: root.innerGlow

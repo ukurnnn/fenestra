@@ -39,6 +39,7 @@ PanelWindow {
         Repeater {
             model: NotificationService.popups.slice(0, 5)
             delegate: GlassSurface {
+                screenOffset: Qt.point(Screen.width - root.width, 0)
                 id: notifCard
                 required property var modelData
                 property int notifId: modelData.id

@@ -116,6 +116,8 @@ ShellRoot {
 
     property bool _brightnessOsdReady: false
 
+    Glass.SilkDesktop { active: Theme.silkEnabled }
+
     PanelWindow {
         id: mainPanel
         anchors {
@@ -143,30 +145,15 @@ ShellRoot {
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && volIsland.visible ? volIsland : null; radius: volIsland.radius }
         }
 
-        // Layer-shell does not expose the pixels of other windows to GLSL.
-        // Opt in to a wallpaper lens for the reserved bar strip only. One
-        // small capture is shared by all islands, even while the layout moves.
-        readonly property string glassWallpaper: Quickshell.env("FENESTRA_GLASS_WALLPAPER") || ""
-        readonly property Glass.GlassSource barTexture: barImage.status === Image.Ready
-                                                       && Theme.glassEnabled ? barCapture : null
-        Item {
-            id: barStrip
-            visible: false
-            width: parent.width
-            height: parent.height + 32
-            Image {
-                id: barImage
-                width: barStrip.width
-                height: mainPanel.screen?.height ?? barStrip.height
-                asynchronous: true
-                fillMode: Image.PreserveAspectCrop
-                source: Theme.glassEnabled ? mainPanel.glassWallpaper : ""
-            }
-        }
-        Glass.GlassSource {
+        // Layer-shell cannot sample other windows. All islands share a single
+        // small capture of the same background in this window.
+        readonly property Glass.GlassSource barTexture: barCapture.ready ? barCapture : null
+        Glass.BarSource {
             id: barCapture
-            sourceItem: mainPanel.barTexture ? barStrip : null
-            blurRadius: 4
+            width: mainPanel.width
+            height: mainPanel.height
+            screenHeight: mainPanel.screen?.height ?? mainPanel.height
+            wallpaper: Theme.glassEnabled ? Theme.glassWallpaper : "native"
         }
 
         property var moduleItems: ({

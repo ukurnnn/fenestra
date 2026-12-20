@@ -62,6 +62,7 @@ PopupWindow {
     CloseHandler { target: root }
 
     GlassSurface {
+        screenOffset: Qt.point(root.anchor.rect.x, root.anchor.rect.y)
         id: card
         anchors.fill: parent
         radius: 16
