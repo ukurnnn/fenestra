@@ -27,6 +27,21 @@ ShellRoot {
         lockScreenProc.running = true
     }
 
+    // Register the shortcuts on the persistent shell before any layer windows.
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { appLauncher.visible = !appLauncher.visible }
+        function isOpen(): bool { return appLauncher.visible }
+    }
+
+    IpcHandler {
+        target: "controlcenter"
+        function toggle(): void { controlCenter.visible = !controlCenter.visible }
+        function open(page: string): void { controlCenter.openPage(page) }
+        function search(query: string): void { controlCenter.openSearch(query) }
+        function isOpen(): bool { return controlCenter.visible }
+    }
+
     IpcHandler {
         target: "lock"
         function lock(): void { rootShell.lockNow() }
@@ -928,8 +943,11 @@ ShellRoot {
         }
     }
 
+    // Only one fullscreen overlay can own exclusive keyboard focus.
+    // Apply this to all entry points, including notifications and in-shell clicks.
     AppLauncher {
         id: appLauncher
+        onVisibleChanged: if (visible && controlCenter.visible) controlCenter.visible = false
     }
 
     Dock { id: dock }
@@ -990,6 +1008,7 @@ ShellRoot {
 
     ControlCenter {
         id: controlCenter
+        onVisibleChanged: if (visible && appLauncher.visible) appLauncher.visible = false
         panelWindow: mainPanel
         appLauncher: appLauncher
         clipboardMenu: clipboardMenu

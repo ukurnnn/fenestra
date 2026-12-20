@@ -20,8 +20,7 @@ PanelWindow {
     visible: false
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell-launcher"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: launcher.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     BackgroundEffect.blurRegion: Region {
         Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur ? launcherBox : null; radius: 14 }
@@ -59,6 +58,8 @@ PanelWindow {
     ]
 
     Component.onCompleted: {
+        // Set the namespace after construction, before the first map (Quickshell #1411).
+        launcher.WlrLayershell.namespace = "quickshell-launcher"
         loadUsage()
         refreshRunningApps()
     }
@@ -227,12 +228,6 @@ PanelWindow {
         usageTimestamps = newTimestamps
         saveUsage()
     }
-
-    IpcHandler {
-        target: "launcher"
-        function toggle(): void { launcher.visible = !launcher.visible }
-    }
-
 
     function norm(s) { return (s === undefined || s === null ? "" : ("" + s)).toLowerCase().trim() }
 

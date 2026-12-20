@@ -14,3 +14,41 @@ jobs:
           python-version: '3.12'
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
+
+  overlay-ipc:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Quickshell and headless Wayland dependencies
+        run: |
+          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update -qq
+          apt-get install -y -t trixie-backports --no-install-recommends quickshell sway dbus-daemon \
+            python3 fonts-dejavu-core qt6-wayland qml6-module-qtquick-shapes qml6-module-qtquick-effects \
+            qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript \
+            qml6-module-qtqml-models qml6-module-qtqml
+      - name: Exercise launcher and control center over qs ipc
+        run: |
+          useradd --create-home tester
+          runuser -u tester -- dbus-run-session -- bash -eu <<'TEST'
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+          export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software FENESTRA_TEST_IPC=1
+          sway -c /dev/null &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..100}; do
+            for sock in "$XDG_RUNTIME_DIR"/wayland-*; do
+              if [ -S "$sock" ]; then export WAYLAND_DISPLAY=$(basename "$sock"); break 2; fi
+            done
+            sleep 0.1
+          done
+          test -n "$WAYLAND_DISPLAY"
+          python3 -B -m unittest discover -s tests -p test_overlay_ipc.py -v
+          TEST

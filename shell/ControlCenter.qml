@@ -17,7 +17,6 @@ PanelWindow {
     visible: false
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell-controlcenter"
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     BackgroundEffect.blurRegion: Region {
@@ -329,14 +328,6 @@ PanelWindow {
         }
         return false
     }
-
-    IpcHandler {
-        target: "controlcenter"
-        function toggle(): void { root.visible = !root.visible }
-        function open(page: string): void { root.openPage(page) }
-        function search(query: string): void { root.openSearch(query) }
-    }
-
 
     function openAndClose(target) {
         if (target) target.visible = true
@@ -1036,7 +1027,11 @@ PanelWindow {
         root.mediaPlaying = chosen.isPlaying === true
     }
 
-    Component.onCompleted: updatePlayer()
+    Component.onCompleted: {
+        // Set the namespace after construction, before the first map (Quickshell #1411).
+        root.WlrLayershell.namespace = "quickshell-controlcenter"
+        updatePlayer()
+    }
 
     Connections {
         target: Mpris.players
