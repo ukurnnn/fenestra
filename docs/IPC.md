@@ -15,10 +15,12 @@ qs ipc call <target> <function> [args...]
 qs -p /path/to/quickshell ipc call <target> <function> [args...]
 ```
 
+The launcher and Control Center share exclusive keyboard focus. Opening one closes the other. To check a shortcut, run `qs ipc call launcher isOpen` or `qs ipc call controlcenter isOpen` before and after toggling. Both commands return `true` or `false`. If a target is missing, use `qs list` to check that the running configuration is the main `shell/shell.qml` and that the shortcut selects the same instance.
+
 | Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()`, `open(page)`, `search(query)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
-| `launcher` | `toggle()` | `qs ipc call launcher toggle` |
+| `controlcenter` | `toggle()`, `isOpen()`, `open(page)`, `search(query)` where page is a Control Center page id (`network`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
+| `launcher` | `toggle()`, `isOpen()` | `qs ipc call launcher toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
 | `style` | `set(glass\|classic\|obsidian)`, `cycle()`, `current()` | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
