@@ -18,6 +18,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 glow;
 #ifndef NATIVE_GLASS
     vec4 backing;
+#else
+    vec4 joins;      // left/right spring progress, adjacent corner radii
 #endif
 };
 #ifndef NATIVE_GLASS
@@ -54,6 +56,18 @@ vec3 field(vec2 p) {
     vec2 n = max(q.x,q.y)>0.0 ? unit(outside) : (q.x>q.y ? vec2(1.,0.) : vec2(0.,1.));
     vec3 a = vec3(d,n*sign(v));
 #ifdef NATIVE_GLASS
+    // Smooth union with the facing cap. Each island paints up to the
+    // midpoint of the six-pixel bar gap. The hit regions stay independent.
+    float strength = v.x < 0.0 ? joins.x : joins.y;
+    if (strength > 0.0 && abs(v.x) > h.x - 12.0) {
+        float radius = v.x < 0.0 ? joins.z : joins.w;
+        vec2 cap = vec2(abs(v.x)-h.x-6.0-radius, max(abs(v.y)-h.y+radius,0.0));
+        vec3 other = vec3(length(cap)-radius, unit(cap)*sign(v));
+        float k = max(0.001, 24.0*sat(strength));
+        float weight = sat(0.5 + 0.5*(a.x-other.x)/k);
+        a = mix(a,other,weight);
+        a.x -= k*weight*(1.0-weight);
+    }
     return a;
 #else
     if (bubble.x<=0.0) return a;
@@ -104,7 +118,15 @@ void main() {
     float pad = body.w;
     vec2 p = qt_TexCoord0 * (body.xy + 2.0*pad) - pad;
     vec3 surface = field(p);
+    // Local compression under the pointer does not move labels or hit boxes.
+    vec2 delta = (p-shine.xy)/36.0;
+    float pressure = max(0.0, shine.z-1.0);
+    if (pressure > 0.0) surface.x += 2.8*pressure*exp(-dot(delta,delta));
     float aa = max(fwidth(surface.x), 0.001);
+    if ((joins.x > 0.0 && p.x < -3.0) || (joins.y > 0.0 && p.x >= body.x+3.0)) {
+        fragColor = vec4(0.);
+        return;
+    }
     float mask = 1.0 - smoothstep(-0.65*aa, 0.65*aa, surface.x);
     vec4 shadow = vec4(0.0);
     if (mask < 1.0 && pad > 0.0) {

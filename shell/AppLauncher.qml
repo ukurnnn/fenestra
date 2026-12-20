@@ -900,7 +900,7 @@ PanelWindow {
             animateColor: true
 
             Behavior on opacity { NumberAnimation { duration: 160 } }
-            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on scale { enabled: Theme.sheenEnabled && launcher.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
 
             MouseArea { anchors.fill: parent; onClicked: {} }
 

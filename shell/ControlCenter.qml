@@ -66,16 +66,16 @@ PanelWindow {
     // разделитель, быстрые плитки, подсказка Esc и промежутки между ними.
     readonly property real pageChromeHeight: 24 + 4 * 12
         + headerRow.implicitHeight + 1 + quickGrid.implicitHeight + escHint.implicitHeight
-    readonly property real pageAreaMaxHeight: Math.max(0, 640 - root.pageChromeHeight)
+    readonly property real pageAreaMaxHeight: Math.max(0, Math.min(640, root.height - 40) - root.pageChromeHeight)
     // Нижняя граница панели — фактическая высота сайдбара. Считаем её из
     // реальных implicitHeight заголовка и списка страниц, а не из числа
     // «примерно 500 px»: добавили страницу — панель выросла сама.
     // 24 — внутренние отступы сайдбара, ещё 24 — внешние отступы contentRow.
-    readonly property real sidebarMinHeight: 24 + 24
-        + sideTitle.implicitHeight + 1 + navCol.implicitHeight + 8 + sidebarCol.spacing * 3
+    readonly property real sidebarMinHeight: 24 + 24 + searchBox.height
+        + sideTitle.implicitHeight + 1 + navCol.implicitHeight + 8 + sidebarCol.spacing * 4
     // Если контент страницы короче сайдбара, панель не «висит» с пустотой:
     // зона страницы забирает разницу, а подсказка Esc остаётся у нижнего края.
-    readonly property real pageAreaMinHeight: Math.max(0, root.sidebarMinHeight - root.pageChromeHeight)
+    readonly property real pageAreaMinHeight: Math.min(pageAreaMaxHeight, Math.max(0, root.sidebarMinHeight - root.pageChromeHeight))
     // Высота зоны страницы анимируется на самом pageArea (Behavior on height):
     // панель привязана к contentRow.implicitHeight и следует за ней каждый кадр,
     // поэтому контент и край панели двигаются синхронно и ничего не вылезает
@@ -120,19 +120,19 @@ PanelWindow {
         { page: "widgets", label: "Статистика", kw: "виджет stats кольца график cpu ram" },
         { page: "widgets", label: "Размер статистики", kw: "масштаб статистики размер" },
         { page: "widgets", label: "Сбросить положение", kw: "расположение виджетов reset" },
-        { page: "colors", label: "Тема", kw: "цвета палитра theme colors" },
+        { page: "colors", label: "Тема", kw: "цвета палитра theme colors импорт экспорт профиль оформление" },
         { page: "colors", label: "Стиль интерфейса", kw: "стекло glass classic obsidian стиль ui" },
         { page: "colors", label: "Автоподбор цветов", kw: "matugen обои waypaper динамическая палитра" },
         { page: "colors", label: "Пресеты цветов", kw: "catppuccin nord gruvbox dracula палитры" },
-        { page: "colors", label: "Размытие и прозрачность", kw: "blur прозрачность стекло эффект" },
+        { page: "colors", label: "Размытие и прозрачность", kw: "blur прозрачность стекло эффект автоконтраст" },
         { page: "fonts", label: "Шрифт интерфейса", kw: "шрифт font typeface начертание" },
         { page: "fonts", label: "Доступные шрифты", kw: "nerd font jetbrains fira hack список" },
         { page: "fonts", label: "Размер шрифта", kw: "масштаб scale крупнее мельче" },
         { page: "fonts", label: "Сбросить шрифт", kw: "reset вернуть по умолчанию" },
-        { page: "updates", label: "Обновления системы", kw: "updates пакеты pacman обновить" },
+        { page: "updates", label: "Обновления системы", kw: "система updates пакеты pacman обновить" },
         { page: "updates", label: "Проверить обновления", kw: "checkupdates проверка список пакетов" },
         { page: "updates", label: "Обновить систему", kw: "upgrade pacman -Syu установка" },
-        { page: "power", label: "Профиль питания", kw: "power profile производительность эконом" },
+        { page: "power", label: "Профиль питания", kw: "система power profile производительность эконом" },
         { page: "power", label: "Блокировка", kw: "lock экран заблокировать" },
         { page: "power", label: "Выход и перезагрузка", kw: "logout reboot shutdown выключить" },
         { page: "general", label: "Общие настройки", kw: "система общие информация" },
@@ -155,12 +155,12 @@ PanelWindow {
     }
     onSearchQueryChanged: root.searchCursor = 0
     function labelForPage(id) {
-        for (var i = 0; i < pages.length; i++) if (pages[i].id === id) return pages[i].label
-        return id
+        var entry = pages[pageIndex(id)]
+        var group = entry.parentId ? pages[pageIndex(entry.parentId)] : entry
+        return group.section ? group.section + "  ›  " + entry.label : entry.label
     }
     function gotoSearchResult(id) {
-        root.searchQuery = ""
-        root.currentPage = id
+        selectPage(id)
     }
     function clearSearch() { root.searchQuery = "" }
 
@@ -173,10 +173,13 @@ PanelWindow {
     }
 
     property string currentPage: "network"
-    // Страницы ЦУ подгружаются лениво: страница попадает в память при первом
-    // открытии и остаётся загруженной дальше (переходы между уже открытыми
-    // страницами остаются мгновенными и анимированными).
-    property var loadedPages: ({"network": true})
+    // Keep the active page warm. Release visited pages after the center closes.
+    property var loadedPages: ({ network: true })
+    Timer {
+        interval: 15000
+        running: !root.visible && Object.keys(root.loadedPages).length > 1
+        onTriggered: root.loadedPages = ({ [root.currentPage]: true })
+    }
     property string navZone: "sidebar"
     property int contentFocusIndex: 0
     property var sink: Pipewire.defaultAudioSink
@@ -217,6 +220,8 @@ PanelWindow {
     property string wifiDialogPassword: ""
     property string wifiDialogError: ""
     property bool wifiDialogBusy: false
+    property bool themeTransfer: false
+    property string lastThemePath: ""
     property string settingsStatus: ""
     property bool settingsStatusOk: true
     property string settingsDialogMode: ""
@@ -311,17 +316,34 @@ PanelWindow {
         { id: "bar", icon: "󰕰", label: "Бар" },
         { id: "dock", icon: "󰅒", label: "Док" },
         { id: "widgets", icon: "󰥔", label: "Виджеты" },
-        { id: "colors", icon: "󰏘", label: "Тема" },
-        { id: "fonts", icon: "󰛖", label: "Шрифты" },
-        { id: "updates", icon: "󰚰", label: "Обновления" },
-        { id: "power", icon: "󰐥", label: "Питание" },
+        { id: "colors", icon: "󰏘", label: "Цвета", section: "Тема" },
+        { id: "fonts", icon: "󰛖", label: "Шрифты", parentId: "colors" },
+        { id: "power", icon: "󰐥", label: "Питание", section: "Система" },
+        { id: "updates", icon: "󰚰", label: "Обновления", parentId: "power" },
         { id: "general", icon: "󰒓", label: "Общие" }
     ]
+
+    // Stable page IDs serve search, IPC and the keyboard. Only the sidebar
+    // collapses child pages into the corresponding section.
+    readonly property var sections: pages.filter(p => !p.parentId)
+    readonly property var currentEntry: pages[pageIndex(currentPage)]
+    readonly property string sectionId: currentEntry.parentId || currentEntry.id
+    readonly property var sectionEntry: pages[pageIndex(sectionId)]
+    readonly property var sectionTabs: sectionEntry.section
+        ? pages.filter(p => p.id === sectionId || p.parentId === sectionId) : []
+
+    function selectPage(id) {
+        searchInput.text = ""
+        root.searchQuery = ""
+        root.navZone = "sidebar"
+        root.currentPage = id
+        keyHandler.forceActiveFocus()
+    }
 
     function openPage(id) {
         for (var i = 0; i < pages.length; i++) {
             if (pages[i].id === id) {
-                currentPage = id
+                selectPage(id)
                 visible = true
                 return true
             }
@@ -334,11 +356,6 @@ PanelWindow {
         root.visible = false
     }
 
-    function pageTitle(id) {
-        for (var i = 0; i < pages.length; i++) if (pages[i].id === id) return pages[i].label
-        return "Настройки"
-    }
-
     function pageIndex(id) {
         for (var i = 0; i < pages.length; i++) if (pages[i].id === id) return i
         return 0
@@ -349,7 +366,7 @@ PanelWindow {
     function notifItemCount() { return 5 + (NotificationService.flatHistory ? NotificationService.flatHistory.length : 0) }
     function bluetoothItemCount() { return 3 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
     function barItemCount() { return 4 }
-    function colorsItemCount() { return 4 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
+    function colorsItemCount() { return 5 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
     function generalQuickColumns() {
         var item = generalLoader.item
@@ -789,20 +806,22 @@ PanelWindow {
         netActionProc.command = cmd
         netActionProc.running = true
     }
-    function exportSettings() {
+    function exportSettings(themeOnly = false) {
         if (root.settingsBusy) return
+        root.themeTransfer = themeOnly
         root.settingsBusy = true
         root.settingsStatus = ""
         settingsProc.kind = "export"
-        settingsProc.command = ["python3", root.repoDir + "/tools/settings-backup.py", "export", root.configDir, root.repoDir]
+        settingsProc.command = ["python3", root.repoDir + "/tools/settings-backup.py", themeOnly ? "export-theme" : "export", root.configDir, root.repoDir]
         settingsProc.running = true
     }
     function openSettingsDialog(mode) {
         if (root.settingsBusy || root.wifiDialogOpen) return
+        root.themeTransfer = mode === "import-theme"
         root.settingsDialogMode = mode === "reset" ? "reset" : "import"
         root.settingsDialogError = ""
         root.settingsStatus = ""
-        if (root.settingsDialogMode === "import") root.settingsImportPath = root.lastBackupPath || ""
+        if (root.settingsDialogMode === "import") root.settingsImportPath = root.themeTransfer ? root.lastThemePath : root.lastBackupPath
     }
     function closeSettingsDialog() {
         if (root.settingsBusy) return
@@ -819,7 +838,7 @@ PanelWindow {
             root.settingsDialogError = ""
             root.settingsBusy = true
             settingsProc.kind = "import"
-            settingsProc.command = ["python3", root.repoDir + "/tools/settings-backup.py", "import", p, root.configDir, root.repoDir]
+            settingsProc.command = ["python3", root.repoDir + "/tools/settings-backup.py", root.themeTransfer ? "import-theme" : "import", p, root.configDir, root.repoDir]
             settingsProc.running = true
         } else if (root.settingsDialogMode === "reset") {
             root.settingsDialogError = ""
@@ -1233,7 +1252,8 @@ PanelWindow {
             root.settingsBusy = false
             if (kind === "export") {
                 if (code === 0 && outText !== "") {
-                    root.lastBackupPath = outText
+                    if (root.themeTransfer) root.lastThemePath = outText
+                    else root.lastBackupPath = outText
                     root.settingsStatusOk = true
                     root.settingsStatus = "Экспорт сохранён: " + outText
                 } else {
@@ -1243,18 +1263,20 @@ PanelWindow {
             } else if (kind === "import") {
                 if (code === 0) {
                     colorPresetsView.reload()
+                    Theme.reloadMatugenColors()
                     root.settingsDialogMode = ""
                     root.settingsDialogError = ""
                     keyHandler.focus = true
                     keyHandler.forceActiveFocus()
                     root.settingsStatusOk = true
-                    root.settingsStatus = "Настройки импортированы"
+                    root.settingsStatus = root.themeTransfer ? "Оформление импортировано" : "Настройки импортированы"
                 } else {
                     root.settingsDialogError = root.settingsImportErrorText(code)
                 }
             } else if (kind === "reset") {
                 if (code === 0) {
                     colorPresetsView.reload()
+                    Theme.reloadMatugenColors()
                     root.settingsDialogMode = ""
                     root.settingsDialogError = ""
                     keyHandler.focus = true
@@ -1524,6 +1546,15 @@ PanelWindow {
                 return
             }
 
+            if (root.sectionTabs.length > 1 && (event.modifiers & Qt.ControlModifier)
+                    && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                const tabs = root.sectionTabs
+                const delta = event.modifiers & Qt.ShiftModifier ? -1 : 1
+                const index = tabs.findIndex(p => p.id === root.currentPage)
+                root.selectPage(tabs[(index + delta + tabs.length) % tabs.length].id)
+                event.accepted = true
+                return
+            }
             if (event.key === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier)) {
                 root.moveSidebar(1)
                 event.accepted = true
@@ -1763,7 +1794,7 @@ PanelWindow {
         sheenOpacity: 0.55
 
         Behavior on opacity { NumberAnimation { duration: 160 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on scale { enabled: Theme.sheenEnabled && root.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -1917,7 +1948,7 @@ PanelWindow {
                     Flickable {
                         id: navFlick
                         width: parent.width
-                        height: Math.max(80, parent.height - sideTitle.height - searchBox.height - 8 - 24 - 1)
+                        height: Math.max(0, parent.height - y - 8 - sidebarCol.spacing)
                         clip: true
                         contentWidth: width
                         contentHeight: root.searchQuery === "" ? navCol.implicitHeight : searchCol.implicitHeight
@@ -1926,24 +1957,27 @@ PanelWindow {
                         // Держим активную кнопку навигации в зоне видимости
                         // (переключение страниц с клавиатуры).
                         function ensureActiveVisible() {
-                            var idx = 0
-                            for (var i = 0; i < root.pages.length; i++)
-                                if (root.pages[i].id === root.currentPage) { idx = i; break }
-                            var top = idx * (38 + 6)
+                            if (root.searchQuery !== "") return
+                            var idx = root.sections.findIndex(p => p.id === root.sectionId)
+                            var top = idx * (38 + navCol.spacing)
                             if (top < navFlick.contentY) navFlick.contentY = top
                             else if (top + 38 > navFlick.contentY + navFlick.height)
                                 navFlick.contentY = top + 38 - navFlick.height
                         }
                         Connections {
                             target: root
-                            function onCurrentPageChanged() { navFlick.ensureActiveVisible() }
+                            function onCurrentPageChanged() { Qt.callLater(navFlick.ensureActiveVisible) }
+                            function onSearchQueryChanged() {
+                                navFlick.contentY = 0
+                                if (root.searchQuery === "") Qt.callLater(navFlick.ensureActiveVisible)
+                            }
                         }
 
                         function ensureSearchVisible() {
-                            var top = root.searchCursor * (38 + 6)
+                            var top = searchCol.children[0].height + searchCol.spacing + root.searchCursor * (44 + searchCol.spacing)
                             if (top < navFlick.contentY) navFlick.contentY = top
-                            else if (top + 38 > navFlick.contentY + navFlick.height)
-                                navFlick.contentY = top + 38 - navFlick.height
+                            else if (top + 44 > navFlick.contentY + navFlick.height)
+                                navFlick.contentY = top + 44 - navFlick.height
                         }
 
                         Column {
@@ -1953,16 +1987,16 @@ PanelWindow {
                             visible: root.searchQuery === ""
 
                         Repeater {
-                            model: root.pages
+                            model: root.sections
                             delegate: Rectangle {
                                 required property var modelData
                                 width: parent.width
                                 height: 38
                                 radius: 10
-                                color: root.currentPage === modelData.id
+                                color: root.sectionId === modelData.id
                                     ? Theme.emphasis(true, false, false)
                                     : (sideMouse.containsMouse ? Theme.emphasis(false, false, true) : Theme.chipFill)
-                                border.color: root.currentPage === modelData.id
+                                border.color: root.sectionId === modelData.id
                                     ? Theme.accent
                                     : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface1)
                                 border.width: 1
@@ -1978,14 +2012,14 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 18
                                         text: modelData.icon
-                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fg
+                                        color: root.sectionId === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fg
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((18) * FontConfig.scale)}
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - 44
-                                        text: modelData.label
-                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
+                                        text: modelData.section || modelData.label
+                                        color: root.sectionId === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((11) * FontConfig.scale)
                                         elide: Text.ElideRight
@@ -1993,8 +2027,8 @@ PanelWindow {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 10
-                                        text: root.currentPage === modelData.id ? "›" : ""
-                                        color: root.currentPage === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
+                                        text: modelData.section ? "󰕰" : (root.sectionId === modelData.id ? "›" : "")
+                                        color: root.sectionId === modelData.id || sideMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((14) * FontConfig.scale)}
                                 }
@@ -2004,7 +2038,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.currentPage = modelData.id
+                                    onClicked: root.selectPage(modelData.id)
                                 }
                             }
                         }
@@ -2122,11 +2156,20 @@ PanelWindow {
 
                         Text {
                             Layout.fillWidth: true
-                            text: root.pageTitle(root.currentPage)
+                            text: root.sectionEntry.section || root.sectionEntry.label
+                            elide: Text.ElideRight
                             color: Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((17) * FontConfig.scale)
                             font.bold: true
+                        }
+
+                        CCSectionTabs {
+                            visible: root.sectionTabs.length > 1
+                            Layout.preferredWidth: Math.min(implicitWidth, headerRow.width * 0.65)
+                            tabs: root.sectionTabs
+                            current: root.currentPage
+                            onSelected: id => root.selectPage(id)
                         }
 
                         Rectangle {
@@ -2183,6 +2226,7 @@ PanelWindow {
                                     if (modelData === "bt") return "BT"
                                     if (modelData === "dnd") return "DND"
                                     if (modelData === "mic") return "Мик"
+                                    if (!PowerProfileService.available) return "Питание"
                                     return PowerProfileService.current === "performance" ? "Произв." : (PowerProfileService.current === "power-saver" ? "Эконом." : "Баланс")
                                 }
                                 active: {
@@ -2198,7 +2242,7 @@ PanelWindow {
                                     else if (modelData === "dnd") NotificationService.toggleDnd()
                                     else if (modelData === "mic") Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
                                     else {
-                                        if (!PowerProfileService.available) return
+                                        if (!PowerProfileService.available) { root.selectPage("power"); return }
                                         var ps = PowerProfileService.profiles && PowerProfileService.profiles.length > 0 ? PowerProfileService.profiles : ["power-saver", "balanced", "performance"]
                                         var idx = ps.indexOf(PowerProfileService.current)
                                         PowerProfileService.setProfile(ps[(idx + 1) % ps.length])
@@ -2315,7 +2359,7 @@ PanelWindow {
                         id: escHint
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: "Esc — закрыть"
+                        text: (root.sectionTabs.length > 1 ? "Ctrl+Tab — сменить вкладку     " : "") + "Esc — закрыть"
                         color: Theme.fgMuted
                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                 }
@@ -2591,7 +2635,7 @@ PanelWindow {
                             font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
-                            text: root.settingsDialogMode === "reset" ? "Сброс настроек" : "Импорт настроек"
+                            text: root.settingsDialogMode === "reset" ? "Сброс настроек" : (root.themeTransfer ? "Импорт темы" : "Импорт настроек")
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
@@ -2646,7 +2690,7 @@ PanelWindow {
                         }
                         Text {
                             width: parent.width
-                            text: "Настройки из файла заменят текущие. Поддерживаются копии, созданные кнопкой «Экспорт»."
+                            text: root.themeTransfer ? "Из файла будут применены только стиль, цвета, стекло и шрифт." : "Настройки из файла заменят текущие. Поддерживаются копии, созданные кнопкой «Экспорт»."
                             color: Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                             wrapMode: Text.WordWrap

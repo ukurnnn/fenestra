@@ -34,6 +34,36 @@ class ProfileTests(unittest.TestCase):
         with open(os.path.join(self.config, name), encoding="utf-8") as f:
             return json.load(f)
 
+    def test_theme_round_trip_is_limited_to_appearance(self):
+        self.write_config("font-config.json", {"family": "Hack Nerd Font", "scale": 1.25})
+        self.write_config("matugen-colors.json", {"bg": "#0a1835", "accent": "invalid"})
+        self.write_config("ui-style.json", {"uiStyle": "glass", "glassAdaptive": False})
+        self.write_config("dock-config.json", {"iconSize": 47})
+        payload = profile.sb.build_payload(self.config, REPO, theme_only=True)
+        files = payload["files"]
+        self.assertEqual(set(files), {"ui-style.json", "font-config.json",
+                                      "matugen-colors.json", "color-presets.json"})
+        self.assertNotEqual(files["matugen-colors.json"]["accent"], "invalid")
+        files["dock-config.json"] = {"iconSize": 36}
+        files["wallpaper.json"] = {"path": "ignored"}
+        self.write_config("theme.json", payload)
+        self.write_config("font-config.json", {})
+        self.write_config("matugen-colors.json", {})
+        self.write_config("ui-style.json", {})
+        profile.sb.cmd_import(os.path.join(self.config, "theme.json"), self.config, REPO, theme_only=True)
+        font = self.read_config("font-config.json")
+        self.assertEqual((font["family"], font["scale"]), ("Hack Nerd Font", 1.25))
+        self.assertEqual(self.read_config("matugen-colors.json")["bg"], "#0a1835")
+        self.assertFalse(self.read_config("ui-style.json")["glassAdaptive"])
+        self.assertEqual(self.read_config("dock-config.json"), {"iconSize": 47})
+        self.assertFalse(os.path.exists(os.path.join(self.config, "wallpaper.json")))
+
+    def test_theme_import_rejects_unrelated_backup(self):
+        self.write_config("unrelated.json", {"app": "fenestra", "files": {"dock-config.json": {}}})
+        with self.assertRaises(SystemExit) as cm:
+            profile.sb.cmd_import(os.path.join(self.config, "unrelated.json"), self.config, REPO, theme_only=True)
+        self.assertEqual(cm.exception.code, 4)
+
     def test_name_validation(self):
         self.assertTrue(profile.valid_name("work"))
         self.assertTrue(profile.valid_name("movie-night_2"))

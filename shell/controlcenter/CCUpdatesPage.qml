@@ -65,7 +65,7 @@ Flickable {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "󰚰"
-                    color: UpdatesService.hasUpdates ? Theme.accent : Theme.green
+                    color: UpdatesService.errorText ? Theme.orange : UpdatesService.hasUpdates ? Theme.accent : Theme.green
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((32) * FontConfig.scale)
                 }
@@ -78,6 +78,7 @@ Flickable {
                     Text {
                         width: parent.width
                         text: UpdatesService.checking ? "Проверка…"
+                            : UpdatesService.errorText || !UpdatesService.lastCheck ? "Проверка недоступна"
                             : UpdatesService.hasUpdates
                                 ? (UpdatesService.count + " " + pageUpdates.plural(UpdatesService.count))
                                 : "Система обновлена"
@@ -89,7 +90,9 @@ Flickable {
                     }
                     Text {
                         width: parent.width
-                        text: pageUpdates.checkTime(UpdatesService.lastCheck)
+                        text: UpdatesService.errorText && UpdatesService.hasUpdates
+                            ? UpdatesService.errorText + " · " + pageUpdates.checkTime(UpdatesService.lastCheck)
+                            : pageUpdates.checkTime(UpdatesService.lastCheck)
                         color: Theme.fgMuted
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -215,7 +218,7 @@ Flickable {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     text: UpdatesService.checking ? "Идёт проверка обновлений…"
-                        : "Все пакеты актуальны. Хорошего дня!"
+                        : UpdatesService.errorText || (UpdatesService.lastCheck ? "Все пакеты актуальны" : "Запустите проверку")
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)

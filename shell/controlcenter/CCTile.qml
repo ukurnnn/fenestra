@@ -17,6 +17,11 @@ Rectangle {
 
     signal clicked()
 
+    scale: tileMouse.pressed ? 0.956 : (hovered ? 1.014 : 1)
+    Behavior on scale {
+        enabled: tile.visible && Theme.sheenEnabled
+        SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.0005 }
+    }
     radius: 14
     color: (tile.active || tile.keyboardFocused || tile.hovered) ? tile.highlight : Theme.chipFill
     border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.chipFillHover)

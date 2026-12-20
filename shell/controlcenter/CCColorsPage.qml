@@ -62,6 +62,48 @@ Flickable {
                                             }
                                         }
 
+                                        RowLayout {
+                                            width: parent.width
+                                            spacing: 8
+                                            Repeater {
+                                                model: ["Экспорт темы", "Импорт темы"]
+                                                delegate: Rectangle {
+                                                    required property int index
+                                                    required property string modelData
+                                                    Layout.fillWidth: true
+                                                    implicitHeight: Math.max(32, 24 * FontConfig.scale)
+                                                    radius: 10
+                                                    enabled: !cc.settingsBusy && !cc.themeApplyBusy
+                                                    opacity: enabled ? 1 : 0.6
+                                                    color: actionMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                                    border.color: actionMouse.containsMouse ? Theme.accent : Theme.glassBorder
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: modelData
+                                                        color: Theme.fg
+                                                        font.family: FontConfig.family
+                                                        font.pixelSize: Math.round(11 * FontConfig.scale)
+                                                    }
+                                                    MouseArea {
+                                                        id: actionMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: index === 0 ? cc.exportSettings(true) : cc.openSettingsDialog("import-theme")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            visible: cc.themeTransfer && cc.settingsStatus !== ""
+                                            text: cc.settingsStatus
+                                            color: cc.settingsStatusOk ? Theme.fg : Theme.red
+                                            font.family: FontConfig.family
+                                            font.pixelSize: Math.round(11 * FontConfig.scale)
+                                            wrapMode: Text.WrapAnywhere
+                                        }
+
                                         Rectangle {
                                             width: parent.width
                                             height: 32
@@ -94,7 +136,7 @@ Flickable {
 
                                         Text {
                                             width: parent.width
-                                            text: "«Автоподбор цветов» и пресеты обновляют кэш matugen-colors.json (XDG cache)."
+                                            text: "В тему входят палитра, стиль стекла, шрифт и его размер. Обои останутся прежними."
                                             color: Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -291,7 +333,7 @@ Flickable {
 
                                             Text {
                                                 width: parent.width
-                                                text: "Размытие, насыщенность и зерно задаёт niri: blur { passes, noise } и layer-rule background-effect."
+                                                text: "Автоконтраст меняет плотность стекла с учётом палитры и размытия."
                                                 color: Theme.fgMuted
                                                 wrapMode: Text.Wrap
                                                 font.family: FontConfig.family
@@ -309,7 +351,8 @@ Flickable {
                                                     tileHeight: 32
                                                     model: [
                                                         { id: "sheen", label: "Анимация" },
-                                                        { id: "blur", label: "Размытие" }
+                                                        { id: "blur", label: "Размытие" },
+                                                        { id: "adaptive", label: "Автоконтраст" }
                                                     ]
                                                     tileDelegate: Rectangle {
                                                         required property var modelData
@@ -318,7 +361,7 @@ Flickable {
                                                         width: toggleGrid.tileWidth
                                                         height: toggleGrid.tileHeight
                                                         radius: 14
-                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : Theme.glassBlur
+                                                        property bool enabledFlag: modelData.id === "sheen" ? Theme.sheenEnabled : (modelData.id === "adaptive" ? Theme.glassAdaptive : Theme.glassBlur)
                                                         color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.chipFill
                                                         border.color: Theme.chipFillHover
                                                         border.width: 1
@@ -344,6 +387,7 @@ Flickable {
                                                             cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
                                                                 if (modelData.id === "sheen") Theme.setSheenEnabled(!Theme.sheenEnabled)
+                                                                else if (modelData.id === "adaptive") Theme.setGlassAdaptive(!Theme.glassAdaptive)
                                                                 else Theme.setGlassBlur(!Theme.glassBlur)
                                                             }
                                                         }

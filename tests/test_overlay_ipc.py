@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -54,6 +55,29 @@ class OverlayIpcTests(unittest.TestCase):
                             self.fail("Shell did not start or register IPC")
                         time.sleep(0.1)
                     state(False, False)
+                    # Inspect the registry without invoking lock, capture or power actions.
+                    registry = subprocess.run(["qs", "ipc", "show"], env=env, cwd=home,
+                                              capture_output=True, text=True, timeout=5, check=True).stdout
+                    expected = {
+                        "launcher": "toggle isOpen",
+                        "controlcenter": "toggle open search isOpen current",
+                        "lock": "lock",
+                        "style": "set cycle current",
+                        "dnd": "toggle enable disable set status",
+                        "notifications": "open clear count",
+                        "screenshot": "captureArea captureScreen captureWindow recordStart recordStop "
+                                      "recordToggle status setDirectory setRecordingDirectory",
+                        "widgetedit": "toggle setEnabled reset",
+                    }
+                    for name in ("clipboard", "calendar", "thememenu", "weather", "playerpopup",
+                                 "networkpopup", "audiopopup", "powermenu"):
+                        expected[name] = "toggle"
+                    blocks = re.split(r"\btarget\s+(\w+)", registry)
+                    targets = dict(zip(blocks[1::2], blocks[2::2]))
+                    for name, commands in expected.items():
+                        self.assertIn(name, targets, registry)
+                        for command in commands.split():
+                            self.assertRegex(targets[name], rf"\b{command}\s*\(")
                     for target in ("launcher", "controlcenter"):
                         call(target, "toggle")
                         state(target == "launcher", target == "controlcenter")
@@ -64,7 +88,11 @@ class OverlayIpcTests(unittest.TestCase):
                     state(False, True)
                     call("launcher", "toggle")
                     state(True, False)
-                    call("controlcenter", "open", "general")
+                    for page in ("colors", "fonts", "power", "updates", "general"):
+                        call("controlcenter", "open", page)
+                        self.assertEqual(call("controlcenter", "current"), page)
+                    call("controlcenter", "open", "unknown")
+                    self.assertEqual(call("controlcenter", "current"), "general")
                     state(False, True)
                     call("controlcenter", "toggle")
                     call("controlcenter", "search", "test")

@@ -31,26 +31,25 @@ Item {
 
     Process {
         id: stateProc
-        // checkupdates безопаснее (не трогает БД), но требует pacman-contrib;
-        // иначе — обычный список обновлений pacman.
+        // A successful empty check has a distinct exit code in each backend.
         command: ["bash", "-lc",
-            "if command -v checkupdates >/dev/null 2>&1; then checkupdates; else pacman -Qu; fi 2>/dev/null"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var txt = (this.text || "").trim()
-                var lines = txt === "" ? [] : txt.split("\n")
-                var pkgs = []
-                for (var i = 0; i < lines.length; i++) {
-                    var l = lines[i].trim()
-                    if (l !== "") pkgs.push(l)
-                }
-                root.packages = pkgs
-                root.count = pkgs.length
-                root.checking = false
-                root.lastCheck = Date.now() / 1000
+            "if command -v checkupdates >/dev/null 2>&1; then checkupdates || test $? -eq 2; " +
+            "elif command -v pacman >/dev/null 2>&1; then pacman -Qu || test $? -eq 1; " +
+            "else exit 127; fi"]
+        stdout: StdioCollector { id: results }
+        stderr: StdioCollector { id: errors }
+        onExited: (code, status) => {
+            root.checking = false
+            if (code !== 0 || status !== 0 || (!results.text.trim() && errors.text.trim())) {
+                // Keep the last successful list and its timestamp on errors.
+                root.errorText = code === 127 ? "Нет checkupdates или pacman" : "Не удалось проверить обновления"
+                return
             }
+            root.errorText = ""
+            root.packages = results.text.split("\n").map(line => line.trim()).filter(line => line !== "")
+            root.count = root.packages.length
+            root.lastCheck = Date.now() / 1000
         }
-        onExited: (code, status) => { root.checking = false }
     }
 
     Timer {

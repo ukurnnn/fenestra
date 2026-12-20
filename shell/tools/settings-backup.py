@@ -7,12 +7,11 @@ import re
 import sys
 import time
 
-FILES = [
-    "ui-style.json",
+THEME_FILES = ["ui-style.json", "font-config.json", "matugen-colors.json", "color-presets.json"]
+FILES = THEME_FILES + [
     "widget-config.json",
     "dock-config.json",
     "bar-config.json",
-    "color-presets.json",
     "notification-config.json",
     "screenshot-config.json",
 ]
@@ -88,9 +87,21 @@ def sanitize(name, obj, defaults):
                         out[key] = v
             if obj.get("glassPreset") in ("", "light", "balanced", "strong"):
                 out["glassPreset"] = obj["glassPreset"]
-        for key in ("glassBlur", "sheenEnabled"):
+        for key in ("glassBlur", "glassAdaptive", "sheenEnabled"):
             if isinstance(obj.get(key), bool):
                 out[key] = obj[key]
+    elif name == "font-config.json":
+        out["configVersion"] = 1
+        family = obj.get("family")
+        if family in ("JetBrainsMono Nerd Font", "FiraCode Nerd Font", "Hack Nerd Font",
+                      "CaskaydiaCove Nerd Font", "SauceCodePro Nerd Font", "MesloLGS Nerd Font"):
+            out["family"] = family
+        out["scale"] = number(obj.get("scale"), 0.8, 1.5) or 1.0
+    elif name == "matugen-colors.json":
+        for key in set(defaults) | {"pink", "teal", "sky"}:
+            value = obj.get(key)
+            if isinstance(value, str) and re.fullmatch(r"#[a-fA-F0-9]{6}(?:[a-fA-F0-9]{2})?", value):
+                out[key] = value
     elif name == "widget-config.json":
         out["configVersion"] = 6
         positions = ("top-left", "top-right", "bottom-left", "bottom-right")
@@ -255,9 +266,9 @@ def downloads_dir():
     return home
 
 
-def build_payload(config_dir, repo_dir):
+def build_payload(config_dir, repo_dir, theme_only=False):
     files = {}
-    for name in FILES:
+    for name in (THEME_FILES if theme_only else FILES):
         cur = os.path.join(config_dir, name)
         obj = None
         try:
@@ -268,7 +279,7 @@ def build_payload(config_dir, repo_dir):
             obj = None
         if obj is None:
             obj = load_defaults(repo_dir, name)
-        files[name] = obj
+        files[name] = sanitize(name, obj, load_defaults(repo_dir, name)) if theme_only else obj
     return {
         "app": APP_ID,
         "version": 1,
@@ -277,16 +288,17 @@ def build_payload(config_dir, repo_dir):
     }
 
 
-def cmd_export(config_dir, repo_dir):
-    payload = build_payload(config_dir, repo_dir)
+def cmd_export(config_dir, repo_dir, theme_only=False):
+    payload = build_payload(config_dir, repo_dir, theme_only)
+    prefix = "fenestra-theme-" if theme_only else "fenestra-backup-"
     try:
         out_dir = downloads_dir()
         os.makedirs(out_dir, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        path = os.path.join(out_dir, "fenestra-backup-" + stamp + ".json")
+        path = os.path.join(out_dir, prefix + stamp + ".json")
         n = 2
         while os.path.exists(path):
-            path = os.path.join(out_dir, "fenestra-backup-" + stamp + "-" + str(n) + ".json")
+            path = os.path.join(out_dir, prefix + stamp + "-" + str(n) + ".json")
             n += 1
         with open(path, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
@@ -296,7 +308,7 @@ def cmd_export(config_dir, repo_dir):
     print(path)
 
 
-def cmd_import(backup, config_dir, repo_dir):
+def cmd_import(backup, config_dir, repo_dir, theme_only=False):
     path = os.path.expandvars(os.path.expanduser((backup or "").strip()))
     if not path or not os.path.isfile(path):
         sys.exit(2)
@@ -307,7 +319,7 @@ def cmd_import(backup, config_dir, repo_dir):
     if not isinstance(data, dict) or data.get("app") not in (APP_ID,) + LEGACY_APP_IDS or not isinstance(data.get("files"), dict):
         sys.exit(4)
     files = data["files"]
-    known = [name for name in FILES if name in files]
+    known = [name for name in (THEME_FILES if theme_only else FILES) if name in files]
     if not known:
         sys.exit(4)
     prepared = {}
@@ -346,12 +358,12 @@ def main():
     if len(args) < 4:
         sys.exit(1)
     mode = args[1]
-    if mode == "export":
-        cmd_export(args[2], args[3])
-    elif mode == "import":
+    if mode in ("export", "export-theme"):
+        cmd_export(args[2], args[3], mode == "export-theme")
+    elif mode in ("import", "import-theme"):
         if len(args) < 5:
             sys.exit(1)
-        cmd_import(args[2], args[3], args[4])
+        cmd_import(args[2], args[3], args[4], mode == "import-theme")
     elif mode == "reset":
         cmd_reset(args[2], args[3])
     else:

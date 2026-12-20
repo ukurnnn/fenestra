@@ -105,12 +105,12 @@ Item {
         function reset(): void { root.resetPositions() }
     }
 
-    function applyConfigText(txt, fromDefault) {
     function loadDefaults() {
         if (defaultCfgFile.preload) defaultCfgFile.reload()
         else defaultCfgFile.preload = true
     }
 
+    function applyConfigText(txt, fromDefault) {
         let text = (txt || "").trim()
         if (text === "") return false
         try {

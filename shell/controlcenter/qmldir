@@ -11,3 +11,4 @@ CCCornerTile 1.0 CCCornerTile.qml
 CCPowerPage 1.0 CCPowerPage.qml
 CCGeneralPage 1.0 CCGeneralPage.qml
 CCDisplayPage 1.0 CCDisplayPage.qml
+CCSectionTabs 1.0 CCSectionTabs.qml
