@@ -251,8 +251,8 @@ PopupWindow {
         scale: root.visible ? 1 : 0.96
         animateColor: true
 
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -292,7 +292,7 @@ PopupWindow {
                     Text {
                         text: root.scanning ? "󰑓" : "󰑐"
                         color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((14) * FontConfig.scale)
                         MouseArea {
@@ -542,8 +542,8 @@ PopupWindow {
                                     color: modelData.inUse ? Theme.emphasis(true, false, false) : (netMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                     border.color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.chipFillHover
                                     border.width: 1
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                    Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                     Column {
                                         anchors.centerIn: parent
@@ -627,8 +627,8 @@ PopupWindow {
                     radius: 10
                     color: settingsMouse.containsMouse ? Theme.hoverButton() : Theme.chipFill
                     border.color: Theme.chipFillHover
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                     Row {
                         anchors.centerIn: parent

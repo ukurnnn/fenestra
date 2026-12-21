@@ -72,6 +72,10 @@ class GlassTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertIn("GLASS_OVERLAYS_OK", result.stdout)
             self.assertIn("PANEL_IMAGE_OK", result.stdout)
+            saved = json.loads((shell / "ui-style.json").read_text())
+            self.assertEqual(saved["uiStyle"], "material")
+            self.assertIs(saved["sheenEnabled"], False)
+            self.assertEqual(saved["glassOpacity"], 0.83)
             pixel = self.read_red_channel(image, 384, 224)
             # Opposite corners catch the light. The shadow fades outside
             # the original bounds without filling the whole transparent area.

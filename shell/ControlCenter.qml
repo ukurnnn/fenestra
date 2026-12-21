@@ -71,22 +71,7 @@ PanelWindow {
     // Адаптивная высота панели: контент текущей страницы + «шапка» (заголовок,
     // разделитель, плитки быстрого доступа, подсказка Esc), максимум 640.
     readonly property var pageLoaders: [netLoader, audioLoader, displayLoader, notifLoader, btLoader, barLoader, dockLoader, widgetsLoader, colorsLoader, fontsLoader, updatesLoader, powerLoader, generalLoader]
-    readonly property Loader activeLoader: {
-        if (currentPage === "network") return netLoader
-        if (currentPage === "audio") return audioLoader
-        if (currentPage === "display") return displayLoader
-        if (currentPage === "notifications") return notifLoader
-        if (currentPage === "bluetooth") return btLoader
-        if (currentPage === "bar") return barLoader
-        if (currentPage === "dock") return dockLoader
-        if (currentPage === "widgets") return widgetsLoader
-        if (currentPage === "colors") return colorsLoader
-        if (currentPage === "fonts") return fontsLoader
-        if (currentPage === "updates") return updatesLoader
-        if (currentPage === "power") return powerLoader
-        if (currentPage === "general") return generalLoader
-        return null
-    }
+    readonly property Loader activeLoader: pageLoaders.find(loader => loader.pageId === currentPage) ?? null
     readonly property real activePageContentHeight: {
         var it = root.activeLoader ? root.activeLoader.item : null
         if (!it) return 0
@@ -122,6 +107,7 @@ PanelWindow {
     // `page` — id страницы, `label` — что найдётся, `kw` — синонимы для поиска.
     readonly property var searchIndex: [
         { page: "general", label: I18n.t("Язык интерфейса", "Interface language"), kw: "language язык русский английский english ru en" },
+        { page: "bluetooth", label: "Bluetooth", kw: "bt блютуз блютус устройства сопряжение pair devices" },
         { page: "network", label: "Wi-Fi", kw: "вайфай беспроводная сеть wifi вкл выкл радио" },
         { page: "network", label: I18n.t("Wi-Fi сети", "Wi-Fi networks"), kw: "список доступные подключиться точка доступа" },
         { page: "network", label: I18n.t("Пароль Wi-Fi", "Wi-Fi password"), kw: "ввод пароля подключение сеть" },
@@ -154,6 +140,7 @@ PanelWindow {
         { page: "widgets", label: I18n.t("Сбросить положение", "Reset position"), kw: "расположение виджетов reset" },
         { page: "colors", label: I18n.t("Тема", "Theme"), kw: "цвета палитра theme colors import export profile palette импорт экспорт профиль оформление" },
         { page: "colors", label: I18n.t("Стиль интерфейса", "Interface style"), kw: "стекло glass classic material ui материал стиль ui" },
+        { page: "colors", label: I18n.t("Анимации интерфейса", "Interface animations"), kw: "motion animations движение анимации эффекты" },
         { page: "colors", label: I18n.t("Автоподбор цветов", "Automatic colors"), kw: "matugen обои waypaper динамическая палитра" },
         { page: "colors", label: I18n.t("Пресеты цветов", "Color presets"), kw: "catppuccin nord gruvbox dracula палитры" },
         { page: "colors", label: I18n.t("Размытие и прозрачность", "Blur and transparency"), kw: "blur auto contrast glass прозрачность стекло эффект автоконтраст" },
@@ -341,7 +328,8 @@ PanelWindow {
     ]
 
     readonly property var pages: [
-        { id: "network", icon: "󰖩", label: I18n.t("Сеть", "Network") },
+        { id: "network", icon: "󰖩", label: "Wi-Fi", section: I18n.t("Сеть", "Network") },
+        { id: "bluetooth", icon: "󰂯", label: "Bluetooth", parentId: "network" },
         { id: "audio", icon: "󰕾", label: I18n.t("Звук", "Sound") },
         { id: "display", icon: "󰃟", label: I18n.t("Дисплей", "Display") },
         { id: "notifications", icon: "󰂚", label: I18n.t("Уведомления", "Notifications") },
@@ -430,7 +418,7 @@ PanelWindow {
     function notifItemCount() { return 5 + (NotificationService.flatHistory ? NotificationService.flatHistory.length : 0) }
     function bluetoothItemCount() { return 3 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
     function barItemCount() { return 4 }
-    function colorsItemCount() { return 5 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
+    function colorsItemCount() { return 6 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
     function generalQuickColumns() {
         var item = generalLoader.item
@@ -565,14 +553,15 @@ PanelWindow {
             if (idx === 0) Theme.setUiStyle("glass")
             else if (idx === 1) Theme.setUiStyle("classic")
             else if (idx === 2) Theme.setUiStyle("material")
-            else if (idx === 3 && dyn.length > 0) {
+            else if (idx === 3) Theme.setSheenEnabled(!Theme.motionEnabled)
+            else if (idx === 4 && dyn.length > 0) {
                 applyColorPreset(dyn[0])
-            } else if (idx === 4) {
+            } else if (idx === 5) {
                 wallpaperColorMode = (wallpaperColorMode === "dark" ? "light" : "dark")
                 saveColorPresets()
                 if (activeColorPreset === "wallpaper" && dyn.length > 0) applyColorPreset(dyn[0])
             } else {
-                var ci = idx - 5
+                var ci = idx - 6
                 if (ci >= 0 && ci < darks.length) applyColorPreset(darks[ci])
                 else if (ci >= darks.length && ci < darks.length + lights.length) applyColorPreset(lights[ci - darks.length])
             }
@@ -611,6 +600,7 @@ PanelWindow {
 
     onVisibleChanged: {
         if (visible) {
+            revealPage(currentPage)
             navZone = "sidebar"
             contentFocusIndex = 0
             searchQuery = ""
@@ -1666,13 +1656,10 @@ PanelWindow {
                 else if (root.currentPage === "dock") idx = idx - 1
                 else if (root.currentPage === "network" && idx === 1) idx = 0
                 else if (root.currentPage === "bar" && idx > 0) idx = idx - 1
-                else if (root.currentPage === "colors" && idx === 1) idx = 0
-                else if (root.currentPage === "colors" && idx === 2) idx = 1
-                else if (root.currentPage === "colors" && idx >= 3) {
-                    var dc = root.colorPresetsByMode("dark").length
-                    var ci = idx - 3
-                    if (ci < dc) { if (ci % 2 === 1) idx = idx - 1; else { root.navZone = "sidebar"; event.accepted = true; return } }
-                    else { var li = ci - dc; if (li % 2 === 1) idx = idx - 1; else { root.navZone = "sidebar"; event.accepted = true; return } }
+                else if (colorsLoader.current && colorsLoader.item) {
+                    colorsLoader.item.moveFocus("left")
+                    event.accepted = true
+                    return
                 } else if (root.currentPage === "general") {
                     var gqL = root.generalQuickColumns()
                     var gsL = root.generalSettingsColumns()
@@ -1700,13 +1687,10 @@ PanelWindow {
                 if (root.currentPage === "dock" && idx < 5) idx = (idx + 1) % 5
                 else if (root.currentPage === "dock") idx = clampIdx(idx + 1)
                 else if (root.currentPage === "bar" && idx < 3) idx = idx + 1
-                else if (root.currentPage === "colors" && idx >= 0 && idx < 2) idx = idx + 1
-                else if (root.currentPage === "colors" && idx >= 3) {
-                    var dc2 = root.colorPresetsByMode("dark").length
-                    var lc2 = root.colorPresetsByMode("light").length
-                    var ci2 = idx - 3
-                    if (ci2 < dc2) { if (ci2 % 2 === 0 && ci2 + 1 < dc2) idx = idx + 1 }
-                    else { var li2 = ci2 - dc2; if (li2 % 2 === 0 && li2 + 1 < lc2) idx = idx + 1 }
+                else if (colorsLoader.current && colorsLoader.item) {
+                    colorsLoader.item.moveFocus("right")
+                    event.accepted = true
+                    return
                 } else if (root.currentPage === "general") {
                     var gqR = root.generalQuickColumns()
                     var gsR = root.generalSettingsColumns()
@@ -1736,21 +1720,10 @@ PanelWindow {
                     root.navZone = "sidebar"
                     event.accepted = true
                     return
-                } else if (root.currentPage === "colors") {
-                    var dc3 = root.colorPresetsByMode("dark").length
-                    if (idx <= 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else if (idx <= 2) idx = 0
-                    else {
-                        var ci3 = idx - 3
-                        if (ci3 < dc3) {
-                            if (ci3 < 2) idx = 1
-                            else idx = idx - 2
-                        } else {
-                            var li3 = ci3 - dc3
-                            if (li3 < 2) idx = 3 + Math.max(0, dc3 - 2 + (li3 % 2))
-                            else idx = idx - 2
-                        }
-                    }
+                } else if (colorsLoader.current && colorsLoader.item) {
+                    colorsLoader.item.moveFocus("up")
+                    event.accepted = true
+                    return
                 } else if (root.currentPage === "general") {
                     var gqU = root.generalQuickColumns()
                     var gsU = root.generalSettingsColumns()
@@ -1788,22 +1761,10 @@ PanelWindow {
                     else idx = clampIdx(idx + 1)
                 } else if (root.currentPage === "bar") {
                     idx = clampIdx(idx + 1)
-                } else if (root.currentPage === "colors") {
-                    var dc4 = root.colorPresetsByMode("dark").length
-                    var lc4 = root.colorPresetsByMode("light").length
-                    if (idx === 0) idx = 1
-                    else if (idx <= 2) idx = 3
-                    else {
-                        var ci4 = idx - 3
-                        if (ci4 < dc4) {
-                            if (ci4 + 2 < dc4) idx = idx + 2
-                            else if (lc4 > 0) idx = 3 + dc4 + Math.min(ci4 % 2, lc4 - 1)
-                            else idx = idx
-                        } else {
-                            var li4 = ci4 - dc4
-                            if (li4 + 2 < lc4) idx = idx + 2
-                        }
-                    }
+                } else if (colorsLoader.current && colorsLoader.item) {
+                    colorsLoader.item.moveFocus("down")
+                    event.accepted = true
+                    return
                 } else if (root.currentPage === "general") {
                     var gqD = root.generalQuickColumns()
                     var gsD = root.generalSettingsColumns()
@@ -1866,8 +1827,8 @@ PanelWindow {
         sheenPause: 4500
         sheenOpacity: 0.55
 
-        Behavior on opacity { NumberAnimation { duration: 160 } }
-        Behavior on scale { enabled: Theme.sheenEnabled && root.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
+        Behavior on scale { enabled: Theme.motionEnabled && root.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -1943,7 +1904,7 @@ PanelWindow {
                         color: searchInput.activeFocus ? Theme.chipFillHover : Theme.chipFill
                         border.color: searchInput.activeFocus ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.chipFillHover)
                         border.width: searchInput.activeFocus ? 2 : 1
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                         Row {
                             anchors.fill: parent
@@ -2107,9 +2068,9 @@ PanelWindow {
                                     readonly property bool open: childRow ? !!root.expanded[modelData.parentId] : expanded
                                     property real progress: open ? 1 : 0
                                     Behavior on progress {
-                                        enabled: root.visible && Theme.sheenEnabled && navCol.visible
+                                        enabled: root.visible && Theme.motionEnabled && navCol.visible
                                         NumberAnimation {
-                                            duration: menuRow.open ? 210 : 160
+                                            duration: menuRow.open ? Theme.motionEnter : Theme.motionExit
                                             easing.type: Easing.OutCubic
                                         }
                                     }
@@ -2137,7 +2098,7 @@ PanelWindow {
                                         color: menuRow.active ? (Theme.materialActive ? Theme.primaryContainer
                                             : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22))
                                             : sideMouse.containsMouse ? Theme.chipFillHover : "transparent"
-                                        Behavior on color { ColorAnimation { duration: 130 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         RowLayout {
                                             anchors.fill: parent
                                             anchors.leftMargin: 10
@@ -2216,10 +2177,11 @@ PanelWindow {
                                     radius: 10
                                     readonly property bool selected: index === root.searchCursor
                                     readonly property bool hov: searchMouse.containsMouse
-                                    color: (selected || hov) ? Theme.emphasis(false, false, hov) : Theme.chipFill
+                                    readonly property bool accentHover: hov && !Theme.materialActive
+                                    color: selected ? Theme.tileSelectedFill : hov ? Theme.emphasis(false, false, true) : Theme.chipFill
                                     border.color: selected ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.surface1)
                                     border.width: selected ? 2 : 1
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                     Column {
                                         anchors.left: parent.left
@@ -2232,7 +2194,7 @@ PanelWindow {
                                         Text {
                                             width: parent.width
                                             text: searchItem.modelData.label
-                                            color: (searchItem.selected || searchItem.hov) ? Theme.accentInk : root.labelInk
+                                            color: searchItem.selected ? Theme.tileSelectedInk : searchItem.accentHover ? Theme.accentInk : root.labelInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((11) * FontConfig.scale)
                                             font.bold: true
@@ -2241,7 +2203,7 @@ PanelWindow {
                                         Text {
                                             width: parent.width
                                             text: root.labelForPage(searchItem.modelData.page)
-                                            color: (searchItem.selected || searchItem.hov) ? Theme.accentInk : root.detailInk
+                                            color: searchItem.selected ? Theme.tileSelectedInk : searchItem.accentHover ? Theme.accentInk : root.detailInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((9) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -2316,7 +2278,7 @@ PanelWindow {
                                 : Theme.chipFill
                             border.color: Theme.glassEnabled ? Theme.glassBorder : "transparent"
                             border.width: Theme.glassEnabled ? 1 : 0
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
@@ -2398,98 +2360,20 @@ PanelWindow {
                         clip: true
                         // Плавное изменение высоты при смене страницы и
                         // изменении контента.
-                        Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                        Loader {
-                            id: netLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["network"] === true
-                            source: "controlcenter/CCNetworkPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: audioLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["audio"] === true
-                            source: "controlcenter/CCAudioPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: displayLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["display"] === true
-                            source: "controlcenter/CCDisplayPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: notifLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["notifications"] === true
-                            source: "controlcenter/CCNotificationsPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: btLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["bluetooth"] === true
-                            source: "controlcenter/CCBluetoothPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: barLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["bar"] === true
-                            source: "controlcenter/CCBarPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: dockLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["dock"] === true
-                            source: "controlcenter/CCDockPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: widgetsLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["widgets"] === true
-                            source: "controlcenter/CCWidgetsPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: colorsLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["colors"] === true
-                            source: "controlcenter/CCColorsPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: fontsLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["fonts"] === true
-                            source: "controlcenter/CCFontsPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: updatesLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["updates"] === true
-                            source: "controlcenter/CCUpdatesPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: powerLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["power"] === true
-                            source: "controlcenter/CCPowerPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
-                        Loader {
-                            id: generalLoader
-                            anchors.fill: parent
-                            active: root.loadedPages["general"] === true
-                            source: "controlcenter/CCGeneralPage.qml"
-                            onLoaded: if (item && item.hasOwnProperty("cc")) item.cc = root
-                        }
+                        Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+                        CCPageLoader { id: netLoader; controller: root; pageId: "network"; pageUrl: Qt.resolvedUrl("controlcenter/CCNetworkPage.qml") }
+                        CCPageLoader { id: audioLoader; controller: root; pageId: "audio"; pageUrl: Qt.resolvedUrl("controlcenter/CCAudioPage.qml") }
+                        CCPageLoader { id: displayLoader; controller: root; pageId: "display"; pageUrl: Qt.resolvedUrl("controlcenter/CCDisplayPage.qml") }
+                        CCPageLoader { id: notifLoader; controller: root; pageId: "notifications"; pageUrl: Qt.resolvedUrl("controlcenter/CCNotificationsPage.qml") }
+                        CCPageLoader { id: btLoader; controller: root; pageId: "bluetooth"; pageUrl: Qt.resolvedUrl("controlcenter/CCBluetoothPage.qml") }
+                        CCPageLoader { id: barLoader; controller: root; pageId: "bar"; pageUrl: Qt.resolvedUrl("controlcenter/CCBarPage.qml") }
+                        CCPageLoader { id: dockLoader; controller: root; pageId: "dock"; pageUrl: Qt.resolvedUrl("controlcenter/CCDockPage.qml") }
+                        CCPageLoader { id: widgetsLoader; controller: root; pageId: "widgets"; pageUrl: Qt.resolvedUrl("controlcenter/CCWidgetsPage.qml") }
+                        CCPageLoader { id: colorsLoader; controller: root; pageId: "colors"; pageUrl: Qt.resolvedUrl("controlcenter/CCColorsPage.qml") }
+                        CCPageLoader { id: fontsLoader; controller: root; pageId: "fonts"; pageUrl: Qt.resolvedUrl("controlcenter/CCFontsPage.qml") }
+                        CCPageLoader { id: updatesLoader; controller: root; pageId: "updates"; pageUrl: Qt.resolvedUrl("controlcenter/CCUpdatesPage.qml") }
+                        CCPageLoader { id: powerLoader; controller: root; pageId: "power"; pageUrl: Qt.resolvedUrl("controlcenter/CCPowerPage.qml") }
+                        CCPageLoader { id: generalLoader; controller: root; pageId: "general"; pageUrl: Qt.resolvedUrl("controlcenter/CCGeneralPage.qml") }
                     }
 
                     Text {
@@ -2589,7 +2473,7 @@ PanelWindow {
                             color: Theme.chipFill
                             border.color: hiddenSsidField.activeFocus ? Theme.accent : Theme.chipFillHover
                             border.width: hiddenSsidField.activeFocus ? 2 : 1
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                             TextField {
                                 id: hiddenSsidField
@@ -2626,7 +2510,7 @@ PanelWindow {
                             color: Theme.chipFill
                             border.color: passwordField.activeFocus ? Theme.accent : Theme.chipFillHover
                             border.width: passwordField.activeFocus ? 2 : 1
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                             TextField {
                                 id: passwordField
@@ -2675,7 +2559,7 @@ PanelWindow {
                             radius: 10
                             color: (cancelNetMouse.containsMouse && !root.wifiDialogBusy) ? Theme.chipFillHover : Theme.chipFill
                             border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                             Text {
                                 anchors.centerIn: parent
                                 text: I18n.t("Отмена", "Cancel")
@@ -2696,7 +2580,7 @@ PanelWindow {
                             Layout.preferredHeight: 34
                             radius: 10
                             color: root.wifiDialogBusy ? Theme.chipFillHover : Theme.accentButton(submitNetMouse.containsMouse)
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                             Text {
                                 anchors.centerIn: parent
                                 text: root.wifiDialogBusy ? I18n.t("Подключение…", "Connecting…") : I18n.t("Подключиться", "Connect")
@@ -2803,7 +2687,7 @@ PanelWindow {
                             color: Theme.chipFill
                             border.color: importPathField.activeFocus ? Theme.accent : Theme.chipFillHover
                             border.width: importPathField.activeFocus ? 2 : 1
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                             TextField {
                                 id: importPathField
@@ -2860,7 +2744,7 @@ PanelWindow {
                             radius: 10
                             color: (cancelSettingsMouse.containsMouse && !root.settingsBusy) ? Theme.chipFillHover : Theme.chipFill
                             border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -2887,7 +2771,7 @@ PanelWindow {
                                     return Theme.dangerButton(confirmSettingsMouse.containsMouse)
                                 return Theme.accentButton(confirmSettingsMouse.containsMouse)
                             }
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -2995,7 +2879,7 @@ PanelWindow {
                                 color: Theme.chipFill
                                 border.color: notifStartField.activeFocus ? Theme.accent : Theme.chipFillHover
                                 border.width: notifStartField.activeFocus ? 2 : 1
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                 TextField {
                                     id: notifStartField
@@ -3032,7 +2916,7 @@ PanelWindow {
                                 color: Theme.chipFill
                                 border.color: notifEndField.activeFocus ? Theme.accent : Theme.chipFillHover
                                 border.width: notifEndField.activeFocus ? 2 : 1
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                 TextField {
                                     id: notifEndField
@@ -3078,7 +2962,7 @@ PanelWindow {
                             radius: 10
                             color: cancelNotifSchedMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                             border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -3099,7 +2983,7 @@ PanelWindow {
                             Layout.preferredHeight: 34
                             radius: 10
                             color: Theme.accentButton(saveNotifSchedMouse.containsMouse)
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                             Text {
                                 anchors.centerIn: parent

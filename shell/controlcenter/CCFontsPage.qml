@@ -7,13 +7,6 @@ Flickable {
     id: pageFonts
     property var cc: null
     anchors.fill: parent
-    opacity: cc.currentPage === "fonts" ? 1 : 0
-    visible: opacity > 0
-    transform: Translate {
-        y: cc.currentPage === "fonts" ? 0 : 10
-        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    }
-    Behavior on opacity { NumberAnimation { duration: cc.currentPage === "fonts" ? 200 : 120; easing.type: Easing.OutCubic } }
     clip: true
     contentWidth: width
     contentHeight: fontsCol.implicitHeight
@@ -144,7 +137,7 @@ Flickable {
                     color: (active || kbdFocused || hovered) ? Theme.emphasis(active, kbdFocused, hovered) : Theme.chipFill
                     border.color: kbdFocused ? Theme.accent2 : (active ? Theme.accent : Theme.chipFillHover)
                     border.width: kbdFocused ? 2 : 1
-                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                     Column {
                         anchors.centerIn: parent
@@ -250,7 +243,7 @@ Flickable {
                     color: (active || kbdFocused || hovered) ? Theme.emphasis(active, kbdFocused, hovered) : Theme.chipFill
                     border.color: kbdFocused ? Theme.accent2 : (active ? Theme.accent : Theme.chipFillHover)
                     border.width: kbdFocused ? 2 : 1
-                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                     Text {
                         anchors.centerIn: parent

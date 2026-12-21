@@ -39,8 +39,13 @@ ShellRoot {
         repeat: true
         property int step: 0
 
+        function fail(reason) {
+            console.error("Motion regression:", reason)
+            Qt.quit()
+        }
+
         onTriggered: {
-            if (Theme.uiStyle !== "glass") return
+            if (step < 6 && Theme.uiStyle !== "glass") return
             const win = step < 2 ? launcher : center
             if (step === 0) {
                 launcher.visible = true
@@ -49,7 +54,7 @@ ShellRoot {
             }
             const panel = panelFor(win.contentItem)
             if (!win.visible || !panel || panel.width <= 0 || panel.height <= 0 ||
-                    panel.opacity < 1 || !panel.shaderActive) return
+                    panel.opacity < 1 || (step < 7 && !panel.shaderActive)) return
             if (step === 1) {
                 if (!sample.shaderActive) return
                 running = false
@@ -65,7 +70,9 @@ ShellRoot {
                 if (!center.expanded.colors || center.expanded.power) return
                 center.setExpanded("colors", false)
                 if (center.expanded.colors || center.currentPage !== "colors") return
+                const outgoing = center.activeLoader
                 center.moveSidebar(1)
+                if (outgoing.enabled || !center.activeLoader.enabled) return fail("page input")
             } else if (step === 3) {
                 if (center.currentPage !== "fonts" || center.sectionId !== "colors" || !center.activeLoader.item) return
                 if (!center.expanded.colors) return
@@ -84,8 +91,36 @@ ShellRoot {
                 if (!center.expanded.power || center.currentEntry.label !== "Updates") return
                 I18n.select("ru")
                 center.openSearch("test")
-            } else {
+            } else if (step === 6) {
                 if (center.searchQuery !== "test" || center.currentEntry.label !== "Обновления") return
+                center.openPage("colors")
+                center.navZone = "content"
+                const colors = center.activeLoader.item
+                center.contentFocusIndex = 0
+                colors.moveFocus("down")
+                if (center.contentFocusIndex !== 3) return fail("motion focus")
+                center.activateFocused()
+                if (Theme.motionEnabled || Theme.motionLayout || Theme.motionFeedback) return fail("motion toggle")
+                colors.moveFocus("down")
+                colors.moveFocus("right")
+                if (center.contentFocusIndex !== 5) return fail("mode focus")
+                colors.moveFocus("down")
+                if (center.contentFocusIndex < 6) return fail("preset focus")
+                Theme.setUiStyle("classic")
+            } else if (step === 7) {
+                if (Theme.uiStyle !== "classic" || Theme.motionEnabled) return fail("classic")
+                center.openPage("fonts")
+                if (center.activeLoader.opacity !== 1) return fail("reduced motion")
+                center.loadedPages = ({ fonts: true })
+                center.openPage("colors")
+                if (!center.activeLoader.item || center.activeLoader.item.cc !== center) return fail("cache reload")
+                Theme.setUiStyle("material")
+            } else if (step === 8) {
+                if (!Theme.materialActive || Theme.motionEnabled) return fail("material")
+                Theme.setGlassOpacity(0.61)
+                Theme.setGlassOpacity(0.83)
+            } else if (step === 10) {
+                if (Theme.glassOpacity !== 0.83) return fail("slider")
                 center.visible = false
                 console.log("GLASS_OVERLAYS_OK")
                 Qt.quit()

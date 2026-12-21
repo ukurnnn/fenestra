@@ -44,12 +44,12 @@ Item {
     property color surfaceTint: base
     Behavior on surfaceTint {
         enabled: root.animateColor
-        ColorAnimation { duration: 180 }
+        ColorAnimation { duration: Theme.motionEnter }
     }
 
     HoverHandler {
         id: hover
-        enabled: root.visible && root.shaderActive && root.highlight
+        enabled: root.interactive
         blocking: false
     }
 
@@ -57,7 +57,7 @@ Item {
     // The left item owns the spring so both halves always agree.
     property GlassSurface leftIsland: null
     property GlassSurface rightIsland: null
-    readonly property bool interactive: shaderActive && visible && highlight && Theme.sheenEnabled
+    readonly property bool interactive: shaderActive && visible && highlight && Theme.motionEnabled
     readonly property bool nearLeft: interactive && hover.hovered && hover.point.position.x < 26
     readonly property bool nearRight: interactive && hover.hovered && hover.point.position.x > width - 26
     readonly property real corner: Math.min(width/2, height/2, effectiveRadius)
@@ -92,10 +92,10 @@ Item {
             enabled: root.interactive
             SpringAnimation { spring: 5; damping: 0.34; epsilon: 0.001 }
         }
-        property real light: hover.hovered ? 1 : 0
-        Behavior on light { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        property real light: root.interactive && hover.hovered ? 1 : 0
+        Behavior on light { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
         property real sweep: -1
-        readonly property real sweepOpacity: root.sheen && root.sheenActive && Theme.sheenEnabled
+        readonly property real sweepOpacity: root.sheen && root.sheenActive && Theme.motionEnabled
                                               ? 0.18 * root.sheenOpacity : 0
         property vector4d joins: Qt.vector4d(root.leftIsland?.join ?? 0, root.join,
                                               root.leftIsland?.corner ?? 0, root.rightIsland?.corner ?? 0)
@@ -134,7 +134,7 @@ Item {
         border.color: root.edge
         Behavior on border.color {
             enabled: root.animateColor
-            ColorAnimation { duration: 180 }
+            ColorAnimation { duration: Theme.motionEnter }
         }
     }
 

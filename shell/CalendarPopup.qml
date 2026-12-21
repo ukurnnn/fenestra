@@ -130,12 +130,12 @@ PanelWindow {
 
         Behavior on y {
             NumberAnimation {
-                duration: 260
+                duration: Theme.motionLayout
                 easing.type: Easing.OutCubic
             }
         }
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -270,7 +270,7 @@ PanelWindow {
                         radius: 8
                         color: isCurrentDay ? Theme.emphasis(true, false, false) : (dayArea.containsMouse ? Theme.chipFill : "transparent")
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                         Text {
                             anchors.centerIn: parent
@@ -334,7 +334,7 @@ PanelWindow {
                 Layout.preferredHeight: 30
                 radius: 8
                 color: todayArea.containsMouse ? Theme.hoverButton() : Theme.chipFill
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                 Text {
                     anchors.centerIn: parent

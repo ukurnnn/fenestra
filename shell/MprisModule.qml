@@ -251,7 +251,7 @@ Item {
             clip: true
             border.color: (coverArea.containsMouse && root.player) ? Theme.accent : Theme.chipFillHover
             border.width: 1
-            Behavior on border.color { ColorAnimation { duration: 150 } }
+            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
             Image {
                 anchors.fill: parent
@@ -304,7 +304,7 @@ Item {
                     font.bold: root.hasTrack
                     elide: Text.ElideRight
                     maximumLineCount: 1
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                 }
 
                 Row {
@@ -359,7 +359,7 @@ Item {
             width: 24; height: 24; radius: 12
             color: playArea.containsMouse ? Theme.chipFillHover : "transparent"
             opacity: root.player ? 1 : 0.35
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
             Text {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: root.playing ? 0 : 1
@@ -367,7 +367,7 @@ Item {
                 color: playArea.containsMouse ? Theme.accent : Theme.fg
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((14) * FontConfig.scale)
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
             }
             MouseArea {
                 id: playArea
@@ -402,8 +402,8 @@ Item {
             height: parent.height
             radius: 1.5
             color: root.playing ? Theme.accent : Theme.overlay
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutQuad } }
+            Behavior on color { ColorAnimation { duration: Theme.motionEnter } }
         }
     }
 

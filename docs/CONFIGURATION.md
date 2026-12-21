@@ -91,7 +91,8 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 | `uiStyle` | string | Interface style: `glass`, `classic`, or `material`. |
 | `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
 | `glassAdaptive` | boolean | Adjust glass density using palette contrast and blur state without sampling the desktop. Defaults to `true`. |
-| `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
+| `glassBlur` | boolean | Request compositor blur for Glass. |
+| `sheenEnabled` | boolean | Interface animations in all three styles, including Glass highlights. Defaults to `true`. Toggle in Control Center → Theme → Colors → Interface animations. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
 Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "material"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).

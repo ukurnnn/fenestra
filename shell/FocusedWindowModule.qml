@@ -99,8 +99,8 @@ Item {
             border.color: root.hasWindow
                           ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
                           : Theme.chipFillHover
-            Behavior on color { ColorAnimation { duration: 160 } }
-            Behavior on border.color { ColorAnimation { duration: 160 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
             IconImage {
                 id: winIcon

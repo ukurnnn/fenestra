@@ -37,7 +37,7 @@ PanelWindow {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.18)
         opacity: root.visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
         MouseArea { anchors.fill: parent; onClicked: root.visible = false }
     }
 
@@ -54,8 +54,8 @@ PanelWindow {
         highlight: true
         opacity: root.visible ? 1 : 0
 
-        Behavior on anchors.rightMargin { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
 
         MouseArea { anchors.fill: parent }
 
@@ -140,8 +140,8 @@ PanelWindow {
                             height: parent.height - 6
                             radius: 10
                             color: Theme.accentButton(false)
-                            Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            Behavior on width { NumberAnimation { duration: 120 } }
+                            Behavior on x { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+                            Behavior on width { NumberAnimation { duration: Theme.motionFeedback } }
                         }
 
                         Row {
@@ -219,7 +219,7 @@ PanelWindow {
                             border.color: Theme.chipFillHover
                             border.width: 1
                             clip: true
-                            Behavior on color { ColorAnimation { duration: 140 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                             Rectangle {
                                 anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom

@@ -6,12 +6,11 @@ Rectangle {
     id: tile
 
     readonly property bool clearGlass: Theme.controlCenterRefraction
-    readonly property bool selected: active || keyboardFocused
     // Keep dark glyphs legible even with a very dark custom accent.
     readonly property color glassAccent: Qt.tint(Theme.accent, "#90ffffff")
     readonly property color ink: clearGlass
-        ? (selected ? "#101725" : "#ffffff")
-        : (onAccent ? Theme.accentInk : Theme.fg)
+        ? (active ? "#101725" : "#ffffff")
+        : (active ? Theme.tileSelectedInk : onAccent ? Theme.accentInk : Theme.fg)
     property string text: ""
     property string subtext: ""
     property string icon: ""
@@ -19,37 +18,42 @@ Rectangle {
     property bool active: false
     property bool keyboardFocused: false
     readonly property bool hovered: tileMouse.containsMouse
-    readonly property bool onAccent: tile.active || tile.keyboardFocused || (tile.hovered && !Theme.materialActive)
+    readonly property bool onAccent: tile.active || (tile.hovered && !Theme.materialActive)
     readonly property color highlight: clearGlass
-        ? (selected ? Theme.glassTint(glassAccent, 0.94) : "#86081321")
-        : Theme.emphasis(tile.active, tile.keyboardFocused, tile.hovered)
+        ? (active ? Theme.glassTint(glassAccent, 0.94) : "#86081321")
+        : active ? Theme.tileSelectedFill : Theme.emphasis(false, false, tile.hovered)
 
     signal clicked()
 
-    scale: tileMouse.pressed ? 0.956 : (hovered ? 1.014 : 1)
+    Accessible.role: Accessible.Button
+    Accessible.name: text
+    Accessible.description: subtext
+    Accessible.onPressAction: tile.clicked()
+
+    scale: tileMouse.pressed ? Theme.tilePressScale : (hovered ? Theme.tileHoverScale : 1)
     Behavior on scale {
-        enabled: tile.visible && Theme.sheenEnabled
+        enabled: tile.visible && Theme.motionEnabled
         SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.0005 }
     }
-    radius: Theme.materialActive ? (selected ? height / 2 : 16) : 14
+    radius: Theme.materialActive && active ? height / 2 : Theme.tileRadius
     Behavior on radius {
-        enabled: Theme.materialActive && Theme.sheenEnabled
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        enabled: Theme.materialActive && Theme.motionEnabled
+        NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic }
     }
-    color: (tile.selected || tile.hovered) ? tile.highlight : (clearGlass ? "#50081321" : Theme.chipFill)
-    border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.chipFillHover)
+    color: (tile.active || tile.hovered) ? tile.highlight : (clearGlass ? "#50081321" : Theme.chipFill)
+    border.color: tile.keyboardFocused ? (tile.active ? tile.ink : Theme.accent) : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? 2 : (Theme.materialActive ? 0 : 1)
 
-    Behavior on color { enabled: !tile.clearGlass; ColorAnimation { duration: 140 } }
-    Behavior on border.color { ColorAnimation { duration: 140 } }
+    Behavior on color { enabled: !tile.clearGlass; ColorAnimation { duration: Theme.motionFeedback } }
+    Behavior on border.color { enabled: !tile.keyboardFocused; ColorAnimation { duration: Theme.motionFeedback } }
 
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
         visible: Theme.materialActive
         color: tile.ink
-        opacity: tileMouse.pressed ? 0.14 : (tile.hovered && tile.selected ? 0.08 : 0)
-        Behavior on opacity { NumberAnimation { duration: 100 } }
+        opacity: tileMouse.pressed ? 0.14 : (tile.hovered && tile.active ? 0.08 : 0)
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
     }
 
     Column {

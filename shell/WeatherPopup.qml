@@ -79,9 +79,9 @@ PanelWindow {
 
         y: root.visible ? 38 : -implicitHeight - 20
 
-        Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -116,7 +116,7 @@ PanelWindow {
                 Rectangle {
                     width: 28; height: 28; radius: 8
                     color: refreshArea.containsMouse ? Theme.chipFill : "transparent"
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Text {
                         anchors.centerIn: parent
                         text: (weatherModule && weatherModule.loading) ? "󰑓" : "󰑐"
@@ -134,7 +134,7 @@ PanelWindow {
                 Rectangle {
                     width: 28; height: 28; radius: 8
                     color: closeArea.containsMouse ? Theme.chipFill : "transparent"
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Text {
                         anchors.centerIn: parent
                         text: "󰅖"

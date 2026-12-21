@@ -172,6 +172,19 @@ Item {
         return Math.min(1, root.glassOpacity * (1.18 - 0.24 * contrast + (root.glassBlur ? 0 : 0.12)))
     }
     property bool sheenEnabled: true
+    // Retain the v6 preference key for existing profiles and theme exports.
+    readonly property bool motionEnabled: sheenEnabled
+    readonly property int motionFeedback: motionEnabled ? 140 : 0
+    readonly property int motionExit: motionEnabled ? 120 : 0
+    readonly property int motionEnter: motionEnabled ? 200 : 0
+    readonly property int motionLayout: motionEnabled ? 260 : 0
+    readonly property int motionPalette: motionEnabled ? 250 : 0
+    readonly property color tileSelectedFill: materialActive ? primaryContainer : emphasis(true, false, false)
+    readonly property color tileSelectedInk: materialActive ? containerInk : accentInk
+    readonly property real tileRadius: materialActive ? 16 : 14
+    readonly property real tileHoverScale: motionEnabled ? 1.014 : 1
+    readonly property real tilePressScale: motionEnabled ? 0.966 : 1
+
     property int uiRevision: 0
     property string glassPreset: "balanced"
 
@@ -248,13 +261,8 @@ Item {
                     root._uiStyleSanitized = true
                 }
             }
-            if (obj.sheenEnabled !== undefined) {
-                if (typeof obj.sheenEnabled === "boolean") root.sheenEnabled = obj.sheenEnabled
-                else {
-                    root.sheenEnabled = true
-                    root._uiStyleSanitized = true
-                }
-            }
+            root.sheenEnabled = obj.sheenEnabled !== false
+            if (obj.sheenEnabled !== undefined && typeof obj.sheenEnabled !== "boolean") root._uiStyleSanitized = true
 
             root.uiStyle = root.migrateUiStyle(obj)
 
@@ -272,6 +280,8 @@ Item {
 
     FileView {
         id: uiStyleFile
+        atomicWrites: true
+        onSaveFailed: error => console.warn("Cannot save ui-style.json", error)
         path: root.uiStylePath
         preload: true
         watchChanges: true
@@ -286,7 +296,7 @@ Item {
                 ConfigGuard.reportSanitized("ui-style.json")
             }
         }
-        onLoadFailed: function(error) { root.loadDefaultUiStyle() }
+        onLoadFailed: function(error) { ensureStyleDir.running = true }
         onFileChanged: uiStyleFile.reload()
     }
 
@@ -299,9 +309,9 @@ Item {
     }
 
     Process {
-        id: uiStyleSaveProc
-        command: ["bash", "-c", "true"]
-        running: false
+        id: ensureStyleDir
+        command: ["mkdir", "-p", root.configDir]
+        onExited: root.loadDefaultUiStyle()
     }
 
     function uiStyleObject() {
@@ -318,15 +328,16 @@ Item {
         }
     }
 
+    // Sliders update the preview immediately. Persist only the last position.
+    Timer {
+        id: sliderSave
+        interval: 120
+        onTriggered: root.saveUiStyle()
+    }
+
     function saveUiStyle() {
-        try {
-            var json = JSON.stringify(uiStyleObject()).replace(/'/g, "'\\''")
-            var dir = root.configDir.replace(/'/g, "'\\''")
-            var path = root.uiStylePath.replace(/'/g, "'\\''")
-            uiStyleSaveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
-            uiStyleSaveProc.running = true
-        } catch (e) {
-        }
+        sliderSave.stop()
+        uiStyleFile.setText(JSON.stringify(uiStyleObject(), null, 2) + "\n")
     }
 
     function setUiStyle(id) {
@@ -384,9 +395,9 @@ Item {
 
     function hoverAccent() { return root.materialActive ? root.fg : root.accent }
 
-    function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
-    function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
+    function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.0); root.glassPreset = ""; sliderSave.restart() }
+    function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; sliderSave.restart() }
+    function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; sliderSave.restart() }
     function setGlassAdaptive(v) { root.glassAdaptive = v === true; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
@@ -441,25 +452,25 @@ Item {
     property color chipFill: root.materialActive ? root.surface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.06, 0.06 * root.glassOpacity)) : root.surface)
     property color chipFillHover: root.materialActive ? root.tone(0.855, 0.235, 0.18) : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.10, 0.09 * root.glassOpacity)) : root.surface1)
 
-    Behavior on chipFill       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on chipFillHover  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+    Behavior on chipFill       { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on chipFillHover  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
 
-    Behavior on bg       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on surface  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on surface1 { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on overlay  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on fg       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on fgMuted  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on accent   { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on accent2  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on green    { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on yellow   { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on orange   { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on red      { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on mauve    { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on pink     { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on teal     { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on sky      { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+    Behavior on bg       { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on surface  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on surface1 { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on overlay  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on fg       { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on fgMuted  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on accent   { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on accent2  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on green    { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on yellow   { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on orange   { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on red      { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on mauve    { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on pink     { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on teal     { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on sky      { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
     // Glass/media color behaviors disabled: they caused visible flicker in bar islands.
 
     property string current: "matugen"

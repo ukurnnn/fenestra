@@ -52,7 +52,7 @@ Item {
             anchors.centerIn: parent
             rotation: root.hoursAngle
             z: 1
-            Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on rotation { RotationAnimation { direction: RotationAnimation.Shortest; duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -68,7 +68,7 @@ Item {
             anchors.centerIn: parent
             rotation: root.minutesAngle
             z: 2
-            Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on rotation { RotationAnimation { direction: RotationAnimation.Shortest; duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter

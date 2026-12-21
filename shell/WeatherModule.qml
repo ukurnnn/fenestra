@@ -175,8 +175,8 @@ Item {
             font.pixelSize: Math.round((15) * FontConfig.scale)
             opacity: root.loading ? 0.75 : 1.0
 
-            Behavior on opacity { NumberAnimation { duration: 200 } }
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
+            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
         }
 
         Text {

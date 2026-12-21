@@ -57,7 +57,7 @@ Item {
                 NumberAnimation { target: timeText; property: "opacity"; to: 1; duration: 130; easing.type: Easing.OutCubic }
             }
 
-            onTextChanged: timeChangeAnim.restart()
+            onTextChanged: if (Theme.motionEnabled) timeChangeAnim.restart()
         }
 
         Text {

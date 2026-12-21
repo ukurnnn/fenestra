@@ -60,9 +60,9 @@ PanelWindow {
         opacity: root.showing ? 1 : 0
         scale: root.showing ? 1 : 0.96
 
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         ColumnLayout {
             id: osdContent
@@ -106,8 +106,8 @@ PanelWindow {
                     radius: 3
                     width: parent.width * Math.max(0, Math.min(1, root.maxValue > 0 ? root.value / root.maxValue : 0))
                     color: root.muted ? Theme.red : (Theme.mediaAccentActive ? Theme.mediaAccent : Theme.accent)
-                    Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                 }
             }
         }

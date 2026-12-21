@@ -7,13 +7,6 @@ Flickable {
     id: pageBar
     property var cc: null
                             anchors.fill: parent
-                            opacity: cc.currentPage === "bar" ? 1 : 0
-                            visible: opacity > 0
-                            transform: Translate {
-                                y: cc.currentPage === "bar" ? 0 : 10
-                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                            }
-                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "bar" ? 200 : 120; easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: barCol.implicitHeight
@@ -177,7 +170,7 @@ Flickable {
                                                         border.width: 1
                                                         implicitHeight: modCol.implicitHeight + 14
                                                         opacity: BarConfig.isModuleHidden(moduleId) ? 0.72 : 1
-                                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                                        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
 
                                                         property var meta: BarConfig.moduleMeta[moduleId] || ({ name: moduleId, icon: "󰘔" })
                                                         property bool isHidden: BarConfig.isModuleHidden(moduleId)
@@ -285,7 +278,7 @@ Flickable {
                                                                             color: (active || secBtnMouse.containsMouse) ? Theme.emphasis(active, false, secBtnMouse.containsMouse) : Theme.chipFillHover
                                                                             border.color: active ? Theme.accent : Theme.chipFillHover
                                                                             border.width: 1
-                                                                            Behavior on color { ColorAnimation { duration: 120 } }
+                                                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                                                             Row {
                                                                                 anchors.centerIn: parent

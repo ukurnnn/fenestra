@@ -9,13 +9,6 @@ Flickable {
     property var cc: null
 
     anchors.fill: parent
-    opacity: cc && cc.currentPage === "widgets" ? 1 : 0
-    visible: opacity > 0
-    transform: Translate {
-        y: cc && cc.currentPage === "widgets" ? 0 : 10
-        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    }
-    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "widgets" ? 200 : 120; easing.type: Easing.OutCubic } }
     clip: true
     contentWidth: width
     contentHeight: widgetsCol.implicitHeight

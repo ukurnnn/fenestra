@@ -7,13 +7,6 @@ Flickable {
     id: pageNetwork
     property var cc: null
                             anchors.fill: parent
-                            opacity: cc.currentPage === "network" ? 1 : 0
-                            visible: opacity > 0
-                            transform: Translate {
-                                y: cc.currentPage === "network" ? 0 : 10
-                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                            }
-                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "network" ? 200 : 120; easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: netCol.implicitHeight
@@ -78,7 +71,7 @@ Flickable {
                                                 color: forgetNetMouse.containsMouse ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red) : Theme.chipFillHover
                                                 border.color: Theme.chipFillHover
                                                 border.width: 1
-                                                Behavior on color { ColorAnimation { duration: 130 } }
+                                                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: I18n.t("Забыть", "Forget")
@@ -100,7 +93,7 @@ Flickable {
                                                 color: Theme.emphasis(false, openNetBtn.kbFocus, openNetMouse.containsMouse)
                                                 border.color: openNetBtn.kbFocus ? Theme.accent : Theme.chipFillHover
                                                 border.width: openNetBtn.kbFocus ? 2 : 1
-                                                Behavior on color { ColorAnimation { duration: 130 } }
+                                                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                                 Text {
                                                     anchors.centerIn: parent
@@ -160,7 +153,7 @@ Flickable {
                                         radius: 8
                                         color: hiddenNetMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                         border.color: Theme.chipFillHover; border.width: 1
-                                        Behavior on color { ColorAnimation { duration: 130 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         Text {
                                             id: hiddenNetLabel
                                             anchors.centerIn: parent
@@ -197,7 +190,7 @@ Flickable {
                                             color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.emphasis(modelData.inUse, false, netItemMouse.containsMouse) : Theme.chipFillHover
                                             border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 2) ? Theme.accent : Theme.chipFillHover
                                             border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 2) ? 2 : 1
-                                            Behavior on color { ColorAnimation { duration: 130 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
                                                 anchors.centerIn: parent

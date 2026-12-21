@@ -17,7 +17,7 @@ Item {
     property real displayValue: value
     Behavior on displayValue {
         enabled: root.animationsEnabled && root.visible
-        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic }
     }
     readonly property real shownValue: Math.max(0, Math.min(100, root.displayValue))
     readonly property color valueColor: root.shownValue > 80 ? Theme.red
@@ -50,7 +50,7 @@ Item {
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap
 
-            Behavior on strokeColor { ColorAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on strokeColor { ColorAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             PathAngleArc {
                 centerX: root.width / 2

@@ -27,7 +27,7 @@ Item {
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)
             font.bold: true
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
         }
     }
 
