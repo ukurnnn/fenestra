@@ -158,6 +158,19 @@ void main() {
         float sweep = (p.x + 0.28*(p.y-0.5*body.y))/body.x - finish.y;
         float glint = finish.z * exp(-sq(sweep/0.063));
         float reflection = 0.16*line*finish.x + (0.06+glint*3.)*gleam*shine.w;
+        if (material.y > 0.5) {
+            // Clear bevel, denser face under labels. Let Niri bend the scene.
+            float face = smoothstep(3., 15., depth);
+            float absorption = mix(0.035, 0.59 + 0.09*sq(1.-uv.y), face) * finish.w;
+            film = vec4(ink, 1.) * absorption;
+            // Opposing highlights taper along the straight edges.
+            float key = sat(dot(surface.yz, unit(vec2(-0.48,-0.88))));
+            float bounce = sat(dot(surface.yz, unit(vec2(0.78,0.63))));
+            float light = key*sq(1.-uv.x*0.85) + bounce*sq(0.18+0.82*uv.y);
+            float cursor = finish.z > 0. ? shine.z*exp(-dot(delta,delta)*0.16) : 0.;
+            reflection = line * (0.10 + 0.34*light) * finish.x
+                       + gleam * (0.12*light + 0.24*cursor + 3.*glint) * shine.w;
+        }
         film = mix(film, vec4(1.), sat(reflection));
         fragColor = mix(shadow,film,mask)*qt_Opacity;
         return;
