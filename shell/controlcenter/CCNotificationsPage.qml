@@ -6,38 +6,24 @@ import ".."
 Flickable {
     id: pageNotif
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageNotif
+        groups: [tilesGrid, [scheduleRow], notificationRows]
+    }
 
     function isFocused(idx) {
         return cc && cc.navZone === "content" && cc.currentPage === "notifications"
             && cc.contentFocusIndex === idx
     }
-
-    function ensureFocusVisible() {
-        if (!pageNotif.cc || pageNotif.cc.currentPage !== "notifications" || pageNotif.cc.navZone !== "content") return
-        var idx = pageNotif.cc.contentFocusIndex
-        if (idx < 5) {
-            pageNotif.contentY = 0
-            return
-        }
-        var target = idx - 5
-        for (var i = 0; i < itemsRepeater.count; i++) {
-            var item = itemsRepeater.itemAt(i)
-            if (item && item.flatIndex === target) {
-                var top = pageNotif.contentItem.mapFromItem(item, 0, 0).y
-                var bottom = top + item.height
-                if (top < pageNotif.contentY + 4) pageNotif.contentY = Math.max(0, top - 4)
-                else if (bottom > pageNotif.contentY + pageNotif.height - 4)
-                    pageNotif.contentY = bottom - pageNotif.height + 4
-                return
+    readonly property QtObject notificationRows: QtObject {
+        readonly property int count: NotificationService.flatHistory.length
+        function itemAt(index) {
+            for (let i = 0; i < itemsRepeater.count; i++) {
+                const row = itemsRepeater.itemAt(i)
+                if (row && row.flatIndex === index) return row
             }
+            return null
         }
-    }
-
-    Connections {
-        target: pageNotif.cc
-        function onContentFocusIndexChanged() { pageNotif.ensureFocusVisible() }
-        function onNavZoneChanged() { pageNotif.ensureFocusVisible() }
-        function onCurrentPageChanged() { pageNotif.ensureFocusVisible() }
     }
 
     anchors.fill: parent
@@ -115,6 +101,7 @@ Flickable {
 
         Rectangle {
             id: scheduleRow
+            function activate() { pageNotif.cc.openNotifScheduleDialog() }
             width: parent.width
             height: 44
             radius: 12
@@ -154,7 +141,7 @@ Flickable {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: if (pageNotif.cc) pageNotif.cc.openNotifScheduleDialog()
+                onClicked: scheduleRow.activate()
             }
         }
 
@@ -190,6 +177,7 @@ Flickable {
 
             delegate: Item {
                 id: rowWrap
+                function activate() { if (modelData.kind === "item") NotificationService.dismiss(notification.id) }
                 required property var modelData
                 required property int index
                 readonly property var notification: modelData.kind === "item" ? modelData.item : ({})

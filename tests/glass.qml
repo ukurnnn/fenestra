@@ -170,6 +170,37 @@ ShellRoot {
                     if (!center.openPage(page.id) || center.activeLoader.pageId !== page.id
                             || !center.activePage || center.activePage.cc !== center)
                         return fail("page registry " + page.id)
+                    const nav = center.gridNavigation
+                    if (!nav || (page.id !== "display" && nav.count < 1))
+                        return fail("missing navigation " + page.id)
+                    center.navZone = "content"
+                    for (let i = 0; i < nav.count; ++i) {
+                        if (!(nav.itemAt(i) instanceof Item) && !nav.listView)
+                            return fail("missing target " + page.id + " " + i)
+                    }
+                    if (page.id === "power") {
+                        for (let i = 1; i <= 4; ++i) {
+                            center.contentFocusIndex = i
+                            center.activateFocused()
+                            if (!center.visible) return fail("power hold bypass " + i)
+                        }
+                    }
+                    if (page.id === "widgets") {
+                        if (nav.count !== 19) return fail("widget count")
+                        for (const index of [2, 5]) {
+                            center.contentFocusIndex = index
+                            if (!nav.itemAt(index).keyboardFocused) return fail("widget focus " + index)
+                            center.activateFocused()
+                        }
+                        if (WidgetConfig.clockStyle !== "minimal" || WidgetConfig.statsMode !== "minimal")
+                            return fail("minimal widget actions")
+                    }
+                    if (page.id === "dock") {
+                        center.contentFocusIndex = 0
+                        nav.move("down")
+                        if (center.contentFocusIndex !== 1 || !nav.itemAt(1).keyboardFocused)
+                            return fail("dock position focus")
+                    }
                 }
                 center.visible = false
                 console.log("GLASS_OVERLAYS_OK")

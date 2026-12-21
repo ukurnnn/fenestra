@@ -6,6 +6,10 @@ import ".."
 Flickable {
     id: pagePower
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pagePower
+        groups: [powerRows, [updatesCard]]
+    }
                             anchors.fill: parent
                             clip: true
                             contentWidth: width
@@ -114,6 +118,8 @@ Flickable {
                                         rowSpacing: gap
 
                                         Repeater {
+                                            id: powerRows
+                                            readonly property int columns: tiles.cols
                                             model: [
                                                 { icon: "󰌾", label: I18n.t("Заблокировать", "Lock"), cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
                                                 { icon: "󰍃", label: I18n.t("Выйти из сессии", "Sign out"), cmd: ["niri", "msg", "action", "quit", "-s"], danger: true },
@@ -122,6 +128,14 @@ Flickable {
                                                 { icon: "󰐥", label: I18n.t("Выключение", "Shut down"), cmd: ["systemctl", "poweroff"], danger: true }
                                             ]
                                             delegate: Rectangle {
+                                                id: powerTile
+                                                function activate() {
+                                                    // Destructive commands require a continuous pointer hold.
+                                                    if (!modelData.danger && pHoldArea.enabled) {
+                                                        cc.visible = false
+                                                        Quickshell.execDetached(modelData.cmd)
+                                                    }
+                                                }
                                                 required property var modelData
                                                 required property int index
                                                 Layout.preferredWidth: tiles.tileW
@@ -162,7 +176,7 @@ Flickable {
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         visible: modelData.danger
-                                                        text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать", "Hold")
+                                                        text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать мышью", "Hold with mouse")
                                                         color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -178,7 +192,7 @@ Flickable {
                                                     onPressed: { fired = false; holdProgress = 0; if (modelData.danger) pHoldTimer.restart() }
                                                     onReleased: {
                                                         if (modelData.danger) { pHoldTimer.stop(); holdProgress = 0; return }
-                                                        if (!fired) { fired = true; cc.visible = false; Quickshell.execDetached(modelData.cmd) }
+                                                        if (!fired) { fired = true; powerTile.activate() }
                                                     }
                                                     onCanceled: { pHoldTimer.stop(); holdProgress = 0; fired = false }
 
@@ -202,9 +216,11 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     implicitHeight: summary.implicitHeight + 28
+                                    id: updatesCard
+                                    function activate() { cc.selectPage("updates") }
                                     radius: 14
                                     color: updatesLink.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: updatesLink.containsMouse ? Theme.accent : Theme.chipFillHover
+                                    border.color: updatesLink.containsMouse || (pagePower.gridNavigation.focused && cc.contentFocusIndex === powerRows.count) ? Theme.accent : Theme.chipFillHover
                                     RowLayout {
                                         id: summary
                                         anchors.fill: parent
@@ -250,7 +266,7 @@ Flickable {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: cc.selectPage("updates")
+                                        onClicked: updatesCard.activate()
                                     }
                                 }
                             }

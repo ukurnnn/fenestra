@@ -416,44 +416,6 @@ PanelWindow {
         return 0
     }
 
-    function netItemCount() { return 2 + (netWifiNetworks ? netWifiNetworks.length : 0) }
-    function audioItemCount() { return 5 + outputNodes().length + inputNodes().length }
-    function notifItemCount() { return 5 + (NotificationService.flatHistory ? NotificationService.flatHistory.length : 0) }
-    function bluetoothItemCount() { return 3 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
-    function barItemCount() { return 4 }
-
-    function generalQuickColumns() {
-        var item = root.activePage
-        return item && item.quickColumns > 0 ? item.quickColumns : 5
-    }
-    function generalSettingsColumns() {
-        var item = root.activePage
-        return item && item.settingsColumns > 0 ? item.settingsColumns : 3
-    }
-
-    function contentCount(pageId) {
-        if (gridNavigation && pageId === currentPage) return gridNavigation.count
-        if (pageId === "network") return netItemCount()
-        if (pageId === "audio") return audioItemCount()
-        if (pageId === "display") return 1
-        if (pageId === "notifications") return notifItemCount()
-        if (pageId === "bluetooth") return bluetoothItemCount()
-        if (pageId === "bar") return barItemCount()
-        if (pageId === "dock") return 5 + (DockConfig.availableApps || []).length
-        if (pageId === "widgets") return 17
-        if (pageId === "updates") return 2 + (UpdatesService.packages ? UpdatesService.packages.length : 0)
-        if (pageId === "power") return 5
-        if (pageId === "general") return 11
-        return 0
-    }
-
-    function clampContentFocus() {
-        var c = contentCount(currentPage)
-        if (c <= 0) { contentFocusIndex = 0; return }
-        if (contentFocusIndex < 0) contentFocusIndex = 0
-        if (contentFocusIndex >= c) contentFocusIndex = c - 1
-    }
-
     function moveSidebar(delta) {
         var i = pageIndex(currentPage) + delta
         if (i < 0) i = pages.length - 1
@@ -464,122 +426,12 @@ PanelWindow {
     }
 
     function activateFocused() {
-        if (gridNavigation) {
-            const item = gridNavigation.itemAt(contentFocusIndex)
-            if (!item || !item.enabled) return
-            // AbstractButton.click() also toggles a checkable control.
-            if (typeof item.click === "function") item.click()
-            else item.clicked()
-            return
-        }
-        var idx = contentFocusIndex
-        if (currentPage === "network") {
-            if (idx === 0) refreshNetwork()
-            else if (idx === 1) openAndClose(networkPopup)
-            else {
-                var ni = idx - 2
-                if (ni >= 0 && ni < netWifiNetworks.length) activateNetwork(netWifiNetworks[ni])
-            }
-        } else if (currentPage === "audio") {
-            var outs = outputNodes()
-            var ins = inputNodes()
-            var inMuteIdx = 3 + outs.length
-            var inStart = inMuteIdx + 1
-            var openIdx = inStart + ins.length
-            if (idx === 0) { if (sinkAudio) sinkAudio.muted = !sinkAudio.muted }
-            else if (idx === 1) openAndClose(audioPopup)
-            else if (idx >= 2 && idx < 2 + outs.length) setDefaultSink(outs[idx - 2])
-            else if (idx === inMuteIdx) Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
-            else if (idx >= inStart && idx < openIdx) setDefaultSource(ins[idx - inStart])
-            else if (idx === openIdx) openAndClose(playerPopup)
-        } else if (currentPage === "notifications") {
-            if (idx === 0) NotificationService.toggleDnd()
-            else if (idx === 1) NotificationService.dismissAll()
-            else if (idx === 2) NotificationService.setScheduleEnabled(!NotificationService.scheduleEnabled)
-            else if (idx === 3) NotificationService.setAllowUrgent(!NotificationService.allowUrgent)
-            else if (idx === 4) openNotifScheduleDialog()
-            else {
-                var ni = idx - 5
-                if (NotificationService.flatHistory && ni >= 0 && ni < NotificationService.flatHistory.length)
-                    NotificationService.dismiss(NotificationService.flatHistory[ni].id)
-            }
-        } else if (currentPage === "bluetooth") {
-            if (idx === 0) BluetoothService.togglePower()
-            else if (idx === 1) BluetoothService.toggleScan()
-            else if (idx === 2) { BluetoothService.refresh(); BluetoothService.refreshDevices() }
-            else {
-                var bi = idx - 3
-                var bds = BluetoothService.devices || []
-                if (bi >= 0 && bi < bds.length) {
-                    if (bds[bi].connected) BluetoothService.disconnect(bds[bi].mac)
-                    else BluetoothService.connect(bds[bi].mac)
-                }
-            }
-        } else if (currentPage === "bar") {
-            if (idx === 0) BarConfig.setStyle("islands")
-            else if (idx === 1) BarConfig.setStyle("dynamic")
-            else if (idx === 2) BarConfig.setStyle("monolithic")
-            else if (idx === 3) BarConfig.setStyle("full")
-        } else if (currentPage === "dock") {
-            var positions = ["bottom", "left", "right", "top"]
-            if (idx === 0) {
-                var sizes = [28, 36, 44]
-                var si = sizes.indexOf(DockConfig.iconSize)
-                DockConfig.setIconSize(sizes[(si + 1) % sizes.length])
-            } else if (idx >= 1 && idx <= positions.length) {
-                DockConfig.setPosition(positions[idx - 1])
-            } else {
-                var apps = DockConfig.availableApps || []
-                var ai = idx - 5
-                if (ai >= 0 && ai < apps.length) {
-                    var targetId = apps[ai].id
-                    DockConfig.togglePin(targetId)
-                    var fresh = DockConfig.availableApps || []
-                    for (var k = 0; k < fresh.length; k++) {
-                        if (DockConfig.canonicalPin(fresh[k].id) === DockConfig.canonicalPin(targetId)) {
-                            contentFocusIndex = 5 + k
-                            break
-                        }
-                    }
-                }
-            }
-        } else if (currentPage === "widgets") {
-            if (idx === 0) WidgetConfig.setClockStyle("digital")
-            else if (idx === 1) WidgetConfig.setClockStyle("analog")
-            else if (idx === 2) WidgetConfig.setStatsMode("rings")
-            else if (idx === 3) WidgetConfig.setStatsMode("graph")
-            else if (idx >= 4 && idx < 8) WidgetConfig.setClockPosition(WidgetConfig.positions[idx - 4])
-            else if (idx >= 8 && idx < 12) WidgetConfig.setStatsPosition(WidgetConfig.positions[idx - 8])
-            else if (idx === 12) WidgetConfig.setStatsOrientation("row")
-            else if (idx === 13) WidgetConfig.setStatsOrientation("column")
-            else if (idx === 14) WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
-            else if (idx === 15) WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
-            else if (idx === 16) WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
-        } else if (currentPage === "updates") {
-            if (idx === 0) UpdatesService.refresh()
-            else if (idx === 1) UpdatesService.upgrade()
-        } else if (currentPage === "power") {
-            var cmds = [
-                { cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
-                { cmd: ["niri", "msg", "action", "quit", "-s"], danger: false },
-                { cmd: ["systemctl", "suspend"], danger: false },
-                { cmd: ["systemctl", "reboot"], danger: true },
-                { cmd: ["systemctl", "poweroff"], danger: true }
-            ]
-            if (idx >= 0 && idx < cmds.length && !cmds[idx].danger) { root.visible = false; Quickshell.execDetached(cmds[idx].cmd) }
-        } else if (currentPage === "general") {
-            if (idx === 0) refreshDeviceInfo()
-            else if (idx === 1) NiriService.nextLayout()
-            else if (idx === 2) openAndClose(appLauncher)
-            else if (idx === 3) openAndClose(clipboardMenu)
-            else if (idx === 4) openAndClose(calendarPopup)
-            else if (idx === 5) currentPage = "colors"
-            else if (idx === 6) openAndClose(playerPopup)
-            else if (idx === 7) openAndClose(powerMenu)
-            else if (idx === 8) exportSettings()
-            else if (idx === 9) openSettingsDialog("import")
-            else if (idx === 10) openSettingsDialog("reset")
-        }
+        const item = gridNavigation?.itemAt(contentFocusIndex)
+        if (!item || !item.enabled) return
+        // AbstractButton.click() also toggles a checkable control.
+        if (typeof item.click === "function") item.click()
+        else if (typeof item.activate === "function") item.activate()
+        else if (typeof item.clicked === "function") item.clicked()
     }
 
     onVisibleChanged: {
@@ -1626,7 +1478,7 @@ PanelWindow {
                 return
             }
 
-            var count = root.contentCount(root.currentPage)
+            var count = root.gridNavigation?.count ?? 0
             if (count <= 0) {
                 if (event.key === Qt.Key_Left || event.key === Qt.Key_H) { root.navZone = "sidebar"; event.accepted = true }
                 return
@@ -1645,130 +1497,8 @@ PanelWindow {
                 }
             }
 
-            var idx = root.contentFocusIndex
-            function clampIdx(i) { return Math.max(0, Math.min(count - 1, i)) }
-
-            if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
-                if (root.currentPage === "dock" && idx < 5) idx = (idx + 4) % 5
-                else if (root.currentPage === "dock") idx = idx - 1
-                else if (root.currentPage === "network" && idx === 1) idx = 0
-                else if (root.currentPage === "bar" && idx > 0) idx = idx - 1
-                else if (root.currentPage === "general") {
-                    var gqL = root.generalQuickColumns()
-                    var gsL = root.generalSettingsColumns()
-                    if (idx <= 1) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else if (idx <= 7) {
-                        if ((idx - 2) % gqL === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                        idx = idx - 1
-                    } else {
-                        if ((idx - 8) % gsL === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                        idx = idx - 1
-                    }
-                } else if (root.currentPage === "audio") {
-                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else if (idx >= 1 && idx <= 1) idx = 0
-                    else if (idx > 1) idx = idx - 1
-                } else if (root.currentPage === "notifications") {
-                    if (idx >= 1 && idx <= 3) idx = idx - 1
-                    else if (idx >= 6) idx = idx - 1
-                    else { root.navZone = "sidebar"; event.accepted = true; return }
-                }
-                else { root.navZone = "sidebar"; event.accepted = true; return }
-                root.contentFocusIndex = clampIdx(idx)
-                event.accepted = true
-            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
-                if (root.currentPage === "dock" && idx < 5) idx = (idx + 1) % 5
-                else if (root.currentPage === "dock") idx = clampIdx(idx + 1)
-                else if (root.currentPage === "bar" && idx < 3) idx = idx + 1
-                else if (root.currentPage === "general") {
-                    var gqR = root.generalQuickColumns()
-                    var gsR = root.generalSettingsColumns()
-                    if (idx === 0) idx = 1
-                    else if (idx === 1) idx = count > 2 ? 2 : 1
-                    else if (idx <= 7) {
-                        if ((idx - 2) % gqR !== gqR - 1 && idx < 7) idx = idx + 1
-                    } else {
-                        if ((idx - 8) % gsR !== gsR - 1 && idx + 1 < count) idx = idx + 1
-                    }
-                } else if (root.currentPage === "audio") {
-                    idx = clampIdx(idx + 1)
-                } else if (root.currentPage === "notifications") {
-                    if (idx < 3) idx = idx + 1
-                    else if (idx === 4 && count > 5) idx = 5
-                    else if (idx >= 5) idx = clampIdx(idx + 1)
-                }
-                else idx = clampIdx(idx + 1)
-                root.contentFocusIndex = clampIdx(idx)
-                event.accepted = true
-            } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) {
-                if (root.currentPage === "dock") {
-                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    if (idx <= 4) idx = 0
-                    else idx = 4
-                } else if (root.currentPage === "bar") {
-                    root.navZone = "sidebar"
-                    event.accepted = true
-                    return
-                } else if (root.currentPage === "general") {
-                    var gqU = root.generalQuickColumns()
-                    var gsU = root.generalSettingsColumns()
-                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else if (idx === 1) idx = 0
-                    else if (idx <= 7) {
-                        var qiU = idx - 2
-                        if (qiU < gqU) idx = 1
-                        else idx = 2 + (qiU % gqU)
-                    } else {
-                        var siU = idx - 8
-                        var quickLastRow = 2 + Math.floor(5 / gqU) * gqU
-                        idx = Math.min(7, quickLastRow + Math.min(siU % gsU, gqU - 1))
-                    }
-                } else if (root.currentPage === "network") {
-                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else if (idx <= 2) idx = 0
-                    else idx = idx - 1
-                } else if (root.currentPage === "notifications") {
-                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else idx = idx - 1
-                } else if (root.currentPage === "audio") {
-                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    else idx = idx - 1
-                } else {
-                    if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
-                    idx = idx - 1
-                }
-                root.contentFocusIndex = clampIdx(idx)
-                event.accepted = true
-            } else if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
-                if (root.currentPage === "dock") {
-                    if (idx < 4) idx = idx + 1
-                    else if (idx === 4) idx = count > 5 ? 5 : 4
-                    else idx = clampIdx(idx + 1)
-                } else if (root.currentPage === "bar") {
-                    idx = clampIdx(idx + 1)
-                } else if (root.currentPage === "general") {
-                    var gqD = root.generalQuickColumns()
-                    var gsD = root.generalSettingsColumns()
-                    if (idx === 0) idx = 1
-                    else if (idx === 1) idx = count > 2 ? 2 : 1
-                    else if (idx <= 7) {
-                        var qiD = idx - 2
-                        var nextQ = qiD + gqD
-                        if (nextQ <= 5) idx = 2 + nextQ
-                        else if (count > 8) {
-                            var qCol = qiD % gqD
-                            idx = 8 + Math.min(qCol, Math.min(gsD, count - 8) - 1)
-                        }
-                    }
-                } else if (root.currentPage === "network") {
-                    idx = clampIdx(idx + 1)
-                } else {
-                    idx = clampIdx(idx + 1)
-                }
-                root.contentFocusIndex = clampIdx(idx)
-                event.accepted = true
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                root.activateFocused()
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                if (!event.isAutoRepeat) root.activateFocused()
                 event.accepted = true
             } else if (event.key === Qt.Key_Home) {
                 root.contentFocusIndex = 0

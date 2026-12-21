@@ -6,6 +6,10 @@ import ".."
 Flickable {
                             id: pageAudio
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageAudio
+        groups: [[playerButton], [outputCard], outNodesRep, [inputCard], inNodesRep, [audioButton]]
+    }
                             anchors.fill: parent
                             clip: true
                             contentWidth: width
@@ -131,12 +135,15 @@ Flickable {
                                                 }
 
                                                 Rectangle {
+                                                    id: playerButton
+                                                    function activate() { cc.openAndClose(cc.playerPopup) }
+                                                    readonly property bool focusedByKey: pageAudio.gridNavigation.focused && cc.contentFocusIndex === 0
                                                     height: 30
                                                     width: openPlayerLabel.implicitWidth + 18
                                                     radius: 15
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     color: npOpenM.containsMouse ? Theme.chipFillHover : "transparent"
-                                                    border.color: Theme.chipFillHover
+                                                    border.color: focusedByKey ? Theme.accent : Theme.chipFillHover
                                                     border.width: 1
                                                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                     Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -149,7 +156,7 @@ Flickable {
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((11) * FontConfig.scale)}
 
-                                                    MouseArea { id: npOpenM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.playerPopup) }
+                                                    MouseArea { id: npOpenM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: playerButton.activate() }
                                                 }
                                             }
                                         }
@@ -157,6 +164,11 @@ Flickable {
                                 }
 
                                 Rectangle {
+                                    id: outputCard
+                                    function activate() { if (cc.sinkAudio) cc.sinkAudio.muted = !cc.sinkAudio.muted }
+                                    readonly property bool focusedByKey: pageAudio.gridNavigation.focused && cc.contentFocusIndex === 1
+                                    border.color: focusedByKey ? Theme.accent : "transparent"
+                                    border.width: focusedByKey ? 2 : 0
                                     width: parent.width; radius: 12; color: Theme.chipFill
                                     implicitHeight: outCol.implicitHeight + 20
                                     Column {
@@ -169,7 +181,7 @@ Flickable {
                                                 text: cc && cc.sinkAudio && cc.sinkAudio.muted ? "󰝟" : "󰕾"
                                                 color: cc && cc.sinkAudio && cc.sinkAudio.muted ? Theme.red : Theme.accent
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)
-                                                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc && cc.sinkAudio) cc.sinkAudio.muted = !cc.sinkAudio.muted } }
+                                                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: outputCard.activate() }
                                             }
                                             Column {
                                                 width: parent.width - 70; spacing: 2
@@ -222,12 +234,17 @@ Flickable {
                                                 rowSpacing: gap
                                                 Repeater {
                                                     id: outNodesRep
+                                                    readonly property int columns: outTiles.cols
                                                     model: cc.outputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
+                                                        required property int index
+                                                        id: sinkTile
+                                                        function activate() { cc.setDefaultSink(modelData) }
+                                                        readonly property bool focusedByKey: pageAudio.gridNavigation.isFocused(outNodesRep, index)
                                                         width: 112; height: 68; radius: 14
                                                         color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.emphasis(cc.sink && cc.sink === modelData, false, devMouse.containsMouse) : Theme.bg
-                                                        border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.chipFillHover; border.width: 1
+                                                        border.color: focusedByKey ? Theme.accent2 : (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.chipFillHover; border.width: focusedByKey ? 2 : 1
                                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                         Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
                                                         Column {
@@ -246,7 +263,7 @@ Flickable {
                                                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
                                                             }
                                                         }
-                                                        MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSink(modelData) }
+                                                        MouseArea { id: devMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sinkTile.activate() }
                                                     }
                                                 }
                                             }
@@ -255,6 +272,11 @@ Flickable {
                                 }
 
                                 Rectangle {
+                                    id: inputCard
+                                    function activate() { Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"]) }
+                                    readonly property bool focusedByKey: pageAudio.gridNavigation.focused && cc.contentFocusIndex === 2 + outNodesRep.count
+                                    border.color: focusedByKey ? Theme.accent : "transparent"
+                                    border.width: focusedByKey ? 2 : 0
                                     width: parent.width; radius: 12; color: Theme.chipFill
                                     implicitHeight: inCol.implicitHeight + 20
                                     Column {
@@ -267,7 +289,7 @@ Flickable {
                                                 text: cc && cc.sourceAudio && cc.sourceAudio.muted ? "󰍭" : "󰍬"
                                                 color: cc && cc.sourceAudio && cc.sourceAudio.muted ? Theme.red : Theme.accent
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)
-                                                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: { Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"]) } }
+                                                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: inputCard.activate() }
                                             }
                                             Column {
                                                 width: parent.width - 70; spacing: 2
@@ -307,12 +329,17 @@ Flickable {
                                                 rowSpacing: gap
                                                 Repeater {
                                                     id: inNodesRep
+                                                    readonly property int columns: inTiles.cols
                                                     model: cc.inputNodes()
                                                     delegate: Rectangle {
                                                         required property var modelData
+                                                        required property int index
+                                                        id: sourceTile
+                                                        function activate() { cc.setDefaultSource(modelData) }
+                                                        readonly property bool focusedByKey: pageAudio.gridNavigation.isFocused(inNodesRep, index)
                                                         width: 112; height: 68; radius: 14
                                                         color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.emphasis(cc.source && cc.source === modelData, false, inDevMouse.containsMouse) : Theme.bg
-                                                        border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.chipFillHover; border.width: 1
+                                                        border.color: focusedByKey ? Theme.accent2 : (cc.source && cc.source === modelData) ? Theme.accent : Theme.chipFillHover; border.width: focusedByKey ? 2 : 1
                                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                         Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
                                                         Column {
@@ -331,7 +358,7 @@ Flickable {
                                                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
                                                             }
                                                         }
-                                                        MouseArea { id: inDevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.setDefaultSource(modelData) }
+                                                        MouseArea { id: inDevMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sourceTile.activate() }
                                                     }
                                                 }
                                             }
@@ -438,13 +465,16 @@ Flickable {
                                 }
 
                                 Rectangle {
+                                    id: audioButton
+                                    function activate() { cc.openAndClose(cc.audioPopup) }
+                                    readonly property bool focusedByKey: pageAudio.gridNavigation.focused && cc.contentFocusIndex === pageAudio.gridNavigation.count - 1
                                     width: parent.width; height: 36; radius: 10
                                     color: openAudioMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: Theme.chipFillHover
+                                    border.color: focusedByKey ? Theme.accent : Theme.chipFillHover
                                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                     Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
                                     Text { anchors.centerIn: parent; text: I18n.t("Открыть аудио-попап", "Open audio panel"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
-                                    MouseArea { id: openAudioMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.audioPopup) }
+                                    MouseArea { id: openAudioMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: audioButton.activate() }
                                 }
                             }
                         }

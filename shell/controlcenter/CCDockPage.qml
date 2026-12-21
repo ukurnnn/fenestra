@@ -9,25 +9,11 @@ import ".."
 Flickable {
     id: dockPage
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: dockPage
+        groups: [[sizeCard], positionGrid, appGrid]
+    }
     readonly property var appRows: DockConfig.availableApps || []
-
-    function ensureFocusVisible() {
-        if (!dockPage.cc || dockPage.cc.currentPage !== "dock" || dockPage.cc.navZone !== "content") return
-        var item = appGrid.itemAt(dockPage.cc.contentFocusIndex - 5)
-        if (!item) return
-        var top = dockPage.contentItem.mapFromItem(item, 0, 0).y
-        var bottom = top + item.height
-        if (top < dockPage.contentY + 4) dockPage.contentY = Math.max(0, top - 4)
-        else if (bottom > dockPage.contentY + dockPage.height - 4)
-            dockPage.contentY = bottom - dockPage.height + 4
-    }
-
-    Connections {
-        target: dockPage.cc
-        function onContentFocusIndexChanged() { dockPage.ensureFocusVisible() }
-        function onNavZoneChanged() { dockPage.ensureFocusVisible() }
-        function onCurrentPageChanged() { dockPage.ensureFocusVisible() }
-    }
 
     anchors.fill: parent
     clip: true
@@ -57,6 +43,11 @@ Flickable {
         }
 
         Rectangle {
+            id: sizeCard
+            function activate() {
+                const sizes = [28, 36, 44]
+                DockConfig.setIconSize(sizes[(sizes.indexOf(DockConfig.iconSize) + 1) % sizes.length])
+            }
             width: parent.width
             height: 52
             radius: 14
@@ -148,7 +139,7 @@ Flickable {
                     active: DockConfig.position === modelData.id
                     keyboardFocused: dockPage.cc && dockPage.cc.navZone === "content"
                                      && dockPage.cc.currentPage === "dock"
-                                     && dockPage.cc.contentFocusIndex === 1 + modelData.index
+                                     && dockPage.cc.contentFocusIndex === 1 + index
                     icon: modelData.icon
                     iconPixelSize: 24
                     text: modelData.label
@@ -192,12 +183,18 @@ Flickable {
 
                 tileDelegate: Rectangle {
                     id: appTile
+                    function activate() {
+                        const target = DockConfig.canonicalPin(modelData.id)
+                        DockConfig.togglePin(modelData.id)
+                        const next = dockPage.appRows.findIndex(app => DockConfig.canonicalPin(app.id) === target)
+                        if (next >= 0) dockPage.cc.contentFocusIndex = 1 + positionGrid.count + next
+                    }
                     required property var modelData
                     required property int index
                     property bool pinned: DockConfig.isPinned(modelData.id)
                     property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content"
                                              && dockPage.cc.currentPage === "dock"
-                                             && dockPage.cc.contentFocusIndex === 5 + index
+                                             && dockPage.cc.contentFocusIndex === 1 + positionGrid.count + index
                     property string iconName: String(modelData.icon || "")
                     property string iconSource: {
                         if (iconName === "") return ""

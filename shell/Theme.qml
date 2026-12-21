@@ -186,22 +186,44 @@ Item {
         : glassEnabled ? glassTint(tileGlassAccent, controlCenterRefraction ? 0.94 : 0.84) : accent
     readonly property color tileSelectedInk: materialActive ? containerInk : glassEnabled ? "#101725" : bg
     // At low density, add contrast under controls only. Keep the rest of the panel clear.
-    readonly property real tileBacking: glassEnabled ? Math.max(0, 0.74 - glassDensity) * 1.6 : 0
+    readonly property bool tileLightText: controlCenterRefraction || luminance(bg) < 0.18
+    readonly property real tileBacking: {
+        if (!glassEnabled) return 0
+        const base = Math.max(0, 0.74 - glassDensity) * 1.6
+        // Mid-tone palettes need a local scrim even at high panel density.
+        const level = luminance(bg)
+        return level > 0.04 && level < 0.65 ? Math.max(base, 0.54) : base
+    }
     function tileFill(selected, hovered) {
         if (selected) return tileSelectedFill
         if (controlCenterRefraction) return hovered ? "#86081321" : "#50081321"
         if (tileBacking > 0) {
-            const shade = fg.hslLightness > 0.5 ? 0 : 1
+            const shade = tileLightText ? 0 : 1
             return Qt.rgba(shade, shade, shade, tileBacking + (hovered ? 0.10 : 0))
         }
         return hovered ? emphasis(false, false, true) : chipFill
     }
 
-    function tileInk(selected, hovered, secondary) {
-        if (selected) return tileSelectedInk
-        if (glassEnabled) return fg.hslLightness > 0.5 ? "#ffffff" : "#101725"
-        if (hovered && !materialActive) return accentInk
-        return secondary ? fgMuted : fg
+    function linearChannel(v) {
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+    }
+
+    function luminance(c) {
+        return 0.2126 * linearChannel(c.r) + 0.7152 * linearChannel(c.g) + 0.0722 * linearChannel(c.b)
+    }
+
+    // Follow the rendered fill during ColorAnimation, including intermediate tones.
+    function readableInk(preferred, fill) {
+        const a = luminance(preferred)
+        const b = luminance(fill)
+        if (Math.max(a, b) + 0.05 >= 4.55 * (Math.min(a, b) + 0.05)) return preferred
+        return b > 0.179 ? "#000000" : "#ffffff"
+    }
+
+    function tileInk(selected, hovered, secondary, fill) {
+        if (glassEnabled) return selected ? tileSelectedInk : tileLightText ? "#ffffff" : "#101725"
+        const preferred = selected ? tileSelectedInk : hovered && !materialActive ? accentInk : secondary ? fgMuted : fg
+        return readableInk(preferred, fill)
     }
 
     readonly property real tileRadius: materialActive ? 16 : 14

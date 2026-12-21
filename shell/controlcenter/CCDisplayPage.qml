@@ -6,6 +6,10 @@ import ".."
 Flickable {
     id: pageDisplay
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageDisplay
+        groups: BrightnessService.available ? [stepGrid] : []
+    }
                             anchors.fill: parent
                             clip: true
                             contentWidth: width
@@ -122,6 +126,8 @@ Flickable {
                                                 model: [0, 25, 50, 75, 100]
                                                 tileDelegate: CCTile {
                                                     required property var modelData
+                                                    required property int index
+                                                    keyboardFocused: pageDisplay.gridNavigation.isFocused(stepGrid, index)
                                                     Layout.preferredWidth: stepGrid.tileWidth
                                                     Layout.preferredHeight: stepGrid.tileHeight
                                                     width: stepGrid.tileWidth

@@ -8,8 +8,8 @@ Rectangle {
     required property string detail
     required property bool selected
     property bool hovered: mouse.containsMouse
-    readonly property color ink: Theme.tileInk(selected, hovered, false)
-    readonly property color detailInk: Theme.tileInk(selected, hovered, true)
+    readonly property color ink: Theme.tileInk(selected, hovered, false, color)
+    readonly property color detailInk: Theme.tileInk(selected, hovered, true, color)
     signal activated()
     signal pointed()
 

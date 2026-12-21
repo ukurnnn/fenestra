@@ -4,7 +4,13 @@ import Quickshell
 import ".."
 
 ColumnLayout {
+    id: pageBluetooth
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageBluetooth
+        groups: [[powerButton, scanButton, refreshButton], btList]
+        listView: btList
+    }
     anchors.fill: parent
                             spacing: 10
 
@@ -24,6 +30,8 @@ ColumnLayout {
                                     spacing: 8
 
                                     Rectangle {
+                                        id: powerButton
+                                        function activate() { BluetoothService.togglePower() }
                                         width: 80; height: 58; radius: 14
                                         color: BluetoothService.powered ? Theme.accentButton(false) : (btPowerMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.chipFillHover
@@ -34,9 +42,11 @@ ColumnLayout {
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: BluetoothService.powered ? "󰂯" : "󰂲"; color: BluetoothService.powered ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? I18n.t("Вкл", "On") : I18n.t("Выкл", "Off"); color: BluetoothService.powered ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                         }
-                                        MouseArea { id: btPowerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BluetoothService.togglePower() }
+                                        MouseArea { id: btPowerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: powerButton.activate() }
                                     }
                                     Rectangle {
+                                        id: scanButton
+                                        function activate() { BluetoothService.toggleScan() }
                                         width: 80; height: 58; radius: 14
                                         color: BluetoothService.scanning ? Theme.accentButton(false) : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.chipFillHover : Theme.chipFill)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.chipFillHover
@@ -56,9 +66,11 @@ ColumnLayout {
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                             }
                                         }
-                                        MouseArea { id: scanBtMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BluetoothService.toggleScan() }
+                                        MouseArea { id: scanBtMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: scanButton.activate() }
                                     }
                                     Rectangle {
+                                        id: refreshButton
+                                        function activate() { BluetoothService.refresh(); BluetoothService.refreshDevices() }
                                         width: 80; height: 58; radius: 14
                                         color: refreshBtMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 2) ? Theme.accent2 : Theme.chipFillHover
@@ -69,7 +81,7 @@ ColumnLayout {
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰡦"; color: refreshBtMouse.containsMouse ? Theme.hoverAccent() : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: I18n.t("Обновить", "Refresh"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                         }
-                                        MouseArea { id: refreshBtMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { BluetoothService.refresh(); BluetoothService.refreshDevices() } }
+                                        MouseArea { id: refreshBtMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: refreshButton.activate() }
                                     }
                                 }
                             }
@@ -90,6 +102,8 @@ ColumnLayout {
                                 model: BluetoothService.devices || []
 
                                 delegate: Item {
+                                    id: deviceRow
+                                    function activate() { modelData.connected ? BluetoothService.disconnect(modelData.mac) : BluetoothService.connect(modelData.mac) }
                                     required property var modelData
                                     required property int index
                                     width: ListView.view.width
@@ -116,7 +130,7 @@ ColumnLayout {
                                         MouseArea {
                                             id: btRowMouse
                                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            onClicked: modelData.connected ? BluetoothService.disconnect(modelData.mac) : BluetoothService.connect(modelData.mac)
+                                            onClicked: deviceRow.activate()
                                         }
                                     }
                                 }

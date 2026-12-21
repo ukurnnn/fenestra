@@ -6,6 +6,10 @@ import ".."
 Flickable {
     id: pageUpdates
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageUpdates
+        groups: [[checkBtn, upgradeBtn], packagesRep]
+    }
     anchors.fill: parent
     clip: true
     contentWidth: width
@@ -102,6 +106,7 @@ Flickable {
 
             Rectangle {
                 id: checkBtn
+                function activate() { if (checkMouse.enabled) UpdatesService.refresh() }
                 width: (parent.width - 10) / 2
                 height: 40
                 radius: 12
@@ -138,12 +143,13 @@ Flickable {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     enabled: !UpdatesService.checking
-                    onClicked: UpdatesService.refresh()
+                    onClicked: checkBtn.activate()
                 }
             }
 
             Rectangle {
                 id: upgradeBtn
+                function activate() { if (upgradeMouse.enabled) UpdatesService.upgrade() }
                 width: (parent.width - 10) / 2
                 height: 40
                 radius: 12
@@ -177,7 +183,7 @@ Flickable {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: UpdatesService.upgrade()
+                    onClicked: upgradeBtn.activate()
                 }
             }
         }
@@ -222,6 +228,7 @@ Flickable {
             }
 
             Repeater {
+                id: packagesRep
                 model: UpdatesService.packages
                 delegate: Rectangle {
                     id: pkgRow

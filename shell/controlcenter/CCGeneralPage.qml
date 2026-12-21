@@ -7,8 +7,10 @@ import ".."
 Flickable {
     id: pageGeneral
     property var cc: null
-    readonly property int quickColumns: quickGrid.columns
-    readonly property int settingsColumns: settingsGrid.columns
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageGeneral
+        groups: [actionGrid, quickGrid, [deviceHeader], settingsGrid]
+    }
                             anchors.fill: parent
                             clip: true
                             contentWidth: width
@@ -38,17 +40,22 @@ Flickable {
                                         tileDelegate: Rectangle {
                                             id: actionTile
                                             required property var modelData
+                                            required property int index
+                                            function activate() { NiriService.nextLayout() }
                                             Layout.preferredWidth: actionGrid.tileWidth
                                             Layout.preferredHeight: actionGrid.tileHeight
                                             width: actionGrid.tileWidth
                                             height: actionGrid.tileHeight
                                             radius: 16
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 1
+                                            property bool kbdFocused: pageGeneral.gridNavigation.isFocused(actionGrid, index)
                                             property bool active: actionMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.emphasis(true, false, false) : Theme.chipFill
-                                            border.color: Theme.chipFillHover
-                                            border.width: 1
-                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                            readonly property color ink: Theme.tileInk(active, false, true, color)
+                                            readonly property color iconInk: active || Theme.glassEnabled ? ink
+                                                : Theme.readableInk(modelData.danger ? Theme.red : Theme.accent, color)
+                                            color: Theme.tileFill(active, false)
+                                            border.color: kbdFocused ? ink : Theme.chipFillHover
+                                            border.width: kbdFocused ? 2 : 1
+                                            Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
                                                 visible: actionGrid.tileWidth < 150
@@ -58,12 +65,12 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: "󰌌"
-                                                    color: actionTile.active ? Theme.accentInk : Theme.accent
+                                                    color: actionTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel
-                                                    color: actionTile.active ? Theme.accentInk : Theme.fgMuted
+                                                    color: actionTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -80,13 +87,13 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: "󰌌"
-                                                    color: actionTile.active ? Theme.accentInk : Theme.accent
+                                                    color: actionTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel
-                                                    color: actionTile.active ? Theme.accentInk : Theme.fgMuted
+                                                    color: actionTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
@@ -96,7 +103,7 @@ Flickable {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: NiriService.nextLayout()
+                                                onClicked: actionTile.activate()
                                             }
                                         }
                                     }
@@ -113,26 +120,32 @@ Flickable {
                                         minTileWidth: 96
                                         tileHeight: 84
                                         model: [
-                                            { icon: "󰀻", label: I18n.t("Приложения", "Applications"), idx: 2, action: function() { cc.openAndClose(cc.appLauncher) } },
-                                            { icon: "󰅇", label: I18n.t("Буфер", "Clipboard"), idx: 3, action: function() { cc.openAndClose(cc.clipboardMenu) } },
-                                            { icon: "󰃭", label: I18n.t("Календарь", "Calendar"), idx: 4, action: function() { cc.openAndClose(cc.calendarPopup) } },
-                                            { icon: "󰏘", label: I18n.t("Тема", "Theme"), idx: 5, action: function() { cc.currentPage = "colors" } },
-                                            { icon: "󰎆", label: I18n.t("Плеер", "Player"), idx: 6, action: function() { cc.openAndClose(cc.playerPopup) } },
-                                            { icon: "󰐥", label: I18n.t("Питание", "Power"), idx: 7, action: function() { cc.openAndClose(cc.powerMenu) } }
+                                            { icon: "󰀻", label: I18n.t("Приложения", "Applications"), action: function() { cc.openAndClose(cc.appLauncher) } },
+                                            { icon: "󰅇", label: I18n.t("Буфер", "Clipboard"), action: function() { cc.openAndClose(cc.clipboardMenu) } },
+                                            { icon: "󰃭", label: I18n.t("Календарь", "Calendar"), action: function() { cc.openAndClose(cc.calendarPopup) } },
+                                            { icon: "󰏘", label: I18n.t("Тема", "Theme"), action: function() { cc.currentPage = "colors" } },
+                                            { icon: "󰎆", label: I18n.t("Плеер", "Player"), action: function() { cc.openAndClose(cc.playerPopup) } },
+                                            { icon: "󰐥", label: I18n.t("Питание", "Power"), action: function() { cc.openAndClose(cc.powerMenu) } }
                                         ]
                                         tileDelegate: Rectangle {
                                             required property var modelData
+                                            id: quickTile
+                                            required property int index
+                                            function activate() { modelData.action() }
                                             Layout.preferredWidth: quickGrid.tileWidth
                                             Layout.preferredHeight: quickGrid.tileHeight
                                             width: quickGrid.tileWidth
                                             height: quickGrid.tileHeight
                                             radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
+                                            property bool kbdFocused: pageGeneral.gridNavigation.isFocused(quickGrid, index)
                                             property bool active: gMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.emphasis(true, false, false) : Theme.chipFill
-                                            border.color: Theme.chipFillHover
-                                            border.width: 1
-                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                            readonly property color ink: Theme.tileInk(active, false, true, color)
+                                            readonly property color iconInk: active || Theme.glassEnabled ? ink
+                                                : Theme.readableInk(modelData.danger ? Theme.red : Theme.accent, color)
+                                            color: Theme.tileFill(active, false)
+                                            border.color: kbdFocused ? ink : Theme.chipFillHover
+                                            border.width: kbdFocused ? 2 : 1
+                                            Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
                                                 visible: quickGrid.tileWidth < 150
@@ -142,12 +155,12 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
-                                                    color: active ? Theme.accentInk : Theme.accent
+                                                    color: quickTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
-                                                    color: active ? Theme.accentInk : Theme.fgMuted
+                                                    color: quickTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -164,13 +177,13 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: modelData.icon
-                                                    color: active ? Theme.accentInk : Theme.accent
+                                                    color: quickTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
-                                                    color: active ? Theme.accentInk : Theme.fgMuted
+                                                    color: quickTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
@@ -180,7 +193,7 @@ Flickable {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: modelData.action()
+                                                onClicked: quickTile.activate()
                                             }
                                         }
                                     }
@@ -322,9 +335,11 @@ Flickable {
                                 Text { text: I18n.t("Устройство", "Device"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Rectangle {
+                                    id: deviceHeader
+                                    function activate() { cc.refreshDeviceInfo() }
                                     width: parent.width
                                     radius: 12
-                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 0
+                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === actionGrid.count + quickGrid.count
                                     color: devHdrMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                     border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
                                     border.width: kbdFocused ? 2 : 1
@@ -367,7 +382,7 @@ Flickable {
                                             color: devHdrMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
                                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                     }
-                                    MouseArea { id: devHdrMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.refreshDeviceInfo() }
+                                    MouseArea { id: devHdrMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: deviceHeader.activate() }
                                 }
 
                                 GridLayout {
@@ -508,24 +523,30 @@ Flickable {
                                         maxColumns: 3
                                         tileHeight: 84
                                         model: [
-                                            { icon: "󰆓", label: I18n.t("Экспорт", "Export"), idx: 8, action: function() { cc.exportSettings() } },
-                                            { icon: "󰉋", label: I18n.t("Импорт", "Import"), idx: 9, action: function() { cc.openSettingsDialog("import") } },
-                                            { icon: "󰆴", label: I18n.t("Сброс", "Reset"), idx: 10, action: function() { cc.openSettingsDialog("reset") } }
+                                            { icon: "󰆓", label: I18n.t("Экспорт", "Export"), action: function() { cc.exportSettings() } },
+                                            { icon: "󰉋", label: I18n.t("Импорт", "Import"), action: function() { cc.openSettingsDialog("import") } },
+                                            { icon: "󰆴", label: I18n.t("Сброс", "Reset"), danger: true, action: function() { cc.openSettingsDialog("reset") } }
                                         ]
                                         tileDelegate: Rectangle {
                                             required property var modelData
+                                            id: settingsTile
+                                            required property int index
+                                            function activate() { if (!cc.settingsBusy) modelData.action() }
                                             Layout.preferredWidth: settingsGrid.tileWidth
                                             Layout.preferredHeight: settingsGrid.tileHeight
                                             width: settingsGrid.tileWidth
                                             height: settingsGrid.tileHeight
                                             radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === modelData.idx
+                                            property bool kbdFocused: pageGeneral.gridNavigation.isFocused(settingsGrid, index)
                                             property bool active: settingsMouse.containsMouse || kbdFocused
-                                            color: active ? Theme.emphasis(true, false, false) : Theme.chipFill
-                                            border.color: Theme.chipFillHover
-                                            border.width: 1
+                                            readonly property color ink: Theme.tileInk(active, false, true, color)
+                                            readonly property color iconInk: active || Theme.glassEnabled ? ink
+                                                : Theme.readableInk(modelData.danger ? Theme.red : Theme.accent, color)
+                                            color: Theme.tileFill(active, false)
+                                            border.color: kbdFocused ? ink : Theme.chipFillHover
+                                            border.width: kbdFocused ? 2 : 1
                                             opacity: cc.settingsBusy ? 0.65 : 1
-                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                            Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
                                             Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
@@ -536,12 +557,12 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
-                                                    color: active ? Theme.accentInk : Theme.accent
+                                                    color: settingsTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
-                                                    color: active ? Theme.accentInk : Theme.fgMuted
+                                                    color: settingsTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -558,13 +579,13 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: modelData.icon
-                                                    color: active ? Theme.accentInk : (modelData.idx === 10 ? Theme.red : Theme.accent)
+                                                    color: settingsTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
-                                                    color: active ? Theme.accentInk : Theme.fgMuted
+                                                    color: settingsTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
@@ -575,7 +596,7 @@ Flickable {
                                                 hoverEnabled: true
                                                 enabled: !cc.settingsBusy
                                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                                onClicked: modelData.action()
+                                                onClicked: settingsTile.activate()
                                             }
                                         }
                                     }

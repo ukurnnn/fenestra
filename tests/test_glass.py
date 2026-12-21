@@ -81,6 +81,11 @@ class GlassTests(unittest.TestCase):
             home = Path(tmp)
             config = home / ".config"
             shell = shutil.copytree(GLASS.parent, config / "quickshell")
+            # Never run session or power commands, even if the keyboard guard regresses.
+            power = shell / "controlcenter/CCPowerPage.qml"
+            source, count = re.subn(r"cmd: \[[^\]]+\]", 'cmd: ["/bin/false"]', power.read_text())
+            self.assertEqual(count, 5)
+            power.write_text(source)
             script = shell / "glass.qml"
             shutil.copyfile(Path(__file__).with_name("glass.qml"), script)
             # Exercise an existing config with the obsolete wallpaper option.

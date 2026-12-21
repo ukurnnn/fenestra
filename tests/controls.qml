@@ -64,6 +64,22 @@ ShellRoot {
         }
     }
 
+    // Sample actual animated fills and both inks, independent of glyph rasterization.
+    FrameAnimation {
+        id: transition
+        running: false
+        onTriggered: {
+            const tile = tiles.itemAt(0)
+            console.log("FRAME", tile.color.toString(), tile.ink.toString(), tile.detailInk.toString())
+        }
+    }
+
+    Timer {
+        id: finish
+        interval: 800
+        onTriggered: Qt.quit()
+    }
+
     Timer {
         id: cycle
         interval: 60
@@ -84,13 +100,18 @@ ShellRoot {
                 if (step === 48)
                     Theme.matugenColors = ({ bg: "#fafafa", fg: "#20242b", fgMuted: "#535864",
                                              surface: "#eeeeee", surface1: "#dddddd", accent: "#193968" })
+                if (step === 96) {
+                    FontConfig.family = "FiraCode Nerd Font"
+                    Theme.matugenColors = ({ bg: "#707070", fg: "#808080", fgMuted: "#777777",
+                                             surface: "#767676", surface1: "#787878", accent: "#797979" })
+                }
                 FontConfig.scale = step % 8 >= 4 ? FontConfig.maxScale : 1
                 I18n.language = step % 4 ? "en" : "ru"
                 step++
                 return
             }
             running = false
-            const name = Theme.uiStyle + "-" + I18n.language + (step >= 48 ? "-light" : "-dark")
+            const name = Theme.uiStyle + "-" + I18n.language + (step >= 96 ? "-custom" : step >= 48 ? "-light" : "-dark")
                 + "-" + Math.round(100 * Theme.glassOpacity) + "-" + Math.round(100 * FontConfig.scale)
             for (let i = 0; i < tiles.count; ++i) {
                 const result = results.itemAt(i)
@@ -103,8 +124,13 @@ ShellRoot {
             card.grabToImage(result => {
                 if (result.saveToFile(Quickshell.env("HOME") + "/" + name + ".ppm"))
                     console.log("CARD_OK", name)
-                if (++cycle.step === 96) Qt.quit()
-                else cycle.running = true
+                if (++cycle.step === 144) {
+                    Theme.sheenEnabled = true
+                    Theme.matugenColors = ({ bg: "#fafafa", fg: "#222222", fgMuted: "#333333",
+                                             surface: "#ffffff", surface1: "#eeeeee", accent: "#193968" })
+                    transition.start()
+                    finish.start()
+                } else cycle.running = true
             })
         }
     }

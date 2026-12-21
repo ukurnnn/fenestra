@@ -6,6 +6,10 @@ import ".."
 Flickable {
     id: pageNetwork
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageNetwork
+        groups: [[statusCard], [openNetBtn], [hiddenNetBtn], wifiTiles]
+    }
                             anchors.fill: parent
                             clip: true
                             contentWidth: width
@@ -18,6 +22,8 @@ Flickable {
                                 spacing: 12
 
                                 Rectangle {
+                                    id: statusCard
+                                    function activate() { cc.refreshNetwork() }
                                     width: parent.width; radius: 12; color: Theme.chipFill
                                     implicitHeight: netStatusCol.implicitHeight + 24
                                     border.color: (cc.navZone === "content" && cc.contentFocusIndex === 0) ? Theme.accent : "transparent"
@@ -85,6 +91,7 @@ Flickable {
                                             }
                                             Rectangle {
                                                 id: openNetBtn
+                                                function activate() { cc.openAndClose(cc.networkPopup) }
                                                 Layout.alignment: Qt.AlignVCenter
                                                 Layout.preferredWidth: 28
                                                 Layout.preferredHeight: 28
@@ -100,14 +107,14 @@ Flickable {
                                                     text: "󰒓"
                                                     color: (openNetBtn.kbFocus || openNetMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                                MouseArea { id: openNetMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.networkPopup) }
+                                                MouseArea { id: openNetMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: openNetBtn.activate() }
                                             }
                                             Text {
                                                 Layout.alignment: Qt.AlignVCenter
                                                 text: (cc.netScanning || cc.netActionBusy) ? "󰑓" : "󰑐"
                                                 color: netRefreshMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)
-                                                MouseArea { id: netRefreshMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.refreshNetwork() }
+                                                MouseArea { id: netRefreshMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: statusCard.activate() }
                                             }
                                         }
                                     }
@@ -148,11 +155,12 @@ Flickable {
                                     }
                                     Rectangle {
                                         id: hiddenNetBtn
+                                        function activate() { cc.openWifiDialog("hidden", "") }
                                         Layout.preferredWidth: hiddenNetLabel.implicitWidth + 20
                                         Layout.preferredHeight: 26
                                         radius: 8
                                         color: hiddenNetMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                        border.color: Theme.chipFillHover; border.width: 1
+                                        border.color: cc.navZone === "content" && cc.contentFocusIndex === 2 ? Theme.accent : Theme.chipFillHover; border.width: 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         Text {
                                             id: hiddenNetLabel
@@ -163,7 +171,7 @@ Flickable {
                                         MouseArea {
                                             id: hiddenNetMouse
                                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            onClicked: cc.openWifiDialog("hidden", "")
+                                            onClicked: hiddenNetBtn.activate()
                                         }
                                     }
                                 }
@@ -184,12 +192,14 @@ Flickable {
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             required property int index
+                                            id: networkTile
+                                            function activate() { cc.activateNetwork(modelData) }
                                             Layout.preferredWidth: wifiTiles.tileWidth
                                             Layout.preferredHeight: wifiTiles.tileHeight
                                             radius: 14
                                             color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.emphasis(modelData.inUse, false, netItemMouse.containsMouse) : Theme.chipFillHover
-                                            border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 2) ? Theme.accent : Theme.chipFillHover
-                                            border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 2) ? 2 : 1
+                                            border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? Theme.accent : Theme.chipFillHover
+                                            border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
@@ -225,7 +235,7 @@ Flickable {
                                             MouseArea {
                                                 id: netItemMouse
                                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onClicked: cc.activateNetwork(modelData)
+                                                onClicked: networkTile.activate()
                                             }
                                         }
                                     }

@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 
-// A group is a responsive CCTileGrid or a single row of individual controls.
+// Groups are rows of controls or models with count, optional columns and itemAt().
+// A virtualized ListView can be the last group, after its fixed header.
 QtObject {
     id: nav
-    required property Flickable page
+    required property Item page
+    property ListView listView: null
     required property var groups
     readonly property var controller: page.cc
     readonly property bool focused: controller && controller.activePage === page && controller.navZone === "content"
@@ -14,7 +16,7 @@ QtObject {
         for (const group of groups) {
             const row = Array.isArray(group)
             const length = row ? group.length : group.count
-            const columns = row ? length : group.columns
+            const columns = row ? length : Math.max(1, group.columns || 1)
             for (let offset = 0; offset < length; offset += columns) {
                 result.push({ first: first + offset, size: Math.min(columns, length - offset),
                               group, offset })
@@ -29,7 +31,14 @@ QtObject {
         const row = rows.find(r => index >= r.first && index < r.first + r.size)
         if (!row) return null
         const local = row.offset + index - row.first
+        if (row.group === listView) return listView.itemAtIndex(local)
         return Array.isArray(row.group) ? row.group[local] : row.group.itemAt(local)
+    }
+
+    function isFocused(group, index) {
+        if (!focused) return false
+        const first = rows.find(row => row.group === group)
+        return !!first && controller.contentFocusIndex === first.first + index
     }
 
     function move(direction) {
@@ -51,6 +60,13 @@ QtObject {
 
     function reveal() {
         if (!focused || page.height <= 0) return
+        if (controller.contentFocusIndex >= count)
+            controller.contentFocusIndex = Math.max(0, count - 1)
+        if (listView) {
+            const index = controller.contentFocusIndex - (count - listView.count)
+            if (index >= 0) listView.positionViewAtIndex(index, ListView.Contain)
+            return
+        }
         const item = itemAt(controller.contentFocusIndex)
         if (!item) return
         const top = page.contentItem.mapFromItem(item, 0, 0).y

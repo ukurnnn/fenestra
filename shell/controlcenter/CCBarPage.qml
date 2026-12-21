@@ -6,6 +6,10 @@ import ".."
 Flickable {
     id: pageBar
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageBar
+        groups: [styleGrid, actionsGrid]
+    }
                             anchors.fill: parent
                             clip: true
                             contentWidth: width
@@ -336,6 +340,7 @@ Flickable {
                                         tileDelegate: CCTile {
                                             required property var modelData
                                             required property int index
+                                            keyboardFocused: pageBar.gridNavigation.isFocused(actionsGrid, index)
                                             Layout.preferredWidth: actionsGrid.tileWidth
                                             Layout.preferredHeight: actionsGrid.tileHeight
                                             width: actionsGrid.tileWidth

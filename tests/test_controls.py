@@ -33,7 +33,8 @@ def check_card(test, image):
 
     for x, y in product((16, 200, 384), (16, 112, 240, 336)):
         with test.subTest(image=image.name, x=x, y=y):
-            fill = pixel(x + 30, y + 11)
+            # Use the left padding, clear of tall Fira Code glyphs at 150%.
+            fill = pixel(x + 5, y + 19)
             for sample in (11, 19):
                 ink = pixel(x + sample, y + 11)
                 dark, light = sorted(map(luminance, (ink, fill)))
@@ -70,7 +71,28 @@ class ControlTests(unittest.TestCase):
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     text=True, timeout=120)
             self.assertEqual(result.returncode, 0, result.stdout)
-            self.assertEqual(result.stdout.count("CARD_OK"), 48, result.stdout)
+            self.assertEqual(result.stdout.count("CARD_OK"), 72, result.stdout)
+            frames = re.findall(r"FRAME #([0-9a-f]{6}) #([0-9a-f]{6}) #([0-9a-f]{6})", result.stdout)
+            self.assertGreater(len({fill for fill, _, _ in frames}), 2, result.stdout)
+            for fill, primary, secondary in frames:
+                for ink in (primary, secondary):
+                    dark, light = sorted(luminance(bytes.fromhex(c)) for c in (fill, ink))
+                    self.assertGreaterEqual((light + .05) / (dark + .05), 4.5, (fill, ink))
             for case in product(("glass", "material", "classic"), ("ru", "en"),
-                                ("light", "dark"), ("50", "75"), ("100", "150")):
+                                ("light", "dark", "custom"), ("50", "75"), ("100", "150")):
                 check_card(self, home / ("-".join(case) + ".ppm"))
+
+    @unittest.skipUnless(os.getenv("FENESTRA_TEST_GLASS") == "1", "requires Quickshell and Wayland")
+    def test_stats_without_thermal_sensor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            script = home / "stats.qml"
+            shutil.copyfile(Path(__file__).with_name("stats.qml"), script)
+            source = (SHELL / "SystemStats.qml").read_text()
+            (home / "SystemStats.qml").write_text(source.replace(
+                "/sys/class/thermal/thermal_zone0/temp", str(home / "missing-sensor")))
+            result = subprocess.run(["qs", "-p", str(script)], cwd=home, env=dict(os.environ, HOME=tmp),
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    text=True, timeout=15)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("STATS_OK", result.stdout)

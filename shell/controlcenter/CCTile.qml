@@ -5,8 +5,8 @@ import ".."
 Rectangle {
     id: tile
 
-    readonly property color ink: Theme.tileInk(active, hovered, false)
-    readonly property color detailInk: Theme.tileInk(active, hovered, true)
+    readonly property color ink: Theme.tileInk(active, hovered, false, color)
+    readonly property color detailInk: Theme.tileInk(active, hovered, true, color)
     property string text: ""
     property string subtext: ""
     property string icon: ""

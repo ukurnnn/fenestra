@@ -9,8 +9,11 @@ Rectangle {
     property bool active: false
     property bool keyboardFocused: false
     readonly property bool hovered: cornerMouse.containsMouse
-    readonly property bool onAccent: tile.active || tile.keyboardFocused || (tile.hovered && !Theme.materialActive)
-    readonly property color highlight: Theme.emphasis(tile.active, tile.keyboardFocused, tile.hovered)
+    readonly property color ink: Theme.tileInk(active, hovered, false, color)
+
+    Accessible.role: Accessible.Button
+    Accessible.name: label(corner)
+    Accessible.onPressAction: tile.clicked()
 
     signal clicked()
 
@@ -23,11 +26,11 @@ Rectangle {
     }
 
     radius: 14
-    color: tile.onAccent ? tile.highlight : Theme.chipFill
-    border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.chipFillHover)
+    color: Theme.tileFill(tile.active, tile.hovered)
+    border.color: tile.keyboardFocused ? tile.ink : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? 2 : 1
 
-    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+    Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
     Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
     // Mini screen diagram: the small block marks the corner being selected.
@@ -39,8 +42,8 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: 8
-        color: tile.onAccent ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.92) : Theme.bg
-        border.color: tile.onAccent ? Theme.bg : Theme.chipFillHover
+        color: "transparent"
+        border.color: tile.ink
         border.width: 1
 
         Rectangle {
@@ -49,7 +52,7 @@ Rectangle {
             radius: 2
             x: tile.corner.endsWith("right") ? parent.width - width - 4 : 4
             y: tile.corner.startsWith("bottom") ? parent.height - height - 4 : 4
-            color: tile.onAccent ? Theme.bg : Theme.accent
+            color: tile.ink
             Behavior on x { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.InOutQuad } }
             Behavior on y { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.InOutQuad } }
         }
@@ -60,7 +63,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 8
         text: tile.label(tile.corner)
-        color: tile.onAccent ? Theme.accentInk : Theme.fg
+        color: tile.ink
         font.family: FontConfig.family
         font.pixelSize: Math.round((10) * FontConfig.scale)}
 

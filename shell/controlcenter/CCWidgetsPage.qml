@@ -7,6 +7,10 @@ import ".."
 Flickable {
     id: pageWidgets
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageWidgets
+        groups: [clockStyleGrid, statsModeGrid, clockPosGrid, statsPosGrid, orientationGrid, visibilityGrid]
+    }
 
     anchors.fill: parent
     clip: true
@@ -15,7 +19,7 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
 
     function isFocused(grid, idx) {
-        return cc && cc.navZone === "content" && cc.currentPage === "widgets" && cc.contentFocusIndex === grid.focusOffset + idx
+        return pageWidgets.gridNavigation.isFocused(grid, idx)
     }
 
     Column {
@@ -204,7 +208,7 @@ Flickable {
                 width: parent.width
                 minTileWidth: 110
                 tileHeight: 76
-                model: ["digital", "analog", "minimal"]
+                model: WidgetConfig.clockStyles
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
@@ -248,7 +252,7 @@ Flickable {
                 width: parent.width
                 minTileWidth: 110
                 tileHeight: 76
-                model: ["rings", "graph", "minimal"]
+                model: WidgetConfig.statsModes
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index

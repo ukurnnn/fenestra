@@ -137,7 +137,7 @@ Flickable {
                     property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === index
                     readonly property bool hovered: fontMouse.containsMouse
                     property bool active: FontConfig.family === modelData.family
-                    readonly property color ink: Theme.tileInk(active, hovered, false)
+                    readonly property color ink: Theme.tileInk(active, hovered, false, color)
                     signal clicked()
                     onClicked: FontConfig.setFamily(modelData.family)
                     Accessible.role: Accessible.Button
@@ -175,7 +175,7 @@ Flickable {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: fontTile.modelData.note
-                            color: Theme.tileInk(fontTile.active, fontTile.hovered, true)
+                            color: Theme.tileInk(fontTile.active, fontTile.hovered, true, fontTile.color)
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((9) * FontConfig.scale)
                             elide: Text.ElideRight
