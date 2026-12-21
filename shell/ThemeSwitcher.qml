@@ -12,7 +12,7 @@ Item {
         color: switchArea.containsMouse ? Theme.yellow : Theme.fg
         font.family: FontConfig.family
         font.pixelSize: Math.round((15) * FontConfig.scale)
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
     }
 
     MouseArea {

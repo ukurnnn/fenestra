@@ -45,9 +45,9 @@ Flickable {
     visible: opacity > 0
     transform: Translate {
         y: pageNotif.cc && pageNotif.cc.currentPage === "notifications" ? 0 : 10
-        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
     }
-    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "notifications" ? 200 : 120; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc && cc.currentPage === "notifications" ? 200 : 120); easing.type: Easing.OutCubic } }
     clip: true
     contentWidth: width
     contentHeight: notifCol.implicitHeight
@@ -128,8 +128,8 @@ Flickable {
             color: scheduleMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
             border.color: pageNotif.isFocused(4) ? Theme.accent : Theme.chipFillHover
             border.width: pageNotif.isFocused(4) ? 2 : 1
-            Behavior on color { ColorAnimation { duration: 140 } }
-            Behavior on border.color { ColorAnimation { duration: 140 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
+            Behavior on border.color { ColorAnimation { duration: Theme.motionDuration(140) } }
 
             RowLayout {
                 anchors.fill: parent
@@ -353,7 +353,7 @@ Flickable {
                                         radius: 14
                                         color: aMouse.containsMouse ? Theme.emphasis(false, false, aMouse.containsMouse) : Theme.chipFillHover
                                         border.color: Theme.chipFillHover; border.width: 1
-                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
                                         Text {
                                             anchors.centerIn: parent
                                             width: 72

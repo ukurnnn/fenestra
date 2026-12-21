@@ -92,9 +92,14 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 | `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
 | `glassAdaptive` | boolean | Adjust glass density using palette contrast and blur state without sampling the desktop. Defaults to `true`. |
 | `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
+| `reducedMotion` | boolean | Reduce UI motion across all three styles. Defaults to `false`; missing legacy values are treated as false. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
 Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "material"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
+
+### Reduce motion
+
+Open Control Center → General → Settings → Reduce motion (available in Russian and English), or run `qs ipc call style setMotion reduced`. Restore normal motion with `qs ipc call style setMotion normal`. The preference is saved in `ui-style.json` and included in settings/theme backups. This affects shell UI transitions, hover scaling, spring motion and animated glass highlights; it does not change the compositor animations, wallpapers, data refresh intervals or live audio visualizer. Normal motion preserves the existing style-specific geometry and timings.
 
 ### Liquid Glass
 

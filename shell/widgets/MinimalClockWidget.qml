@@ -53,11 +53,11 @@ Item {
 
             SequentialAnimation {
                 id: timeChangeAnim
-                NumberAnimation { target: timeText; property: "opacity"; to: 0; duration: 70; easing.type: Easing.OutCubic }
-                NumberAnimation { target: timeText; property: "opacity"; to: 1; duration: 130; easing.type: Easing.OutCubic }
+                NumberAnimation { target: timeText; property: "opacity"; to: 0; duration: Theme.motionDuration(70); easing.type: Easing.OutCubic }
+                NumberAnimation { target: timeText; property: "opacity"; to: 1; duration: Theme.motionDuration(130); easing.type: Easing.OutCubic }
             }
 
-            onTextChanged: timeChangeAnim.restart()
+            onTextChanged: if (!Theme.reducedMotion && root.visible) timeChangeAnim.restart()
         }
 
         Text {

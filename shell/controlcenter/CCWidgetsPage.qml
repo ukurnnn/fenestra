@@ -13,9 +13,9 @@ Flickable {
     visible: opacity > 0
     transform: Translate {
         y: cc && cc.currentPage === "widgets" ? 0 : 10
-        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
     }
-    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "widgets" ? 200 : 120; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc && cc.currentPage === "widgets" ? 200 : 120); easing.type: Easing.OutCubic } }
     clip: true
     contentWidth: width
     contentHeight: widgetsCol.implicitHeight

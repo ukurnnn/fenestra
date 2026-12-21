@@ -70,11 +70,11 @@ PopupWindow {
         borderWidth: 1
         highlight: true
         opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.97
+        scale: Theme.reducedMotion ? 1 : (root.visible ? 1 : 0.97)
         transformOrigin: Item.Top
 
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFade } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionDuration(220); easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import ".."
 
 Item {
     id: grid
@@ -9,7 +10,7 @@ Item {
     property Component tileDelegate: null
     property int minTileWidth: 110
     property int tileHeight: 84
-    property int spacing: 10
+    property int spacing: Theme.tileGridGap
     property int maxColumns: 0
     // true (по умолчанию): ряд из меньшего числа карточек занимает всю ширину
     // (колонки сжимаются под их количество). false: ширина колонки считается

@@ -79,10 +79,10 @@ PanelWindow {
         animateColor: true
 
         opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1.0 : 0.94
+        scale: Theme.reducedMotion ? 1 : (root.visible ? 1.0 : 0.94)
 
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFade } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionDuration(220); easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -115,7 +115,7 @@ PanelWindow {
                     color: closeArea.containsMouse ? Theme.red : Theme.overlay
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((16) * FontConfig.scale)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                     MouseArea {
                         id: closeArea
@@ -160,7 +160,7 @@ PanelWindow {
                         border.color: Theme.chipFillHover
                         border.width: 1
 
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                         Column {
                             anchors.centerIn: parent
@@ -202,7 +202,7 @@ PanelWindow {
                         border.color: Theme.chipFillHover
                         border.width: 1
 
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                         Column {
                             anchors.centerIn: parent

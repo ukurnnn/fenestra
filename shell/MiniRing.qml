@@ -19,8 +19,8 @@ Item {
 
     property real shownValue: value
     property real shownValue2: value2
-    Behavior on shownValue { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-    Behavior on shownValue2 { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+    Behavior on shownValue { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+    Behavior on shownValue2 { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
     readonly property bool hasInner: root.value2 >= 0
     readonly property real sOuter: root.hasInner ? Math.max(2, Math.round(root.size * 0.11))
@@ -39,8 +39,8 @@ Item {
     signal clicked()
 
     readonly property bool hovered: ringMouse.containsMouse
-    scale: root.hovered ? 1.08 : 1.0
-    Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+    scale: Theme.reducedMotion ? 1 : (root.hovered ? 1.08 : 1.0)
+    Behavior on scale { NumberAnimation { duration: Theme.motionDuration(130); easing.type: Easing.OutCubic } }
 
     MouseArea {
         id: ringMouse

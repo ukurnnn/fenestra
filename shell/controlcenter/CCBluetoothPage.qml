@@ -10,9 +10,9 @@ ColumnLayout {
     visible: opacity > 0
     transform: Translate {
         y: cc && cc.currentPage === "bluetooth" ? 0 : 10
-        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
     }
-    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "bluetooth" ? 200 : 120; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc && cc.currentPage === "bluetooth" ? 200 : 120); easing.type: Easing.OutCubic } }
                             spacing: 10
 
     // Высота контента для адаптивной высоты панели: шапка + статус + список устройств.
@@ -35,7 +35,7 @@ ColumnLayout {
                                         color: BluetoothService.powered ? Theme.accentButton(false) : (btPowerMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? 2 : 1
-                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: BluetoothService.powered ? "󰂯" : "󰂲"; color: BluetoothService.powered ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
@@ -48,7 +48,7 @@ ColumnLayout {
                                         color: BluetoothService.scanning ? Theme.accentButton(false) : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.chipFillHover : Theme.chipFill)
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? 2 : 1
-                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
                                             Text {
@@ -70,7 +70,7 @@ ColumnLayout {
                                         color: refreshBtMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                         border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 2) ? Theme.accent2 : Theme.chipFillHover
                                         border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 2) ? 2 : 1
-                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰡦"; color: refreshBtMouse.containsMouse ? Theme.hoverAccent() : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
@@ -111,7 +111,7 @@ ColumnLayout {
                                         property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === index + 3
                                         border.color: kbdFocused ? Theme.accent : (modelData.connected ? Theme.accent : Theme.chipFillHover)
                                         border.width: kbdFocused ? 2 : 1
-                                        Behavior on color { ColorAnimation { duration: 140 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
 
                                         Column {
                                             anchors.centerIn: parent; spacing: 2

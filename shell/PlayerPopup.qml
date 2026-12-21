@@ -165,7 +165,7 @@ PopupWindow {
     Component.onCompleted: updatePlayer()
 
     onTrackTextChanged: {
-        trackPulse.restart()
+        if (!Theme.reducedMotion && root.visible) trackPulse.restart()
         if (trackText !== "") retryTimer2.restart()
     }
 
@@ -246,7 +246,7 @@ PopupWindow {
         highlight: true
 
         opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.96
+        scale: Theme.reducedMotion ? 1 : (root.visible ? 1 : 0.96)
         transformOrigin: Item.Center
         animateColor: true
         sheen: true
@@ -255,8 +255,8 @@ PopupWindow {
         sheenPause: 3200
         sheenOpacity: 0.7
 
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionDuration(220); easing.type: Easing.OutCubic } }
 
         Item {
             id: keyCatcher
@@ -411,7 +411,7 @@ PopupWindow {
                             color: root.player === modelData ? Theme.emphasis(true, false, false) : Theme.chipFill
                             border.color: root.player === modelData ? Theme.accent : Theme.chipFillHover
                             border.width: 1
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                             Text {
                                 id: chipText
                                 anchors.centerIn: parent
@@ -476,7 +476,7 @@ PopupWindow {
                                 Rectangle {
                                     width: parent.width * Math.max(0, Math.min(1, root.volume))
                                     height: parent.height; radius: 3; color: Theme.teal
-                                    Behavior on width { NumberAnimation { duration: 90 } }
+                                    Behavior on width { NumberAnimation { duration: Theme.motionDuration(90) } }
                                 }
                             }
                             Rectangle {
@@ -539,7 +539,7 @@ PopupWindow {
                 SequentialAnimation {
                     id: trackPulse
                     running: false
-                    NumberAnimation { target: infoCol; property: "opacity"; from: 0.35; to: 1.0; duration: 260; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: infoCol; property: "opacity"; from: 0.35; to: 1.0; duration: Theme.motionDuration(260); easing.type: Easing.OutQuad }
                 }
 
                 ColumnLayout {
@@ -558,7 +558,7 @@ PopupWindow {
                             height: seekArea.containsMouse || root.dragging ? 8 : 6
                             radius: height / 2
                             color: Theme.chipFill
-                            Behavior on height { NumberAnimation { duration: 100 } }
+                            Behavior on height { NumberAnimation { duration: Theme.motionDuration(100) } }
 
                             Rectangle {
                                 anchors.left: parent.left
@@ -567,7 +567,7 @@ PopupWindow {
                                 height: parent.height
                                 radius: height / 2
                                 color: root.canSeekNow ? Theme.accent : Theme.overlay
-                                Behavior on width { NumberAnimation { duration: root.dragging ? 0 : 220 } }
+                                Behavior on width { NumberAnimation { duration: Theme.motionDuration(root.dragging ? 0 : 220) } }
                             }
 
                             Rectangle {
@@ -625,7 +625,7 @@ PopupWindow {
                         border.color: root.shuffle ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : "transparent"
                         border.width: 1
                         opacity: (root.player && root.player.shuffleSupported === false) ? 0.35 : 1
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                         Text { anchors.centerIn: parent; text: "󰒟"; color: root.shuffle ? Theme.accent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((15) * FontConfig.scale)}
                         MouseArea {
                             id: shuffleBtn
@@ -644,7 +644,7 @@ PopupWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             color: prevBtn.containsMouse ? Theme.chipFillHover : Theme.chipFill
                             opacity: (root.player && root.player.canGoPrevious === false) ? 0.4 : 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             Text { anchors.centerIn: parent; text: "󰒮"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                             MouseArea {
                                 id: prevBtn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -656,9 +656,9 @@ PopupWindow {
                         Rectangle {
                             width: 52; height: 52; radius: 26
                             color: Theme.accentButton(playBtn.containsMouse)
-                            scale: playBtn.pressed ? 0.96 : 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 90 } }
+                            scale: Theme.reducedMotion ? 1 : (playBtn.pressed ? 0.96 : 1)
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                            Behavior on scale { NumberAnimation { duration: Theme.motionDuration(90) } }
                             Text {
                                 anchors.centerIn: parent
                                 anchors.horizontalCenterOffset: (root.player && root.player.isPlaying) ? 0 : 1
@@ -676,7 +676,7 @@ PopupWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             color: nextBtn.containsMouse ? Theme.chipFillHover : Theme.chipFill
                             opacity: (root.player && root.player.canGoNext === false) ? 0.4 : 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             Text { anchors.centerIn: parent; text: "󰒭"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                             MouseArea {
                                 id: nextBtn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -694,7 +694,7 @@ PopupWindow {
                         border.color: root.loopState !== 0 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : "transparent"
                         border.width: 1
                         opacity: (root.player && root.player.loopSupported === false) ? 0.35 : 1
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                         Text {
                             anchors.centerIn: parent
                             text: root.loopState === 1 ? "󰑘" : (root.loopState === 2 ? "󰑖" : "󰑗")

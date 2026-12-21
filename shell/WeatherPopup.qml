@@ -72,16 +72,16 @@ PanelWindow {
         borderWidth: 1
         highlight: true
         opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.97
+        scale: Theme.reducedMotion ? 1 : (root.visible ? 1 : 0.97)
         transformOrigin: Item.Top
         animateColor: true
         implicitHeight: contentCol.implicitHeight + 32
 
         y: root.visible ? 38 : -implicitHeight - 20
 
-        Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionDuration(260); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFade } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionDuration(220); easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -116,7 +116,7 @@ PanelWindow {
                 Rectangle {
                     width: 28; height: 28; radius: 8
                     color: refreshArea.containsMouse ? Theme.chipFill : "transparent"
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Text {
                         anchors.centerIn: parent
                         text: (weatherModule && weatherModule.loading) ? "󰑓" : "󰑐"
@@ -134,7 +134,7 @@ PanelWindow {
                 Rectangle {
                     width: 28; height: 28; radius: 8
                     color: closeArea.containsMouse ? Theme.chipFill : "transparent"
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Text {
                         anchors.centerIn: parent
                         text: "󰅖"

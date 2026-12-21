@@ -27,8 +27,8 @@ Rectangle {
     border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? 2 : 1
 
-    Behavior on color { ColorAnimation { duration: 140 } }
-    Behavior on border.color { ColorAnimation { duration: 140 } }
+    Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
+    Behavior on border.color { ColorAnimation { duration: Theme.motionDuration(140) } }
 
     // Mini screen diagram: the small block marks the corner being selected.
     Rectangle {
@@ -50,8 +50,8 @@ Rectangle {
             x: tile.corner.endsWith("right") ? parent.width - width - 4 : 4
             y: tile.corner.startsWith("bottom") ? parent.height - height - 4 : 4
             color: tile.onAccent ? Theme.bg : Theme.accent
-            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.InOutQuad } }
-            Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.InOutQuad } }
+            Behavior on x { NumberAnimation { duration: Theme.motionDuration(140); easing.type: Easing.InOutQuad } }
+            Behavior on y { NumberAnimation { duration: Theme.motionDuration(140); easing.type: Easing.InOutQuad } }
         }
     }
 

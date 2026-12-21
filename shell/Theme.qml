@@ -172,6 +172,25 @@ Item {
         return Math.min(1, root.glassOpacity * (1.18 - 0.24 * contrast + (root.glassBlur ? 0 : 0.12)))
     }
     property bool sheenEnabled: true
+    // Motion is independent of the selected material and the glass sheen.
+    property bool reducedMotion: false
+    function motionDuration(milliseconds) { return root.reducedMotion ? 0 : milliseconds }
+    readonly property int motionFast: motionDuration(120)
+    readonly property int motionFeedback: motionDuration(150)
+    readonly property int motionFade: motionDuration(180)
+    readonly property int motionEnter: motionDuration(200)
+    readonly property int motionPalette: motionDuration(250)
+    readonly property int motionLayout: motionDuration(300)
+    readonly property int motionMorph: motionDuration(320)
+
+    // Shared tile geometry: a selected Material tile morphs into a capsule,
+    // Glass and Classic retain their existing contour.
+    function tileRadius(height, selected) {
+        return root.materialActive ? (selected ? height / 2 : 16) : 14
+    }
+    readonly property int tileGridGap: 10
+    readonly property int tileInset: 8
+    readonly property int tileContentGap: 4
     property int uiRevision: 0
     property string glassPreset: "balanced"
 
@@ -256,6 +275,9 @@ Item {
                 }
             }
 
+            root.reducedMotion = obj.reducedMotion === true
+            if (obj.reducedMotion !== undefined && typeof obj.reducedMotion !== "boolean")
+                root._uiStyleSanitized = true
             root.uiStyle = root.migrateUiStyle(obj)
 
             if (fromDefault || v < root.uiStyleVersion || root._uiStyleSanitized) root.saveUiStyle()
@@ -314,6 +336,7 @@ Item {
             glassBlur: root.glassBlur,
             glassAdaptive: root.glassAdaptive,
             sheenEnabled: root.sheenEnabled,
+            reducedMotion: root.reducedMotion,
             glassPreset: root.glassPreset
         }
     }
@@ -390,6 +413,7 @@ Item {
     function setGlassAdaptive(v) { root.glassAdaptive = v === true; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
+    function setReducedMotion(v) { root.reducedMotion = v === true; saveUiStyle() }
 
     function applyGlassPreset(id) {
         var known = (id === "light" || id === "balanced" || id === "strong")
@@ -441,25 +465,25 @@ Item {
     property color chipFill: root.materialActive ? root.surface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.06, 0.06 * root.glassOpacity)) : root.surface)
     property color chipFillHover: root.materialActive ? root.tone(0.855, 0.235, 0.18) : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.10, 0.09 * root.glassOpacity)) : root.surface1)
 
-    Behavior on chipFill       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on chipFillHover  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+    Behavior on chipFill       { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on chipFillHover  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
 
-    Behavior on bg       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on surface  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on surface1 { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on overlay  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on fg       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on fgMuted  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on accent   { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on accent2  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on green    { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on yellow   { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on orange   { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on red      { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on mauve    { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on pink     { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on teal     { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
-    Behavior on sky      { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+    Behavior on bg       { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on surface  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on surface1 { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on overlay  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on fg       { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on fgMuted  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on accent   { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on accent2  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on green    { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on yellow   { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on orange   { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on red      { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on mauve    { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on pink     { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on teal     { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
+    Behavior on sky      { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
     // Glass/media color behaviors disabled: they caused visible flicker in bar islands.
 
     property string current: "matugen"

@@ -164,7 +164,7 @@ PanelWindow {
         id: surface
         opacity: root.shown ? 1 : 0
 
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         width: root.surfaceWidth
         height: root.surfaceHeight

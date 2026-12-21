@@ -53,6 +53,19 @@ class SanitizeTests(unittest.TestCase):
         self.assertEqual(out["glassOpacity"], 0.75)
         self.assertEqual(out["glassPreset"], "balanced")
 
+    def test_reduced_motion_is_optional_and_strictly_boolean(self):
+        defaults = self.defaults("ui-style.json")
+        for style in ("glass", "material", "classic"):
+            for value in (True, False):
+                obj = {"uiStyle": style, "reducedMotion": value}
+                out = sb.sanitize("ui-style.json", obj, defaults)
+                self.assertEqual(out["uiStyle"], style)
+                self.assertIs(out["reducedMotion"], value)
+        for value in (None, "true", 1, [], {}):
+            out = sb.sanitize("ui-style.json", {"reducedMotion": value}, defaults)
+            self.assertIs(out["reducedMotion"], False)
+        self.assertIs(sb.sanitize("ui-style.json", {}, defaults)["reducedMotion"], False)
+
     def test_ui_style_infers_style_from_legacy_fields(self):
         d = self.defaults("ui-style.json")
         for legacy in ({"glassPreset": "obsidian"}, {"uiStyle": "obsidian"}, {"uiStyle": "material"}):

@@ -188,7 +188,7 @@ PanelWindow {
         highlight: true
         sheen: false
         opacity: root.revealed ? 1 : 0
-        scale: root.revealed ? 1 : 0.96
+        scale: Theme.reducedMotion ? 1 : (root.revealed ? 1 : 0.96)
 
         HoverHandler {
             id: dockHover
@@ -198,10 +198,10 @@ PanelWindow {
             }
         }
 
-        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Theme.motionDuration(220); easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionDuration(220); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFade } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         GridLayout {
             id: dockRow
@@ -256,9 +256,9 @@ PanelWindow {
                         width: parent.width - root.iconInset
                         height: parent.height - root.iconInset
                         anchors.centerIn: parent
-                        scale: iconDelegate.hovered && !iconMouse.drag.active ? 1.14 : 1.0
+                        scale: Theme.reducedMotion ? 1 : (iconDelegate.hovered && !iconMouse.drag.active ? 1.14 : 1.0)
                         transformOrigin: Item.Center
-                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motionDuration(140); easing.type: Easing.OutCubic } }
 
                         IconImage {
                             id: dockIcon

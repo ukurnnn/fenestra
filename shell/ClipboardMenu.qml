@@ -148,18 +148,18 @@ PanelWindow {
 
         Behavior on height {
             NumberAnimation {
-                duration: 280
+                duration: Theme.motionDuration(280)
                 easing.type: Easing.OutCubic
             }
         }
 
         Behavior on anchors.bottomMargin {
             NumberAnimation {
-                duration: 280
+                duration: Theme.motionDuration(280)
                 easing.type: Easing.OutCubic
             }
         }
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(160) } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -192,7 +192,7 @@ PanelWindow {
                     color: clearArea.containsMouse ? Theme.red : Theme.overlay
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((15) * FontConfig.scale)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                     MouseArea {
                         id: clearArea
@@ -209,7 +209,7 @@ PanelWindow {
                     color: closeArea.containsMouse ? Theme.red : Theme.overlay
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((16) * FontConfig.scale)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                     MouseArea {
                         id: closeArea
@@ -298,8 +298,8 @@ PanelWindow {
                                 border.color: Theme.glassBorder
                                 border.width: 1
 
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                                 Text {
                                     id: deleteGlyph
@@ -310,7 +310,7 @@ PanelWindow {
                                     color: deleteArea.containsMouse ? Theme.red : (hoverArea.containsMouse ? Theme.accentInk : Theme.overlay)
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((14) * FontConfig.scale)
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                                     MouseArea {
                                         id: deleteArea

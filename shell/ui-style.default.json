@@ -7,5 +7,6 @@
   "glassBlur": true,
   "glassAdaptive": true,
   "sheenEnabled": true,
+  "reducedMotion": false,
   "glassPreset": "balanced"
 }

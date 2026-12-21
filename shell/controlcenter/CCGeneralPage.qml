@@ -14,9 +14,9 @@ Flickable {
                             visible: opacity > 0
                             transform: Translate {
                                 y: cc.currentPage === "general" ? 0 : 10
-                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
                             }
-                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "general" ? 200 : 120; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc.currentPage === "general" ? 200 : 120); easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: genCol.implicitHeight
@@ -55,7 +55,7 @@ Flickable {
                                             color: active ? Theme.emphasis(true, false, false) : Theme.chipFill
                                             border.color: Theme.chipFillHover
                                             border.width: 1
-                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
                                                 visible: actionGrid.tileWidth < 150
@@ -139,7 +139,7 @@ Flickable {
                                             color: active ? Theme.emphasis(true, false, false) : Theme.chipFill
                                             border.color: Theme.chipFillHover
                                             border.width: 1
-                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
                                                 visible: quickGrid.tileWidth < 150
@@ -336,8 +336,8 @@ Flickable {
                                     border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
                                     border.width: kbdFocused ? 2 : 1
                                     implicitHeight: devHdrRow.implicitHeight + 16
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                    Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                     Row {
                                         id: devHdrRow
@@ -532,8 +532,8 @@ Flickable {
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             opacity: cc.settingsBusy ? 0.65 : 1
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
 
                                             Column {
                                                 visible: settingsGrid.tileWidth < 150
@@ -586,6 +586,16 @@ Flickable {
                                             }
                                         }
                                     }
+                                }
+
+                                CCTile {
+                                    width: parent.width
+                                    height: Math.max(54, 54 * FontConfig.scale)
+                                    text: I18n.t("Меньше движения", "Reduce motion")
+                                    subtext: Theme.reducedMotion ? I18n.t("Включено", "On") : I18n.t("Выключено", "Off")
+                                    active: Theme.reducedMotion
+                                    keyboardFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === 11
+                                    onClicked: Theme.setReducedMotion(!Theme.reducedMotion)
                                 }
 
                                 Text {

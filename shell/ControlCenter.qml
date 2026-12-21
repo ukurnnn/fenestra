@@ -121,6 +121,7 @@ PanelWindow {
     property bool searchFocused: false
     // `page` — id страницы, `label` — что найдётся, `kw` — синонимы для поиска.
     readonly property var searchIndex: [
+        { page: "general", label: I18n.t("Меньше движения", "Reduce motion"), kw: "animation animations accessibility анимация анимации движение производительность" },
         { page: "general", label: I18n.t("Язык интерфейса", "Interface language"), kw: "language язык русский английский english ru en" },
         { page: "network", label: "Wi-Fi", kw: "вайфай беспроводная сеть wifi вкл выкл радио" },
         { page: "network", label: I18n.t("Wi-Fi сети", "Wi-Fi networks"), kw: "список доступные подключиться точка доступа" },
@@ -454,7 +455,7 @@ PanelWindow {
         if (pageId === "fonts") return FontConfig.availableFonts.length + FontConfig.scalePresets.length + 1
         if (pageId === "updates") return 2 + (UpdatesService.packages ? UpdatesService.packages.length : 0)
         if (pageId === "power") return 5
-        if (pageId === "general") return 11
+        if (pageId === "general") return 12
         return 0
     }
 
@@ -606,6 +607,7 @@ PanelWindow {
             else if (idx === 8) exportSettings()
             else if (idx === 9) openSettingsDialog("import")
             else if (idx === 10) openSettingsDialog("reset")
+            else if (idx === 11) Theme.setReducedMotion(!Theme.reducedMotion)
         }
     }
 
@@ -1676,7 +1678,7 @@ PanelWindow {
                 } else if (root.currentPage === "general") {
                     var gqL = root.generalQuickColumns()
                     var gsL = root.generalSettingsColumns()
-                    if (idx <= 1) { root.navZone = "sidebar"; event.accepted = true; return }
+                    if (idx <= 1 || idx === 11) { root.navZone = "sidebar"; event.accepted = true; return }
                     else if (idx <= 7) {
                         if ((idx - 2) % gqL === 0) { root.navZone = "sidebar"; event.accepted = true; return }
                         idx = idx - 1
@@ -1715,7 +1717,7 @@ PanelWindow {
                     else if (idx <= 7) {
                         if ((idx - 2) % gqR !== gqR - 1 && idx < 7) idx = idx + 1
                     } else {
-                        if ((idx - 8) % gsR !== gsR - 1 && idx + 1 < count) idx = idx + 1
+                        if ((idx - 8) % gsR !== gsR - 1 && idx + 1 < 11) idx = idx + 1
                     }
                 } else if (root.currentPage === "audio") {
                     idx = clampIdx(idx + 1)
@@ -1756,12 +1758,14 @@ PanelWindow {
                     var gsU = root.generalSettingsColumns()
                     if (idx === 0) { root.navZone = "sidebar"; event.accepted = true; return }
                     else if (idx === 1) idx = 0
+                    else if (idx === 11) idx = 8 + Math.floor(2 / gsU) * gsU
                     else if (idx <= 7) {
                         var qiU = idx - 2
                         if (qiU < gqU) idx = 1
                         else idx = 2 + (qiU % gqU)
                     } else {
                         var siU = idx - 8
+                        if (siU >= gsU) { root.contentFocusIndex = clampIdx(idx - gsU); event.accepted = true; return }
                         var quickLastRow = 2 + Math.floor(5 / gqU) * gqU
                         idx = Math.min(7, quickLastRow + Math.min(siU % gsU, gqU - 1))
                     }
@@ -1815,8 +1819,10 @@ PanelWindow {
                         if (nextQ <= 5) idx = 2 + nextQ
                         else if (count > 8) {
                             var qCol = qiD % gqD
-                            idx = 8 + Math.min(qCol, Math.min(gsD, count - 8) - 1)
+                            idx = 8 + Math.min(qCol, Math.min(gsD, 3) - 1)
                         }
+                    } else if (idx < 11) {
+                        idx = idx + gsD < 11 ? idx + gsD : 11
                     }
                 } else if (root.currentPage === "network") {
                     idx = clampIdx(idx + 1)
@@ -1858,7 +1864,7 @@ PanelWindow {
         borderWidth: 1
         highlight: true
         opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.97
+        scale: Theme.reducedMotion ? 1 : (root.visible ? 1 : 0.97)
         animateColor: true
         sheen: true
         sheenActive: root.visible
@@ -1866,8 +1872,8 @@ PanelWindow {
         sheenPause: 4500
         sheenOpacity: 0.55
 
-        Behavior on opacity { NumberAnimation { duration: 160 } }
-        Behavior on scale { enabled: Theme.sheenEnabled && root.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(160) } }
+        Behavior on scale { enabled: !Theme.reducedMotion && Theme.sheenEnabled && root.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -1943,7 +1949,7 @@ PanelWindow {
                         color: searchInput.activeFocus ? Theme.chipFillHover : Theme.chipFill
                         border.color: searchInput.activeFocus ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.chipFillHover)
                         border.width: searchInput.activeFocus ? 2 : 1
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                         Row {
                             anchors.fill: parent
@@ -2107,9 +2113,9 @@ PanelWindow {
                                     readonly property bool open: childRow ? !!root.expanded[modelData.parentId] : expanded
                                     property real progress: open ? 1 : 0
                                     Behavior on progress {
-                                        enabled: root.visible && Theme.sheenEnabled && navCol.visible
+                                        enabled: root.visible && !Theme.reducedMotion && Theme.sheenEnabled && navCol.visible
                                         NumberAnimation {
-                                            duration: menuRow.open ? 210 : 160
+                                            duration: Theme.motionDuration(menuRow.open ? 210 : 160)
                                             easing.type: Easing.OutCubic
                                         }
                                     }
@@ -2137,7 +2143,7 @@ PanelWindow {
                                         color: menuRow.active ? (Theme.materialActive ? Theme.primaryContainer
                                             : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22))
                                             : sideMouse.containsMouse ? Theme.chipFillHover : "transparent"
-                                        Behavior on color { ColorAnimation { duration: 130 } }
+                                        Behavior on color { ColorAnimation { duration: Theme.motionDuration(130) } }
                                         RowLayout {
                                             anchors.fill: parent
                                             anchors.leftMargin: 10
@@ -2219,7 +2225,7 @@ PanelWindow {
                                     color: (selected || hov) ? Theme.emphasis(false, false, hov) : Theme.chipFill
                                     border.color: selected ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.surface1)
                                     border.width: selected ? 2 : 1
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                                     Column {
                                         anchors.left: parent.left
@@ -2316,7 +2322,7 @@ PanelWindow {
                                 : Theme.chipFill
                             border.color: Theme.glassEnabled ? Theme.glassBorder : "transparent"
                             border.width: Theme.glassEnabled ? 1 : 0
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
@@ -2398,7 +2404,7 @@ PanelWindow {
                         clip: true
                         // Плавное изменение высоты при смене страницы и
                         // изменении контента.
-                        Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
                         Loader {
                             id: netLoader
                             anchors.fill: parent
@@ -2589,7 +2595,7 @@ PanelWindow {
                             color: Theme.chipFill
                             border.color: hiddenSsidField.activeFocus ? Theme.accent : Theme.chipFillHover
                             border.width: hiddenSsidField.activeFocus ? 2 : 1
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                             TextField {
                                 id: hiddenSsidField
@@ -2626,7 +2632,7 @@ PanelWindow {
                             color: Theme.chipFill
                             border.color: passwordField.activeFocus ? Theme.accent : Theme.chipFillHover
                             border.width: passwordField.activeFocus ? 2 : 1
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                             TextField {
                                 id: passwordField
@@ -2675,7 +2681,7 @@ PanelWindow {
                             radius: 10
                             color: (cancelNetMouse.containsMouse && !root.wifiDialogBusy) ? Theme.chipFillHover : Theme.chipFill
                             border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             Text {
                                 anchors.centerIn: parent
                                 text: I18n.t("Отмена", "Cancel")
@@ -2696,7 +2702,7 @@ PanelWindow {
                             Layout.preferredHeight: 34
                             radius: 10
                             color: root.wifiDialogBusy ? Theme.chipFillHover : Theme.accentButton(submitNetMouse.containsMouse)
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             Text {
                                 anchors.centerIn: parent
                                 text: root.wifiDialogBusy ? I18n.t("Подключение…", "Connecting…") : I18n.t("Подключиться", "Connect")
@@ -2803,7 +2809,7 @@ PanelWindow {
                             color: Theme.chipFill
                             border.color: importPathField.activeFocus ? Theme.accent : Theme.chipFillHover
                             border.width: importPathField.activeFocus ? 2 : 1
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                             TextField {
                                 id: importPathField
@@ -2860,7 +2866,7 @@ PanelWindow {
                             radius: 10
                             color: (cancelSettingsMouse.containsMouse && !root.settingsBusy) ? Theme.chipFillHover : Theme.chipFill
                             border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -2887,7 +2893,7 @@ PanelWindow {
                                     return Theme.dangerButton(confirmSettingsMouse.containsMouse)
                                 return Theme.accentButton(confirmSettingsMouse.containsMouse)
                             }
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -2995,7 +3001,7 @@ PanelWindow {
                                 color: Theme.chipFill
                                 border.color: notifStartField.activeFocus ? Theme.accent : Theme.chipFillHover
                                 border.width: notifStartField.activeFocus ? 2 : 1
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                                 TextField {
                                     id: notifStartField
@@ -3032,7 +3038,7 @@ PanelWindow {
                                 color: Theme.chipFill
                                 border.color: notifEndField.activeFocus ? Theme.accent : Theme.chipFillHover
                                 border.width: notifEndField.activeFocus ? 2 : 1
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                                 TextField {
                                     id: notifEndField
@@ -3078,7 +3084,7 @@ PanelWindow {
                             radius: 10
                             color: cancelNotifSchedMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                             border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -3099,7 +3105,7 @@ PanelWindow {
                             Layout.preferredHeight: 34
                             radius: 10
                             color: Theme.accentButton(saveNotifSchedMouse.containsMouse)
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                             Text {
                                 anchors.centerIn: parent

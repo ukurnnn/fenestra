@@ -11,9 +11,9 @@ Flickable {
                             visible: opacity > 0
                             transform: Translate {
                                 y: cc.currentPage === "power" ? 0 : 10
-                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
                             }
-                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "power" ? 200 : 120; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc.currentPage === "power" ? 200 : 120); easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: powerCol.implicitHeight
@@ -64,7 +64,7 @@ Flickable {
                                                 property real segW: ccProfileSlider.width / ccProfileSlider.count
                                                 x: ccProfileSlider.currentIndex * segW + 3; y: 3; width: segW - 6; height: parent.height - 6
                                                 radius: 10; color: Theme.accentButton(false)
-                                                Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                                Behavior on x { NumberAnimation { duration: Theme.motionFade; easing.type: Easing.OutCubic } }
                                             }
                                             Row {
                                                 anchors.fill: parent
@@ -138,7 +138,7 @@ Flickable {
                                                 color: pHoldArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                                 border.color: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.chipFillHover)
                                                 border.width: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? 2 : 1
-                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
                                                 clip: true
 
                                                 Rectangle {

@@ -11,9 +11,9 @@ Flickable {
     visible: opacity > 0
     transform: Translate {
         y: cc.currentPage === "updates" ? 0 : 10
-        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
     }
-    Behavior on opacity { NumberAnimation { duration: cc.currentPage === "updates" ? 200 : 120; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc.currentPage === "updates" ? 200 : 120); easing.type: Easing.OutCubic } }
     clip: true
     contentWidth: width
     contentHeight: updCol.implicitHeight
@@ -117,7 +117,7 @@ Flickable {
                 color: (hov || kbd) ? Theme.emphasis(false, kbd, hov) : Theme.chipFill
                 border.color: kbd ? Theme.accent2 : Theme.chipFillHover
                 border.width: kbd ? 2 : 1
-                Behavior on color { ColorAnimation { duration: 140 } }
+                Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
 
                 Row {
                     anchors.centerIn: parent
@@ -157,7 +157,7 @@ Flickable {
                 property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === 1
                 readonly property bool hov: upgradeMouse.containsMouse
                 color: (hov || kbd) ? Theme.accentButton(hov) : (UpdatesService.hasUpdates ? Theme.accent : Theme.chipFill)
-                Behavior on color { ColorAnimation { duration: 140 } }
+                Behavior on color { ColorAnimation { duration: Theme.motionDuration(140) } }
 
                 Row {
                     anchors.centerIn: parent
@@ -242,7 +242,7 @@ Flickable {
                     property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === index + 2
                     color: kbd ? Theme.emphasis(false, true, false)
                                : (Theme.glassEnabled ? Theme.chipFill : Theme.bg)
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                     Text {
                         id: pkgText

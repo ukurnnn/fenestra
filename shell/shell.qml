@@ -62,6 +62,12 @@ ShellRoot {
             return Theme.uiStyle
         }
         function current(): string { return Theme.uiStyle }
+        function motion(): string { return Theme.reducedMotion ? "reduced" : "normal" }
+        function setMotion(mode: string): string {
+            if (mode === "reduced" || mode === "normal")
+                Theme.setReducedMotion(mode === "reduced")
+            return Theme.reducedMotion ? "reduced" : "normal"
+        }
     }
 
     IpcHandler {
@@ -303,7 +309,7 @@ ShellRoot {
             function onHiddenModulesChanged() { mainPanel.applyBarLayout() }
         }
 
-        Behavior on implicitHeight { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on implicitHeight { NumberAnimation { duration: Theme.motionDuration(280); easing.type: Easing.OutCubic } }
 
         GlassSurface {
             id: monoBarBg
@@ -324,15 +330,15 @@ ShellRoot {
             z: -1
             animateColor: false
 
-            Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-            Behavior on radius { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.InOutQuad } }
+            Behavior on x { NumberAnimation { duration: Theme.motionMorph; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.motionMorph; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionMorph; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionMorph; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionMorph; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionMorph; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionMorph; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionMorph; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(240); easing.type: Easing.InOutQuad } }
             // color/border animations removed to avoid glass-mode flicker
         }
 
@@ -372,10 +378,10 @@ ShellRoot {
             visible: hasContent && (active || dropShift > -(height + 11))
             z: -1
 
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on dropShift { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on dropShift { NumberAnimation { duration: Theme.motionDuration(380); easing.type: Easing.OutCubic } }
 
             Row {
                 id: dynamicLeftRow
@@ -417,13 +423,13 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             Row {
                 id: wsRow
@@ -451,12 +457,12 @@ ShellRoot {
                         border.width: active ? 1 : (urgent ? 1 : 0)
                         border.color: active ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18)
                                     : urgent ? Theme.red : "transparent"
-                        scale: hovered ? 1.06 : 1.0
+                        scale: Theme.reducedMotion ? 1 : (hovered ? 1.06 : 1.0)
 
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: 160 } }
-                        Behavior on border.color { ColorAnimation { duration: 160 } }
-                        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Theme.motionDuration(220); easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionDuration(160) } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.motionDuration(160) } }
+                        Behavior on scale { NumberAnimation { duration: Theme.motionDuration(130); easing.type: Easing.OutCubic } }
 
                         Text {
                             anchors.centerIn: parent
@@ -508,12 +514,12 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             FocusedWindowModule {
                 id: windowRow
@@ -539,13 +545,13 @@ ShellRoot {
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
             innerGlow: Theme.mediaAccentActive ? Qt.rgba(Theme.mediaAccent.r, Theme.mediaAccent.g, Theme.mediaAccent.b, Math.min(0.5, Theme.glassInnerGlow.a + 0.12)) : Theme.glassInnerGlow
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             Row {
                 anchors.centerIn: parent
@@ -580,13 +586,13 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             Column {
                 id: centerRow
@@ -611,7 +617,7 @@ ShellRoot {
                         color: clockMouse.containsMouse ? Theme.yellow : Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                         MouseArea {
                             id: clockMouse
@@ -668,13 +674,13 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             Row {
                 id: powerRow
@@ -710,13 +716,13 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             TrayModule {
                 id: trayRow
@@ -742,13 +748,13 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             MiniRing {
                 anchors.centerIn: parent
@@ -786,13 +792,13 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             LayoutModule {
                 id: layoutRow
@@ -822,13 +828,13 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             MiniRing {
                 anchors.centerIn: parent
@@ -869,12 +875,12 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             Row {
                 id: updRow
@@ -924,13 +930,13 @@ ShellRoot {
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
             animateColor: false
-            Behavior on anchors.leftMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.rightMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on anchors.leftMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             // color/border animations removed to avoid glass-mode flicker
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             MiniRing {
                 anchors.centerIn: parent

@@ -87,7 +87,7 @@ def sanitize(name, obj, defaults):
                         out[key] = v
             if obj.get("glassPreset") in ("", "light", "balanced", "strong"):
                 out["glassPreset"] = obj["glassPreset"]
-        for key in ("glassBlur", "glassAdaptive", "sheenEnabled"):
+        for key in ("glassBlur", "glassAdaptive", "sheenEnabled", "reducedMotion"):
             if isinstance(obj.get(key), bool):
                 out[key] = obj[key]
     elif name == "font-config.json":

@@ -11,9 +11,9 @@ Flickable {
                             visible: opacity > 0
                             transform: Translate {
                                 y: cc.currentPage === "audio" ? 0 : 10
-                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
                             }
-                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "audio" ? 200 : 120; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc.currentPage === "audio" ? 200 : 120); easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: audioCol.implicitHeight
@@ -116,7 +116,7 @@ Flickable {
                                                 Rectangle {
                                                     width: 32; height: 32; radius: 16
                                                     color: npPrevM.containsMouse ? Theme.chipFillHover : Theme.bg
-                                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                     Text { anchors.centerIn: parent; text: "󰒮"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                                     MouseArea { id: npPrevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player && cc.player.canGoPrevious !== false) cc.player.previous() } }
                                                 }
@@ -124,7 +124,7 @@ Flickable {
                                                 Rectangle {
                                                     width: 36; height: 36; radius: 18
                                                     color: Theme.accentButton(npPlayM.containsMouse)
-                                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                     Text { anchors.centerIn: parent; text: cc.mediaPlaying ? "󰏤" : "󰐊"; color: Theme.accentInk; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
                                                     MouseArea { id: npPlayM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player) cc.player.togglePlaying() } }
                                                 }
@@ -132,7 +132,7 @@ Flickable {
                                                 Rectangle {
                                                     width: 32; height: 32; radius: 16
                                                     color: npNextM.containsMouse ? Theme.chipFillHover : Theme.bg
-                                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                     Text { anchors.centerIn: parent; text: "󰒭"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                                     MouseArea { id: npNextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player && cc.player.canGoNext !== false) cc.player.next() } }
                                                 }
@@ -145,8 +145,8 @@ Flickable {
                                                     color: npOpenM.containsMouse ? Theme.chipFillHover : "transparent"
                                                     border.color: Theme.chipFillHover
                                                     border.width: 1
-                                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                                    Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                                     Text {
                                                         id: openPlayerLabel
@@ -189,7 +189,7 @@ Flickable {
                                             width: parent.width; height: 18
                                             Rectangle {
                                                 anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.bg
-                                                Rectangle { width: parent.width * Math.max(0, Math.min(1, (cc && cc.sinkAudio ? cc.sinkAudio.volume : 0))); height: parent.height; radius: 3; color: cc && cc.sinkAudio && cc.sinkAudio.muted ? Theme.fgMuted : Theme.accent; Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } } }
+                                                Rectangle { width: parent.width * Math.max(0, Math.min(1, (cc && cc.sinkAudio ? cc.sinkAudio.volume : 0))); height: parent.height; radius: 3; color: cc && cc.sinkAudio && cc.sinkAudio.muted ? Theme.fgMuted : Theme.accent; Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutQuad } } }
                                             }
                                             MouseArea {
                                                 anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
@@ -235,8 +235,8 @@ Flickable {
                                                         width: 112; height: 68; radius: 14
                                                         color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.emphasis(cc.sink && cc.sink === modelData, false, devMouse.containsMouse) : Theme.bg
                                                         border.color: (cc.sink && cc.sink === modelData) ? Theme.accent : Theme.chipFillHover; border.width: 1
-                                                        Behavior on color { ColorAnimation { duration: 150 } }
-                                                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                                                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                                        Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
                                                         Column {
                                                             anchors.centerIn: parent
                                                             spacing: 6
@@ -287,7 +287,7 @@ Flickable {
                                             width: parent.width; height: 18
                                             Rectangle {
                                                 anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.bg
-                                                Rectangle { width: parent.width * Math.max(0, Math.min(1, (cc && cc.sourceAudio ? cc.sourceAudio.volume : 0))); height: parent.height; radius: 3; color: cc && cc.sourceAudio && cc.sourceAudio.muted ? Theme.fgMuted : Theme.green; Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } } }
+                                                Rectangle { width: parent.width * Math.max(0, Math.min(1, (cc && cc.sourceAudio ? cc.sourceAudio.volume : 0))); height: parent.height; radius: 3; color: cc && cc.sourceAudio && cc.sourceAudio.muted ? Theme.fgMuted : Theme.green; Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutQuad } } }
                                             }
                                             MouseArea {
                                                 anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
@@ -320,8 +320,8 @@ Flickable {
                                                         width: 112; height: 68; radius: 14
                                                         color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.emphasis(cc.source && cc.source === modelData, false, inDevMouse.containsMouse) : Theme.bg
                                                         border.color: (cc.source && cc.source === modelData) ? Theme.accent : Theme.chipFillHover; border.width: 1
-                                                        Behavior on color { ColorAnimation { duration: 150 } }
-                                                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                                                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                                        Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
                                                         Column {
                                                             anchors.centerIn: parent
                                                             spacing: 6
@@ -423,7 +423,7 @@ Flickable {
                                                             width: parent.width * Math.max(0, Math.min(1.5, modelData.audio ? modelData.audio.volume : 0))
                                                             height: parent.height; radius: 3
                                                             color: (modelData.audio && modelData.audio.muted) ? Theme.fgMuted : Theme.accent2
-                                                            Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutQuad } }
+                                                            Behavior on width { NumberAnimation { duration: Theme.motionDuration(100); easing.type: Easing.OutQuad } }
                                                         }
                                                     }
 
@@ -448,8 +448,8 @@ Flickable {
                                     width: parent.width; height: 36; radius: 10
                                     color: openAudioMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                     border.color: Theme.chipFillHover
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                    Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
                                     Text { anchors.centerIn: parent; text: I18n.t("Открыть аудио-попап", "Open audio panel"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
                                     MouseArea { id: openAudioMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.audioPopup) }
                                 }

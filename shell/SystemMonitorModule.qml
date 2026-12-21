@@ -20,7 +20,7 @@ Item {
                  : Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((15) * FontConfig.scale)
-            Behavior on color { ColorAnimation { duration: 300 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionLayout } }
         }
 
         Text {
@@ -30,7 +30,7 @@ Item {
                  : Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((15) * FontConfig.scale)
-            Behavior on color { ColorAnimation { duration: 300 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionLayout } }
         }
     }
 

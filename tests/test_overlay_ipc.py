@@ -55,6 +55,34 @@ class OverlayIpcTests(unittest.TestCase):
                             self.fail("Shell did not start or register IPC")
                         time.sleep(0.1)
                     state(False, False)
+                    self.assertEqual(call("style", "motion"), "normal")
+                    def wait_style_config(key, expected):
+                        deadline = time.monotonic() + 5
+                        while time.monotonic() < deadline:
+                            try:
+                                data = json.loads((shell / "ui-style.json").read_text())
+                                if data.get(key) == expected:
+                                    return
+                            except (OSError, ValueError):
+                                pass
+                            time.sleep(0.05)
+                        self.fail(f"Configuration did not persist {key}={expected}")
+
+                    self.assertEqual(call("style", "setMotion", "reduced"), "reduced")
+                    wait_style_config("reducedMotion", True)
+                    for style in ("classic", "material", "glass"):
+                        self.assertEqual(call("style", "set", style), style)
+                        wait_style_config("uiStyle", style)
+                        self.assertEqual(call("style", "motion"), "reduced")
+                        call("launcher", "toggle")
+                        state(True, False)
+                        call("controlcenter", "open", "general")
+                        state(False, True)
+                        call("controlcenter", "toggle")
+                        state(False, False)
+                    self.assertEqual(call("style", "setMotion", "invalid"), "reduced")
+                    self.assertEqual(call("style", "setMotion", "normal"), "normal")
+                    wait_style_config("reducedMotion", False)
                     # Inspect the registry without invoking lock, capture or power actions.
                     registry = subprocess.run(["qs", "ipc", "show"], env=env, cwd=home,
                                               capture_output=True, text=True, timeout=5, check=True).stdout
@@ -62,7 +90,7 @@ class OverlayIpcTests(unittest.TestCase):
                         "launcher": "toggle isOpen",
                         "controlcenter": "toggle open search isOpen current",
                         "lock": "lock",
-                        "style": "set cycle current",
+                        "style": "set cycle current motion setMotion",
                         "dnd": "toggle enable disable set status",
                         "notifications": "open clear count",
                         "screenshot": "captureArea captureScreen captureWindow recordStart recordStop "

@@ -885,8 +885,8 @@ PanelWindow {
         height: launcher.visible ? 320 : 0
         anchors.bottomMargin: launcher.visible ? 10 : -height - 20
 
-        Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Theme.motionDuration(240); easing.type: Easing.OutCubic } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motionDuration(240); easing.type: Easing.OutCubic } }
 
         GlassSurface {
             anchors.fill: parent
@@ -895,12 +895,12 @@ PanelWindow {
             edge: Theme.glassBorderStrong
             highlight: true
             opacity: launcher.visible ? 1 : 0
-            scale: launcher.visible ? 1 : 0.985
+            scale: Theme.reducedMotion ? 1 : (launcher.visible ? 1 : 0.985)
             transformOrigin: Item.Bottom
             animateColor: true
 
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-            Behavior on scale { enabled: Theme.sheenEnabled && launcher.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
+            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(160) } }
+            Behavior on scale { enabled: !Theme.reducedMotion && Theme.sheenEnabled && launcher.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
 
             MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -917,7 +917,7 @@ PanelWindow {
                     color: Theme.glassCard
                     border.color: Theme.glassBorder
                     border.width: 1
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                     TextField {
                         id: searchField
@@ -974,8 +974,8 @@ PanelWindow {
                         color: index === resultsList.currentIndex ? Theme.emphasis(true, false, false) : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
                         border.color: index === resultsList.currentIndex ? Theme.accent : "transparent"
                         border.width: 1
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                         property bool isApp: modelData.type === "app" && modelData.app
                         property string iconName: isApp ? String(modelData.app.icon || "") : ""

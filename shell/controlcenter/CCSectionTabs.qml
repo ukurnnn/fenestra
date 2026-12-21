@@ -22,11 +22,11 @@ Rectangle {
         id: pill
         property real progress: tabsBar.activeIndex
         Behavior on progress {
-            enabled: tabsBar.visible && Theme.sheenEnabled
+            enabled: tabsBar.visible && !Theme.reducedMotion && Theme.sheenEnabled
             SpringAnimation { spring: 4.5; damping: 0.38; epsilon: 0.001 }
         }
         readonly property real phase: Math.max(0, Math.min(1, progress))
-        readonly property real stretch: 0.20 * Math.sin(Math.PI * phase)
+        readonly property real stretch: Theme.reducedMotion ? 0 : 0.20 * Math.sin(Math.PI * phase)
         x: 3 + (phase - stretch) * tabsBar.cell
         y: 3 + stretch * 5
         width: (1 + 2 * stretch) * tabsBar.cell

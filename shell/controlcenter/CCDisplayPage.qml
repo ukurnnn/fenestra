@@ -11,9 +11,9 @@ Flickable {
                             visible: opacity > 0
                             transform: Translate {
                                 y: cc.currentPage === "display" ? 0 : 10
-                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
                             }
-                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "display" ? 200 : 120; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc.currentPage === "display" ? 200 : 120); easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: displayCol.implicitHeight
@@ -90,7 +90,7 @@ Flickable {
                                                     height: parent.height
                                                     radius: 4
                                                     color: Theme.yellow
-                                                    Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+                                                    Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutQuad } }
                                                 }
                                             }
 

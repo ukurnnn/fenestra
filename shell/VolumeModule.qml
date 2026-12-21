@@ -60,7 +60,7 @@ Item {
                     color: (micArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.yellow : (root.sourceAudio && root.sourceAudio.muted ? Theme.red : Theme.fg)
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((15) * FontConfig.scale)
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                 }
                 Rectangle {
                     visible: !!(root.sourceAudio && !root.sourceAudio.muted)
@@ -120,7 +120,7 @@ Item {
                 color: (volArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.yellow : Theme.fg
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((15) * FontConfig.scale)
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
             }
 
             MouseArea {

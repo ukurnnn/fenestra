@@ -81,7 +81,7 @@ Item {
             color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.yellow : root.stateColor
             font.family: FontConfig.family
             font.pixelSize: Math.round((15) * FontConfig.scale)
-            Behavior on color { ColorAnimation { duration: 300 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionLayout } }
         }
 
         Text {
@@ -96,7 +96,7 @@ Item {
             font.pixelSize: Math.round((13) * FontConfig.scale)
             elide: Text.ElideRight
             width: Math.min(implicitWidth, 150)
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
         }
     }
 

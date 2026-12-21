@@ -11,9 +11,9 @@ Flickable {
                             visible: opacity > 0
                             transform: Translate {
                                 y: cc.currentPage === "colors" ? 0 : 10
-                                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
                             }
-                            Behavior on opacity { NumberAnimation { duration: cc.currentPage === "colors" ? 200 : 120; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc.currentPage === "colors" ? 200 : 120); easing.type: Easing.OutCubic } }
                             clip: true
                             contentWidth: width
                             contentHeight: colorsCol.implicitHeight
@@ -184,7 +184,7 @@ Flickable {
                                     spacing: 8
                                     visible: Theme.uiStyle === "glass"
                                     opacity: visible ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                                    Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
 
                                     Rectangle {
                                         width: parent.width
@@ -236,7 +236,7 @@ Flickable {
                                                             height: parent.height
                                                             radius: 3
                                                             color: Theme.accent
-                                                            Behavior on width { NumberAnimation { duration: 80 } }
+                                                            Behavior on width { NumberAnimation { duration: Theme.motionDuration(80) } }
                                                         }
                                                     }
                                                     Rectangle {
@@ -299,7 +299,7 @@ Flickable {
                                                         color: (active || gpMouse.containsMouse) ? Theme.emphasis(active, false, gpMouse.containsMouse) : Theme.chipFill
                                                         border.color: active ? Theme.accent : Theme.chipFillHover
                                                         border.width: 1
-                                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                                         Text {
                                                             anchors.fill: parent
@@ -350,7 +350,7 @@ Flickable {
                                                     minTileWidth: 125
                                                     tileHeight: 32
                                                     model: [
-                                                        { id: "sheen", label: I18n.t("Анимация", "Animation") },
+                                                        { id: "sheen", label: I18n.t("Блики", "Highlights") },
                                                         { id: "blur", label: I18n.t("Размытие", "Blur") },
                                                         { id: "adaptive", label: I18n.t("Автоконтраст", "Auto contrast") }
                                                     ]
@@ -365,7 +365,7 @@ Flickable {
                                                         color: (enabledFlag || toggleMouse.containsMouse) ? Theme.emphasis(enabledFlag, false, toggleMouse.containsMouse) : Theme.chipFill
                                                         border.color: Theme.chipFillHover
                                                         border.width: 1
-                                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                                         Text {
                                                             anchors.fill: parent
@@ -423,8 +423,8 @@ Flickable {
                                             color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, dynMouse.containsMouse) : Theme.chipFillHover
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
-                                            Behavior on color { ColorAnimation { duration: 180 } }
-                                            Behavior on border.color { ColorAnimation { duration: 180 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFade } }
+                                            Behavior on border.color { ColorAnimation { duration: Theme.motionFade } }
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -533,8 +533,8 @@ Flickable {
                                             color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cpdMouse.containsMouse) : Theme.chipFillHover
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
-                                            Behavior on color { ColorAnimation { duration: 180 } }
-                                            Behavior on border.color { ColorAnimation { duration: 180 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFade } }
+                                            Behavior on border.color { ColorAnimation { duration: Theme.motionFade } }
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -637,8 +637,8 @@ Flickable {
                                             color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cplMouse.containsMouse) : Theme.chipFillHover
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
-                                            Behavior on color { ColorAnimation { duration: 180 } }
-                                            Behavior on border.color { ColorAnimation { duration: 180 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFade } }
+                                            Behavior on border.color { ColorAnimation { duration: Theme.motionFade } }
 
                                             RowLayout {
                                                 anchors.fill: parent

@@ -192,7 +192,7 @@ ShellRoot {
                                 border.color: pwField.activeFocus
                                     ? Theme.accent
                                     : (root.errorText !== "" ? Theme.red : Theme.chipFillHover)
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                                 TextField {
                                     id: pwField
@@ -245,7 +245,7 @@ ShellRoot {
                                 readonly property bool active: root.password.length > 0 && !root.authenticating && !root.unlocked
                                 color: active ? (unlockMouse.containsMouse ? Theme.accent2 : Theme.accent) : Theme.chipFill
                                 opacity: active ? 1 : 0.65
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                                 Text {
                                     anchors.centerIn: parent

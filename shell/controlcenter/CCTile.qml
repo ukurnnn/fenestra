@@ -25,23 +25,28 @@ Rectangle {
         : Theme.emphasis(tile.active, tile.keyboardFocused, tile.hovered)
 
     signal clicked()
+    Accessible.role: Accessible.Button
+    Accessible.name: tile.text
+    Accessible.description: tile.subtext
+    Accessible.selected: tile.active
+    Accessible.onPressAction: tile.clicked()
 
-    scale: tileMouse.pressed ? 0.956 : (hovered ? 1.014 : 1)
+    scale: Theme.reducedMotion ? 1 : (tileMouse.pressed ? 0.956 : (hovered ? 1.014 : 1))
     Behavior on scale {
-        enabled: tile.visible && Theme.sheenEnabled
+        enabled: tile.visible && !Theme.reducedMotion && Theme.sheenEnabled
         SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.0005 }
     }
-    radius: Theme.materialActive ? (selected ? height / 2 : 16) : 14
+    radius: Theme.tileRadius(height, selected)
     Behavior on radius {
-        enabled: Theme.materialActive && Theme.sheenEnabled
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        enabled: Theme.materialActive && !Theme.reducedMotion && Theme.sheenEnabled
+        NumberAnimation { duration: Theme.motionFade; easing.type: Easing.OutCubic }
     }
     color: (tile.selected || tile.hovered) ? tile.highlight : (clearGlass ? "#50081321" : Theme.chipFill)
     border.color: tile.keyboardFocused ? Theme.accent2 : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? 2 : (Theme.materialActive ? 0 : 1)
 
-    Behavior on color { enabled: !tile.clearGlass; ColorAnimation { duration: 140 } }
-    Behavior on border.color { ColorAnimation { duration: 140 } }
+    Behavior on color { enabled: !tile.clearGlass; ColorAnimation { duration: Theme.motionDuration(140) } }
+    Behavior on border.color { ColorAnimation { duration: Theme.motionDuration(140) } }
 
     Rectangle {
         anchors.fill: parent
@@ -49,13 +54,13 @@ Rectangle {
         visible: Theme.materialActive
         color: tile.ink
         opacity: tileMouse.pressed ? 0.14 : (tile.hovered && tile.selected ? 0.08 : 0)
-        Behavior on opacity { NumberAnimation { duration: 100 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(100) } }
     }
 
     Column {
         anchors.centerIn: parent
-        width: parent.width - 16
-        spacing: 4
+        width: parent.width - 2 * Theme.tileInset
+        spacing: Theme.tileContentGap
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter

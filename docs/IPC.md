@@ -23,7 +23,7 @@ The launcher and Control Center share exclusive keyboard focus. Opening one clos
 | `launcher` | `toggle()`, `isOpen()` | `qs ipc call launcher toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
-| `style` | `set(glass\|classic\|material)`, `cycle()`, `current()` | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
+| `style` | `set(glass\|classic\|material)`, `cycle()`, `current()`, `motion()`, `setMotion(normal\|reduced)` | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
 | `screenshot` | `captureArea()`, `captureScreen()`, `captureWindow()`, `recordStart()`, `recordStop()`, `recordToggle()`, `status()`, `setDirectory(path)`, `setRecordingDirectory(path)` | `qs ipc call screenshot captureArea`<br>`qs ipc call screenshot recordToggle`<br>`qs ipc call screenshot status` |
 | `lock` | `lock()` | `qs ipc call lock lock` |
 | `clipboard` | `toggle()` | `qs ipc call clipboard toggle` |
@@ -35,6 +35,8 @@ The launcher and Control Center share exclusive keyboard focus. Opening one clos
 | `weather` | `toggle()` | `qs ipc call weather toggle` |
 | `thememenu` | `toggle()` | `qs ipc call thememenu toggle` |
 | `widgetedit` | `toggle()`, `setEnabled(bool)`, `reset()` | `qs ipc call widgetedit toggle` |
+
+Use `qs ipc call style motion` to read the current motion setting; `qs ipc call style setMotion reduced` reduces shell UI motion, and `setMotion normal` restores it. Unknown modes leave the setting unchanged.
 
 Functions that return a value (for example `style current`, `dnd status`, `notifications count`) print the result to stdout.
 

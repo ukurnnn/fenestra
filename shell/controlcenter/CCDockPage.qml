@@ -34,9 +34,9 @@ Flickable {
     visible: opacity > 0
     transform: Translate {
         y: dockPage.cc && dockPage.cc.currentPage === "dock" ? 0 : 10
-        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
     }
-    Behavior on opacity { NumberAnimation { duration: cc && cc.currentPage === "dock" ? 200 : 120; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Theme.motionDuration(cc && cc.currentPage === "dock" ? 200 : 120); easing.type: Easing.OutCubic } }
     clip: true
     contentWidth: width
     contentHeight: dockCol.implicitHeight
@@ -221,7 +221,7 @@ Flickable {
                     color: (pinned || kbdFocused || appMouse.containsMouse) ? Theme.emphasis(pinned, kbdFocused, appMouse.containsMouse) : Theme.chipFill
                     border.color: kbdFocused ? Theme.accent2 : Theme.chipFillHover
                     border.width: 1
-                    Behavior on color { ColorAnimation { duration: 130 } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionDuration(130) } }
 
                     ToolTip.text: String(appTile.modelData.name || appTile.modelData.id || "")
                     ToolTip.visible: appMouse.containsMouse
@@ -287,7 +287,7 @@ Flickable {
                                 radius: 6
                                 color: orderLeftMouse.containsMouse ? Theme.chipFillHover : "transparent"
                                 opacity: appTile.index > 0 ? 1 : 0.3
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -320,7 +320,7 @@ Flickable {
                                 radius: 6
                                 color: orderRightMouse.containsMouse ? Theme.chipFillHover : "transparent"
                                 opacity: appTile.index < DockConfig.resolvedPins.length - 1 ? 1 : 0.3
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                                 Text {
                                     anchors.centerIn: parent

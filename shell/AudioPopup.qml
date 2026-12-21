@@ -271,11 +271,11 @@ PopupWindow {
         borderWidth: 1
         highlight: true
         opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.96
+        scale: Theme.reducedMotion ? 1 : (root.visible ? 1 : 0.96)
         animateColor: true
 
-        Behavior on opacity { NumberAnimation { duration: 150 } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
+        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -393,7 +393,7 @@ PopupWindow {
                                     height: parent.height
                                     radius: 3
                                     color: root.sinkAudio && root.sinkAudio.muted ? Theme.fgMuted : Theme.accent
-                                    Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+                                    Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutQuad } }
                                 }
                             }
 
@@ -493,8 +493,8 @@ PopupWindow {
                                             color: (root.sink && root.sink === modelData) ? Theme.emphasis(true, false, false) : (devMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                            Behavior on border.color { ColorAnimation { duration: 150 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
                                                 anchors.centerIn: parent
@@ -617,7 +617,7 @@ PopupWindow {
                                     height: parent.height
                                     radius: 3
                                     color: root.sourceAudio && root.sourceAudio.muted ? Theme.fgMuted : Theme.green
-                                    Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+                                    Behavior on width { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutQuad } }
                                 }
                             }
 
@@ -675,8 +675,8 @@ PopupWindow {
                                             color: (root.source && root.source === modelData) ? Theme.emphasis(true, false, false) : (inDevMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                            Behavior on border.color { ColorAnimation { duration: 150 } }
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
                                                 anchors.centerIn: parent
@@ -812,7 +812,7 @@ PopupWindow {
                                             height: parent.height
                                             radius: 3
                                             color: (modelData.audio && modelData.audio.muted) ? Theme.fgMuted : Theme.accent2
-                                            Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutQuad } }
+                                            Behavior on width { NumberAnimation { duration: Theme.motionDuration(100); easing.type: Easing.OutQuad } }
                                         }
                                     }
 
