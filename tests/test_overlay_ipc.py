@@ -140,7 +140,12 @@ class OverlayIpcTests(unittest.TestCase):
                         keys("-s", "250", ": > touch launcher-settings-sentinel", "-k", "Return")
                         state(True, False)
                         self.assertFalse((home / "launcher-settings-sentinel").exists())
-                        keys("-k", "Escape")
+                        # A virtual keyboard is a new Wayland object on every wtype call.
+                        # Wait for the key event to reach Qt before inspecting visibility.
+                        keys("-s", "150", "-k", "Escape", "-s", "100")
+                        deadline = time.monotonic() + 4
+                        while call("launcher", "isOpen") == "true" and time.monotonic() < deadline:
+                            time.sleep(0.05)
                         state(False, False)
                 except Exception:
                     log.seek(0)
