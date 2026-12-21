@@ -385,6 +385,8 @@ PanelWindow {
         const next = Object.assign({}, expanded)
         next[id] = open
         expanded = next
+        navFlick.revealingGroup = id
+        revealTimeout.restart()
         Qt.callLater(() => navFlick.ensureActiveVisible(id))
     }
 
@@ -2030,27 +2032,48 @@ PanelWindow {
 
                         // Держим активную кнопку навигации в зоне видимости
                         // (переключение страниц с клавиатуры).
+                        property string revealingGroup: ""
+                        Timer {
+                            id: revealTimeout
+                            interval: 250
+                            onTriggered: navFlick.revealingGroup = ""
+                        }
+                        onContentHeightChanged: {
+                            if (revealingGroup && root.searchQuery === "")
+                                ensureActiveVisible(revealingGroup)
+                        }
+                        onMovementStarted: revealingGroup = ""
                         function ensureActiveVisible(groupId) {
                             if (root.searchQuery !== "") return
                             let top = 0
-                            for (const row of root.menuRows) {
-                                if (row.parentId && !root.expanded[row.parentId]) continue
+                            for (let i = 0; i < navRows.count; ++i) {
+                                const item = navRows.itemAt(i)
+                                if (!item) continue
+                                const row = item.modelData
                                 const target = groupId ? row.group && row.id === groupId
                                     : row.group ? row.id === root.sectionId && !root.expanded[row.id]
                                     : row.id === root.currentPage
                                 if (target) {
-                                    const bottom = top + (groupId && root.expanded[groupId] ? 3 : 1) * root.menuHeight
+                                    let bottom = top + item.height
+                                    if (groupId) {
+                                        for (let j = i + 1; j < navRows.count; ++j) {
+                                            const child = navRows.itemAt(j)
+                                            if (!child || child.modelData.parentId !== groupId) break
+                                            bottom += child.height
+                                        }
+                                    }
                                     if (top < contentY) contentY = top
                                     else if (bottom > contentY + height) contentY = Math.min(top, bottom - height)
                                     return
                                 }
-                                top += root.menuHeight
+                                top += item.height
                             }
                         }
                         Connections {
                             target: root
                             function onCurrentPageChanged() { Qt.callLater(navFlick.ensureActiveVisible) }
                             function onSearchQueryChanged() {
+                                navFlick.revealingGroup = ""
                                 navFlick.contentY = 0
                                 if (root.searchQuery === "") Qt.callLater(navFlick.ensureActiveVisible)
                             }
@@ -2070,6 +2093,7 @@ PanelWindow {
                             visible: root.searchQuery === ""
 
                             Repeater {
+                                id: navRows
                                 model: root.menuRows
                                 delegate: Item {
                                     id: menuRow
@@ -2079,8 +2103,21 @@ PanelWindow {
                                         ? !expanded && root.sectionId === modelData.id
                                         : root.currentPage === modelData.id
                                     width: navCol.width
-                                    height: root.menuHeight
-                                    visible: !modelData.parentId || !!root.expanded[modelData.parentId]
+                                    readonly property bool childRow: !!modelData.parentId
+                                    readonly property bool open: childRow ? !!root.expanded[modelData.parentId] : expanded
+                                    property real progress: open ? 1 : 0
+                                    Behavior on progress {
+                                        enabled: root.visible && Theme.sheenEnabled && navCol.visible
+                                        NumberAnimation {
+                                            duration: menuRow.open ? 210 : 160
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                    height: childRow ? Math.round(root.menuHeight * progress) : root.menuHeight
+                                    visible: height > 0
+                                    clip: childRow && progress < 1
+                                    opacity: childRow ? progress : 1
+                                    enabled: !childRow || (open && progress > 0.9)
                                     Accessible.role: Accessible.Button
                                     Accessible.name: modelData.title
                                     Accessible.selected: active
@@ -2091,10 +2128,11 @@ PanelWindow {
                                     }
 
                                     Rectangle {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: menuRow.modelData.parentId ? 17 : 0
-                                        anchors.topMargin: 1
-                                        anchors.bottomMargin: 1
+                                        // Keep glyphs at full size while the row unfolds.
+                                        x: menuRow.childRow ? 17 : 0
+                                        y: 1 + (menuRow.height - root.menuHeight) * 0.5
+                                        width: parent.width - x
+                                        height: root.menuHeight - 2
                                         radius: 10
                                         color: menuRow.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
                                             : sideMouse.containsMouse ? Theme.chipFillHover : "transparent"
@@ -2124,8 +2162,7 @@ PanelWindow {
                                             Text {
                                                 visible: !!menuRow.modelData.group
                                                 text: ""
-                                                rotation: menuRow.expanded ? 180 : 0
-                                                Behavior on rotation { enabled: Theme.sheenEnabled; NumberAnimation { duration: 150 } }
+                                                rotation: 180 * menuRow.progress
                                                 color: root.labelInk
                                                 font.family: FontConfig.family
                                                 font.pixelSize: 16
