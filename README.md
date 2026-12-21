@@ -43,7 +43,7 @@
 <table>
 <tr><th width="50%">Calendar</th><th width="50%">Notifications</th></tr>
 <tr>
-<td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-calendar.webp"><img src="docs/screenshots/showcase/fenestra-calendar.webp" alt="Calendar popup with month navigation and demo forecast" width="70%"></a></td>
+<td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-calendar.webp"><img src="docs/screenshots/showcase/fenestra-calendar.webp" alt="Calendar popup with month navigation and demo forecast" width="100%"></a></td>
 <td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-notifications.webp"><img src="docs/screenshots/showcase/fenestra-notifications.webp" alt="Notification center with grouped demo notifications" width="100%"></a></td>
 </tr>
 </table>
@@ -63,7 +63,7 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 
 [Glass and blur on stock Niri](docs/CONFIGURATION.md#liquid-glass) work without a patched compositor. [Live Control Center refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is an optional Niri-glass integration.
 
-<sub>All screenshots show the running shell in an isolated Niri 26.04 session with Quickshell 0.3.2 and a neutral demo background. App entries, notifications and weather are demo data. The optional Niri-glass patch is not used. Click a screenshot to view it full-size.</sub>
+<sub>Captured at 1920 × 1080 from a full-screen, isolated Niri 26.04 session running Quickshell 0.3.2. These are whole-display screenshots, not cropped UI mockups. App entries, notifications and weather are demo data. The optional Niri-glass patch is not used. Click a screenshot to view it full-size.</sub>
 
 ## ✨ Features
 
