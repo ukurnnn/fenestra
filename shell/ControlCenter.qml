@@ -70,10 +70,10 @@ PanelWindow {
 
     // Адаптивная высота панели: контент текущей страницы + «шапка» (заголовок,
     // разделитель, плитки быстрого доступа, подсказка Esc), максимум 640.
-    readonly property var pageLoaders: [netLoader, audioLoader, displayLoader, notifLoader, btLoader, barLoader, dockLoader, widgetsLoader, colorsLoader, fontsLoader, updatesLoader, powerLoader, generalLoader]
-    readonly property Loader activeLoader: pageLoaders.find(loader => loader.pageId === currentPage) ?? null
+    readonly property Loader activeLoader: pageRepeater.count ? pageRepeater.itemAt(pageIndex(currentPage)) : null
+    readonly property Item activePage: activeLoader?.item ?? null
     readonly property real activePageContentHeight: {
-        var it = root.activeLoader ? root.activeLoader.item : null
+        var it = root.activePage
         if (!it) return 0
         if (it.contentHeight !== undefined) return it.contentHeight
         return it.implicitHeight
@@ -328,19 +328,19 @@ PanelWindow {
     ]
 
     readonly property var pages: [
-        { id: "network", icon: "󰖩", label: "Wi-Fi", section: I18n.t("Сеть", "Network") },
-        { id: "bluetooth", icon: "󰂯", label: "Bluetooth", parentId: "network" },
-        { id: "audio", icon: "󰕾", label: I18n.t("Звук", "Sound") },
-        { id: "display", icon: "󰃟", label: I18n.t("Дисплей", "Display") },
-        { id: "notifications", icon: "󰂚", label: I18n.t("Уведомления", "Notifications") },
-        { id: "bar", icon: "󰕰", label: I18n.t("Бар", "Bar") },
-        { id: "dock", icon: "󰅒", label: I18n.t("Док", "Dock") },
-        { id: "widgets", icon: "󰥔", label: I18n.t("Виджеты", "Widgets") },
-        { id: "colors", icon: "󰏘", childIcon: "󰸌", label: I18n.t("Цвета", "Colors"), section: I18n.t("Тема", "Theme") },
-        { id: "fonts", icon: "󰛖", label: I18n.t("Шрифты", "Fonts"), parentId: "colors" },
-        { id: "power", icon: "󰍹", childIcon: "󰐥", label: I18n.t("Питание", "Power"), section: I18n.t("Система", "System") },
-        { id: "updates", icon: "󰚰", label: I18n.t("Обновления", "Updates"), parentId: "power" },
-        { id: "general", icon: "󰒓", label: I18n.t("Общие", "General") }
+        { id: "network", file: "CCNetworkPage.qml", icon: "󰖩", label: "Wi-Fi", section: I18n.t("Сеть", "Network") },
+        { id: "bluetooth", file: "CCBluetoothPage.qml", icon: "󰂯", label: "Bluetooth", parentId: "network" },
+        { id: "audio", file: "CCAudioPage.qml", icon: "󰕾", label: I18n.t("Звук", "Sound") },
+        { id: "display", file: "CCDisplayPage.qml", icon: "󰃟", label: I18n.t("Дисплей", "Display") },
+        { id: "notifications", file: "CCNotificationsPage.qml", icon: "󰂚", label: I18n.t("Уведомления", "Notifications") },
+        { id: "bar", file: "CCBarPage.qml", icon: "󰕰", label: I18n.t("Бар", "Bar") },
+        { id: "dock", file: "CCDockPage.qml", icon: "󰅒", label: I18n.t("Док", "Dock") },
+        { id: "widgets", file: "CCWidgetsPage.qml", icon: "󰥔", label: I18n.t("Виджеты", "Widgets") },
+        { id: "colors", file: "CCColorsPage.qml", icon: "󰏘", childIcon: "󰸌", label: I18n.t("Цвета", "Colors"), section: I18n.t("Тема", "Theme") },
+        { id: "fonts", file: "CCFontsPage.qml", icon: "󰛖", label: I18n.t("Шрифты", "Fonts"), parentId: "colors" },
+        { id: "power", file: "CCPowerPage.qml", icon: "󰍹", childIcon: "󰐥", label: I18n.t("Питание", "Power"), section: I18n.t("Система", "System") },
+        { id: "updates", file: "CCUpdatesPage.qml", icon: "󰚰", label: I18n.t("Обновления", "Updates"), parentId: "power" },
+        { id: "general", file: "CCGeneralPage.qml", icon: "󰒓", label: I18n.t("Общие", "General") }
     ]
 
     // Stable page IDs serve search, IPC and the keyboard. Only the sidebar
@@ -421,11 +421,11 @@ PanelWindow {
     function colorsItemCount() { return 6 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
     function generalQuickColumns() {
-        var item = generalLoader.item
+        var item = root.activePage
         return item && item.quickColumns > 0 ? item.quickColumns : 5
     }
     function generalSettingsColumns() {
-        var item = generalLoader.item
+        var item = root.activePage
         return item && item.settingsColumns > 0 ? item.settingsColumns : 3
     }
 
@@ -1656,8 +1656,8 @@ PanelWindow {
                 else if (root.currentPage === "dock") idx = idx - 1
                 else if (root.currentPage === "network" && idx === 1) idx = 0
                 else if (root.currentPage === "bar" && idx > 0) idx = idx - 1
-                else if (colorsLoader.current && colorsLoader.item) {
-                    colorsLoader.item.moveFocus("left")
+                else if (root.currentPage === "colors" && root.activePage) {
+                    root.activePage.moveFocus("left")
                     event.accepted = true
                     return
                 } else if (root.currentPage === "general") {
@@ -1687,8 +1687,8 @@ PanelWindow {
                 if (root.currentPage === "dock" && idx < 5) idx = (idx + 1) % 5
                 else if (root.currentPage === "dock") idx = clampIdx(idx + 1)
                 else if (root.currentPage === "bar" && idx < 3) idx = idx + 1
-                else if (colorsLoader.current && colorsLoader.item) {
-                    colorsLoader.item.moveFocus("right")
+                else if (root.currentPage === "colors" && root.activePage) {
+                    root.activePage.moveFocus("right")
                     event.accepted = true
                     return
                 } else if (root.currentPage === "general") {
@@ -1720,8 +1720,8 @@ PanelWindow {
                     root.navZone = "sidebar"
                     event.accepted = true
                     return
-                } else if (colorsLoader.current && colorsLoader.item) {
-                    colorsLoader.item.moveFocus("up")
+                } else if (root.currentPage === "colors" && root.activePage) {
+                    root.activePage.moveFocus("up")
                     event.accepted = true
                     return
                 } else if (root.currentPage === "general") {
@@ -1761,8 +1761,8 @@ PanelWindow {
                     else idx = clampIdx(idx + 1)
                 } else if (root.currentPage === "bar") {
                     idx = clampIdx(idx + 1)
-                } else if (colorsLoader.current && colorsLoader.item) {
-                    colorsLoader.item.moveFocus("down")
+                } else if (root.currentPage === "colors" && root.activePage) {
+                    root.activePage.moveFocus("down")
                     event.accepted = true
                     return
                 } else if (root.currentPage === "general") {
@@ -1823,8 +1823,6 @@ PanelWindow {
         animateColor: true
         sheen: true
         sheenActive: root.visible
-        sheenDuration: 8000
-        sheenPause: 4500
         sheenOpacity: 0.55
 
         Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
@@ -2178,10 +2176,10 @@ PanelWindow {
                                     readonly property bool selected: index === root.searchCursor
                                     readonly property bool hov: searchMouse.containsMouse
                                     readonly property bool accentHover: hov && !Theme.materialActive
-                                    color: selected ? Theme.tileSelectedFill : hov ? Theme.emphasis(false, false, true) : Theme.chipFill
+                                    color: Theme.tileFill(selected, hov)
                                     border.color: selected ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.surface1)
                                     border.width: selected ? 2 : 1
-                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                    Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
                                     Column {
                                         anchors.left: parent.left
@@ -2361,19 +2359,17 @@ PanelWindow {
                         // Плавное изменение высоты при смене страницы и
                         // изменении контента.
                         Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
-                        CCPageLoader { id: netLoader; controller: root; pageId: "network"; pageUrl: Qt.resolvedUrl("controlcenter/CCNetworkPage.qml") }
-                        CCPageLoader { id: audioLoader; controller: root; pageId: "audio"; pageUrl: Qt.resolvedUrl("controlcenter/CCAudioPage.qml") }
-                        CCPageLoader { id: displayLoader; controller: root; pageId: "display"; pageUrl: Qt.resolvedUrl("controlcenter/CCDisplayPage.qml") }
-                        CCPageLoader { id: notifLoader; controller: root; pageId: "notifications"; pageUrl: Qt.resolvedUrl("controlcenter/CCNotificationsPage.qml") }
-                        CCPageLoader { id: btLoader; controller: root; pageId: "bluetooth"; pageUrl: Qt.resolvedUrl("controlcenter/CCBluetoothPage.qml") }
-                        CCPageLoader { id: barLoader; controller: root; pageId: "bar"; pageUrl: Qt.resolvedUrl("controlcenter/CCBarPage.qml") }
-                        CCPageLoader { id: dockLoader; controller: root; pageId: "dock"; pageUrl: Qt.resolvedUrl("controlcenter/CCDockPage.qml") }
-                        CCPageLoader { id: widgetsLoader; controller: root; pageId: "widgets"; pageUrl: Qt.resolvedUrl("controlcenter/CCWidgetsPage.qml") }
-                        CCPageLoader { id: colorsLoader; controller: root; pageId: "colors"; pageUrl: Qt.resolvedUrl("controlcenter/CCColorsPage.qml") }
-                        CCPageLoader { id: fontsLoader; controller: root; pageId: "fonts"; pageUrl: Qt.resolvedUrl("controlcenter/CCFontsPage.qml") }
-                        CCPageLoader { id: updatesLoader; controller: root; pageId: "updates"; pageUrl: Qt.resolvedUrl("controlcenter/CCUpdatesPage.qml") }
-                        CCPageLoader { id: powerLoader; controller: root; pageId: "power"; pageUrl: Qt.resolvedUrl("controlcenter/CCPowerPage.qml") }
-                        CCPageLoader { id: generalLoader; controller: root; pageId: "general"; pageUrl: Qt.resolvedUrl("controlcenter/CCGeneralPage.qml") }
+                        Repeater {
+                            id: pageRepeater
+                            // Localized labels change with I18n. Keep the loaded pages and scroll offsets.
+                            model: root.pages.length
+                            delegate: CCPageLoader {
+                                required property int index
+                                controller: root
+                                pageId: root.pages[index].id
+                                pageUrl: Qt.resolvedUrl("controlcenter/" + root.pages[index].file)
+                            }
+                        }
                     }
 
                     Text {

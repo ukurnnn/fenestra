@@ -251,8 +251,6 @@ PopupWindow {
         animateColor: true
         sheen: true
         sheenActive: root.visible
-        sheenDuration: 6500
-        sheenPause: 3200
         sheenOpacity: 0.7
 
         Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }

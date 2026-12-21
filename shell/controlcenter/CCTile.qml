@@ -6,11 +6,8 @@ Rectangle {
     id: tile
 
     readonly property bool clearGlass: Theme.controlCenterRefraction
-    // Keep dark glyphs legible even with a very dark custom accent.
-    readonly property color glassAccent: Qt.tint(Theme.accent, "#90ffffff")
-    readonly property color ink: clearGlass
-        ? (active ? "#101725" : "#ffffff")
-        : (active ? Theme.tileSelectedInk : onAccent ? Theme.accentInk : Theme.fg)
+    readonly property color ink: active ? Theme.tileSelectedInk
+        : clearGlass ? "#ffffff" : onAccent ? Theme.accentInk : Theme.fg
     property string text: ""
     property string subtext: ""
     property string icon: ""
@@ -19,9 +16,6 @@ Rectangle {
     property bool keyboardFocused: false
     readonly property bool hovered: tileMouse.containsMouse
     readonly property bool onAccent: tile.active || (tile.hovered && !Theme.materialActive)
-    readonly property color highlight: clearGlass
-        ? (active ? Theme.glassTint(glassAccent, 0.94) : "#86081321")
-        : active ? Theme.tileSelectedFill : Theme.emphasis(false, false, tile.hovered)
 
     signal clicked()
 
@@ -40,11 +34,11 @@ Rectangle {
         enabled: Theme.materialActive && Theme.motionEnabled
         NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic }
     }
-    color: (tile.active || tile.hovered) ? tile.highlight : (clearGlass ? "#50081321" : Theme.chipFill)
+    color: Theme.tileFill(tile.active, tile.hovered)
     border.color: tile.keyboardFocused ? (tile.active ? tile.ink : Theme.accent) : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? 2 : (Theme.materialActive ? 0 : 1)
 
-    Behavior on color { enabled: !tile.clearGlass; ColorAnimation { duration: Theme.motionFeedback } }
+    Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
     Behavior on border.color { enabled: !tile.keyboardFocused; ColorAnimation { duration: Theme.motionFeedback } }
 
     Rectangle {

@@ -76,7 +76,9 @@ ShellRoot {
             } else if (step === 3) {
                 if (center.currentPage !== "fonts" || center.sectionId !== "colors" || !center.activeLoader.item) return
                 if (!center.expanded.colors) return
+                const fonts = center.activeLoader.item
                 I18n.select("en")
+                if (center.activeLoader.item !== fonts) return fail("language reset page")
                 center.openPage("power")
             } else if (step === 4) {
                 if (center.currentPage !== "power" || center.sectionTabs.length !== 2) return
@@ -121,6 +123,11 @@ ShellRoot {
                 Theme.setGlassOpacity(0.83)
             } else if (step === 10) {
                 if (Theme.glassOpacity !== 0.83) return fail("slider")
+                for (const page of center.pages) {
+                    if (!center.openPage(page.id) || center.activeLoader.pageId !== page.id
+                            || !center.activePage || center.activePage.cc !== center)
+                        return fail("page registry " + page.id)
+                }
                 center.visible = false
                 console.log("GLASS_OVERLAYS_OK")
                 Qt.quit()

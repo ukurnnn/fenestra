@@ -25,8 +25,7 @@ Item {
 
     property bool sheen: false
     property bool sheenActive: true
-    property int sheenDuration: 8000
-    property int sheenPause: 4500
+    property int sheenDuration: 950
     property real sheenOpacity: 0.28
 
     // Bar islands opt out; panels/popups opt in to keep the theme color fades.
@@ -111,16 +110,13 @@ Item {
         property color rim: root.edge
         property color glow: root.highlight ? root.innerGlow : "transparent"
         fragmentShader: Qt.resolvedUrl("liquid-glass/shaders/native.frag.qsb")
-        SequentialAnimation on sweep {
+        // A single pass per opening. Once settled the shader needs no animation clock.
+        NumberAnimation on sweep {
             running: lens.visible && lens.sweepOpacity > 0 && lens.shine.w > 0 && root.opacity > 0
-            loops: Animation.Infinite
-            NumberAnimation {
-                from: -0.5
-                to: 1.5
-                duration: root.sheenDuration
-                easing.type: Easing.InOutSine
-            }
-            PauseAnimation { duration: root.sheenPause }
+            from: -0.5
+            to: 1.5
+            duration: root.sheenDuration
+            easing.type: Easing.InOutSine
         }
     }
 

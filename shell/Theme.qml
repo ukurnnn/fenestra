@@ -179,8 +179,24 @@ Item {
     readonly property int motionEnter: motionEnabled ? 200 : 0
     readonly property int motionLayout: motionEnabled ? 260 : 0
     readonly property int motionPalette: motionEnabled ? 250 : 0
-    readonly property color tileSelectedFill: materialActive ? primaryContainer : emphasis(true, false, false)
-    readonly property color tileSelectedInk: materialActive ? containerInk : accentInk
+    // Bound the lightest/darkest possible fill even on contrasting windows.
+    // The stronger refraction profile keeps its original, more opaque tint.
+    readonly property color tileGlassAccent: Qt.tint(accent, controlCenterRefraction ? "#90ffffff" : "#a8ffffff")
+    readonly property color tileSelectedFill: materialActive ? primaryContainer
+        : glassEnabled ? glassTint(tileGlassAccent, controlCenterRefraction ? 0.94 : 0.84) : accent
+    readonly property color tileSelectedInk: materialActive ? containerInk : glassEnabled ? "#101725" : bg
+    // At low density, add contrast under controls only. Keep the rest of the panel clear.
+    readonly property real tileBacking: glassEnabled ? Math.max(0, 0.74 - glassDensity) * 1.6 : 0
+    function tileFill(selected, hovered) {
+        if (selected) return tileSelectedFill
+        if (controlCenterRefraction) return hovered ? "#86081321" : "#50081321"
+        if (tileBacking > 0) {
+            const shade = fg.hslLightness > 0.5 ? 0 : 1
+            return Qt.rgba(shade, shade, shade, tileBacking + (hovered ? 0.10 : 0))
+        }
+        return hovered ? emphasis(false, false, true) : chipFill
+    }
+
     readonly property real tileRadius: materialActive ? 16 : 14
     readonly property real tileHoverScale: motionEnabled ? 1.014 : 1
     readonly property real tilePressScale: motionEnabled ? 0.966 : 1

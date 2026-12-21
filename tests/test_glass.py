@@ -50,6 +50,31 @@ class GlassTests(unittest.TestCase):
             self.assertFalse(name.encode("utf-16-be") in native, name)
         self.assertNotIn("SilkDesktop", (GLASS.parent / "shell.qml").read_text())
 
+    @unittest.skipUnless(os.getenv("FENESTRA_TEST_QSB") == "1", "requires matching qsb and spirv-dis")
+    def test_native_shader_rebuild(self):
+        qsb = os.environ.get("QSB", "/usr/lib/qt6/bin/qsb")
+
+        def inspect(pack):
+            # qsb -d includes the reflection and text backends, but only
+            # prints the byte count for SPIR-V. Compare that stage separately.
+            dump = subprocess.check_output([qsb, "-d", str(pack)])
+            binary = Path(tmp) / "native.spv"
+            subprocess.run([qsb, "-x", "spirv,100", "-o", str(binary), str(pack)], check=True)
+            assembly = subprocess.check_output(["spirv-dis", "--raw-id", str(binary)], text=True)
+            decorations, instructions = [], []
+            for line in assembly.splitlines():
+                if line.strip().startswith(("OpDecorate ", "OpMemberDecorate ")):
+                    decorations.append(line)
+                else:
+                    instructions.append(line)
+            return dump, sorted(decorations), instructions
+
+        with tempfile.TemporaryDirectory() as tmp:
+            rebuilt = Path(tmp) / "native.frag.qsb"
+            subprocess.run([qsb, "--qt6", "-D", "NATIVE_GLASS", "-o", str(rebuilt),
+                            str(GLASS / "shaders/liquidglass.frag")], check=True)
+            self.assertEqual(inspect(rebuilt), inspect(GLASS / "shaders/native.frag.qsb"))
+
     @unittest.skipUnless(os.getenv("FENESTRA_TEST_GLASS") == "1", "requires Quickshell and Wayland")
     def test_launcher_and_control_center(self):
         with tempfile.TemporaryDirectory() as tmp:
