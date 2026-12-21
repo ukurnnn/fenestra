@@ -141,7 +141,9 @@ layer-rule {
 
 The Glass style works on stock Niri. The thin rim leaves the edge exposed. With compositor refraction, local dark fills behind controls replace most of the full-panel tint. No extra compositor or desktop capture is required.
 
-For real refraction behind the Control Center, use a separate [Niri-glass](https://github.com/zaroutt/Niri-glass) session. Tested with overlay `72ee163` on Niri 26.04 (`49fc611`). Keep the following settings out of your normal session.
+For a main-session build with automatic Control Center refraction, see [Niri session setup and rollback](../integrations/niri/README.md). Skip the following manual rule when using that build.
+
+To try the upstream overlay directly, use a separate [Niri-glass](https://github.com/zaroutt/Niri-glass) session. Tested with overlay `72ee163` on Niri 26.04 (`49fc611`). Keep the following settings out of your normal session.
 
 1. Copy the [layer rule](examples/control-center-niri-glass.kdl) into the test compositor's config. Only the dedicated backing layer matches. Remove any older experimental liquid-glass rule targeting the full-screen `quickshell-controlcenter` surface.
 2. Launch the test shell from the checkout with `FENESTRA_NIRI_GLASS=1 qs -p shell/shell.qml`.

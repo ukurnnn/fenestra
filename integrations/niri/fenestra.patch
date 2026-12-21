@@ -1,0 +1,71 @@
+--- a/src/layer/mapped.rs
++++ b/src/layer/mapped.rs
+@@ -236,7 +236,34 @@
+         let geometry = Rectangle::new(location, self.block_out_buffer.size());
+         let surface_off = Point::new(0., 0.); // No geometry on layer surfaces.
+         let surface_anim_scale = Scale::from(1.);
+-        let radius = self.rules.geometry_corner_radius.unwrap_or_default();
++        let mut radius = self.rules.geometry_corner_radius.unwrap_or_default();
++        // A dedicated, input-transparent surface supplies the actual lens bounds.
++        // Never change global blur or switch other clients to framebuffer sampling.
++        let mut blur = self.blur_config;
++        let mut effect = self.rules.background_effect;
++        if self.surface.namespace() == "fenestra-controlcenter-glass" {
++            radius = self.rules.geometry_corner_radius.unwrap_or_else(|| 20_f32.into());
++            blur.passes = 2;
++            blur.offset = 1.0;
++            blur.noise = 0.;
++            effect.blur = Some(true);
++            effect.xray = Some(false);
++            effect.liquid_glass.get_or_insert(niri_config::LiquidGlass {
++                refraction_strength: 6.,
++                power_factor: 2.5,
++                refraction_power: 10.,
++                glow_weight: 0.045,
++                edge_lighting: 0.55,
++                saturation: 1.,
++                vibrancy: 0.5,
++                adaptive_dim: 0.25,
++                adaptive_boost: 0.25,
++                refraction_dilute: 4.,
++                lens_distortion: 0.,
++                fringing: 0.,
++                ..Default::default()
++            });
++        }
+         background_effect::render_for_tile(
+             ctx.as_gles(),
+             ns,
+@@ -246,9 +273,9 @@
+             surface,
+             surface_off,
+             surface_anim_scale,
+-            self.blur_config,
++            blur,
+             radius,
+-            self.rules.background_effect,
++            effect,
+             should_block_out,
+             xray_pos,
+             &mut |elem| push(elem.into()),
+--- a/src/render_helpers/background_effect.rs
++++ b/src/render_helpers/background_effect.rs
+@@ -128,10 +128,6 @@
+
+         let liquid_glass = effect.liquid_glass.map(LiquidGlassOptions::from);
+
+-        if liquid_glass.is_some() {
+-            warn!("LIQUID GLASS: update_render_elements liquid_glass={:?}", liquid_glass);
+-        }
+-
+         let mut options = Options {
+             blur,
+             xray: effect.xray == Some(true),
+@@ -216,7 +212,6 @@
+                 &mut |elem| push(elem.into()),
+             );
+         } else {
+-            warn!("LIQUID GLASS: non-xray path, padding_pixels={}, liquid_glass={:?}", padding_pixels, self.options.liquid_glass);
+             let elem = self
+                 .nonxray
+                 .render(ns, params, blur_options, noise, saturation, self.options.liquid_glass, padding_pixels);
