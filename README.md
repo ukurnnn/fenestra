@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
+  <a href="#-install">Install</a> •
   <a href="#-gallery">Gallery</a> •
   <a href="#-features">Features</a> •
-  <a href="#-install">Install</a> •
   <a href="#%EF%B8%8F-keybinds">Keybinds</a> •
   <a href="#-configuration">Configuration</a> •
   <a href="#-troubleshooting">Troubleshooting</a>
@@ -30,23 +30,40 @@
 
 ## 📸 Gallery
 
-![Fenestra Control Center in Glass style, with translucent panels and edge highlights](docs/screenshots/showcase/fenestra-glass.webp)
+[![Fenestra desktop with workspace bar, top dock, clock and resource-monitor widgets](docs/screenshots/showcase/fenestra-desktop.webp)](docs/screenshots/showcase/fenestra-desktop.webp)
 
-*Control Center · Glass*
+*Desktop overview · workspaces, dock and desktop widgets*
 
-| Material UI | Classic |
+### Everyday tools
+
+[![Keyboard-first launcher with sample apps and search shortcuts](docs/screenshots/showcase/fenestra-launcher.webp)](docs/screenshots/showcase/fenestra-launcher.webp)
+
+*Launcher · search apps, windows and more from the keyboard*
+
+<table>
+<tr><th width="50%">Calendar</th><th width="50%">Notifications</th></tr>
+<tr>
+<td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-calendar.webp"><img src="docs/screenshots/showcase/fenestra-calendar.webp" alt="Calendar popup with month navigation and demo forecast" width="70%"></a></td>
+<td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-notifications.webp"><img src="docs/screenshots/showcase/fenestra-notifications.webp" alt="Notification center with grouped demo notifications" width="100%"></a></td>
+</tr>
+</table>
+
+| Bar layout | Fonts |
 | :---: | :---: |
-| [![Control Center in Material UI style with tonal cards and pill controls](docs/screenshots/showcase/fenestra-material.webp)](docs/screenshots/showcase/fenestra-material.webp) | [![Control Center in Classic style with solid cards and compact controls](docs/screenshots/showcase/fenestra-classic.webp)](docs/screenshots/showcase/fenestra-classic.webp) |
+| [![Control Center page for configuring bar layout and modules](docs/screenshots/showcase/fenestra-bar.webp)](docs/screenshots/showcase/fenestra-bar.webp) | [![Control Center font and interface scaling settings](docs/screenshots/showcase/fenestra-fonts.webp)](docs/screenshots/showcase/fenestra-fonts.webp) |
 
-![Fenestra launcher showing sample apps and shortcuts for search modes](docs/screenshots/showcase/fenestra-launcher.webp)
+### Three interface styles
 
-*Keyboard-first launcher · sample app entries*
+| Glass | Material UI | Classic |
+| :---: | :---: | :---: |
+| [![Control Center in Glass style](docs/screenshots/showcase/fenestra-glass.webp)](docs/screenshots/showcase/fenestra-glass.webp) | [![Control Center in Material UI style](docs/screenshots/showcase/fenestra-material.webp)](docs/screenshots/showcase/fenestra-material.webp) | [![Control Center in Classic style](docs/screenshots/showcase/fenestra-classic.webp)](docs/screenshots/showcase/fenestra-classic.webp) |
+| Translucent panels with adjustable highlights | Palette-aware tonal cards and pill controls | Solid, compact surfaces |
 
-<sub>Captured in a separate Niri 26.04 session with Quickshell 0.3.2 and a neutral demo background. The screenshots do not use the optional Niri-glass patch.</sub>
+Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set <style>` with `glass`, `material`, or `classic`.
 
-**Three styles, one shell.** Glass pairs translucent surfaces with Niri blur; Material UI uses tonal surfaces that follow your palette; Classic keeps surfaces solid. Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set <style>` with `glass`, `material`, or `classic`.
+[Glass and blur on stock Niri](docs/CONFIGURATION.md#liquid-glass) work without a patched compositor. [Live Control Center refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is an optional Niri-glass integration.
 
-[Stock Niri glass and blur](docs/CONFIGURATION.md#liquid-glass) work without a patched compositor. [Live Control Center refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is an optional Niri-glass integration.
+<sub>All screenshots show the running shell in an isolated Niri 26.04 session with Quickshell 0.3.2 and a neutral demo background. App entries, notifications and weather are demo data. The optional Niri-glass patch is not used. Click a screenshot to view it full-size.</sub>
 
 ## ✨ Features
 
