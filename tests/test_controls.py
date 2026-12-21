@@ -1,4 +1,5 @@
 """Registry consistency and opt-in Qt Quick contrast checks."""
+from itertools import product
 import json
 import os
 from pathlib import Path
@@ -27,18 +28,18 @@ def check_card(test, image):
     w, h = map(int, size.split())
 
     def pixel(x, y):
-        offset = 3 * (int(y * h / 208) * w + int(x * w / 384))
+        offset = 3 * (int(y * h / 448) * w + int(x * w / 568))
         return data[offset:offset + 3]
 
-    for x in (16, 200):
-        for y in (16, 120):
-            with test.subTest(image=image.name, x=x, y=y):
-                ink = pixel(x + 14, y + 36)
-                fill = pixel(x + 26, y + 36)
+    for x, y in product((16, 200, 384), (16, 112, 240, 336)):
+        with test.subTest(image=image.name, x=x, y=y):
+            fill = pixel(x + 30, y + 11)
+            for sample in (11, 19):
+                ink = pixel(x + sample, y + 11)
                 dark, light = sorted(map(luminance, (ink, fill)))
-                test.assertGreaterEqual((light + .05) / (dark + .05), 4.5, (ink, fill))
-                if x == 16:
-                    test.assertNotEqual(pixel(x + 1, y + 36), fill, "missing focus ring")
+                test.assertGreaterEqual((light + .05) / (dark + .05), 4.5, (ink, fill, sample))
+            if x == 16 and y in (16, 240):
+                test.assertNotEqual(pixel(x + 1, y + 44), fill, "missing focus ring")
 
 
 class ControlTests(unittest.TestCase):
@@ -67,11 +68,9 @@ class ControlTests(unittest.TestCase):
                        XDG_DATA_HOME=str(home / ".local/share"), FENESTRA_NIRI_GLASS="0")
             result = subprocess.run(["qs", "-p", str(script)], cwd=home, env=env,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                    text=True, timeout=60)
+                                    text=True, timeout=120)
             self.assertEqual(result.returncode, 0, result.stdout)
-            self.assertEqual(result.stdout.count("CARD_OK"), 24, result.stdout)
-            for style in ("glass", "material", "classic"):
-                for language in ("ru", "en"):
-                    for palette in ("light", "dark"):
-                        for opacity in (50, 75):
-                            check_card(self, home / f"{style}-{language}-{palette}-{opacity}.ppm")
+            self.assertEqual(result.stdout.count("CARD_OK"), 48, result.stdout)
+            for case in product(("glass", "material", "classic"), ("ru", "en"),
+                                ("light", "dark"), ("50", "75"), ("100", "150")):
+                check_card(self, home / ("-".join(case) + ".ppm"))

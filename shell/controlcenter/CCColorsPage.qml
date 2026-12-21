@@ -7,51 +7,20 @@ Flickable {
     id: pageColors
     property var cc: null
 
-    // Match keyboard rows to the grids even when the last row is incomplete.
-    function moveFocus(direction) {
-        const rows = []
-        function addGrid(start, grid) {
-            for (let i = 0; i < grid.count; i += grid.columns)
-                rows.push({ first: start + i, size: Math.min(grid.columns, grid.count - i) })
-        }
-        addGrid(0, styleGrid)
-        rows.push({ first: 3, size: 1 }, { first: 4, size: 2 })
-        addGrid(6, darkGrid)
-        addGrid(6 + darkGrid.count, lightGrid)
-        const index = cc.contentFocusIndex
-        const row = rows.findIndex(r => index >= r.first && index < r.first + r.size)
-        if (row < 0) return
-        const col = index - rows[row].first
-        if ((direction === "left" && !col) || (direction === "up" && !row)) {
-            cc.navZone = "sidebar"
-        } else if (direction === "left") {
-            cc.contentFocusIndex--
-        } else if (direction === "right") {
-            if (col + 1 < rows[row].size) cc.contentFocusIndex++
-        } else {
-            const next = rows[row + (direction === "up" ? -1 : 1)]
-            if (next) cc.contentFocusIndex = next.first + Math.min(col, next.size - 1)
+    // Resolve delegates on demand. A language change can replace them without changing count.
+    readonly property QtObject dynamicActions: QtObject {
+        readonly property int columns: 2
+        readonly property int count: dynamicGrid.count * columns
+        function itemAt(i) {
+            const tile = dynamicGrid.itemAt(Math.floor(i / columns))
+            return i % columns ? tile?.modeButton : tile
         }
     }
-
-    function revealFocus() {
-        if (!cc || cc.currentPage !== "colors" || cc.navZone !== "content") return
-        const i = cc.contentFocusIndex
-        const item = i < 3 ? styleGrid.itemAt(i) : i === 3 ? motionTile
-            : i < 6 ? dynamicGrid.itemAt(0) : i < 6 + darkGrid.count
-            ? darkGrid.itemAt(i - 6) : lightGrid.itemAt(i - 6 - darkGrid.count)
-        if (!item) return
-        const top = contentItem.mapFromItem(item, 0, 0).y
-        if (top < contentY + 4) contentY = Math.max(0, top - 4)
-        else if (top + item.height > contentY + height - 4)
-            contentY = Math.min(Math.max(0, contentHeight - height), top + item.height - height + 4)
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageColors
+        groups: [styleGrid, [motionTile], pageColors.dynamicActions, darkGrid, lightGrid]
     }
-
-    Connections {
-        target: pageColors.cc
-        function onContentFocusIndexChanged() { pageColors.revealFocus() }
-        function onNavZoneChanged() { pageColors.revealFocus() }
-    }
+    readonly property int presetStart: styleGrid.count + 1 + dynamicActions.count
 
                             anchors.fill: parent
                             clip: true
@@ -260,7 +229,8 @@ Flickable {
                                                 height: 24
                                                 spacing: 8
                                                 Text {
-                                                    width: 110
+                                                    id: sliderLabel
+                                                    width: Math.min(gs.width * 0.4, Math.round(110 * Math.max(1, FontConfig.scale)))
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: gs.label
                                                     color: cc.detailInk
@@ -270,7 +240,7 @@ Flickable {
                                                 }
                                                 Item {
                                                     id: track
-                                                    width: parent.width - 170
+                                                    width: Math.max(1, gs.width - sliderLabel.width - 44 - 2 * gs.spacing)
                                                     height: 20
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     property real ratio: Math.max(0, Math.min(1, (gs.value - gs.minVal) / Math.max(0.0001, gs.maxVal - gs.minVal)))
@@ -460,12 +430,17 @@ Flickable {
                                         model: cc.colorPresetsByMode("dynamic")
                                         tileDelegate: Rectangle {
                                             required property var modelData
+                                            id: dynamicTile
+                                            required property int index
+                                            readonly property alias modeButton: modeToggle
+                                            signal clicked()
+                                            onClicked: cc.applyColorPreset(modelData)
                                             Layout.preferredWidth: dynamicGrid.tileWidth
                                             Layout.preferredHeight: dynamicGrid.tileHeight
                                             width: dynamicGrid.tileWidth
                                             height: dynamicGrid.tileHeight
                                             radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 4
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 4 + 2 * dynamicTile.index
                                             color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, dynMouse.containsMouse) : Theme.chipFillHover
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
@@ -513,10 +488,17 @@ Flickable {
 
                                                 Rectangle {
                                                     Layout.alignment: Qt.AlignVCenter
-                                                    width: 52
-                                                    height: 24
+                                                    id: modeToggle
+                                                    signal clicked()
+                                                    onClicked: {
+                                                        cc.wallpaperColorMode = cc.wallpaperColorMode === "dark" ? "light" : "dark"
+                                                        cc.saveColorPresets()
+                                                        if (cc.activeColorPreset === dynamicTile.modelData.id) cc.applyColorPreset(dynamicTile.modelData)
+                                                    }
+                                                    width: Math.max(52, Math.ceil(48 * FontConfig.scale))
+                                                    height: Math.max(24, Math.ceil(20 * FontConfig.scale))
                                                     radius: 12
-                                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 5
+                                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 5 + 2 * dynamicTile.index
                                                     color: cc.wallpaperColorMode === "dark" ? (cc.activeColorPreset === modelData.id ? Theme.bg : Theme.chipFill) : Theme.yellow
                                                     border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
                                                     border.width: kbdFocused ? 2 : 1
@@ -529,11 +511,7 @@ Flickable {
                                                     MouseArea {
                                                         anchors.fill: parent
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            cc.wallpaperColorMode = (cc.wallpaperColorMode === "dark" ? "light" : "dark")
-                                                            cc.saveColorPresets()
-                                                            if (cc.activeColorPreset === modelData.id) cc.applyColorPreset(modelData)
-                                                        }
+                                                        onClicked: modeToggle.clicked()
                                                     }
                                                 }
                                             }
@@ -544,7 +522,7 @@ Flickable {
                                                 z: -1
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: cc.applyColorPreset(modelData)
+                                                onClicked: dynamicTile.clicked()
                                             }
                                         }
                                     }
@@ -570,12 +548,15 @@ Flickable {
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             required property int index
+                                            id: darkTile
+                                            signal clicked()
+                                            onClicked: cc.applyColorPreset(modelData)
                                             Layout.preferredWidth: darkGrid.tileWidth
                                             Layout.preferredHeight: darkGrid.tileHeight
                                             width: darkGrid.tileWidth
                                             height: darkGrid.tileHeight
                                             radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + 6
+                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + pageColors.presetStart
                                             color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cpdMouse.containsMouse) : Theme.chipFillHover
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
@@ -647,7 +628,7 @@ Flickable {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: cc.applyColorPreset(modelData)
+                                                onClicked: darkTile.clicked()
                                             }
                                         }
                                     }
@@ -673,12 +654,15 @@ Flickable {
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             required property int index
+                                            id: lightTile
+                                            signal clicked()
+                                            onClicked: cc.applyColorPreset(modelData)
                                             Layout.preferredWidth: lightGrid.tileWidth
                                             Layout.preferredHeight: lightGrid.tileHeight
                                             width: lightGrid.tileWidth
                                             height: lightGrid.tileHeight
                                             radius: 14
-                                            property int kbdOffset: 6 + cc.colorPresetsByMode("dark").length
+                                            property int kbdOffset: pageColors.presetStart + darkGrid.count
                                             property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + kbdOffset
                                             color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cplMouse.containsMouse) : Theme.chipFillHover
                                             border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
@@ -751,7 +735,7 @@ Flickable {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: cc.applyColorPreset(modelData)
+                                                onClicked: lightTile.clicked()
                                             }
                                         }
                                     }

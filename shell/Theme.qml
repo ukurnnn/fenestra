@@ -197,6 +197,13 @@ Item {
         return hovered ? emphasis(false, false, true) : chipFill
     }
 
+    function tileInk(selected, hovered, secondary) {
+        if (selected) return tileSelectedInk
+        if (glassEnabled) return fg.hslLightness > 0.5 ? "#ffffff" : "#101725"
+        if (hovered && !materialActive) return accentInk
+        return secondary ? fgMuted : fg
+    }
+
     readonly property real tileRadius: materialActive ? 16 : 14
     readonly property real tileHoverScale: motionEnabled ? 1.014 : 1
     readonly property real tilePressScale: motionEnabled ? 0.966 : 1

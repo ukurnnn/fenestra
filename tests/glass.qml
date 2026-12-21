@@ -2,6 +2,7 @@
 import QtQuick
 import Quickshell
 import "."
+import "controlcenter"
 
 ShellRoot {
     AppLauncher {
@@ -29,6 +30,15 @@ ShellRoot {
         for (const child of item.children) {
             const panel = panelFor(child)
             if (panel) return panel
+        }
+        return null
+    }
+
+    function selectedResult(item) {
+        if (item instanceof CCSearchResult && item.selected) return item
+        for (const child of item.children) {
+            const match = selectedResult(child)
+            if (match) return match
         }
         return null
     }
@@ -77,6 +87,19 @@ ShellRoot {
                 if (center.currentPage !== "fonts" || center.sectionId !== "colors" || !center.activeLoader.item) return
                 if (!center.expanded.colors) return
                 const fonts = center.activeLoader.item
+                center.navZone = "content"
+                const nav = fonts.gridNavigation
+                if (nav.count !== FontConfig.availableFonts.length + FontConfig.scalePresets.length + 1)
+                    return fail("font count")
+                nav.move("down")
+                if (center.contentFocusIndex !== nav.rows[0].size) return fail("font rows")
+                center.contentFocusIndex = nav.count - 1
+                if (fonts.contentY <= 0) return fail("scroll to reset")
+                nav.move("up")
+                if (center.contentFocusIndex !== nav.rows[nav.rows.length - 2].first)
+                    return fail("size row")
+                center.activateFocused()
+                if (FontConfig.scale !== nav.itemAt(center.contentFocusIndex).modelData) return fail("font size")
                 I18n.select("en")
                 if (center.activeLoader.item !== fonts) return fail("language reset page")
                 center.openPage("power")
@@ -99,14 +122,19 @@ ShellRoot {
                 center.navZone = "content"
                 const colors = center.activeLoader.item
                 center.contentFocusIndex = 0
-                colors.moveFocus("down")
+                for (let i = 0; i < colors.gridNavigation.count; ++i) {
+                    const target = colors.gridNavigation.itemAt(i)
+                    if (!(target instanceof Item) || typeof target.clicked !== "function")
+                        return fail("missing color action " + i)
+                }
+                colors.gridNavigation.move("down")
                 if (center.contentFocusIndex !== 3) return fail("motion focus")
                 center.activateFocused()
                 if (Theme.motionEnabled || Theme.motionLayout || Theme.motionFeedback) return fail("motion toggle")
-                colors.moveFocus("down")
-                colors.moveFocus("right")
+                colors.gridNavigation.move("down")
+                colors.gridNavigation.move("right")
                 if (center.contentFocusIndex !== 5) return fail("mode focus")
-                colors.moveFocus("down")
+                colors.gridNavigation.move("down")
                 if (center.contentFocusIndex < 6) return fail("preset focus")
                 Theme.setUiStyle("classic")
             } else if (step === 7) {
@@ -123,6 +151,21 @@ ShellRoot {
                 Theme.setGlassOpacity(0.83)
             } else if (step === 10) {
                 if (Theme.glassOpacity !== 0.83) return fail("slider")
+                FontConfig.scale = FontConfig.maxScale
+                center.openSearch("а")
+                center.searchCursor = center.searchResults.length - 1
+            } else if (step === 12) {
+                const row = selectedResult(center.contentItem)
+                if (!row || row.title !== center.searchResults[center.searchCursor].label)
+                    return fail("search selection")
+                let viewport = row.parent
+                while (viewport && !(viewport instanceof Flickable)) viewport = viewport.parent
+                if (!viewport) return fail("search viewport")
+                const top = row.mapToItem(viewport, 0, 0).y
+                if (top < -1 || top + row.height > viewport.height + 1)
+                    return fail("search scroll")
+                row.activated()
+                if (center.searchQuery !== "") return fail("search activation")
                 for (const page of center.pages) {
                     if (!center.openPage(page.id) || center.activeLoader.pageId !== page.id
                             || !center.activePage || center.activePage.cc !== center)

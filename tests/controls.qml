@@ -3,36 +3,61 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "."
+import "controlcenter"
 
 ShellRoot {
+    // Opaque samples decouple contrast checks from glyph antialiasing.
+    component InkSamples: Row {
+        x: 8
+        y: 8
+        spacing: 2
+        Rectangle { width: 6; height: 6; color: parent.parent.ink }
+        Rectangle { width: 6; height: 6; color: parent.parent.detailInk }
+    }
+
     PanelWindow {
-        implicitWidth: 384
-        implicitHeight: 208
+        implicitWidth: 568
+        implicitHeight: 448
         Rectangle {
             id: card
             anchors.fill: parent
             color: "black"
-            Rectangle { y: 104; width: 384; height: 104; color: "white" }
+            Rectangle { y: 224; width: 568; height: 224; color: "white" }
             GlassSurface {
                 anchors.fill: parent
                 readingSurface: true
                 enabled: false
                 Repeater {
                     id: tiles
-                    model: 4
+                    model: 6
                     CCTile {
-                        id: tile
                         required property int index
-                        x: 16 + (index % 2) * 184
-                        y: 16 + Math.floor(index / 2) * 104
+                        x: 16 + (index % 3) * 184
+                        y: 16 + Math.floor(index / 3) * 224
                         width: 168
-                        height: 72
-                        active: index % 2 === 1
-                        keyboardFocused: !active
+                        height: 88
+                        active: index % 3 === 1
+                        keyboardFocused: index % 3 === 0
+                        hovered: index % 3 === 2
                         text: I18n.t("Классика", "Classic")
+                        subtext: I18n.t("Оформление", "Appearance")
                         icon: "A"
-                        // Solid text-color sample, independent of font antialiasing.
-                        Rectangle { x: 10; y: 32; width: 8; height: 8; color: tile.ink }
+                        InkSamples {}
+                    }
+                }
+                Repeater {
+                    id: results
+                    model: 6
+                    CCSearchResult {
+                        required property int index
+                        x: 16 + (index % 3) * 184
+                        y: 112 + Math.floor(index / 3) * 224
+                        width: 168
+                        selected: index % 3 === 1
+                        hovered: index % 3 === 2
+                        title: I18n.t("Анимации интерфейса", "Interface animations")
+                        detail: I18n.t("Тема  ›  Цвета", "Theme  ›  Colors")
+                        InkSamples {}
                     }
                 }
             }
@@ -41,40 +66,44 @@ ShellRoot {
 
     Timer {
         id: cycle
-        interval: 100
+        interval: 60
         running: true
         repeat: true
         property int step: 0
         readonly property var styles: ["glass", "material", "classic"]
+        function fits(item) {
+            const column = item.children.find(child => child instanceof Column)
+            return column && column.height <= item.height
+                && !column.children.some(c => c.visible && c.truncated)
+        }
         onTriggered: {
             if (step === 0 && Theme.motionEnabled) return
             if (step % 2 === 0) {
-                Theme.uiStyle = styles[Math.floor(step / 8) % styles.length]
-                Theme.glassOpacity = step % 8 >= 4 ? 0.5 : 0.75
-                if (step === 24)
-                    Theme.matugenColors = ({ bg: "#fafafa", fg: "#20242b", surface: "#eeeeee",
-                                             surface1: "#dddddd", accent: "#193968" })
-                FontConfig.scale = step % 4 ? FontConfig.maxScale : 1
+                Theme.uiStyle = styles[Math.floor(step / 16) % styles.length]
+                Theme.glassOpacity = step % 16 >= 8 ? 0.5 : 0.75
+                if (step === 48)
+                    Theme.matugenColors = ({ bg: "#fafafa", fg: "#20242b", fgMuted: "#535864",
+                                             surface: "#eeeeee", surface1: "#dddddd", accent: "#193968" })
+                FontConfig.scale = step % 8 >= 4 ? FontConfig.maxScale : 1
                 I18n.language = step % 4 ? "en" : "ru"
                 step++
                 return
             }
             running = false
+            const name = Theme.uiStyle + "-" + I18n.language + (step >= 48 ? "-light" : "-dark")
+                + "-" + Math.round(100 * Theme.glassOpacity) + "-" + Math.round(100 * FontConfig.scale)
             for (let i = 0; i < tiles.count; ++i) {
-                const tile = tiles.itemAt(i)
-                const column = tile.children.find(child => child instanceof Column)
-                if (!column || column.height > tile.height || column.children.some(c => c.visible && c.truncated)) {
-                    console.error("Tile content clipped", i, Theme.uiStyle, I18n.language, FontConfig.scale)
+                const result = results.itemAt(i)
+                if (!fits(tiles.itemAt(i)) || !fits(result) || result.height > 112) {
+                    console.error("Clipped control", name, i)
                     Qt.quit()
                     return
                 }
             }
-            const name = Theme.uiStyle + "-" + I18n.language + (step >= 24 ? "-light" : "-dark")
-                + "-" + Math.round(100 * Theme.glassOpacity)
             card.grabToImage(result => {
                 if (result.saveToFile(Quickshell.env("HOME") + "/" + name + ".ppm"))
                     console.log("CARD_OK", name)
-                if (++cycle.step === 48) Qt.quit()
+                if (++cycle.step === 96) Qt.quit()
                 else cycle.running = true
             })
         }

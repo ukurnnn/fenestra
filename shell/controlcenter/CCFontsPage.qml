@@ -6,6 +6,10 @@ import ".."
 Flickable {
     id: pageFonts
     property var cc: null
+    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+        page: pageFonts
+        groups: [fontGrid, sizeGrid, resetGrid]
+    }
     anchors.fill: parent
     clip: true
     contentWidth: width
@@ -118,8 +122,8 @@ Flickable {
                 id: fontGrid
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: 150
-                tileHeight: 96
+                minTileWidth: Math.max(150, Math.ceil(155 * FontConfig.scale))
+                tileHeight: Math.max(96, Math.ceil(88 * FontConfig.scale))
                 model: FontConfig.availableFonts
                 tileDelegate: Rectangle {
                     id: fontTile
@@ -133,11 +137,16 @@ Flickable {
                     property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === index
                     readonly property bool hovered: fontMouse.containsMouse
                     property bool active: FontConfig.family === modelData.family
-                    readonly property bool onAccent: active || kbdFocused || (hovered && !Theme.materialActive)
-                    color: (active || kbdFocused || hovered) ? Theme.emphasis(active, kbdFocused, hovered) : Theme.chipFill
-                    border.color: kbdFocused ? Theme.accent2 : (active ? Theme.accent : Theme.chipFillHover)
+                    readonly property color ink: Theme.tileInk(active, hovered, false)
+                    signal clicked()
+                    onClicked: FontConfig.setFamily(modelData.family)
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.label
+                    Accessible.onPressAction: fontTile.clicked()
+                    color: Theme.tileFill(active, hovered)
+                    border.color: kbdFocused ? (active ? ink : Theme.accent) : (active ? Theme.accent : Theme.chipFillHover)
                     border.width: kbdFocused ? 2 : 1
-                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                    Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
                     Column {
                         anchors.centerIn: parent
@@ -147,7 +156,7 @@ Flickable {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "Aa 0123 󰕾"
-                            color: fontTile.onAccent ? Theme.accentInk : Theme.fg
+                            color: fontTile.ink
                             font.family: fontTile.modelData.family
                             font.pixelSize: Math.round((22) * FontConfig.scale)}
 
@@ -155,7 +164,7 @@ Flickable {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: fontTile.modelData.label
-                            color: fontTile.onAccent ? Theme.accentInk : Theme.fg
+                            color: fontTile.ink
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((11) * FontConfig.scale)
                             font.bold: true
@@ -166,7 +175,7 @@ Flickable {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: fontTile.modelData.note
-                            color: fontTile.onAccent ? Theme.accentInk : Theme.fgMuted
+                            color: Theme.tileInk(fontTile.active, fontTile.hovered, true)
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((9) * FontConfig.scale)
                             elide: Text.ElideRight
@@ -179,7 +188,7 @@ Flickable {
                         anchors.topMargin: 6
                         anchors.rightMargin: 8
                         text: fontTile.active ? "󰄬" : ""
-                        color: fontTile.onAccent ? Theme.accentInk : Theme.accent
+                        color: fontTile.ink
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((13) * FontConfig.scale)}
 
@@ -188,7 +197,7 @@ Flickable {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: FontConfig.setFamily(fontTile.modelData.family)
+                        onClicked: fontTile.clicked()
                     }
                 }
             }
@@ -227,40 +236,17 @@ Flickable {
                 minTileWidth: 84
                 tileHeight: 44
                 model: FontConfig.scalePresets
-                tileDelegate: Rectangle {
-                    id: sizeTile
+                tileDelegate: CCTile {
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: sizeGrid.tileWidth
                     Layout.preferredHeight: sizeGrid.tileHeight
                     width: sizeGrid.tileWidth
                     height: sizeGrid.tileHeight
-                    radius: 12
-                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === FontConfig.availableFonts.length + index
-                    readonly property bool hovered: szMouse.containsMouse
-                    property bool active: Math.abs(FontConfig.scale - modelData) < 0.001
-                    readonly property bool onAccent: active || kbdFocused || (hovered && !Theme.materialActive)
-                    color: (active || kbdFocused || hovered) ? Theme.emphasis(active, kbdFocused, hovered) : Theme.chipFill
-                    border.color: kbdFocused ? Theme.accent2 : (active ? Theme.accent : Theme.chipFillHover)
-                    border.width: kbdFocused ? 2 : 1
-                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: Math.round(sizeTile.modelData * 100) + "%"
-                        color: sizeTile.onAccent ? Theme.accentInk : Theme.fg
-                        font.family: FontConfig.family
-                        font.pixelSize: Math.round((12) * FontConfig.scale)
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        id: szMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: FontConfig.setScale(sizeTile.modelData)
-                    }
+                    keyboardFocused: pageFonts.gridNavigation.focused && cc.contentFocusIndex === fontGrid.count + index
+                    active: Math.abs(FontConfig.scale - modelData) < 0.001
+                    text: Math.round(modelData * 100) + "%"
+                    onClicked: FontConfig.setScale(modelData)
                 }
             }
         }
@@ -304,9 +290,12 @@ Flickable {
                 cursorShape: Qt.PointingHandCursor
                 function applyFrom(x) {
                     var f = Math.max(0, Math.min(1, x / sizeSlider.width))
-                    FontConfig.setScale(FontConfig.minScale + f * (FontConfig.maxScale - FontConfig.minScale))
+                    FontConfig.scale = FontConfig.minScale + f * (FontConfig.maxScale - FontConfig.minScale)
                 }
+                // Preview continuously, persist the final scale once per gesture.
                 onPressed: (mouse) => applyFrom(mouse.x)
+                onReleased: FontConfig.save()
+                onCanceled: FontConfig.save()
                 onPositionChanged: (mouse) => { if (pressed) applyFrom(mouse.x) }
             }
         }
@@ -320,7 +309,7 @@ Flickable {
                 anchors.top: parent.top
                 width: parent.width
                 minTileWidth: 150
-                tileHeight: 60
+                tileHeight: Math.max(68, Math.ceil(62 * FontConfig.scale))
                 maxColumns: 3
                 model: ["reset"]
                 tileDelegate: CCTile {
@@ -330,7 +319,7 @@ Flickable {
                     width: resetGrid.tileWidth
                     height: resetGrid.tileHeight
                     keyboardFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === FontConfig.availableFonts.length + FontConfig.scalePresets.length
-                    active: FontConfig.family === FontConfig.defaultFamily
+                    active: FontConfig.family === FontConfig.defaultFamily && FontConfig.scale === 1
                     icon: "󰑓"
                     text: I18n.t("Сбросить шрифт", "Reset font")
                     subtext: I18n.t("вернуть JetBrains Mono", "restore JetBrains Mono")

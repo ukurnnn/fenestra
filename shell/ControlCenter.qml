@@ -72,6 +72,8 @@ PanelWindow {
     // разделитель, плитки быстрого доступа, подсказка Esc), максимум 640.
     readonly property Loader activeLoader: pageRepeater.count ? pageRepeater.itemAt(pageIndex(currentPage)) : null
     readonly property Item activePage: activeLoader?.item ?? null
+    readonly property var gridNavigation: activePage && activePage.hasOwnProperty("gridNavigation")
+        ? activePage.gridNavigation : null
     readonly property real activePageContentHeight: {
         var it = root.activePage
         if (!it) return 0
@@ -173,6 +175,7 @@ PanelWindow {
         return out
     }
     onSearchQueryChanged: root.searchCursor = 0
+    onSearchResultsChanged: root.searchCursor = Math.max(0, Math.min(searchCursor, searchResults.length - 1))
     function labelForPage(id) {
         var entry = pages[pageIndex(id)]
         var group = entry.parentId ? pages[pageIndex(entry.parentId)] : entry
@@ -418,7 +421,6 @@ PanelWindow {
     function notifItemCount() { return 5 + (NotificationService.flatHistory ? NotificationService.flatHistory.length : 0) }
     function bluetoothItemCount() { return 3 + (BluetoothService.devices ? BluetoothService.devices.length : 0) }
     function barItemCount() { return 4 }
-    function colorsItemCount() { return 6 + colorPresetsByMode("dark").length + colorPresetsByMode("light").length }
 
     function generalQuickColumns() {
         var item = root.activePage
@@ -430,6 +432,7 @@ PanelWindow {
     }
 
     function contentCount(pageId) {
+        if (gridNavigation && pageId === currentPage) return gridNavigation.count
         if (pageId === "network") return netItemCount()
         if (pageId === "audio") return audioItemCount()
         if (pageId === "display") return 1
@@ -438,8 +441,6 @@ PanelWindow {
         if (pageId === "bar") return barItemCount()
         if (pageId === "dock") return 5 + (DockConfig.availableApps || []).length
         if (pageId === "widgets") return 17
-        if (pageId === "colors") return colorsItemCount()
-        if (pageId === "fonts") return FontConfig.availableFonts.length + FontConfig.scalePresets.length + 1
         if (pageId === "updates") return 2 + (UpdatesService.packages ? UpdatesService.packages.length : 0)
         if (pageId === "power") return 5
         if (pageId === "general") return 11
@@ -463,6 +464,14 @@ PanelWindow {
     }
 
     function activateFocused() {
+        if (gridNavigation) {
+            const item = gridNavigation.itemAt(contentFocusIndex)
+            if (!item || !item.enabled) return
+            // AbstractButton.click() also toggles a checkable control.
+            if (typeof item.click === "function") item.click()
+            else item.clicked()
+            return
+        }
         var idx = contentFocusIndex
         if (currentPage === "network") {
             if (idx === 0) refreshNetwork()
@@ -546,31 +555,6 @@ PanelWindow {
             else if (idx === 14) WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
             else if (idx === 15) WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
             else if (idx === 16) WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
-        } else if (currentPage === "colors") {
-            var dyn = colorPresetsByMode("dynamic")
-            var darks = colorPresetsByMode("dark")
-            var lights = colorPresetsByMode("light")
-            if (idx === 0) Theme.setUiStyle("glass")
-            else if (idx === 1) Theme.setUiStyle("classic")
-            else if (idx === 2) Theme.setUiStyle("material")
-            else if (idx === 3) Theme.setSheenEnabled(!Theme.motionEnabled)
-            else if (idx === 4 && dyn.length > 0) {
-                applyColorPreset(dyn[0])
-            } else if (idx === 5) {
-                wallpaperColorMode = (wallpaperColorMode === "dark" ? "light" : "dark")
-                saveColorPresets()
-                if (activeColorPreset === "wallpaper" && dyn.length > 0) applyColorPreset(dyn[0])
-            } else {
-                var ci = idx - 6
-                if (ci >= 0 && ci < darks.length) applyColorPreset(darks[ci])
-                else if (ci >= darks.length && ci < darks.length + lights.length) applyColorPreset(lights[ci - darks.length])
-            }
-        } else if (currentPage === "fonts") {
-            var fnts = FontConfig.availableFonts
-            var sp = FontConfig.scalePresets
-            if (idx >= 0 && idx < fnts.length) FontConfig.setFamily(fnts[idx].family)
-            else if (idx >= fnts.length && idx < fnts.length + sp.length) FontConfig.setScale(sp[idx - fnts.length])
-            else if (idx === fnts.length + sp.length) FontConfig.reset()
         } else if (currentPage === "updates") {
             if (idx === 0) UpdatesService.refresh()
             else if (idx === 1) UpdatesService.upgrade()
@@ -1648,6 +1632,19 @@ PanelWindow {
                 return
             }
 
+            if (root.gridNavigation) {
+                const key = event.key
+                const direction = key === Qt.Key_Left || key === Qt.Key_H ? "left"
+                    : key === Qt.Key_Right || key === Qt.Key_L ? "right"
+                    : key === Qt.Key_Up || key === Qt.Key_K ? "up"
+                    : key === Qt.Key_Down || key === Qt.Key_J ? "down" : ""
+                if (direction) {
+                    root.gridNavigation.move(direction)
+                    event.accepted = true
+                    return
+                }
+            }
+
             var idx = root.contentFocusIndex
             function clampIdx(i) { return Math.max(0, Math.min(count - 1, i)) }
 
@@ -1656,11 +1653,7 @@ PanelWindow {
                 else if (root.currentPage === "dock") idx = idx - 1
                 else if (root.currentPage === "network" && idx === 1) idx = 0
                 else if (root.currentPage === "bar" && idx > 0) idx = idx - 1
-                else if (root.currentPage === "colors" && root.activePage) {
-                    root.activePage.moveFocus("left")
-                    event.accepted = true
-                    return
-                } else if (root.currentPage === "general") {
+                else if (root.currentPage === "general") {
                     var gqL = root.generalQuickColumns()
                     var gsL = root.generalSettingsColumns()
                     if (idx <= 1) { root.navZone = "sidebar"; event.accepted = true; return }
@@ -1687,11 +1680,7 @@ PanelWindow {
                 if (root.currentPage === "dock" && idx < 5) idx = (idx + 1) % 5
                 else if (root.currentPage === "dock") idx = clampIdx(idx + 1)
                 else if (root.currentPage === "bar" && idx < 3) idx = idx + 1
-                else if (root.currentPage === "colors" && root.activePage) {
-                    root.activePage.moveFocus("right")
-                    event.accepted = true
-                    return
-                } else if (root.currentPage === "general") {
+                else if (root.currentPage === "general") {
                     var gqR = root.generalQuickColumns()
                     var gsR = root.generalSettingsColumns()
                     if (idx === 0) idx = 1
@@ -1718,10 +1707,6 @@ PanelWindow {
                     else idx = 4
                 } else if (root.currentPage === "bar") {
                     root.navZone = "sidebar"
-                    event.accepted = true
-                    return
-                } else if (root.currentPage === "colors" && root.activePage) {
-                    root.activePage.moveFocus("up")
                     event.accepted = true
                     return
                 } else if (root.currentPage === "general") {
@@ -1761,10 +1746,6 @@ PanelWindow {
                     else idx = clampIdx(idx + 1)
                 } else if (root.currentPage === "bar") {
                     idx = clampIdx(idx + 1)
-                } else if (root.currentPage === "colors" && root.activePage) {
-                    root.activePage.moveFocus("down")
-                    event.accepted = true
-                    return
                 } else if (root.currentPage === "general") {
                     var gqD = root.generalQuickColumns()
                     var gsD = root.generalSettingsColumns()
@@ -1860,7 +1841,7 @@ PanelWindow {
             spacing: 12
             Rectangle {
                 id: sidebarRect
-                Layout.preferredWidth: 190
+                Layout.preferredWidth: Math.round(190 + 96 * Math.max(0, FontConfig.scale - 1))
                 Layout.fillHeight: true
                 radius: 14
                 color: root.useGlassLayer ? root.groupFill : Theme.glassCard
@@ -1938,11 +1919,9 @@ PanelWindow {
                                         event.accepted = true
                                     } else if (event.key === Qt.Key_Down && root.searchResults.length > 0) {
                                         root.searchCursor = (root.searchCursor + 1) % root.searchResults.length
-                                        navFlick.ensureSearchVisible()
                                         event.accepted = true
                                     } else if (event.key === Qt.Key_Up && root.searchResults.length > 0) {
                                         root.searchCursor = (root.searchCursor - 1 + root.searchResults.length) % root.searchResults.length
-                                        navFlick.ensureSearchVisible()
                                         event.accepted = true
                                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                         if (root.searchResults.length > 0)
@@ -1953,6 +1932,8 @@ PanelWindow {
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width
+                                    elide: Text.ElideRight
                                     visible: searchInput.text === ""
                                     text: I18n.t("Поиск настроек", "Search settings")
                                     color: root.detailInk
@@ -1998,6 +1979,7 @@ PanelWindow {
                             onTriggered: navFlick.revealingGroup = ""
                         }
                         onContentHeightChanged: {
+                            if (root.searchQuery) Qt.callLater(ensureSearchVisible)
                             if (revealingGroup && root.searchQuery === "")
                                 ensureActiveVisible(revealingGroup)
                         }
@@ -2031,6 +2013,7 @@ PanelWindow {
                         Connections {
                             target: root
                             function onCurrentPageChanged() { Qt.callLater(navFlick.ensureActiveVisible) }
+                            function onSearchCursorChanged() { Qt.callLater(navFlick.ensureSearchVisible) }
                             function onSearchQueryChanged() {
                                 navFlick.revealingGroup = ""
                                 navFlick.contentY = 0
@@ -2039,10 +2022,14 @@ PanelWindow {
                         }
 
                         function ensureSearchVisible() {
-                            var top = searchCol.children[0].height + searchCol.spacing + root.searchCursor * (44 + searchCol.spacing)
-                            if (top < navFlick.contentY) navFlick.contentY = top
-                            else if (top + 44 > navFlick.contentY + navFlick.height)
-                                navFlick.contentY = top + 44 - navFlick.height
+                            if (!root.searchQuery) return
+                            searchCol.forceLayout()
+                            const item = searchRows.itemAt(root.searchCursor)
+                            if (!item) return
+                            const top = item.y
+                            const bottom = top + item.height
+                            if (top < contentY) contentY = top
+                            else if (bottom > contentY + height) contentY = Math.min(top, bottom - height)
                         }
 
                         Column {
@@ -2142,6 +2129,7 @@ PanelWindow {
 
                         Column {
                             id: searchCol
+                            onPositioningComplete: if (visible) Qt.callLater(navFlick.ensureSearchVisible)
                             width: parent.width
                             spacing: 6
                             visible: root.searchQuery !== ""
@@ -2165,57 +2153,17 @@ PanelWindow {
                             }
 
                             Repeater {
+                                id: searchRows
                                 model: root.searchResults
-                                delegate: Rectangle {
-                                    id: searchItem
+                                delegate: CCSearchResult {
                                     required property var modelData
                                     required property int index
-                                    width: parent.width
-                                    height: 44
-                                    radius: 10
-                                    readonly property bool selected: index === root.searchCursor
-                                    readonly property bool hov: searchMouse.containsMouse
-                                    readonly property bool accentHover: hov && !Theme.materialActive
-                                    color: Theme.tileFill(selected, hov)
-                                    border.color: selected ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.surface1)
-                                    border.width: selected ? 2 : 1
-                                    Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
-
-                                    Column {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 8
-                                        spacing: 1
-
-                                        Text {
-                                            width: parent.width
-                                            text: searchItem.modelData.label
-                                            color: searchItem.selected ? Theme.tileSelectedInk : searchItem.accentHover ? Theme.accentInk : root.labelInk
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round((11) * FontConfig.scale)
-                                            font.bold: true
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            width: parent.width
-                                            text: root.labelForPage(searchItem.modelData.page)
-                                            color: searchItem.selected ? Theme.tileSelectedInk : searchItem.accentHover ? Theme.accentInk : root.detailInk
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round((9) * FontConfig.scale)
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: searchMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onEntered: root.searchCursor = searchItem.index
-                                        onClicked: root.gotoSearchResult(searchItem.modelData.page)
-                                    }
+                                    width: searchCol.width
+                                    title: modelData.label
+                                    detail: root.labelForPage(modelData.page)
+                                    selected: index === root.searchCursor
+                                    onPointed: root.searchCursor = index
+                                    onActivated: root.gotoSearchResult(modelData.page)
                                 }
                             }
                         }
@@ -2301,7 +2249,7 @@ PanelWindow {
                             anchors.top: parent.top
                             width: parent.width
                             minTileWidth: 96
-                            tileHeight: 56
+                            tileHeight: Math.max(56, Math.ceil(46 * FontConfig.scale))
                             spacing: 12
                             maxColumns: 6
                             model: ["wifi", "bt", "dnd", "mic", "profile"]

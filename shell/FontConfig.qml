@@ -106,6 +106,8 @@ Item {
 
     FileView {
         id: cfgFile
+        atomicWrites: true
+        onSaveFailed: error => console.warn("Cannot save font-config.json", error)
         path: root.configPath
         preload: true
         watchChanges: true
@@ -122,6 +124,7 @@ Item {
         }
 
         onLoadFailed: function(error) {
+            ensureDir.running = true
             root.family = root.defaultFamily
         }
 
@@ -129,20 +132,12 @@ Item {
     }
 
     Process {
-        id: saveProc
-        command: ["bash", "-c", "true"]
-        running: false
+        id: ensureDir
+        command: ["mkdir", "-p", root.configDir]
     }
 
     function save() {
-        try {
-            var obj = { configVersion: root.configVersion, family: root.family, scale: root.scale }
-            var json = JSON.stringify(obj).replace(/'/g, "'\\''")
-            var dir = root.configDir.replace(/'/g, "'\\''")
-            var path = root.configPath.replace(/'/g, "'\\''")
-            saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
-            saveProc.running = true
-        } catch (e) {
-        }
+        const obj = { configVersion: root.configVersion, family: root.family, scale: root.scale }
+        cfgFile.setText(JSON.stringify(obj, null, 2) + "\n")
     }
 }

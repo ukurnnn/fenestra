@@ -5,17 +5,15 @@ import ".."
 Rectangle {
     id: tile
 
-    readonly property bool clearGlass: Theme.controlCenterRefraction
-    readonly property color ink: active ? Theme.tileSelectedInk
-        : clearGlass ? "#ffffff" : onAccent ? Theme.accentInk : Theme.fg
+    readonly property color ink: Theme.tileInk(active, hovered, false)
+    readonly property color detailInk: Theme.tileInk(active, hovered, true)
     property string text: ""
     property string subtext: ""
     property string icon: ""
     property int iconPixelSize: 18
     property bool active: false
     property bool keyboardFocused: false
-    readonly property bool hovered: tileMouse.containsMouse
-    readonly property bool onAccent: tile.active || (tile.hovered && !Theme.materialActive)
+    property bool hovered: tileMouse.containsMouse
 
     signal clicked()
 
@@ -82,7 +80,7 @@ Rectangle {
             wrapMode: Text.Wrap
             maximumLineCount: 1
             elide: Text.ElideRight
-            color: tile.clearGlass || tile.onAccent ? tile.ink : Theme.fgMuted
+            color: tile.detailInk
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)}
     }
