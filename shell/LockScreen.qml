@@ -108,11 +108,11 @@ ShellRoot {
                 id: surface
 
                 readonly property real uiScale: Math.max(0.75, Math.min(1.35, Math.min(width / 1440, height / 900)))
-                color: Theme.obsidianActive ? Theme.solidBg : Theme.bg
+                color: Theme.materialActive ? Theme.solidBg : Theme.bg
 
                 Rectangle {
                     anchors.fill: parent
-                    color: Theme.obsidianActive ? Theme.solidBg : Theme.bg
+                    color: Theme.materialActive ? Theme.solidBg : Theme.bg
                 }
 
                 ColumnLayout {

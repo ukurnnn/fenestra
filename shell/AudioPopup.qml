@@ -504,7 +504,7 @@ PopupWindow {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: (root.sink && root.sink === modelData) ? "󰄬" : "󰓃"
-                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
+                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
 
@@ -513,7 +513,7 @@ PopupWindow {
                                                     width: 88
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(modelData)
-                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fg
+                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -686,7 +686,7 @@ PopupWindow {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: (root.source && root.source === modelData) ? "󰄬" : "󰍬"
-                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
+                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
 
@@ -695,7 +695,7 @@ PopupWindow {
                                                     width: 88
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(modelData)
-                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fg
+                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight

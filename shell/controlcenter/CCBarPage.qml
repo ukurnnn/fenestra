@@ -95,7 +95,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 12
-                                    color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
+                                    color: Theme.glassEnabled ? Theme.chipFill : Theme.bg
                                     border.color: Theme.chipFillHover
                                     implicitHeight: barPreviewHint.implicitHeight + 16
 
@@ -172,7 +172,7 @@ Flickable {
                                                         property string sectionId: sectionCard.sectionId
                                                         width: secInner.width
                                                         radius: 10
-                                                        color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFillHover : Theme.bg
+                                                        color: Theme.glassEnabled ? Theme.chipFillHover : Theme.bg
                                                         border.color: Theme.chipFillHover
                                                         border.width: 1
                                                         implicitHeight: modCol.implicitHeight + 14
@@ -290,8 +290,8 @@ Flickable {
                                                                             Row {
                                                                                 anchors.centerIn: parent
                                                                                 spacing: 4
-                                                                                Text { text: modelData.icon; color: active ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                                                                Text { width: 34; text: modelData.label; color: active ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
+                                                                                Text { text: modelData.icon; color: active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                                                                Text { width: 34; text: modelData.label; color: active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
                                                                             }
 
                                                                             MouseArea {

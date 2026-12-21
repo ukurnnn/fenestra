@@ -39,18 +39,18 @@
 </tr>
 </table>
 
-The same bar in three interface styles (`qs ipc call style set <name>` or Control Center → Theme):
+Three interface styles (`qs ipc call style set <name>` or Control Center → Theme):
 
-| Glass | Classic | Obsidian |
+| Glass | Classic | Material UI |
 |---|---|---|
-| ![glass](docs/screenshots/style-glass.png) | ![classic](docs/screenshots/style-classic.png) | ![obsidian](docs/screenshots/style-obsidian.png) |
+| ![glass](docs/screenshots/style-glass.png) | ![classic](docs/screenshots/style-classic.png) | Tonal surfaces and rounded controls · `style set material` |
 
 ## ✨ Features
 
 - **🧩 Bar**: islands, dynamic island, monolithic and full-width styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
 - **🚀 Launcher**: frecency ranking, keyboard-driven; searches windows, apps, calculator, unit converter, clipboard history
 - **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, updates, colors, power; settings search (`Ctrl+F`)
-- **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and Niri blur), classic, obsidian; Matugen palettes, colors from your wallpaper
+- **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and Niri blur), classic, Material UI; Matugen palettes, colors from your wallpaper
 - **🔊 Audio & media**: PipeWire devices, headphone battery, MPRIS popup, Cava visualizer, OSD
 - **🔔 Notifications**: popups and history grouped by app; manual and scheduled DND
 - **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs), lock screen (`WlSessionLock` + PAM), screenshots and screen recording

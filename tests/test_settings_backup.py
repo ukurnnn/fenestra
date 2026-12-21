@@ -55,7 +55,8 @@ class SanitizeTests(unittest.TestCase):
 
     def test_ui_style_infers_style_from_legacy_fields(self):
         d = self.defaults("ui-style.json")
-        self.assertEqual(sb.sanitize("ui-style.json", {"glassPreset": "obsidian"}, d)["uiStyle"], "obsidian")
+        for legacy in ({"glassPreset": "obsidian"}, {"uiStyle": "obsidian"}, {"uiStyle": "material"}):
+            self.assertEqual(sb.sanitize("ui-style.json", legacy, d)["uiStyle"], "material")
         self.assertEqual(sb.sanitize("ui-style.json", {"glassEnabled": True}, d)["uiStyle"], "glass")
         self.assertEqual(sb.sanitize("ui-style.json", {"glassEnabled": False}, d)["uiStyle"], "classic")
         self.assertEqual(sb.sanitize("ui-style.json", {"uiStyle": "neon"}, d)["uiStyle"], "classic")

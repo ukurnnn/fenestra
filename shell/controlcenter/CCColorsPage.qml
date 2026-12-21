@@ -109,7 +109,7 @@ Flickable {
                                             height: 32
                                             radius: 8
                                             visible: cc.themeApplyBusy || cc.themeApplyStatus !== "" || cc.themeApplyMessage !== ""
-                                            color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
+                                            color: Theme.glassEnabled ? Theme.chipFill : Theme.bg
                                             border.color: cc.themeApplyBusy ? Theme.accent : (cc.themeApplyStatus === "error" ? Theme.red : Theme.green)
                                             border.width: 1
 
@@ -162,7 +162,7 @@ Flickable {
                                         model: [
                                             { id: "glass", icon: "󰂵" },
                                             { id: "classic", icon: "󰘔" },
-                                            { id: "obsidian", icon: "󰸉" }
+                                            { id: "material", icon: "󰸉" }
                                         ]
                                         tileDelegate: CCTile {
                                             required property var modelData
@@ -173,7 +173,7 @@ Flickable {
                                             keyboardFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
                                             active: Theme.uiStyle === modelData.id
                                             icon: modelData.icon
-                                            text: modelData.id === "glass" ? I18n.t("Стекло", "Glass") : (modelData.id === "classic" ? I18n.t("Классика", "Classic") : I18n.t("Обсидиан", "Obsidian"))
+                                            text: modelData.id === "glass" ? I18n.t("Стекло", "Glass") : (modelData.id === "classic" ? I18n.t("Классика", "Classic") : "Material UI")
                                             onClicked: Theme.setUiStyle(modelData.id)
                                         }
                                     }
@@ -310,7 +310,7 @@ Flickable {
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
-                                                            color: active ? Theme.onAccent : cc.labelInk
+                                                            color: active ? Theme.accentInk : cc.labelInk
                                                             font.family: FontConfig.family
                                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                                             font.bold: active
@@ -376,7 +376,7 @@ Flickable {
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
-                                                            color: enabledFlag ? Theme.onAccent : cc.labelInk
+                                                            color: enabledFlag ? Theme.accentInk : cc.labelInk
                                                             font.family: FontConfig.family
                                                             font.pixelSize: Math.round((10) * FontConfig.scale)}
 
@@ -434,7 +434,7 @@ Flickable {
                                                 Text {
                                                     Layout.alignment: Qt.AlignVCenter
                                                     text: "󰸉"
-                                                    color: cc.activeColorPreset === modelData.id ? Theme.onAccent : Theme.accent
+                                                    color: cc.activeColorPreset === modelData.id ? Theme.accentInk : Theme.accent
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((18) * FontConfig.scale)}
 
@@ -448,7 +448,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.labelInk
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -460,7 +460,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.detailInk
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -570,7 +570,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.labelInk
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -582,7 +582,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.detailInk
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -591,7 +591,7 @@ Flickable {
                                                     Layout.alignment: Qt.AlignVCenter
                                                     visible: cc.activeColorPreset === modelData.id
                                                     text: "󰄬"
-                                                    color: Theme.onAccent
+                                                    color: Theme.accentInk
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((12) * FontConfig.scale)}
                                             }
@@ -674,7 +674,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.labelInk
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -686,7 +686,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.onAccent : cc.detailInk
+                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -695,7 +695,7 @@ Flickable {
                                                     Layout.alignment: Qt.AlignVCenter
                                                     visible: cc.activeColorPreset === modelData.id
                                                     text: "󰄬"
-                                                    color: Theme.onAccent
+                                                    color: Theme.accentInk
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((12) * FontConfig.scale)}
                                             }

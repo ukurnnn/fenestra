@@ -127,7 +127,7 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             radius: 12
-                            color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
+                            color: Theme.glassEnabled ? Theme.chipFill : Theme.bg
                             border.color: Theme.chipFillHover; border.width: 1
                         }
 
@@ -158,8 +158,8 @@ PanelWindow {
                                     Column {
                                         anchors.centerIn: parent
                                         spacing: 1
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                     }
                                     MouseArea {
                                         anchors.fill: parent
@@ -236,12 +236,12 @@ PanelWindow {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: modelData.icon
-                                    color: holdArea.containsMouse ? Theme.onAccent : (modelData.dangerous ? Theme.red : Theme.accent)
+                                    color: holdArea.containsMouse ? Theme.accentInk : (modelData.dangerous ? Theme.red : Theme.accent)
                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                 Text {
                                     width: parent.width
                                     text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : modelData.label
-                                    color: holdArea.containsMouse ? Theme.onAccent : Theme.fgMuted
+                                    color: holdArea.containsMouse ? Theme.accentInk : Theme.fgMuted
                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                     elide: Text.ElideRight
                                     horizontalAlignment: Text.AlignHCenter

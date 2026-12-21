@@ -88,17 +88,17 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 | Field | Type | Description |
 |---|---|---|
 | `uiStyleVersion` | number | Config schema version (current: `6`). |
-| `uiStyle` | string | Interface style: `glass`, `classic`, or `obsidian`. |
+| `uiStyle` | string | Interface style: `glass`, `classic`, or `material`. |
 | `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
 | `glassAdaptive` | boolean | Adjust glass density using palette contrast and blur state without sampling the desktop. Defaults to `true`. |
 | `glassBlur`, `sheenEnabled` | boolean | Glass effects toggles. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
-Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "obsidian"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
+Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "material"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
 
 ### Liquid Glass
 
-Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Obsidian keep their solid surfaces.
+Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Material UI keep their solid surfaces. Run `qs ipc call style set material` for rounded controls and tonal surfaces that follow the current palette. Older Obsidian settings migrate to Material UI automatically.
 
 Fenestra draws the panel material in `GlassSurface.qml` with `native.frag.qsb`. The brightest reflections fall on opposite corners. The panel tint responds to text lightness and the opacity setting, and a soft shadow extends beyond the panel without changing the input or blur region. Niri supplies background blur. The shell does not install a background layer, capture the desktop or replace player controls. Old `glassSilk` settings are ignored.
 

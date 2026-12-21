@@ -169,13 +169,13 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "󰖙"
-                                color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.onAccent : Theme.fg
+                                color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.accentInk : Theme.fg
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((28) * FontConfig.scale)}
                             Text {
                                 width: parent.width
                                 text: "Mocha"
-                                color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.onAccent : Theme.fgMuted
+                                color: (mochaMa.containsMouse || root.focusIndex === 0 || Theme.current === "mocha") ? Theme.accentInk : Theme.fgMuted
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((12) * FontConfig.scale)
                                 elide: Text.ElideRight
@@ -211,13 +211,13 @@ PanelWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "󰖚"
-                                color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.onAccent : Theme.fg
+                                color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.accentInk : Theme.fg
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((28) * FontConfig.scale)}
                             Text {
                                 width: parent.width
                                 text: "Latte"
-                                color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.onAccent : Theme.fgMuted
+                                color: (latteMa.containsMouse || root.focusIndex === 1 || Theme.current === "latte") ? Theme.accentInk : Theme.fgMuted
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((12) * FontConfig.scale)
                                 elide: Text.ElideRight

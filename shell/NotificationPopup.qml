@@ -147,7 +147,7 @@ PanelWindow {
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: "󰄬"
-                                            color: actionArea.containsMouse ? Theme.onAccent : Theme.accent
+                                            color: actionArea.containsMouse ? Theme.accentInk : Theme.accent
                                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                         Text {
                                             id: actionText
@@ -155,7 +155,7 @@ PanelWindow {
                                             width: 88
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.text || modelData.identifier || I18n.actionFallback
-                                            color: actionArea.containsMouse ? Theme.onAccent : Theme.fg
+                                            color: actionArea.containsMouse ? Theme.accentInk : Theme.fg
                                             font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }

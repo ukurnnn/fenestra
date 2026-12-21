@@ -60,9 +60,9 @@ def sanitize(name, obj, defaults):
     if name == "ui-style.json":
         out["uiStyleVersion"] = UI_STYLE_VERSION
         style = obj.get("uiStyle")
-        if style not in ("glass", "classic", "obsidian"):
-            if obj.get("glassPreset") == "obsidian":
-                style = "obsidian"
+        if style not in ("glass", "classic", "material"):
+            if style == "obsidian" or obj.get("glassPreset") == "obsidian":
+                style = "material"
             else:
                 style = "glass" if obj.get("glassEnabled") is True else "classic"
         out["uiStyle"] = style

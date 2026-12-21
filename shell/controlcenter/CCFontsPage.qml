@@ -37,7 +37,7 @@ Flickable {
         Rectangle {
             width: parent.width
             radius: 12
-            color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
+            color: Theme.glassEnabled ? Theme.chipFill : Theme.bg
             border.color: Theme.chipFillHover
             border.width: 1
             implicitHeight: previewCol.implicitHeight + 20
@@ -140,7 +140,7 @@ Flickable {
                     property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === index
                     readonly property bool hovered: fontMouse.containsMouse
                     property bool active: FontConfig.family === modelData.family
-                    readonly property bool onAccent: active || kbdFocused || (hovered && !Theme.obsidianActive)
+                    readonly property bool onAccent: active || kbdFocused || (hovered && !Theme.materialActive)
                     color: (active || kbdFocused || hovered) ? Theme.emphasis(active, kbdFocused, hovered) : Theme.chipFill
                     border.color: kbdFocused ? Theme.accent2 : (active ? Theme.accent : Theme.chipFillHover)
                     border.width: kbdFocused ? 2 : 1
@@ -154,7 +154,7 @@ Flickable {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "Aa 0123 󰕾"
-                            color: fontTile.onAccent ? Theme.onAccent : Theme.fg
+                            color: fontTile.onAccent ? Theme.accentInk : Theme.fg
                             font.family: fontTile.modelData.family
                             font.pixelSize: Math.round((22) * FontConfig.scale)}
 
@@ -162,7 +162,7 @@ Flickable {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: fontTile.modelData.label
-                            color: fontTile.onAccent ? Theme.onAccent : Theme.fg
+                            color: fontTile.onAccent ? Theme.accentInk : Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((11) * FontConfig.scale)
                             font.bold: true
@@ -173,7 +173,7 @@ Flickable {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: fontTile.modelData.note
-                            color: fontTile.onAccent ? Theme.onAccent : Theme.fgMuted
+                            color: fontTile.onAccent ? Theme.accentInk : Theme.fgMuted
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((9) * FontConfig.scale)
                             elide: Text.ElideRight
@@ -186,7 +186,7 @@ Flickable {
                         anchors.topMargin: 6
                         anchors.rightMargin: 8
                         text: fontTile.active ? "󰄬" : ""
-                        color: fontTile.onAccent ? Theme.onAccent : Theme.accent
+                        color: fontTile.onAccent ? Theme.accentInk : Theme.accent
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((13) * FontConfig.scale)}
 
@@ -246,7 +246,7 @@ Flickable {
                     property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === FontConfig.availableFonts.length + index
                     readonly property bool hovered: szMouse.containsMouse
                     property bool active: Math.abs(FontConfig.scale - modelData) < 0.001
-                    readonly property bool onAccent: active || kbdFocused || (hovered && !Theme.obsidianActive)
+                    readonly property bool onAccent: active || kbdFocused || (hovered && !Theme.materialActive)
                     color: (active || kbdFocused || hovered) ? Theme.emphasis(active, kbdFocused, hovered) : Theme.chipFill
                     border.color: kbdFocused ? Theme.accent2 : (active ? Theme.accent : Theme.chipFillHover)
                     border.width: kbdFocused ? 2 : 1
@@ -255,7 +255,7 @@ Flickable {
                     Text {
                         anchors.centerIn: parent
                         text: Math.round(sizeTile.modelData * 100) + "%"
-                        color: sizeTile.onAccent ? Theme.onAccent : Theme.fg
+                        color: sizeTile.onAccent ? Theme.accentInk : Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((12) * FontConfig.scale)
                         font.bold: true

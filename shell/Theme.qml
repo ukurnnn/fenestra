@@ -119,21 +119,32 @@ Item {
         mauve: "#cba6f7", pink: "#f5c2e7", teal: "#94e2d5", sky: "#89dceb"
     })
 
-    readonly property int uiRadius: 14
-    readonly property color solidBg: Qt.rgba(11 / 255, 13 / 255, 20 / 255, 1)
-    readonly property color solidSurface: Qt.rgba(18 / 255, 20 / 255, 29 / 255, 1)
-    readonly property color solidSurface1: Qt.rgba(27 / 255, 30 / 255, 41 / 255, 1)
-    readonly property color solidBorder: Qt.rgba(200 / 255, 207 / 255, 221 / 255, 0.18)
-    readonly property color solidBorderStrong: Qt.rgba(223 / 255, 229 / 255, 241 / 255, 0.28)
+    // Material surfaces inherit the palette hue, with separate tone levels
+    // for the canvas, cards, and interactive controls.
+    readonly property color paletteBg: color("bg")
+    readonly property color paletteAccent: color("accent")
+    readonly property bool materialLight: paletteBg.hslLightness >= 0.5
+    readonly property color materialSeed: paletteAccent.hslSaturation < 0.08 ? "#6750a4" : paletteAccent
+    function tone(light, dark, saturation) {
+        return Qt.hsla(materialSeed.hslHue, saturation, materialLight ? light : dark, 1)
+    }
+    readonly property color solidBg: tone(0.984, 0.072, 0.18)
+    readonly property color solidSurface: tone(0.949, 0.118, 0.16)
+    readonly property color solidSurface1: tone(0.907, 0.173, 0.16)
+    readonly property color solidBorder: tone(0.813, 0.30, 0.12)
+    readonly property color solidBorderStrong: tone(0.48, 0.62, 0.10)
+    readonly property color primaryContainer: tone(0.88, 0.254, 0.46)
+    readonly property color containerInk: tone(0.18, 0.917, 0.56)
+    readonly property color materialPrimary: tone(0.265, 0.803, Math.min(0.7, materialSeed.hslSaturation))
 
-    property color bg:        root.obsidianActive ? root.solidBg : color("bg")
-    property color surface:   root.obsidianActive ? root.solidSurface : color("surface")
-    property color surface1:  root.obsidianActive ? root.solidSurface1 : color("surface1")
-    property color overlay:   color("overlay")
-    property color fg:        color("fg")
-    property color fgMuted:   color("fgMuted")
-    property color accent:    color("accent")
-    property color accent2:   color("accent2")
+    property color bg:        materialActive ? solidBg : paletteBg
+    property color surface:   materialActive ? solidSurface : color("surface")
+    property color surface1:  materialActive ? solidSurface1 : color("surface1")
+    property color overlay:   materialActive ? solidBorderStrong : color("overlay")
+    property color fg:        materialActive ? tone(0.12, 0.925, 0.12) : color("fg")
+    property color fgMuted:   materialActive ? tone(0.326, 0.762, 0.10) : color("fgMuted")
+    property color accent:    materialActive ? materialPrimary : paletteAccent
+    property color accent2:   materialActive ? tone(0.31, 0.765, 0.25) : color("accent2")
     property color green:     color("green")
     property color yellow:    color("yellow")
     property color orange:    color("orange")
@@ -144,7 +155,7 @@ Item {
     property color sky:       color("sky")
 
     property string uiStyle: "classic"
-    readonly property bool obsidianActive: root.uiStyle === "obsidian"
+    readonly property bool materialActive: root.uiStyle === "material"
     readonly property bool glassEnabled: root.uiStyle === "glass"
     property real glassOpacity: 0.75
     readonly property bool controlCenterRefraction: glassEnabled && glassBlur
@@ -189,8 +200,8 @@ Item {
     }
 
     function migrateUiStyle(obj) {
-        if (obj.uiStyle === "glass" || obj.uiStyle === "classic" || obj.uiStyle === "obsidian") return obj.uiStyle
-        if (obj.glassPreset === "obsidian") return "obsidian"
+        if (obj.uiStyle === "glass" || obj.uiStyle === "classic" || obj.uiStyle === "material") return obj.uiStyle
+        if (obj.uiStyle === "obsidian" || obj.glassPreset === "obsidian") return "material"
         return obj.glassEnabled === true ? "glass" : "classic"
     }
 
@@ -207,7 +218,7 @@ Item {
                 root._uiStyleSanitized = true
             }
             if (obj.uiStyle !== undefined && obj.uiStyle !== "glass"
-                    && obj.uiStyle !== "classic" && obj.uiStyle !== "obsidian")
+                    && obj.uiStyle !== "classic" && obj.uiStyle !== "material")
                 root._uiStyleSanitized = true
 
             // v3 → v4: убраны зерно, сила размытия и px-ширина кромки;
@@ -246,7 +257,6 @@ Item {
             }
 
             root.uiStyle = root.migrateUiStyle(obj)
-            if (root.glassPreset === "obsidian") root.glassPreset = "balanced"
 
             if (fromDefault || v < root.uiStyleVersion || root._uiStyleSanitized) root.saveUiStyle()
             return true
@@ -320,12 +330,12 @@ Item {
     }
 
     function setUiStyle(id) {
-        root.uiStyle = (id === "glass" || id === "classic" || id === "obsidian") ? id : "glass"
+        root.uiStyle = (id === "glass" || id === "classic" || id === "material") ? id : "glass"
         saveUiStyle()
     }
 
     function emphasis(active, focused, hovered) {
-        if (root.glassEnabled && !root.obsidianActive) {
+        if (root.glassEnabled) {
             // Стекло: активное состояние — тонированное стекло, наведение —
             // более светлое прозрачное стекло; сплошной акцент не используется.
             if (active || focused)
@@ -335,13 +345,13 @@ Item {
             return root.chipFill
         }
         if (active || focused) return root.accent
-        if (hovered) return root.obsidianActive ? root.surface1 : root.accent
+        if (hovered) return root.materialActive ? root.chipFillHover : root.accent
         return root.surface1
     }
 
     // Цвет текста/иконки на акцентной заливке: в классике тёмный на сплошном
     // акценте, в стекле — светлый (заливка полупрозрачная).
-    readonly property color onAccent: root.glassEnabled && !root.obsidianActive ? root.fg : root.bg
+    readonly property color accentInk: root.glassEnabled ? root.fg : root.bg
 
     // Полупрозрачный цвет для стеклянных заливок (акцент, опасные действия).
     function glassTint(c, alpha) {
@@ -349,30 +359,30 @@ Item {
     }
 
     // Заливка основной кнопки: в стекле — полупрозрачное тонированное
-    // стекло, в classic/obsidian — сплошной акцент.
+    // стекло, в classic/material — сплошной акцент.
     function accentButton(hovered) {
         var c = hovered ? root.accent2 : root.accent
-        return root.glassEnabled && !root.obsidianActive
+        return root.glassEnabled
             ? Qt.rgba(c.r, c.g, c.b, hovered ? 0.55 : 0.42)
             : c
     }
 
     // Заливка наведения на нейтральную кнопку: в стекле — светлое стекло,
-    // в classic/obsidian — акцент.
+    // в classic/material — акцент.
     function hoverButton() {
-        return root.glassEnabled && !root.obsidianActive
+        return root.glassEnabled
             ? Qt.rgba(1, 1, 1, Math.min(0.16, 0.16 * root.glassOpacity))
             : root.accent
     }
 
     // Заливка опасной кнопки (сброс, удаление): в стекле — прозрачный красный.
     function dangerButton(hovered) {
-        return root.glassEnabled && !root.obsidianActive
+        return root.glassEnabled
             ? Qt.rgba(root.red.r, root.red.g, root.red.b, hovered ? 0.62 : 0.48)
             : (hovered ? Qt.darker(root.red, 1.12) : root.red)
     }
 
-    function hoverAccent() { return root.obsidianActive ? root.fg : root.accent }
+    function hoverAccent() { return root.materialActive ? root.fg : root.accent }
 
     function setGlassOpacity(v) { root.glassOpacity = clampValue(v, 0.5, 1.0); root.glassPreset = ""; saveUiStyle() }
     function setGlassHighlightStrength(v) { root.glassHighlightStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; saveUiStyle() }
@@ -414,22 +424,22 @@ Item {
             Math.max(0, Math.min(0.8, alpha * root.glassHighlightStrength)))
     }
 
-    property color glassPanel: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
-    property color glassPanelStrong: root.obsidianActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
-    property color glassCard: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.07)) : surface)
-    property color glassCardHover: root.obsidianActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : surface1)
-    property color glassIsland: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
-    property color glassBorder: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.24) : "transparent")
-    property color glassBorderStrong: root.obsidianActive ? root.solidBorderStrong : (root.glassEnabled ? root.glassLine(0.40) : surface1)
-    property color glassHighlight: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.55) : "transparent")
-    property color glassHighlightSoft: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.18) : "transparent")
-    readonly property color glassEdge: root.obsidianActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.32) : "transparent")
-    readonly property color glassInnerGlow: root.obsidianActive ? "transparent" : (root.glassEnabled ? root.glassSpec(0.20) : "transparent")
-    readonly property color glassPanelSoft: root.obsidianActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.06)) : surface)
+    property color glassPanel: root.materialActive ? root.solidBg : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
+    property color glassPanelStrong: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
+    property color glassCard: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.07)) : surface)
+    property color glassCardHover: root.materialActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : surface1)
+    property color glassIsland: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
+    property color glassBorder: root.materialActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.24) : "transparent")
+    property color glassBorderStrong: root.materialActive ? root.solidBorderStrong : (root.glassEnabled ? root.glassLine(0.40) : surface1)
+    property color glassHighlight: (root.glassEnabled ? root.glassSpec(0.55) : "transparent")
+    property color glassHighlightSoft: (root.glassEnabled ? root.glassSpec(0.18) : "transparent")
+    readonly property color glassEdge: root.materialActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.32) : "transparent")
+    readonly property color glassInnerGlow: (root.glassEnabled ? root.glassSpec(0.20) : "transparent")
+    readonly property color glassPanelSoft: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.06)) : surface)
     // Подложки элементов на стекле (плитки и карточки ЦУ, попапы): лёгкий
-    // нейтральный белый без цветовой тонировки. В classic/obsidian — прежние цвета.
-    property color chipFill: root.obsidianActive ? root.surface : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.06, 0.06 * root.glassOpacity)) : root.surface)
-    property color chipFillHover: root.obsidianActive ? root.surface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.10, 0.09 * root.glassOpacity)) : root.surface1)
+    // нейтральный белый без цветовой тонировки. В classic/material — прежние цвета.
+    property color chipFill: root.materialActive ? root.surface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.06, 0.06 * root.glassOpacity)) : root.surface)
+    property color chipFillHover: root.materialActive ? root.tone(0.855, 0.235, 0.18) : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.10, 0.09 * root.glassOpacity)) : root.surface1)
 
     Behavior on chipFill       { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }
     Behavior on chipFillHover  { ColorAnimation { duration: 250; easing.type: Easing.InOutQuad } }

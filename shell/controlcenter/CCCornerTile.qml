@@ -9,7 +9,7 @@ Rectangle {
     property bool active: false
     property bool keyboardFocused: false
     readonly property bool hovered: cornerMouse.containsMouse
-    readonly property bool onAccent: tile.active || tile.keyboardFocused || (tile.hovered && !Theme.obsidianActive)
+    readonly property bool onAccent: tile.active || tile.keyboardFocused || (tile.hovered && !Theme.materialActive)
     readonly property color highlight: Theme.emphasis(tile.active, tile.keyboardFocused, tile.hovered)
 
     signal clicked()
@@ -60,7 +60,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 8
         text: tile.label(tile.corner)
-        color: tile.onAccent ? Theme.onAccent : Theme.fg
+        color: tile.onAccent ? Theme.accentInk : Theme.fg
         font.family: FontConfig.family
         font.pixelSize: Math.round((10) * FontConfig.scale)}
 

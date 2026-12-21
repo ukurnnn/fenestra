@@ -50,7 +50,7 @@ Flickable {
             Text {
                 anchors.centerIn: parent
                 text: WidgetConfig.editMode ? I18n.t("Завершить редактирование", "Finish editing") : I18n.t("Редактировать виджеты", "Edit widgets")
-                color: WidgetConfig.editMode ? Theme.onAccent : Theme.fg
+                color: WidgetConfig.editMode ? Theme.accentInk : Theme.fg
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((11) * FontConfig.scale)
                 font.bold: true

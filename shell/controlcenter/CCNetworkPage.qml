@@ -75,14 +75,14 @@ Flickable {
                                                 Layout.preferredHeight: 26
                                                 radius: 8
                                                 visible: cc.netConnType === "wifi" && cc.netSsid !== "" && !cc.netActionBusy
-                                                color: forgetNetMouse.containsMouse ? (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassTint(Theme.red, 0.52) : Theme.red) : Theme.chipFillHover
+                                                color: forgetNetMouse.containsMouse ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red) : Theme.chipFillHover
                                                 border.color: Theme.chipFillHover
                                                 border.width: 1
                                                 Behavior on color { ColorAnimation { duration: 130 } }
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: I18n.t("Забыть", "Forget")
-                                                    color: forgetNetMouse.containsMouse ? Theme.onAccent : Theme.fgMuted
+                                                    color: forgetNetMouse.containsMouse ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 MouseArea {
                                                     id: forgetNetMouse
@@ -105,7 +105,7 @@ Flickable {
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: "󰒓"
-                                                    color: (openNetBtn.kbFocus || openNetMouse.containsMouse) ? Theme.onAccent : Theme.fg
+                                                    color: (openNetBtn.kbFocus || openNetMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                                 MouseArea { id: openNetMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cc.openAndClose(cc.networkPopup) }
                                             }
@@ -208,24 +208,24 @@ Flickable {
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                                                     text: (parent.pendingConnect || parent.pendingDisconnect) ? "󰑓" : cc.netSignalIcon(modelData.signal)
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.green
+                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.green
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                                                     text: modelData.ssid
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.fg
+                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                                                     text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.t("Открытая", "Open")
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
+                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
                                                     text: parent.pendingConnect ? I18n.t("Подключение…", "Connecting…") : (parent.pendingDisconnect ? I18n.t("Отключение…", "Disconnecting…") : (modelData.inUse ? I18n.t("Подключено · ", "Connected · ") + modelData.signal + "%" : modelData.signal + "%"))
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
+                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                             }

@@ -65,12 +65,12 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: "󰌌"
-                                                    color: actionTile.active ? Theme.onAccent : Theme.accent
+                                                    color: actionTile.active ? Theme.accentInk : Theme.accent
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel
-                                                    color: actionTile.active ? Theme.onAccent : Theme.fgMuted
+                                                    color: actionTile.active ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -87,13 +87,13 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: "󰌌"
-                                                    color: actionTile.active ? Theme.onAccent : Theme.accent
+                                                    color: actionTile.active ? Theme.accentInk : Theme.accent
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel
-                                                    color: actionTile.active ? Theme.onAccent : Theme.fgMuted
+                                                    color: actionTile.active ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
@@ -149,12 +149,12 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
-                                                    color: active ? Theme.onAccent : Theme.accent
+                                                    color: active ? Theme.accentInk : Theme.accent
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
-                                                    color: active ? Theme.onAccent : Theme.fgMuted
+                                                    color: active ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -171,13 +171,13 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: modelData.icon
-                                                    color: active ? Theme.onAccent : Theme.accent
+                                                    color: active ? Theme.accentInk : Theme.accent
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
-                                                    color: active ? Theme.onAccent : Theme.fgMuted
+                                                    color: active ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
@@ -543,12 +543,12 @@ Flickable {
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: modelData.icon
-                                                    color: active ? Theme.onAccent : Theme.accent
+                                                    color: active ? Theme.accentInk : Theme.accent
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
                                                     text: modelData.label
-                                                    color: active ? Theme.onAccent : Theme.fgMuted
+                                                    color: active ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                     horizontalAlignment: Text.AlignHCenter
@@ -565,13 +565,13 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
                                                     text: modelData.icon
-                                                    color: active ? Theme.onAccent : (modelData.idx === 10 ? Theme.red : Theme.accent)
+                                                    color: active ? Theme.accentInk : (modelData.idx === 10 ? Theme.red : Theme.accent)
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
                                                     text: modelData.label
-                                                    color: active ? Theme.onAccent : Theme.fgMuted
+                                                    color: active ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }

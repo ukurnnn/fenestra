@@ -275,7 +275,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: parent.dayNum
-                            color: parent.isCurrentDay ? Theme.onAccent : Theme.fg
+                            color: parent.isCurrentDay ? Theme.accentInk : Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((13) * FontConfig.scale)
                             font.bold: parent.isCurrentDay
@@ -339,7 +339,7 @@ PanelWindow {
                 Text {
                     anchors.centerIn: parent
                     text: I18n.t("Сегодня", "Today")
-                    color: todayArea.containsMouse ? Theme.onAccent : Theme.fg
+                    color: todayArea.containsMouse ? Theme.accentInk : Theme.fg
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((12) * FontConfig.scale)}
 

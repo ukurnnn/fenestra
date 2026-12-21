@@ -553,7 +553,7 @@ PopupWindow {
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: root.signalIcon(modelData.signal)
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.green
+                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.green
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((14) * FontConfig.scale)}
 
@@ -562,7 +562,7 @@ PopupWindow {
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.ssid
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fg
+                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((11) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -573,7 +573,7 @@ PopupWindow {
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.openNetwork
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
+                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -584,7 +584,7 @@ PopupWindow {
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.inUse ? I18n.t("Подключено", "Connected") : modelData.signal + "%"
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
+                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -636,13 +636,13 @@ PopupWindow {
 
                         Text {
                             text: root.wifiEnabled ? "󰖩" : "󰖪"
-                            color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
+                            color: settingsMouse.containsMouse ? Theme.accentInk : Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((13) * FontConfig.scale)}
 
                         Text {
                             text: root.wifiEnabled ? I18n.t("Выключить Wi-Fi", "Disable Wi-Fi") : I18n.t("Включить Wi-Fi", "Enable Wi-Fi")
-                            color: settingsMouse.containsMouse ? Theme.onAccent : Theme.fg
+                            color: settingsMouse.containsMouse ? Theme.accentInk : Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((12) * FontConfig.scale)}
                     }

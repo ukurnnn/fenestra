@@ -58,7 +58,7 @@ Rectangle {
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(12 * FontConfig.scale)
                 font.bold: tab.index === tabsBar.activeIndex
-                color: font.bold ? Theme.onAccent : mouse.containsMouse ? Theme.fg : Theme.fgMuted
+                color: font.bold ? Theme.accentInk : mouse.containsMouse ? Theme.fg : Theme.fgMuted
             }
             MouseArea {
                 id: mouse

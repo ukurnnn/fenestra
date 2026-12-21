@@ -52,11 +52,11 @@ ShellRoot {
         target: "style"
         function set(name: string): string {
             var v = String(name).toLowerCase()
-            if (v === "glass" || v === "classic" || v === "obsidian") Theme.setUiStyle(v)
+            if (v === "glass" || v === "classic" || v === "material") Theme.setUiStyle(v)
             return Theme.uiStyle
         }
         function cycle(): string {
-            var order = ["glass", "classic", "obsidian"]
+            var order = ["glass", "classic", "material"]
             var i = order.indexOf(Theme.uiStyle)
             Theme.setUiStyle(order[(i + 1) % order.length])
             return Theme.uiStyle

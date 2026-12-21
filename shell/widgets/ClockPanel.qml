@@ -151,7 +151,7 @@ PanelWindow {
     }
 
     // Фон панели — общий GlassSurface по текущему стилю темы (стекло/
-    // классика/обсидиан) + композитный blur. Локальный фон не рисуем.
+    // классика/Material UI) + композитный blur. Локальный фон не рисуем.
     readonly property bool showGlass: !(root.minimal && !WidgetConfig.editMode)
 
     BackgroundEffect.blurRegion: Region {

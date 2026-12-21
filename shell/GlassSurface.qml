@@ -12,7 +12,8 @@ Item {
     property color edge: Theme.glassEdge
     property color innerGlow: Theme.glassInnerGlow
     property real radius: 20
-    readonly property real effectiveRadius: Theme.obsidianActive ? Theme.uiRadius : root.radius
+    readonly property real effectiveRadius: Theme.materialActive && !root.notch && root.radius > 0
+        ? Math.min(width / 2, height / 2, height <= 56 ? height / 2 : 24) : root.radius
     property int borderWidth: 1
     property bool highlight: true
     property bool readingSurface: false
@@ -31,8 +32,8 @@ Item {
     // Bar islands opt out; panels/popups opt in to keep the theme color fades.
     property bool animateColor: false
 
-    // Стекло включается стилем темы; classic/obsidian остаются сплошными.
-    readonly property bool glass: Theme.glassEnabled && !Theme.obsidianActive
+    // Стекло включается стилем темы; classic/material остаются сплошными.
+    readonly property bool glass: Theme.glassEnabled
     readonly property bool shaderActive: glass && GraphicsInfo.api !== GraphicsInfo.Software
                                           && lens.status !== ShaderEffect.Error
                                           && width > 0 && height > 0

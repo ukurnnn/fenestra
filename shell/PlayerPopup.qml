@@ -417,7 +417,7 @@ PopupWindow {
                                 anchors.centerIn: parent
                                 width: Math.min(implicitWidth, parent.width - 12)
                                 text: modelData.identity || "player"
-                                color: root.player === modelData ? Theme.onAccent : Theme.fgMuted
+                                color: root.player === modelData ? Theme.accentInk : Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                 font.bold: root.player === modelData
                                 elide: Text.ElideRight
@@ -663,7 +663,7 @@ PopupWindow {
                                 anchors.centerIn: parent
                                 anchors.horizontalCenterOffset: (root.player && root.player.isPlaying) ? 0 : 1
                                 text: root.player && root.player.isPlaying ? "󰏤" : "󰐊"
-                                color: Theme.onAccent
+                                color: Theme.accentInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((24) * FontConfig.scale)}
                             MouseArea {
                                 id: playBtn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

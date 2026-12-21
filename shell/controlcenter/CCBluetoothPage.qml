@@ -38,8 +38,8 @@ ColumnLayout {
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: BluetoothService.powered ? "󰂯" : "󰂲"; color: BluetoothService.powered ? Theme.onAccent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? I18n.t("Вкл", "On") : I18n.t("Выкл", "Off"); color: BluetoothService.powered ? Theme.onAccent : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: BluetoothService.powered ? "󰂯" : "󰂲"; color: BluetoothService.powered ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter; text: BluetoothService.powered ? I18n.t("Вкл", "On") : I18n.t("Выкл", "Off"); color: BluetoothService.powered ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                         }
                                         MouseArea { id: btPowerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: BluetoothService.togglePower() }
                                     }
@@ -54,12 +54,12 @@ ColumnLayout {
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 text: BluetoothService.scanning ? "󰑓" : "󰂰"
-                                                color: BluetoothService.scanning ? Theme.onAccent : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : (BluetoothService.powered ? Theme.fg : Theme.fgMuted))
+                                                color: BluetoothService.scanning ? Theme.accentInk : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : (BluetoothService.powered ? Theme.fg : Theme.fgMuted))
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter; width: 70; horizontalAlignment: Text.AlignHCenter
                                                 text: BluetoothService.scanning ? I18n.t("Остановить", "Stop") : I18n.t("Поиск", "Scan")
-                                                color: BluetoothService.scanning ? Theme.onAccent : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : Theme.fgMuted)
+                                                color: BluetoothService.scanning ? Theme.accentInk : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.fg : Theme.fgMuted)
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                             }
                                         }

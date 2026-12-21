@@ -153,7 +153,7 @@ PanelWindow {
         { page: "widgets", label: I18n.t("Размер статистики", "Statistics size"), kw: "масштаб статистики размер" },
         { page: "widgets", label: I18n.t("Сбросить положение", "Reset position"), kw: "расположение виджетов reset" },
         { page: "colors", label: I18n.t("Тема", "Theme"), kw: "цвета палитра theme colors import export profile palette импорт экспорт профиль оформление" },
-        { page: "colors", label: I18n.t("Стиль интерфейса", "Interface style"), kw: "стекло glass classic obsidian стиль ui" },
+        { page: "colors", label: I18n.t("Стиль интерфейса", "Interface style"), kw: "стекло glass classic material ui материал стиль ui" },
         { page: "colors", label: I18n.t("Автоподбор цветов", "Automatic colors"), kw: "matugen обои waypaper динамическая палитра" },
         { page: "colors", label: I18n.t("Пресеты цветов", "Color presets"), kw: "catppuccin nord gruvbox dracula палитры" },
         { page: "colors", label: I18n.t("Размытие и прозрачность", "Blur and transparency"), kw: "blur auto contrast glass прозрачность стекло эффект автоконтраст" },
@@ -564,7 +564,7 @@ PanelWindow {
             var lights = colorPresetsByMode("light")
             if (idx === 0) Theme.setUiStyle("glass")
             else if (idx === 1) Theme.setUiStyle("classic")
-            else if (idx === 2) Theme.setUiStyle("obsidian")
+            else if (idx === 2) Theme.setUiStyle("material")
             else if (idx === 3 && dyn.length > 0) {
                 applyColorPreset(dyn[0])
             } else if (idx === 4) {
@@ -1906,7 +1906,7 @@ PanelWindow {
                 radius: 14
                 color: root.useGlassLayer ? root.groupFill : Theme.glassCard
                 border.color: Theme.glassBorder
-                border.width: Theme.glassEnabled && !Theme.obsidianActive ? 1 : 0
+                border.width: Theme.glassEnabled ? 1 : 0
                 // Высоту панели задаёт контент страницы или sidebarMinHeight;
                 // сам список навигации при нехватке места скроллится.
                 implicitHeight: 0
@@ -1932,7 +1932,7 @@ PanelWindow {
                         bottomPadding: 4
                     }
 
-                    Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface1 }
+                    Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled ? Theme.glassBorder : Theme.surface1 }
 
                     // Поиск по настройкам: фильтрует индекс и открывает нужную страницу.
                     Rectangle {
@@ -1941,7 +1941,7 @@ PanelWindow {
                         height: 34
                         radius: 10
                         color: searchInput.activeFocus ? Theme.chipFillHover : Theme.chipFill
-                        border.color: searchInput.activeFocus ? Theme.accent : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.chipFillHover)
+                        border.color: searchInput.activeFocus ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.chipFillHover)
                         border.width: searchInput.activeFocus ? 2 : 1
                         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -1965,7 +1965,7 @@ PanelWindow {
                                 width: parent.width - 46
                                 color: root.labelInk
                                 selectionColor: Theme.accent
-                                selectedTextColor: Theme.onAccent
+                                selectedTextColor: Theme.accentInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((11) * FontConfig.scale)
                                 clip: true
@@ -2133,8 +2133,9 @@ PanelWindow {
                                         y: 1 + (menuRow.height - root.menuHeight) * 0.5
                                         width: parent.width - x
                                         height: root.menuHeight - 2
-                                        radius: 10
-                                        color: menuRow.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                        radius: Theme.materialActive ? height / 2 : 10
+                                        color: menuRow.active ? (Theme.materialActive ? Theme.primaryContainer
+                                            : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22))
                                             : sideMouse.containsMouse ? Theme.chipFillHover : "transparent"
                                         Behavior on color { ColorAnimation { duration: 130 } }
                                         RowLayout {
@@ -2146,14 +2147,14 @@ PanelWindow {
                                                 Layout.preferredWidth: 18
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: menuRow.modelData.icon
-                                                color: menuRow.active ? Theme.accent : root.labelInk
+                                                color: menuRow.active ? (Theme.materialActive ? Theme.containerInk : Theme.accent) : root.labelInk
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(16 * FontConfig.scale)
                                             }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: menuRow.modelData.title
-                                                color: menuRow.active || sideMouse.containsMouse ? root.labelInk : root.detailInk
+                                                color: menuRow.active && Theme.materialActive ? Theme.containerInk : menuRow.active || sideMouse.containsMouse ? root.labelInk : root.detailInk
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(12 * FontConfig.scale)
                                                 font.bold: menuRow.active
@@ -2216,7 +2217,7 @@ PanelWindow {
                                     readonly property bool selected: index === root.searchCursor
                                     readonly property bool hov: searchMouse.containsMouse
                                     color: (selected || hov) ? Theme.emphasis(false, false, hov) : Theme.chipFill
-                                    border.color: selected ? Theme.accent : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface1)
+                                    border.color: selected ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.surface1)
                                     border.width: selected ? 2 : 1
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -2231,7 +2232,7 @@ PanelWindow {
                                         Text {
                                             width: parent.width
                                             text: searchItem.modelData.label
-                                            color: (searchItem.selected || searchItem.hov) ? Theme.onAccent : root.labelInk
+                                            color: (searchItem.selected || searchItem.hov) ? Theme.accentInk : root.labelInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((11) * FontConfig.scale)
                                             font.bold: true
@@ -2240,7 +2241,7 @@ PanelWindow {
                                         Text {
                                             width: parent.width
                                             text: root.labelForPage(searchItem.modelData.page)
-                                            color: (searchItem.selected || searchItem.hov) ? Theme.onAccent : root.detailInk
+                                            color: (searchItem.selected || searchItem.hov) ? Theme.accentInk : root.detailInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((9) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -2311,15 +2312,15 @@ PanelWindow {
                         Rectangle {
                             width: 28; height: 28; radius: 8
                             color: closeArea.containsMouse
-                                ? (Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassTint(Theme.red, 0.52) : Theme.red)
+                                ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red)
                                 : Theme.chipFill
-                            border.color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : "transparent"
-                            border.width: Theme.glassEnabled && !Theme.obsidianActive ? 1 : 0
+                            border.color: Theme.glassEnabled ? Theme.glassBorder : "transparent"
+                            border.width: Theme.glassEnabled ? 1 : 0
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
-                                color: closeArea.containsMouse ? Theme.onAccent : root.detailInk
+                                color: closeArea.containsMouse ? Theme.accentInk : root.detailInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                             MouseArea {
                                 id: closeArea
@@ -2329,7 +2330,7 @@ PanelWindow {
                         }
                     }
 
-                    Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.glassBorder : Theme.surface }
+                    Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled ? Theme.glassBorder : Theme.surface }
 
                     Item {
                         width: parent.width
@@ -2699,7 +2700,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: root.wifiDialogBusy ? I18n.t("Подключение…", "Connecting…") : I18n.t("Подключиться", "Connect")
-                                color: root.wifiDialogBusy ? Theme.fgMuted : Theme.onAccent
+                                color: root.wifiDialogBusy ? Theme.fgMuted : Theme.accentInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }
                             MouseArea {
@@ -2893,7 +2894,7 @@ PanelWindow {
                                 text: root.settingsDialogMode === "reset"
                                     ? (root.settingsBusy ? I18n.t("Сброс…", "Resetting…") : I18n.t("Сбросить", "Reset"))
                                     : (root.settingsBusy ? I18n.t("Импорт…", "Importing…") : I18n.t("Импортировать", "Import"))
-                                color: root.settingsBusy ? Theme.fgMuted : Theme.onAccent
+                                color: root.settingsBusy ? Theme.fgMuted : Theme.accentInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }
                             MouseArea {
@@ -3103,7 +3104,7 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: I18n.t("Сохранить", "Save")
-                                color: Theme.onAccent
+                                color: Theme.accentInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
                             }
                             MouseArea {

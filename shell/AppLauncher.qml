@@ -1014,7 +1014,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     visible: iconSource === "" || appIcon.status === Image.Error
                                     text: glyph
-                                    color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fg
+                                    color: index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
                             }
@@ -1030,7 +1030,7 @@ PanelWindow {
                                     Text {
                                         Layout.fillWidth: true
                                         text: isApp ? (modelData.app.name || "") : (modelData.title || "")
-                                        color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fg
+                                        color: index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                         font.bold: true
@@ -1047,7 +1047,7 @@ PanelWindow {
                                             id: badgeText
                                             anchors.centerIn: parent
                                             text: modelData.badge || ""
-                                            color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fgMuted
+                                            color: index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((8) * FontConfig.scale)
                                             font.bold: true
@@ -1059,7 +1059,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     visible: text !== ""
                                     text: isApp ? (modelData.app.genericName || modelData.app.comment || "") : (modelData.subtitle || "")
-                                    color: index === resultsList.currentIndex ? Theme.onAccent : Theme.fgMuted
+                                    color: index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((9) * FontConfig.scale)
                                     elide: Text.ElideRight

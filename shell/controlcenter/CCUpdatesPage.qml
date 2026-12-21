@@ -49,7 +49,7 @@ Flickable {
         Rectangle {
             width: parent.width
             radius: 12
-            color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
+            color: Theme.glassEnabled ? Theme.chipFill : Theme.bg
             border.color: Theme.chipFillHover
             border.width: 1
             implicitHeight: statusRow.implicitHeight + 24
@@ -125,14 +125,14 @@ Flickable {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: UpdatesService.checking ? "󰑓" : "󰑞"
-                        color: (checkBtn.hov || checkBtn.kbd) ? Theme.onAccent : Theme.accent
+                        color: (checkBtn.hov || checkBtn.kbd) ? Theme.accentInk : Theme.accent
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((14) * FontConfig.scale)
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: I18n.t("Проверить", "Check")
-                        color: (checkBtn.hov || checkBtn.kbd) ? Theme.onAccent : Theme.fg
+                        color: (checkBtn.hov || checkBtn.kbd) ? Theme.accentInk : Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((12) * FontConfig.scale)
                         font.bold: true
@@ -165,14 +165,14 @@ Flickable {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰇚"
-                        color: UpdatesService.hasUpdates ? Theme.onAccent : Theme.fgMuted
+                        color: UpdatesService.hasUpdates ? Theme.accentInk : Theme.fgMuted
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((14) * FontConfig.scale)
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: I18n.t("Обновить", "Refresh")
-                        color: UpdatesService.hasUpdates ? Theme.onAccent : Theme.fgMuted
+                        color: UpdatesService.hasUpdates ? Theme.accentInk : Theme.fgMuted
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((12) * FontConfig.scale)
                         font.bold: true
@@ -206,7 +206,7 @@ Flickable {
                 width: parent.width
                 visible: !UpdatesService.hasUpdates
                 radius: 12
-                color: Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg
+                color: Theme.glassEnabled ? Theme.chipFill : Theme.bg
                 border.color: Theme.chipFillHover
                 border.width: 1
                 implicitHeight: emptyText.implicitHeight + 24
@@ -241,7 +241,7 @@ Flickable {
                     implicitHeight: pkgText.implicitHeight + 16
                     property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === index + 2
                     color: kbd ? Theme.emphasis(false, true, false)
-                               : (Theme.glassEnabled && !Theme.obsidianActive ? Theme.chipFill : Theme.bg)
+                               : (Theme.glassEnabled ? Theme.chipFill : Theme.bg)
                     Behavior on color { ColorAnimation { duration: 120 } }
 
                     Text {

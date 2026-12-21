@@ -125,7 +125,7 @@ Flickable {
                                                     width: 36; height: 36; radius: 18
                                                     color: Theme.accentButton(npPlayM.containsMouse)
                                                     Behavior on color { ColorAnimation { duration: 150 } }
-                                                    Text { anchors.centerIn: parent; text: cc.mediaPlaying ? "󰏤" : "󰐊"; color: Theme.onAccent; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
+                                                    Text { anchors.centerIn: parent; text: cc.mediaPlaying ? "󰏤" : "󰐊"; color: Theme.accentInk; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
                                                     MouseArea { id: npPlayM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (cc.player) cc.player.togglePlaying() } }
                                                 }
 
@@ -243,13 +243,13 @@ Flickable {
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 text: (cc.sink && cc.sink === modelData) ? "󰄬" : "󰓃"
-                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
+                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                                 font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 width: 96; horizontalAlignment: Text.AlignHCenter
                                                                 text: cc.nodeName(modelData)
-                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.onAccent : Theme.fg
+                                                                color: ((cc.sink && cc.sink === modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
                                                             }
                                                         }
@@ -328,13 +328,13 @@ Flickable {
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 text: (cc.source && cc.source === modelData) ? "󰄬" : "󰍬"
-                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fgMuted
+                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                                 font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                                                             Text {
                                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                                 width: 96; horizontalAlignment: Text.AlignHCenter
                                                                 text: cc.nodeName(modelData)
-                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.onAccent : Theme.fg
+                                                                color: ((cc.source && cc.source === modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
                                                             }
                                                         }

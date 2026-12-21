@@ -16,7 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-STYLES = ("glass", "classic", "obsidian")
+STYLES = ("glass", "classic", "material")
 BAR_STYLES = ("islands", "dynamic", "monolithic", "full")
 EDGES = ("bottom", "left", "right", "top")
 TARGET_FILES = ("ui-style.json", "bar-config.json", "dock-config.json")
@@ -33,7 +33,7 @@ sb = _load("settings_backup", "settings-backup.py")
 
 PROMPTS = {
     "style": ("Стиль интерфейса", STYLES, "glass",
-              "glass — стекло поверх размытия Niri; classic — плоский; obsidian — тёмный стеклянный"),
+              "glass — стекло поверх размытия Niri; classic — плоский; material — Material UI с цветами палитры"),
     "bar": ("Стиль бара", BAR_STYLES, "islands",
             "islands — отдельные острова; dynamic — растёт по центру; monolithic — одна панель; full — на всю ширину"),
     "dock": ("Включить док", ("yes", "no"), "no", None),
