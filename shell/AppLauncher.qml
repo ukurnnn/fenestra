@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import "LauncherSettingsSearch.js" as SettingsSearch
 import Quickshell.Widgets
 import Quickshell.Io
 import Quickshell.Wayland
@@ -35,6 +36,11 @@ PanelWindow {
     property var usageTimestamps: ({})
     property var niriWindows: []
     property var clipboardItems: []
+    property var settingsPages: []
+    property var settingsIndex: []
+    signal settingsRequested(string page)
+    onSettingsPagesChanged: if (visible && mode === "settings") filterApps(searchText)
+    onSettingsIndexChanged: if (visible && mode === "settings") filterApps(searchText)
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string configHome: {
@@ -673,10 +679,34 @@ PanelWindow {
         return out
     }
 
+    function settingsResults(query) {
+        const matches = SettingsSearch.matches(query, launcher.settingsPages, launcher.settingsIndex)
+        const center = I18n.t("Центр управления", "Control Center")
+        const badge = I18n.t("НАСТР", "SETTINGS")
+        if (!matches.length) return [{
+            type: "info", icon: "󰒓", badge: badge,
+            title: I18n.t("Нет подходящих настроек", "No matching settings"),
+            subtitle: I18n.t("Введите название или оставьте только : для списка страниц",
+                              "Enter a name or leave only : to list pages")
+        }]
+        return matches.map(match => ({
+            type: "settings", icon: match.page.childIcon || match.page.icon, badge: badge,
+            title: match.page.label, pageId: match.page.id,
+            subtitle: match.section ? center + "  ›  " + match.section : center
+        }))
+    }
+
     function filterApps(raw) {
         var query = raw || ""
         searchText = query
         var t = query
+
+        if (t.startsWith(":")) {
+            mode = "settings"
+            displayItems = launcher.settingsResults(t.substring(1))
+            resultsList.currentIndex = 0
+            return
+        }
 
         if (t.startsWith(">")) {
             mode = "command"
@@ -759,6 +789,10 @@ PanelWindow {
 
     function launchItem(item) {
         if (!item) return
+        if (item.type === "settings") {
+            launcher.settingsRequested(item.pageId)
+            return
+        }
         if (item.type === "app") {
             recordLaunch(item.app.id || "")
             try { item.app.execute() } catch (e) {}
@@ -925,7 +959,8 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
-                        placeholderText: I18n.t("Окна, приложения, буфер  ·  = calc  ·  > cmd  ·  ? web  ·  / files", "Windows, apps, clipboard  ·  = calc  ·  > cmd  ·  ? web  ·  / files")
+                        placeholderText: I18n.t("Поиск  ·  : настройки  ·  = кальк.  ·  > ком.  ·  ? веб  ·  / файлы",
+                                                "Search  ·  : settings  ·  = calc  ·  > cmd  ·  ? web  ·  / files")
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg
                         font.family: FontConfig.family

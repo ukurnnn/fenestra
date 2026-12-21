@@ -961,6 +961,9 @@ ShellRoot {
     // Apply this to all entry points, including notifications and in-shell clicks.
     AppLauncher {
         id: appLauncher
+        settingsPages: controlCenter.pages
+        settingsIndex: controlCenter.searchIndex
+        onSettingsRequested: page => controlCenter.openPage(page)
         onVisibleChanged: if (visible && controlCenter.visible) controlCenter.visible = false
     }
 

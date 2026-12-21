@@ -97,6 +97,51 @@ class OverlayIpcTests(unittest.TestCase):
                     call("controlcenter", "toggle")
                     call("controlcenter", "search", "test")
                     state(False, True)
+
+                    if os.getenv("FENESTRA_TEST_LAUNCHER_KEYS") == "1":
+                        self.assertIsNotNone(shutil.which("wtype"), "wtype is required for launcher keyboard tests")
+
+                        def keys(*args):
+                            subprocess.run(["wtype", *args], env=env, cwd=home, check=True,
+                                           capture_output=True, timeout=5)
+
+                        def open_launcher():
+                            call("launcher", "toggle")
+                            state(True, False)
+
+                        def assert_settings_route(query, page):
+                            open_launcher()
+                            keys("-s", "250", query, "-k", "Return")
+                            deadline = time.monotonic() + 4
+                            while call("controlcenter", "isOpen") != "true" and time.monotonic() < deadline:
+                                time.sleep(0.05)
+                            state(False, True)
+                            self.assertEqual(call("controlcenter", "current"), page)
+
+                        # Check shell-level focus handoff and real key delivery in all styles.
+                        for style_name, query, page in (
+                            ("glass", ": шрифт", "fonts"),
+                            ("material", ": dnd", "notifications"),
+                            ("classic", ": updates", "updates"),
+                        ):
+                            call("style", "set", style_name)
+                            self.assertEqual(call("style", "current"), style_name)
+                            assert_settings_route(query, page)
+
+                        # The unfiltered mode lists existing page IDs in sidebar order.
+                        open_launcher()
+                        keys("-s", "250", ":", "-k", "Down", "-k", "Return")
+                        time.sleep(0.2)
+                        state(False, True)
+                        self.assertEqual(call("controlcenter", "current"), "bluetooth")
+
+                        # No result is not selectable. A nested prefix is still settings text.
+                        open_launcher()
+                        keys("-s", "250", ": > touch launcher-settings-sentinel", "-k", "Return")
+                        state(True, False)
+                        self.assertFalse((home / "launcher-settings-sentinel").exists())
+                        keys("-k", "Escape")
+                        state(False, False)
                 except Exception:
                     log.seek(0)
                     print(log.read()[-4000:])

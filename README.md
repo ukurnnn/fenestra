@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A glassy Wayland desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a>, built on <a href="https://quickshell.outfoxxed.me/">Quickshell</a>.</b><br>
-  Bar, launcher, control center, notifications, dock, desktop widgets, lock screen, Matugen theming, greetd greeter. All in QML.
+  A configurable bar, keyboard-first launcher, and Control Center with three distinct styles.
 </p>
 
 <p align="center">
@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="#-screenshots">Screenshots</a> •
-  <a href="#-features">Features</a> •
   <a href="#-install">Install</a> •
+  <a href="#-gallery">Gallery</a> •
+  <a href="#-features">Features</a> •
   <a href="#%EF%B8%8F-keybinds">Keybinds</a> •
   <a href="#-configuration">Configuration</a> •
   <a href="#-troubleshooting">Troubleshooting</a>
@@ -28,27 +28,47 @@
 
 ---
 
-## 📸 Screenshots
+## 📸 Gallery
 
-![desktop](docs/screenshots/desktop.png)
+[![Fenestra desktop with workspace bar, top dock, clock and resource-monitor widgets](docs/screenshots/showcase/fenestra-desktop.webp)](docs/screenshots/showcase/fenestra-desktop.webp)
+
+*Desktop overview · workspaces, dock and desktop widgets*
+
+### Everyday tools
+
+[![Keyboard-first launcher with sample apps and search shortcuts](docs/screenshots/showcase/fenestra-launcher.webp)](docs/screenshots/showcase/fenestra-launcher.webp)
+
+*Launcher · search apps, windows and more from the keyboard*
 
 <table>
+<tr><th width="50%">Calendar</th><th width="50%">Notifications</th></tr>
 <tr>
-<td width="60%" valign="top"><img src="docs/screenshots/control-center.png" alt="Control Center — bar settings"></td>
-<td width="40%" valign="top"><img src="docs/screenshots/launcher.png" alt="Launcher"></td>
+<td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-calendar.webp"><img src="docs/screenshots/showcase/fenestra-calendar.webp" alt="Calendar popup with month navigation and demo forecast" width="100%"></a></td>
+<td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-notifications.webp"><img src="docs/screenshots/showcase/fenestra-notifications.webp" alt="Notification center with grouped demo notifications" width="100%"></a></td>
 </tr>
 </table>
 
-Three interface styles (`qs ipc call style set <name>` or Control Center → Theme):
+| Bar layout | Fonts |
+| :---: | :---: |
+| [![Control Center page for configuring bar layout and modules](docs/screenshots/showcase/fenestra-bar.webp)](docs/screenshots/showcase/fenestra-bar.webp) | [![Control Center font and interface scaling settings](docs/screenshots/showcase/fenestra-fonts.webp)](docs/screenshots/showcase/fenestra-fonts.webp) |
 
-| Glass | Classic | Material UI |
-|---|---|---|
-| ![glass](docs/screenshots/style-glass.png) | ![classic](docs/screenshots/style-classic.png) | Tonal surfaces and rounded controls · `style set material` |
+### Three interface styles
+
+| Glass | Material UI | Classic |
+| :---: | :---: | :---: |
+| [![Control Center in Glass style](docs/screenshots/showcase/fenestra-glass.webp)](docs/screenshots/showcase/fenestra-glass.webp) | [![Control Center in Material UI style](docs/screenshots/showcase/fenestra-material.webp)](docs/screenshots/showcase/fenestra-material.webp) | [![Control Center in Classic style](docs/screenshots/showcase/fenestra-classic.webp)](docs/screenshots/showcase/fenestra-classic.webp) |
+| Translucent panels with adjustable highlights | Palette-aware tonal cards and pill controls | Solid, compact surfaces |
+
+Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set <style>` with `glass`, `material`, or `classic`.
+
+[Glass and blur on stock Niri](docs/CONFIGURATION.md#liquid-glass) work without a patched compositor. [Live Control Center refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is an optional Niri-glass integration.
+
+<sub>Captured at 1920 × 1080 from a full-screen, isolated Niri 26.04 session running Quickshell 0.3.2. These are whole-display screenshots, not cropped UI mockups. App entries, notifications and weather are demo data. The optional Niri-glass patch is not used. Click a screenshot to view it full-size.</sub>
 
 ## ✨ Features
 
 - **🧩 Bar**: islands, dynamic island, monolithic and full-width styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
-- **🚀 Launcher**: frecency ranking, keyboard-driven; searches windows, apps, calculator, unit converter, clipboard history
+- **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Control Center settings with `:`
 - **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, updates, colors, power; settings search (`Ctrl+F`)
 - **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and Niri blur), classic, Material UI; Matugen palettes, colors from your wallpaper
 - **🔊 Audio & media**: PipeWire devices, headphone battery, MPRIS popup, Cava visualizer, OSD
@@ -66,6 +86,8 @@ qs                      # or: qs -p ~/.config/quickshell/shell.qml
 ```
 
 The shell lives in `shell/`; `--link` and `--copy` take that folder as the Quickshell config. Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
+
+Already installed? Update your checkout with `git pull --ff-only` on `master`, then restart Quickshell. If you installed with `--copy`, back up your settings and reapply the copy; a symlink already points to the updated checkout.
 
 <details>
 <summary><b>Installer options</b></summary>

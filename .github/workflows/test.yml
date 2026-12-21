@@ -29,7 +29,7 @@ jobs:
         run: |
           echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
           apt-get update -qq
-          apt-get install -y -t trixie-backports --no-install-recommends quickshell sway dbus-daemon \
+          apt-get install -y -t trixie-backports --no-install-recommends quickshell sway dbus-daemon wtype \
             python3 fonts-dejavu-core qt6-wayland qml6-module-qtquick-shapes qml6-module-qtquick-effects \
             qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript \
             qml6-module-qtqml-models qml6-module-qtqml
@@ -39,7 +39,7 @@ jobs:
           runuser -u tester -- dbus-run-session -- bash -eu <<'TEST'
           export XDG_RUNTIME_DIR=$(mktemp -d)
           export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
-          export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software FENESTRA_TEST_IPC=1
+          export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software FENESTRA_TEST_IPC=1 FENESTRA_TEST_LAUNCHER_KEYS=1
           sway -c /dev/null &
           pid=$!
           trap 'kill "$pid" || true' EXIT

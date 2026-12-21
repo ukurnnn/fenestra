@@ -38,6 +38,16 @@ The launcher and Control Center share exclusive keyboard focus. Opening one clos
 
 Functions that return a value (for example `style current`, `dnd status`, `notifications count`) print the result to stdout.
 
+## Search settings from the launcher
+
+Open the launcher (for example with `qs ipc call launcher toggle`), then type
+`:` to list settings pages, or narrow it down with `: fonts`, `: dnd`, or
+`: шрифт`. Use ↑/↓ and Enter or click a result to open the corresponding
+Control Center page. Its language follows the shell, and search reuses the
+Control Center's aliases. Results only navigate: they do not change a setting,
+start an update, or perform a power action. The existing `=`, `>`, `?`, and
+`/` modes are unchanged.
+
 ## Niri keybinds (example)
 
 Replace `qs` with an absolute path if needed. If the shell is not the default Quickshell configuration, pass `-p /path/to/quickshell` before `ipc` in every binding.
