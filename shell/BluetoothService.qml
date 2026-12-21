@@ -75,7 +75,7 @@ Item {
         if (!available || busy || !validMac(mac)) return
         busy = true
         var paired = false
-        for (var i = 0; i < devices.length; i++) {
+        for (let i = 0; i < devices.length; i++) {
             if (devices[i].mac === mac) { paired = devices[i].paired; break }
         }
         if (paired) {
@@ -147,11 +147,11 @@ Item {
             onStreamFinished: {
                 var lines = (this.text || "").trim().split("\n")
                 var out = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = (lines[i] || "").trim()
+                for (let i = 0; i < lines.length; i++) {
+                    let line = (lines[i] || "").trim()
                     if (line === "") continue
-                    var p = line.split("\t")
-                    var d = {
+                    let p = line.split("\t")
+                    let d = {
                         mac: p[0] || "", name: p[1] || p[0] || "", connected: (p[2] || "") === "yes",
                         paired: (p[3] || "") === "yes", icon: p[4] || "", battery: parseInt(p[5] || "") || -1
                     }

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -53,7 +54,7 @@ Flickable {
                                             Layout.preferredHeight: styleGrid.tileHeight
                                             width: styleGrid.tileWidth
                                             height: styleGrid.tileHeight
-                                            keyboardFocused: cc.navZone === "content" && cc.currentPage === "bar" && cc.contentFocusIndex === index
+                                            keyboardFocused: pageBar.cc.navZone === "content" && pageBar.cc.currentPage === "bar" && pageBar.cc.contentFocusIndex === index
                                             active: BarConfig.style === modelData.id
                                             icon: modelData.icon
                                             text: modelData.label
@@ -196,33 +197,33 @@ Flickable {
                                                                     width: 28; height: 28; radius: 7
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     color: visMouse.containsMouse ? Theme.chipFill : Theme.chipFillHover
-                                                                    border.color: isHidden ? Theme.fgMuted : Theme.accent
+                                                                    border.color: moduleCard.isHidden ? Theme.fgMuted : Theme.accent
                                                                     border.width: 1
                                                                     Text {
                                                                         anchors.centerIn: parent
-                                                                        text: isHidden ? "󰈉" : "󰈈"
-                                                                        color: isHidden ? Theme.fgMuted : Theme.accent
+                                                                        text: moduleCard.isHidden ? "󰈉" : "󰈈"
+                                                                        color: moduleCard.isHidden ? Theme.fgMuted : Theme.accent
                                                                         font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
                                                                     MouseArea {
                                                                         id: visMouse
                                                                         anchors.fill: parent
                                                                         hoverEnabled: true
                                                                         cursorShape: Qt.PointingHandCursor
-                                                                        onClicked: BarConfig.setModuleHidden(moduleId, !isHidden)
+                                                                        onClicked: BarConfig.setModuleHidden(moduleCard.moduleId, !moduleCard.isHidden)
                                                                     }
                                                                 }
 
                                                                 Text {
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     text: moduleCard.meta.icon
-                                                                    color: isHidden ? Theme.fgMuted : Theme.fg
+                                                                    color: moduleCard.isHidden ? Theme.fgMuted : Theme.fg
                                                                     font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
 
                                                                 Text {
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     width: Math.max(20, parent.width - 108)
                                                                     text: moduleCard.meta.name
-                                                                    color: isHidden ? Theme.fgMuted : Theme.fg
+                                                                    color: moduleCard.isHidden ? Theme.fgMuted : Theme.fg
                                                                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                                                     elide: Text.ElideRight
                                                                 }
@@ -231,13 +232,13 @@ Flickable {
                                                                     width: 26; height: 26; radius: 6
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     color: upMouse.containsMouse ? Theme.chipFill : "transparent"
-                                                                    opacity: index > 0 ? 1 : 0.35
+                                                                    opacity: moduleCard.index > 0 ? 1 : 0.35
                                                                     Text { anchors.centerIn: parent; text: "󰁝"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
                                                                     MouseArea {
                                                                         id: upMouse; anchors.fill: parent; hoverEnabled: true
-                                                                        cursorShape: index > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                                                        enabled: index > 0
-                                                                        onClicked: BarConfig.moveModule(moduleId, -1)
+                                                                        cursorShape: moduleCard.index > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                                        enabled: moduleCard.index > 0
+                                                                        onClicked: BarConfig.moveModule(moduleCard.moduleId, -1)
                                                                     }
                                                                 }
 
@@ -245,13 +246,13 @@ Flickable {
                                                                     width: 26; height: 26; radius: 6
                                                                     anchors.verticalCenter: parent.verticalCenter
                                                                     color: downMouse.containsMouse ? Theme.chipFill : "transparent"
-                                                                    opacity: index < moduleCard.secLen - 1 ? 1 : 0.35
+                                                                    opacity: moduleCard.index < moduleCard.secLen - 1 ? 1 : 0.35
                                                                     Text { anchors.centerIn: parent; text: "󰁅"; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
                                                                     MouseArea {
                                                                         id: downMouse; anchors.fill: parent; hoverEnabled: true
-                                                                        cursorShape: index < moduleCard.secLen - 1 ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                                                        enabled: index < moduleCard.secLen - 1
-                                                                        onClicked: BarConfig.moveModule(moduleId, 1)
+                                                                        cursorShape: moduleCard.index < moduleCard.secLen - 1 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                                        enabled: moduleCard.index < moduleCard.secLen - 1
+                                                                        onClicked: BarConfig.moveModule(moduleCard.moduleId, 1)
                                                                     }
                                                                 }
                                                             }
@@ -272,6 +273,7 @@ Flickable {
                                                                             { id: "right", icon: "󰉣", label: I18n.t("Справа", "Right") }
                                                                         ]
                                                                         tileDelegate: Rectangle {
+                                                                            id: sectionButton
                                                                             required property var modelData
                                                                             Layout.preferredWidth: sectionGrid.tileWidth
                                                                             Layout.preferredHeight: sectionGrid.tileHeight
@@ -287,8 +289,8 @@ Flickable {
                                                                             Row {
                                                                                 anchors.centerIn: parent
                                                                                 spacing: 4
-                                                                                Text { text: modelData.icon; color: active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                                                                Text { width: 34; text: modelData.label; color: active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
+                                                                                Text { text: sectionButton.modelData.icon; color: sectionButton.active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                                                                Text { width: 34; text: sectionButton.modelData.label; color: sectionButton.active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
                                                                             }
 
                                                                             MouseArea {
@@ -297,7 +299,7 @@ Flickable {
                                                                                 hoverEnabled: true
                                                                                 cursorShape: Qt.PointingHandCursor
                                                                                 onClicked: {
-                                                                                    if (!active) BarConfig.moveModuleToSection(moduleId, modelData.id)
+                                                                                    if (!sectionButton.active) BarConfig.moveModuleToSection(moduleCard.moduleId, sectionButton.modelData.id)
                                                                                 }
                                                                             }
                                                                         }
@@ -305,7 +307,7 @@ Flickable {
                                                             }
 
                                                             Text {
-                                                                visible: isHidden
+                                                                visible: moduleCard.isHidden
                                                                 text: I18n.t("Скрыт на баре", "Hidden on bar")
                                                                 color: Theme.fgMuted
                                                                 font.family: FontConfig.family

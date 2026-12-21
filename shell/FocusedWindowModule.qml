@@ -40,11 +40,11 @@ Item {
         var s = String(t || "").trim()
         if (s === "") return ""
         var names = [appName, appId]
-        for (var i = 0; i < names.length; i++) {
-            var n = String(names[i] || "").trim()
+        for (let i = 0; i < names.length; i++) {
+            let n = String(names[i] || "").trim()
             if (n === "") continue
-            var lower = s.toLowerCase()
-            var nl = n.toLowerCase()
+            let lower = s.toLowerCase()
+            let nl = n.toLowerCase()
             if (lower.endsWith(" — " + nl) || lower.endsWith(" – " + nl) || lower.endsWith(" - " + nl)) {
                 s = s.slice(0, s.length - n.length - 3).trim()
                 break
@@ -57,8 +57,8 @@ Item {
         var key = normKey(id)
         if (key === "") return null
         var list = (DesktopEntries.applications && DesktopEntries.applications.values) || []
-        for (var i = 0; i < list.length; i++) {
-            var entry = list[i]
+        for (let i = 0; i < list.length; i++) {
+            let entry = list[i]
             if (!entry) continue
             if (normKey(entry.id) === key) return entry
             if (entry.startupWMClass && normKey(entry.startupWMClass) === key) return entry

@@ -4,11 +4,8 @@ import Quickshell
 import Quickshell.Io
 import "dock-config.js" as DockConfigJs
 
-Item {
+Scope {
     id: root
-    visible: false
-    width: 0
-    height: 0
 
     property bool enabled: false
     property int iconSize: 36
@@ -42,7 +39,7 @@ Item {
         var key = canonicalPin(id)
         if (key === "") return false
         var pins = root.pinnedApps || []
-        for (var i = 0; i < pins.length; i++) {
+        for (let i = 0; i < pins.length; i++) {
             if (canonicalPin(pins[i]) === key) return true
         }
         return false
@@ -57,17 +54,17 @@ Item {
         var text = (txt || "").trim()
         if (text === "") return false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
             if (fromDefault !== true && obj.configVersion !== 1) return false
             root.enabled = obj.enabled === true
             root.iconSize = clampSize(obj.iconSize === undefined ? 36 : obj.iconSize)
             root.position = DockConfigJs.normalizePosition(obj.position)
-            var pins = []
+            let pins = []
             if (obj.pinnedApps instanceof Array) {
-                for (var i = 0; i < obj.pinnedApps.length; i++) {
+                for (let i = 0; i < obj.pinnedApps.length; i++) {
                     if (typeof obj.pinnedApps[i] !== "string") continue
-                    var key = root.canonicalPin(obj.pinnedApps[i])
+                    let key = root.canonicalPin(obj.pinnedApps[i])
                     if (key !== "" && pins.indexOf(key) === -1) pins.push(key)
                 }
             }
@@ -117,16 +114,16 @@ Item {
 
     function save() {
         try {
-            var obj = {
+            let obj = {
                 configVersion: root.configVersion,
                 enabled: root.enabled === true,
                 iconSize: root.iconSize,
                 position: root.position,
                 pinnedApps: (root.pinnedApps || []).slice()
             }
-            var json = JSON.stringify(obj).replace(/'/g, "'\\''")
-            var dir = root.configDir.replace(/'/g, "'\\''")
-            var path = root.configPath.replace(/'/g, "'\\''")
+            let json = JSON.stringify(obj).replace(/'/g, "'\\''")
+            let dir = root.configDir.replace(/'/g, "'\\''")
+            let path = root.configPath.replace(/'/g, "'\\''")
             saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
             saveProc.running = true
         } catch (e) {
@@ -136,18 +133,18 @@ Item {
     function refreshApps() {
         var entries = (DesktopEntries.applications && DesktopEntries.applications.values) || []
         var allEntries = []
-        for (var i = 0; i < entries.length; i++) {
-            var entry = entries[i]
+        for (let i = 0; i < entries.length; i++) {
+            let entry = entries[i]
             if (!entry || entry.noDisplay) continue
             allEntries.push(entry)
         }
         var pins = root.pinnedApps || []
         var used = {}
         var resolved = []
-        for (var p = 0; p < pins.length; p++) {
-            var id = root.canonicalPin(pins[p])
+        for (let p = 0; p < pins.length; p++) {
+            let id = root.canonicalPin(pins[p])
             if (id === "") continue
-            for (var j = 0; j < allEntries.length; j++) {
+            for (let j = 0; j < allEntries.length; j++) {
                 if (used[j]) continue
                 if (root.canonicalPin(allEntries[j].id) !== id) continue
                 resolved.push(allEntries[j])
@@ -156,7 +153,7 @@ Item {
             }
         }
         var visible = []
-        for (var q = 0; q < allEntries.length; q++) {
+        for (let q = 0; q < allEntries.length; q++) {
             if (used[q]) continue
             visible.push(allEntries[q])
         }
@@ -164,7 +161,7 @@ Item {
             return String(a.name || "").localeCompare(String(b.name || ""))
         })
         var out = resolved.slice()
-        for (var r = 0; r < visible.length; r++) out.push(visible[r])
+        for (let r = 0; r < visible.length; r++) out.push(visible[r])
         root.resolvedPins = resolved
         root.availableApps = out
     }
@@ -199,8 +196,8 @@ Item {
         var oldPins = root.pinnedApps || []
         var pins = []
         var found = false
-        for (var i = 0; i < oldPins.length; i++) {
-            var existing = root.canonicalPin(oldPins[i])
+        for (let i = 0; i < oldPins.length; i++) {
+            let existing = root.canonicalPin(oldPins[i])
             if (existing === key) { found = true; continue }
             if (existing !== "" && pins.indexOf(existing) === -1) pins.push(existing)
         }
@@ -213,11 +210,11 @@ Item {
         var oldPins = root.pinnedApps || []
         var resolved = root.resolvedPins || []
         var resolvedKeys = []
-        for (var r = 0; r < resolved.length; r++)
+        for (let r = 0; r < resolved.length; r++)
             resolvedKeys.push(root.canonicalPin(resolved[r].id))
         var positions = []
         var ri = 0
-        for (var i = 0; i < oldPins.length && ri < resolvedKeys.length; i++) {
+        for (let i = 0; i < oldPins.length && ri < resolvedKeys.length; i++) {
             if (root.canonicalPin(oldPins[i]) === resolvedKeys[ri]) {
                 positions.push(i)
                 ri++

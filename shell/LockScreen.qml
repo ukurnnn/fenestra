@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -66,7 +67,7 @@ ShellRoot {
 
         onPamMessage: {
             if (root.pendingPassword !== "" && pam.responseRequired) {
-                var pw = root.pendingPassword
+                let pw = root.pendingPassword
                 root.pendingPassword = ""
                 root._responded = true
                 pam.respond(pw)

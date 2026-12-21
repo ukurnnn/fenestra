@@ -63,10 +63,10 @@ Item {
         var msInMinute = now.getSeconds() * 1000 + now.getMilliseconds()
         var best = -1
         var bounds = [a, b]
-        for (var i = 0; i < bounds.length; i++) {
-            var diff = bounds[i] - cur
+        for (let i = 0; i < bounds.length; i++) {
+            let diff = bounds[i] - cur
             if (diff <= 0) diff += 1440
-            var ms = diff * 60000 - msInMinute
+            let ms = diff * 60000 - msInMinute
             if (ms <= 0) ms += 86400000
             if (best < 0 || ms < best) best = ms
         }
@@ -104,11 +104,11 @@ Item {
         var h = root.history || []
         var groups = []
         var map = {}
-        for (var i = 0; i < h.length; i++) {
-            var it = h[i]
+        for (let i = 0; i < h.length; i++) {
+            let it = h[i]
             if (!it) continue
-            var name = String(it.appName || I18n.t("Приложение", "Application"))
-            var g = map[name]
+            let name = String(it.appName || I18n.t("Приложение", "Application"))
+            let g = map[name]
             if (!g) {
                 g = { appName: name, items: [], count: 0 }
                 map[name] = g
@@ -123,9 +123,9 @@ Item {
     readonly property var flatHistory: {
         var out = []
         var groups = root.groupedHistory || []
-        for (var i = 0; i < groups.length; i++) {
-            var items = groups[i].items || []
-            for (var j = 0; j < items.length; j++) out.push(items[j])
+        for (let i = 0; i < groups.length; i++) {
+            let items = groups[i].items || []
+            for (let j = 0; j < items.length; j++) out.push(items[j])
         }
         return out
     }
@@ -135,10 +135,10 @@ Item {
         var out = []
         var groups = root.groupedHistory || []
         var flat = 0
-        for (var i = 0; i < groups.length; i++) {
-            var g = groups[i]
+        for (let i = 0; i < groups.length; i++) {
+            let g = groups[i]
             out.push({ kind: "header", appName: g.appName, count: g.count, items: g.items.length, key: "h:" + g.appName })
-            for (var j = 0; j < g.items.length; j++) {
+            for (let j = 0; j < g.items.length; j++) {
                 out.push({ kind: "item", item: g.items[j], flatIndex: flat, key: "i:" + g.items[j].id })
                 flat++
             }
@@ -153,15 +153,15 @@ Item {
         if (!actions) return out
         var arr = []
         if (actions.length !== undefined) {
-            for (var k = 0; k < actions.length; k++) arr.push(actions[k])
+            for (let k = 0; k < actions.length; k++) arr.push(actions[k])
         } else if (actions.forEach) {
             try { actions.forEach(function(a) { arr.push(a) }) } catch (e) {}
         }
-        for (var i = 0; i < arr.length; i++) {
-            var a = arr[i]
+        for (let i = 0; i < arr.length; i++) {
+            let a = arr[i]
             if (!a) continue
-            var id = a.identifier !== undefined ? a.identifier : (a.id !== undefined ? a.id : "")
-            var text = a.text !== undefined ? a.text : (a.label !== undefined ? a.label : String(id))
+            let id = a.identifier !== undefined ? a.identifier : (a.id !== undefined ? a.id : "")
+            let text = a.text !== undefined ? a.text : (a.label !== undefined ? a.label : String(id))
             if (id === "" || text === "") continue
             out.push({ identifier: String(id), text: String(text), _obj: a })
         }
@@ -185,8 +185,8 @@ Item {
         var dndNow = root.isDndNow()
         var allowPopup = !dndNow || (root.allowUrgent && urgency === 2)
 
-        for (var i = 0; i < history.length; i++) {
-            var it = history[i]
+        for (let i = 0; i < history.length; i++) {
+            let it = history[i]
             if (it.appName === app && it.summary === summary && it.body === body) {
                 it.timestamp = new Date()
                 it.count = (it.count || 1) + 1
@@ -226,7 +226,7 @@ Item {
     }
 
     function syncPopup(item) {
-        for (var i = 0; i < popups.length; i++) {
+        for (let i = 0; i < popups.length; i++) {
             if (popups[i].id === item.id) { popups[i] = item; return }
         }
         popups.unshift(item)
@@ -235,15 +235,15 @@ Item {
 
     function dismissPopup(id) {
         var idx = -1
-        for (var i = 0; i < popups.length; i++) if (popups[i].id === id) { idx = i; break }
+        for (let i = 0; i < popups.length; i++) if (popups[i].id === id) { idx = i; break }
         if (idx >= 0) { popups.splice(idx, 1); _emit() }
     }
 
     function expirePopups() {
         var now = Date.now()
         var changed = false
-        for (var i = popups.length - 1; i >= 0; i--) {
-            var p = popups[i]
+        for (let i = popups.length - 1; i >= 0; i--) {
+            let p = popups[i]
             if (p && p.expiresAt && now >= p.expiresAt) { popups.splice(i, 1); changed = true }
         }
         if (changed) _emit()
@@ -251,7 +251,7 @@ Item {
 
     function dismiss(id) {
         var idx = -1
-        for (var i = 0; i < history.length; i++) if (history[i].id === id) { idx = i; break }
+        for (let i = 0; i < history.length; i++) if (history[i].id === id) { idx = i; break }
         if (idx >= 0) history.splice(idx, 1)
         dismissPopup(id)
         _emit()
@@ -259,10 +259,10 @@ Item {
 
     function dismissApp(appName) {
         var changed = false
-        for (var i = history.length - 1; i >= 0; i--) {
+        for (let i = history.length - 1; i >= 0; i--) {
             if (history[i].appName === appName) { history.splice(i, 1); changed = true }
         }
-        for (var j = popups.length - 1; j >= 0; j--) {
+        for (let j = popups.length - 1; j >= 0; j--) {
             if (popups[j].appName === appName) { popups.splice(j, 1); changed = true }
         }
         if (changed) _emit()
@@ -271,14 +271,14 @@ Item {
     function dismissAll() { history = []; popups = [] }
 
     function invokeAction(id, actionId) {
-        for (var i = 0; i < history.length; i++) {
-            var it = history[i]
+        for (let i = 0; i < history.length; i++) {
+            let it = history[i]
             if (it.id !== id) continue
-            var acts = it.actions || []
-            for (var j = 0; j < acts.length; j++) {
-                var a = acts[j]
+            let acts = it.actions || []
+            for (let j = 0; j < acts.length; j++) {
+                let a = acts[j]
                 if (String(a.identifier) !== String(actionId)) continue
-                var obj = a._obj
+                let obj = a._obj
                 try {
                     if (obj && obj.invoke) obj.invoke()
                     else if (obj && obj.trigger) obj.trigger()
@@ -319,10 +319,10 @@ Item {
         if (text === "") return false
         root._configSanitized = false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
 
-            var v = obj.configVersion !== undefined ? parseInt(obj.configVersion) : 1
+            let v = obj.configVersion !== undefined ? parseInt(obj.configVersion) : 1
             if (isNaN(v) || v < 1) { v = 1; root._configSanitized = true }
 
             if (typeof obj.manualDnd === "boolean") root.manualDnd = obj.manualDnd
@@ -332,8 +332,8 @@ Item {
             if (typeof obj.allowUrgent === "boolean") root.allowUrgent = obj.allowUrgent
             else if (obj.allowUrgent !== undefined) root._configSanitized = true
 
-            var st = root.scheduleStart
-            var en = root.scheduleEnd
+            let st = root.scheduleStart
+            let en = root.scheduleEnd
             if (root.validTime(obj.scheduleStart)) st = obj.scheduleStart
             else if (obj.scheduleStart !== undefined) root._configSanitized = true
             if (root.validTime(obj.scheduleEnd)) en = obj.scheduleEnd
@@ -411,7 +411,7 @@ Item {
     function _writeConfig() {
         try {
             root._saveDirty = false
-            var obj = {
+            let obj = {
                 configVersion: root.configVersion,
                 manualDnd: root.manualDnd,
                 scheduleEnabled: root.scheduleEnabled,
@@ -419,11 +419,11 @@ Item {
                 scheduleEnd: root.scheduleEnd,
                 allowUrgent: root.allowUrgent
             }
-            var json = JSON.stringify(obj)
+            let json = JSON.stringify(obj)
             root._writtenJson = json
-            var q = json.replace(/'/g, "'\\''")
-            var dir = root.configDir.replace(/'/g, "'\\''")
-            var path = root.configPath.replace(/'/g, "'\\''")
+            let q = json.replace(/'/g, "'\\''")
+            let dir = root.configDir.replace(/'/g, "'\\''")
+            let path = root.configPath.replace(/'/g, "'\\''")
             saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + q + "' > '" + path + "'"]
             saveProc.running = true
         } catch (e) {

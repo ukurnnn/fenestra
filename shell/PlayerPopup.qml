@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -8,9 +9,10 @@ import "player-selection.js" as PlayerSelection
 
 PopupWindow {
     id: root
+    required property var panelWindow
 
-    anchor.window: mainPanel
-    anchor.rect.x: Math.max(8, Math.min(mainPanel.width - width - 8,
+    anchor.window: root.panelWindow
+    anchor.rect.x: Math.max(8, Math.min(root.panelWindow.width - width - 8,
         (root.anchorCenterX >= 0 ? root.anchorCenterX : fallbackCenterX()) - width / 2))
     anchor.rect.y: 48
     anchor.rect.width: 1
@@ -64,8 +66,8 @@ PopupWindow {
     }
 
     function fallbackCenterX() {
-        if (!root.anchorItem) return mainPanel.width / 2
-        var p = root.anchorItem.mapToItem(mainPanel.contentItem, 0, 0)
+        if (!root.anchorItem) return root.panelWindow.width / 2
+        var p = root.anchorItem.mapToItem(root.panelWindow.contentItem, 0, 0)
         return p.x + root.anchorItem.width / 2
     }
 
@@ -393,7 +395,7 @@ PopupWindow {
                         visible: root.playersList.length > 1
                         Layout.preferredWidth: Math.min(contentWidth, topRow.width - volumeGroup.width - 16)
                         Layout.preferredHeight: 24
-                        height: 24
+                        implicitHeight: 24
                         orientation: ListView.Horizontal
                         spacing: 6
                         clip: true
@@ -402,32 +404,33 @@ PopupWindow {
                         model: root.playersList
 
                         delegate: Rectangle {
+                            id: playerChip
                             required property var modelData
                             width: Math.min(105, chipText.implicitWidth + 18)
                             height: 24
                             radius: 12
-                            color: root.player === modelData ? Theme.emphasis(true, false, false) : Theme.chipFill
-                            border.color: root.player === modelData ? Theme.accent : Theme.chipFillHover
+                            color: root.player === playerChip.modelData ? Theme.emphasis(true, false, false) : Theme.chipFill
+                            border.color: root.player === playerChip.modelData ? Theme.accent : Theme.chipFillHover
                             border.width: 1
                             Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                             Text {
                                 id: chipText
                                 anchors.centerIn: parent
                                 width: Math.min(implicitWidth, parent.width - 12)
-                                text: modelData.identity || "player"
-                                color: root.player === modelData ? Theme.accentInk : Theme.fgMuted
+                                text: playerChip.modelData.identity || "player"
+                                color: root.player === playerChip.modelData ? Theme.accentInk : Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                                font.bold: root.player === modelData
+                                font.bold: root.player === playerChip.modelData
                                 elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectPlayer(modelData.identity || "") }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.selectPlayer(playerChip.modelData.identity || "") }
                         }
                     }
 
                     Rectangle {
                         visible: root.playersList.length <= 1
-                        height: 24
+                        implicitHeight: 24
                         Layout.preferredWidth: Math.min(idBadge.implicitWidth + 16, 150)
                         Layout.minimumWidth: 60
                         Layout.maximumWidth: 150
@@ -547,7 +550,7 @@ PopupWindow {
                     Item {
                         id: seekBar
                         Layout.fillWidth: true
-                        height: 20
+                        implicitHeight: 20
                         opacity: root.length > 0 ? 1 : 0.4
 
                         Rectangle {
@@ -618,7 +621,7 @@ PopupWindow {
                     spacing: 10
 
                     Rectangle {
-                        width: 34; height: 34; radius: 17
+                        implicitWidth: 34; implicitHeight: 34; radius: 17
                         color: shuffleBtn.containsMouse ? Theme.chipFillHover : "transparent"
                         border.color: root.shuffle ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : "transparent"
                         border.width: 1
@@ -687,7 +690,7 @@ PopupWindow {
                     Item { Layout.fillWidth: true }
 
                     Rectangle {
-                        width: 34; height: 34; radius: 17
+                        implicitWidth: 34; implicitHeight: 34; radius: 17
                         color: loopBtn.containsMouse ? Theme.chipFillHover : "transparent"
                         border.color: root.loopState !== 0 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5) : "transparent"
                         border.width: 1

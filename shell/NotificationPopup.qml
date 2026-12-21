@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -54,8 +55,8 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.NoButton
-                    onEntered: modelData.expiresAt = Date.now() + 60000
-                    onExited: modelData.expiresAt = Date.now() + NotificationService.timeoutFor(modelData.urgency)
+                    onEntered: notifCard.modelData.expiresAt = Date.now() + 60000
+                    onExited: notifCard.modelData.expiresAt = Date.now() + NotificationService.timeoutFor(notifCard.modelData.urgency)
                 }
 
                 ColumnLayout {
@@ -69,7 +70,7 @@ PanelWindow {
                         spacing: 6
                         Text {
                             Layout.fillWidth: true
-                            text: (modelData.appName || I18n.appFallback) + ((modelData.count || 1) > 1 ? " • " + modelData.count : "")
+                            text: (notifCard.modelData.appName || I18n.appFallback) + ((notifCard.modelData.count || 1) > 1 ? " • " + notifCard.modelData.count : "")
                             color: Theme.accent
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true
                             elide: Text.ElideRight
@@ -78,23 +79,23 @@ PanelWindow {
                             text: I18n.t("Очистить", "Clear")
                             color: clearAppArea.containsMouse ? Theme.red : Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)
-                            MouseArea { id: clearAppArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissApp(modelData.appName) }
+                            MouseArea { id: clearAppArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissApp(notifCard.modelData.appName) }
                         }
                         Text {
                             text: "󰅖"
                             color: closeArea.containsMouse ? Theme.red : Theme.overlay
                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                            MouseArea { id: closeArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismiss(notifId) }
+                            MouseArea { id: closeArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismiss(notifCard.notifId) }
                         }
                     }
 
-                    Text { Layout.fillWidth: true; visible: (modelData.summary || "") !== ""; text: modelData.summary || ""; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; visible: (modelData.body || "") !== ""; text: modelData.body || ""; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; visible: (notifCard.modelData.summary || "") !== ""; text: notifCard.modelData.summary || ""; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; visible: (notifCard.modelData.body || "") !== ""; text: notifCard.modelData.body || ""; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
 
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 140
-                        visible: modelData.preview === true && (modelData.image || "") !== ""
+                        visible: notifCard.modelData.preview === true && (notifCard.modelData.image || "") !== ""
                         radius: 8
                         color: Theme.chipFill
                         clip: true
@@ -103,7 +104,7 @@ PanelWindow {
                             id: previewImage
                             anchors.fill: parent
                             source: {
-                                var p = modelData.image || ""
+                                var p = notifCard.modelData.image || ""
                                 if (p === "") return ""
                                 if (p.indexOf("://") !== -1) return p
                                 return encodeURI("file://" + p)
@@ -117,7 +118,7 @@ PanelWindow {
                     Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10
-                        visible: (modelData.actions || []).length > 0
+                        visible: (notifCard.modelData.actions || []).length > 0
 
                         GridLayout {
                             id: tiles
@@ -134,8 +135,9 @@ PanelWindow {
 
                             Repeater {
                                 id: rep
-                                model: modelData.actions || []
+                                model: notifCard.modelData.actions || []
                                 delegate: Rectangle {
+                                    id: actionButton
                                     required property var modelData
                                     width: 100; height: 42; radius: 14
                                     color: Theme.emphasis(false, false, actionArea.containsMouse)
@@ -154,7 +156,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 88
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.text || modelData.identifier || I18n.actionFallback
+                                            text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.actionFallback
                                             color: actionArea.containsMouse ? Theme.accentInk : Theme.fg
                                             font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -162,7 +164,7 @@ PanelWindow {
                                     }
                                     MouseArea {
                                         id: actionArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: NotificationService.invokeAction(notifId, modelData.identifier)
+                                        onClicked: NotificationService.invokeAction(notifCard.notifId, actionButton.modelData.identifier)
                                     }
                                 }
                             }

@@ -114,12 +114,12 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    width: 28; height: 28; radius: 8
+                    implicitWidth: 28; implicitHeight: 28; radius: 8
                     color: refreshArea.containsMouse ? Theme.chipFill : "transparent"
                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Text {
                         anchors.centerIn: parent
-                        text: (weatherModule && weatherModule.loading) ? "󰑓" : "󰑐"
+                        text: (root.weatherModule && root.weatherModule.loading) ? "󰑓" : "󰑐"
                         color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
                         font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                     MouseArea {
@@ -127,12 +127,12 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { if (weatherModule) weatherModule.refresh() }
+                        onClicked: { if (root.weatherModule) root.weatherModule.refresh() }
                     }
                 }
 
                 Rectangle {
-                    width: 28; height: 28; radius: 8
+                    implicitWidth: 28; implicitHeight: 28; radius: 8
                     color: closeArea.containsMouse ? Theme.chipFill : "transparent"
                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Text {
@@ -172,7 +172,7 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            text: root.weatherIcon(weatherModule ? weatherModule.condition : "")
+                            text: root.weatherIcon(root.weatherModule ? root.weatherModule.condition : "")
                             color: Theme.accent
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((30) * FontConfig.scale)}
@@ -184,7 +184,7 @@ PanelWindow {
 
                         Text {
                             Layout.fillWidth: true
-                            text: weatherModule ? infoValue(weatherModule.weatherText) : "--"
+                            text: root.weatherModule ? root.infoValue(root.weatherModule.weatherText) : "--"
                             color: Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((28) * FontConfig.scale)
@@ -194,7 +194,7 @@ PanelWindow {
 
                         Text {
                             Layout.fillWidth: true
-                            text: weatherModule && weatherModule.condition !== "" ? weatherModule.condition : I18n.t("Нет данных о погоде", "No weather data")
+                            text: root.weatherModule && root.weatherModule.condition !== "" ? root.weatherModule.condition : I18n.t("Нет данных о погоде", "No weather data")
                             color: Theme.fgMuted
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -214,13 +214,14 @@ PanelWindow {
 
                 Repeater {
                     model: [
-                        { icon: "󰖐", label: I18n.t("Ощущается", "Feels like"), value: weatherModule ? root.infoValue(weatherModule.feelsLike) : "—" },
-                        { icon: "󰖌", label: I18n.t("Влажность", "Humidity"), value: weatherModule ? root.infoValue(weatherModule.humidity) : "—" },
-                        { icon: "󰖝", label: I18n.t("Ветер", "Wind"), value: weatherModule ? root.infoValue(weatherModule.wind) : "—" },
-                        { icon: "󰍎", label: I18n.t("Место", "Location"), value: weatherModule ? root.infoValue(weatherModule.location) : "—" }
+                        { icon: "󰖐", label: I18n.t("Ощущается", "Feels like"), value: root.weatherModule ? root.infoValue(root.weatherModule.feelsLike) : "—" },
+                        { icon: "󰖌", label: I18n.t("Влажность", "Humidity"), value: root.weatherModule ? root.infoValue(root.weatherModule.humidity) : "—" },
+                        { icon: "󰖝", label: I18n.t("Ветер", "Wind"), value: root.weatherModule ? root.infoValue(root.weatherModule.wind) : "—" },
+                        { icon: "󰍎", label: I18n.t("Место", "Location"), value: root.weatherModule ? root.infoValue(root.weatherModule.location) : "—" }
                     ]
 
                     delegate: Rectangle {
+                        id: weatherTile
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredHeight: 58
@@ -235,7 +236,7 @@ PanelWindow {
                             spacing: 8
 
                             Text {
-                                text: modelData.icon
+                                text: weatherTile.modelData.icon
                                 color: Theme.accent
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((15) * FontConfig.scale)}
@@ -245,14 +246,14 @@ PanelWindow {
                                 spacing: 0
 
                                 Text {
-                                    text: modelData.label
+                                    text: weatherTile.modelData.label
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((10) * FontConfig.scale)}
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: modelData.value
+                                    text: weatherTile.modelData.value
                                     color: Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -270,7 +271,7 @@ PanelWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: weatherModule && weatherModule.loading ? I18n.t("Обновление...", "Updating…") : (I18n.t("Обновлено: ", "Updated: ") + root.updatedText())
+                    text: root.weatherModule && root.weatherModule.loading ? I18n.t("Обновление...", "Updating…") : (I18n.t("Обновлено: ", "Updated: ") + root.updatedText())
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -278,8 +279,8 @@ PanelWindow {
                 }
 
                 Text {
-                    visible: weatherModule && weatherModule.city !== ""
-                    text: weatherModule ? weatherModule.city : ""
+                    visible: root.weatherModule && root.weatherModule.city !== ""
+                    text: root.weatherModule ? root.weatherModule.city : ""
                     color: Theme.overlay
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((10) * FontConfig.scale)

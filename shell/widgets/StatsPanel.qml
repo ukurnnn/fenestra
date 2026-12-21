@@ -267,8 +267,8 @@ PanelWindow {
             enabled: WidgetConfig.editMode
             z: 10
             cursorShape: Qt.SizeAllCursor
-            onPressed: root.beginDrag(mouse.x, mouse.y)
-            onPositionChanged: root.moveDrag(mouse.x, mouse.y)
+            onPressed: mouse => root.beginDrag(mouse.x, mouse.y)
+            onPositionChanged: mouse => root.moveDrag(mouse.x, mouse.y)
             onReleased: root.endDrag()
             onCanceled: root.endDrag()
         }
@@ -294,8 +294,8 @@ PanelWindow {
                     anchors.fill: parent
                     cursorShape: resizeHandle.modelData === "tl" || resizeHandle.modelData === "br"
                                 ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
-                    onPressed: root.beginResize(resizeHandle.modelData, mouse.x, mouse.y)
-                    onPositionChanged: root.moveResize(mouse.x, mouse.y)
+                    onPressed: mouse => root.beginResize(resizeHandle.modelData, mouse.x, mouse.y)
+                    onPositionChanged: mouse => root.moveResize(mouse.x, mouse.y)
                     onReleased: root.endResize()
                     onCanceled: root.endResize()
                 }

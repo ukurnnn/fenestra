@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -166,8 +167,8 @@ PanelWindow {
         if (q === "") return []
         var out = []
         var idx = root.searchIndex
-        for (var i = 0; i < idx.length; i++) {
-            var it = idx[i]
+        for (let i = 0; i < idx.length; i++) {
+            let it = idx[i]
             if (it.label.toLowerCase().indexOf(q) !== -1
                     || it.kw.toLowerCase().indexOf(q) !== -1)
                 out.push(it)
@@ -220,7 +221,7 @@ PanelWindow {
         objects: {
             var list = [root.sink, root.source]
             var n = root.nodes || []
-            for (var i = 0; i < n.length; i++) list.push(n[i])
+            for (let i = 0; i < n.length; i++) list.push(n[i])
             return list
         }
     }
@@ -396,7 +397,7 @@ PanelWindow {
     }
 
     function openPage(id) {
-        for (var i = 0; i < pages.length; i++) {
+        for (let i = 0; i < pages.length; i++) {
             if (pages[i].id === id) {
                 selectPage(id)
                 visible = true
@@ -412,7 +413,7 @@ PanelWindow {
     }
 
     function pageIndex(id) {
-        for (var i = 0; i < pages.length; i++) if (pages[i].id === id) return i
+        for (let i = 0; i < pages.length; i++) if (pages[i].id === id) return i
         return 0
     }
 
@@ -470,8 +471,8 @@ PanelWindow {
         revealPage(currentPage)
         contentFocusIndex = 0
         if (root.loadedPages[root.currentPage] !== true) {
-            var lp = {}
-            for (var k in root.loadedPages) lp[k] = root.loadedPages[k]
+            let lp = {}
+            for (let k in root.loadedPages) lp[k] = root.loadedPages[k]
             lp[root.currentPage] = true
             root.loadedPages = lp
         }
@@ -550,27 +551,27 @@ PanelWindow {
     }
     function outputNodes() {
         var out = [], list = root.nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
+        for (let i = 0; i < list.length; i++) {
+            let n = list[i]
             if (isOutputNode(n) && !isInputNode(n)) out.push(n)
         }
         return out
     }
     function inputNodes() {
         var out = [], list = root.nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
+        for (let i = 0; i < list.length; i++) {
+            let n = list[i]
             if (isInputNode(n) && !isOutputNode(n)) out.push(n)
         }
         return out
     }
     function streamNodes() {
         var out = [], list = root.nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
+        for (let i = 0; i < list.length; i++) {
+            let n = list[i]
             if (!n || !n.audio || !n.isStream) continue
             if (n.isSink || n.isSource) continue
-            var name = (n.name || "").toString().toLowerCase()
+            let name = (n.name || "").toString().toLowerCase()
             if (name.indexOf("monitor") !== -1) continue
             out.push(n)
         }
@@ -580,9 +581,9 @@ PanelWindow {
         if (!n) return I18n.t("Приложение", "Application")
         try {
             if (n.properties) {
-                var p = n.properties
-                var app = p["application.name"] || p["node.name"] || ""
-                var media = p["media.name"] || ""
+                let p = n.properties
+                let app = p["application.name"] || p["node.name"] || ""
+                let media = p["media.name"] || ""
                 if (app !== "" && media !== "" && app !== media) return app + " · " + media
                 if (app !== "") return app
                 if (media !== "") return media
@@ -724,7 +725,7 @@ PanelWindow {
     function confirmSettingsDialog() {
         if (root.settingsBusy) return
         if (root.settingsDialogMode === "import") {
-            var p = (root.settingsImportPath || "").trim()
+            let p = (root.settingsImportPath || "").trim()
             if (p === "") { root.settingsDialogError = I18n.t("Укажите путь к файлу", "Enter a file path"); return }
             root.settingsDialogError = ""
             root.settingsBusy = true
@@ -853,9 +854,9 @@ PanelWindow {
         if (preset.kind === "custom" && preset.palette) {
             root.themeWallpaperPath = ""
             try {
-                var jsonPal = JSON.stringify(preset.palette).replace(/'/g, "'\\''")
-                var dir = root.configDir.replace(/'/g, "'\\''")
-                var outPath = out.replace(/'/g, "'\\''")
+                let jsonPal = JSON.stringify(preset.palette).replace(/'/g, "'\\''")
+                let dir = root.configDir.replace(/'/g, "'\\''")
+                let outPath = out.replace(/'/g, "'\\''")
                 matugenApplyProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + jsonPal + "' > '" + outPath + "'"]
                 matugenApplyProc.running = true
             } catch (e) {
@@ -864,9 +865,9 @@ PanelWindow {
                 root.themeApplyMessage = I18n.t("Ошибка подготовки палитры", "Could not prepare palette")
             }
         } else if (preset.kind === "wallpaper") {
-            var mode = root.wallpaperColorMode || "dark"
+            let mode = root.wallpaperColorMode || "dark"
             root.themeWallpaperPath = ""
-            var cmdStr = "set -e; cfg=\"$HOME/.config/waypaper/config.ini\"; wp=''; " +
+            let cmdStr = "set -e; cfg=\"$HOME/.config/waypaper/config.ini\"; wp=''; " +
                          "if [ -f \"$cfg\" ]; then " +
                          "  wp=$(awk -F= 'BEGIN{IGNORECASE=1} /^[[:space:]]*wallpaper[[:space:]]*=/{val=substr($0,index($0,\"=\")+1); gsub(/^[ \\t\\r]+|[ \\t\\r]+$/, \"\", val); print val}' \"$cfg\" 2>/dev/null | tail -n1); " +
                          "fi; " +
@@ -885,7 +886,7 @@ PanelWindow {
             themeWallpaperReadProc.running = true
         } else {
             root.themeWallpaperPath = ""
-            var cmd = ["matugen", "color", "hex", preset.seed, "-m", (preset.mode || "dark")]
+            let cmd = ["matugen", "color", "hex", preset.seed, "-m", (preset.mode || "dark")]
             if (preset.type) cmd = cmd.concat(["-t", preset.type])
             matugenApplyProc.command = cmd
             matugenApplyProc.running = true
@@ -895,9 +896,9 @@ PanelWindow {
 
     function saveColorPresets() {
         try {
-            var json = JSON.stringify({ active: root.activeColorPreset, wallpaperMode: root.wallpaperColorMode }).replace(/'/g, "'\\''")
-            var dir = root.configDir.replace(/'/g, "'\\''")
-            var path = root.colorPresetsFile.replace(/'/g, "'\\''")
+            let json = JSON.stringify({ active: root.activeColorPreset, wallpaperMode: root.wallpaperColorMode }).replace(/'/g, "'\\''")
+            let dir = root.configDir.replace(/'/g, "'\\''")
+            let path = root.colorPresetsFile.replace(/'/g, "'\\''")
             colorPresetSaveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
             colorPresetSaveProc.running = true
         } catch (e) {}
@@ -914,7 +915,7 @@ PanelWindow {
     function colorPresetsByMode(m) {
         var out = []
         var list = root.colorPresets || []
-        for (var i = 0; i < list.length; i++) {
+        for (let i = 0; i < list.length; i++) {
             if ((list[i].mode || "dark") === m) out.push(list[i])
         }
         return out
@@ -1004,17 +1005,17 @@ PanelWindow {
             onStreamFinished: {
                 var lines = (this.text || "").trim().split("\n")
                 var out = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = (lines[i] || "").trim()
+                for (let i = 0; i < lines.length; i++) {
+                    let line = (lines[i] || "").trim()
                     if (line === "") continue
-                    var parts = line.split("\t")
-                    var name = (parts[0] || I18n.headphones).trim()
-                    var label = ""
-                    var pct = NaN
+                    let parts = line.split("\t")
+                    let name = (parts[0] || I18n.headphones).trim()
+                    let label = ""
+                    let pct = NaN
                     if (parts.length >= 3) { label = (parts[1] || "").trim(); pct = parseInt(parts[2]) }
                     else { pct = parseInt(parts[1]) }
                     if (isNaN(pct)) continue
-                    var shownName = label && label !== "" && label.toLowerCase() !== "battery" ? name + " (" + label + ")" : name
+                    let shownName = label && label !== "" && label.toLowerCase() !== "battery" ? name + " (" + label + ")" : name
                     out.push({ name: shownName, percent: pct })
                 }
                 root.headphoneBatteries = out
@@ -1076,32 +1077,32 @@ PanelWindow {
                 var lines = (chunks[0] || "").split("\n")
                 var savedMap = {}
                 var savedLines = ((chunks[1] || "") + "").trim().split("\n")
-                for (var s = 0; s < savedLines.length; s++) {
-                    var sl = (savedLines[s] || "").trim()
+                for (let s = 0; s < savedLines.length; s++) {
+                    let sl = (savedLines[s] || "").trim()
                     if (sl === "") continue
-                    var sp = sl.split("\t")
+                    let sp = sl.split("\t")
                     if ((sp[0] || "") !== "") savedMap[sp[0]] = sp[1] || sp[0]
                 }
                 var bySsid = {}
                 var out = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = (lines[i] || "").trim()
+                for (let i = 0; i < lines.length; i++) {
+                    let line = (lines[i] || "").trim()
                     if (line === "") continue
-                    var parts = line.split(":")
-                    var inUse = parts[0] === "*"
-                    var ssid = parts[1] || ""
+                    let parts = line.split(":")
+                    let inUse = parts[0] === "*"
+                    let ssid = parts[1] || ""
                     if (ssid === "") continue
-                    var sig = parseInt(parts[2] || "0")
+                    let sig = parseInt(parts[2] || "0")
                     if (isNaN(sig)) sig = 0
-                    var sec = parts.slice(3).join(":") || ""
-                    var existing = bySsid[ssid]
+                    let sec = parts.slice(3).join(":") || ""
+                    let existing = bySsid[ssid]
                     if (existing) {
                         if (sig > existing.signal) existing.signal = sig
                         if (inUse) existing.inUse = true
                         continue
                     }
-                    var savedName = savedMap[ssid]
-                    var net = {
+                    let savedName = savedMap[ssid]
+                    let net = {
                         inUse: inUse, ssid: ssid, signal: sig, security: sec,
                         saved: savedName !== undefined, savedName: savedName || ssid
                     }
@@ -1213,11 +1214,11 @@ PanelWindow {
                 root.devInfoLoading = false
                 var lines = (this.text || "").split("\n")
                 var gpus = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = (lines[i] || "").replace(/\r/g, "").trim()
+                for (let i = 0; i < lines.length; i++) {
+                    let line = (lines[i] || "").replace(/\r/g, "").trim()
                     if (line === "") continue
-                    var p = line.split("\t")
-                    var key = p[0] || ""
+                    let p = line.split("\t")
+                    let key = p[0] || ""
                     if (key === "HOST") root.devHost = p.slice(1).join("\t").trim()
                     else if (key === "OS") root.devOs = p.slice(1).join("\t").trim()
                     else if (key === "KERNEL") root.devKernel = p.slice(1).join("\t").trim()
@@ -1228,7 +1229,7 @@ PanelWindow {
                     else if (key === "RAM") { root.devRamTotalKb = parseFloat(p[1] || "0") || 0; root.devRamUsedKb = parseFloat(p[2] || "0") || 0; root.devRamPct = parseInt(p[3] || "0") || 0 }
                     else if (key === "SWAP") { root.devSwapTotalKb = parseFloat(p[1] || "0") || 0; root.devSwapUsedKb = parseFloat(p[2] || "0") || 0; root.devSwapPct = parseInt(p[3] || "0") || 0 }
                     else if (key === "GPU") {
-                        var gv = p.slice(1).join("\t").trim()
+                        let gv = p.slice(1).join("\t").trim()
                         if (gv !== "") gpus = gv.split("|").filter(function(x) { return (x || "").trim() !== "" })
                     }
                     else if (key === "DISK") { root.devDiskUsedKb = parseFloat(p[1] || "0") || 0; root.devDiskTotalKb = parseFloat(p[2] || "0") || 0; root.devDiskPct = parseInt(p[3] || "0") || 0 }
@@ -1252,16 +1253,16 @@ PanelWindow {
                 root.devGpuSclkMhz = -1
                 root.devGpuMclkMhz = -1
                 try {
-                    var j = JSON.parse(txt || "{}")
-                    for (var chip in j) {
+                    let j = JSON.parse(txt || "{}")
+                    for (let chip in j) {
                         if (!j.hasOwnProperty(chip)) continue
-                        var obj = j[chip]
+                        let obj = j[chip]
                         if (chip.indexOf("coretemp") === 0 || chip.indexOf("k10temp") === 0 || chip.indexOf("cpu") !== -1) {
-                            for (var k in obj) {
+                            for (let k in obj) {
                                 if (!obj.hasOwnProperty(k) || k === "Adapter") continue
-                                var v = obj[k]
+                                let v = obj[k]
                                 if (v && typeof v === "object") {
-                                    for (var sk in v) {
+                                    for (let sk in v) {
                                         if (sk.indexOf("temp") === 0 && sk.indexOf("_input") !== -1) {
                                             temps.push({ label: chip.indexOf("coretemp") === 0 ? "CPU " + k : k, value: Number(v[sk]), max: Number(v[sk.replace("_input", "_max")] || v[sk.replace("_input", "_crit")] || 100) })
                                         }
@@ -1270,15 +1271,15 @@ PanelWindow {
                             }
                         }
                         if (chip.indexOf("amdgpu") === 0) {
-                            for (var ak in obj) {
+                            for (let ak in obj) {
                                 if (!obj.hasOwnProperty(ak) || ak === "Adapter") continue
-                                var av = obj[ak]
+                                let av = obj[ak]
                                 if (ak === "edge" && av && av.temp1_input !== undefined) root.devGpuEdgeTemp = Number(av.temp1_input)
                                 if (ak === "PPT" && av && av.power1_input !== undefined) root.devGpuPowerW = Number(av.power1_input)
                                 if (ak === "sclk" && av && av.freq1_input !== undefined) root.devGpuSclkMhz = Number(av.freq1_input) / 1000000
                                 if (ak === "mclk" && av && av.freq2_input !== undefined) root.devGpuMclkMhz = Number(av.freq2_input) / 1000000
                                 if (av && typeof av === "object") {
-                                    for (var ask in av) {
+                                    for (let ask in av) {
                                         if (ask.indexOf("temp") === 0 && ask.indexOf("_input") !== -1) {
                                             temps.push({ label: "GPU " + ak, value: Number(av[ask]), max: Number(av[ask.replace("_input", "_crit")] || 100) })
                                         }
@@ -1310,7 +1311,7 @@ PanelWindow {
         var text = (txt || "").trim()
         if (text === "") return false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (obj && obj.active) root.activeColorPreset = obj.active
             if (obj && obj.wallpaperMode) root.wallpaperColorMode = obj.wallpaperMode
             if (fromDefault) saveColorPresets()
@@ -1360,7 +1361,7 @@ PanelWindow {
                 root.themeApplyMessage = I18n.t("Применено: ", "Applied: ") + (root.themeApplyName || I18n.t("тема", "theme"))
             } else {
                 root.themeApplyStatus = "error"
-                var msg = I18n.t("Ошибка применения", "Could not apply")
+                let msg = I18n.t("Ошибка применения", "Could not apply")
                 if (code === 2) msg = I18n.t("Обои не найдены (waypaper/config)", "Wallpaper not found (waypaper/config)")
                 else msg = I18n.t("Ошибка применения (код ", "Could not apply (code ") + code + ")"
                 root.themeApplyMessage = msg
@@ -1948,7 +1949,7 @@ PanelWindow {
                         }
 
                         Rectangle {
-                            width: 28; height: 28; radius: 8
+                            implicitWidth: 28; implicitHeight: 28; radius: 8
                             color: closeArea.containsMouse
                                 ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red)
                                 : Theme.chipFill
@@ -2018,8 +2019,8 @@ PanelWindow {
                                     else if (modelData === "mic") Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
                                     else {
                                         if (!PowerProfileService.available) { root.selectPage("power"); return }
-                                        var ps = PowerProfileService.profiles && PowerProfileService.profiles.length > 0 ? PowerProfileService.profiles : ["power-saver", "balanced", "performance"]
-                                        var idx = ps.indexOf(PowerProfileService.current)
+                                        let ps = PowerProfileService.profiles && PowerProfileService.profiles.length > 0 ? PowerProfileService.profiles : ["power-saver", "balanced", "performance"]
+                                        let idx = ps.indexOf(PowerProfileService.current)
                                         PowerProfileService.setProfile(ps[(idx + 1) % ps.length])
                                     }
                                 }
@@ -2628,7 +2629,7 @@ PanelWindow {
                     RowLayout {
                         width: parent.width
                         spacing: 8
-                        Item { Layout.fillWidth: true; height: 1 }
+                        Item { Layout.fillWidth: true; implicitHeight: 1 }
 
                         Rectangle {
                             Layout.preferredWidth: 86

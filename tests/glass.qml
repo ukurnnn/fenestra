@@ -1,10 +1,11 @@
-// Run from a temporary copy of shell/ via test_glass.py.
+// Run against a temporary copy of shell/ via test_glass.py.
 import QtQuick
 import Quickshell
-import "."
-import "controlcenter"
+import "../shell"
+import "../shell/controlcenter"
 
 ShellRoot {
+    id: harness
     AppLauncher {
         id: launcher
         // Grab only this test item, never the desktop or application content.
@@ -58,11 +59,16 @@ ShellRoot {
             if (step < 6 && Theme.uiStyle !== "glass") return
             const win = step < 2 ? launcher : center
             if (step === 0) {
+                const app = { name: "Sample Player", keywords: ["Audio mixer"] }
+                if (launcher.scoreApp(app, "mix", false) <= 0 || launcher.scoreApp(app, "absent", false) > 0)
+                    return fail("launcher keyword scope")
+                if (launcher.evalMath("sqrt(9) + (2 * 4)") !== 11)
+                    return fail("launcher expression scope")
                 launcher.visible = true
                 step++
                 return
             }
-            const panel = panelFor(win.contentItem)
+            const panel = harness.panelFor(win.contentItem)
             if (!win.visible || !panel || panel.width <= 0 || panel.height <= 0 ||
                     panel.opacity < 1 || (step < 7 && !panel.shaderActive)) return
             if (step === 1) {
@@ -155,7 +161,7 @@ ShellRoot {
                 center.openSearch("а")
                 center.searchCursor = center.searchResults.length - 1
             } else if (step === 12) {
-                const row = selectedResult(center.contentItem)
+                const row = harness.selectedResult(center.contentItem)
                 if (!row || row.title !== center.searchResults[center.searchCursor].label)
                     return fail("search selection")
                 let viewport = row.parent

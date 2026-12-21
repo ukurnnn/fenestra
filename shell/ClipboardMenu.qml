@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -74,13 +75,13 @@ PanelWindow {
             onStreamFinished: {
                 var lines = this.text.trim().split("\n")
                 var result = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = lines[i]
+                for (let i = 0; i < lines.length; i++) {
+                    let line = lines[i]
                     if (line === "") continue
-                    var tabIdx = line.indexOf("\t")
+                    let tabIdx = line.indexOf("\t")
                     if (tabIdx === -1) continue
-                    var id = line.substring(0, tabIdx)
-                    var preview = line.substring(tabIdx + 1)
+                    let id = line.substring(0, tabIdx)
+                    let preview = line.substring(tabIdx + 1)
                     result.push({ id: id, text: preview })
                 }
                 root.items = result
@@ -287,6 +288,7 @@ PanelWindow {
                             model: root.filteredItems
 
                             delegate: Rectangle {
+                                id: clipTile
                                 required property var modelData
                                 required property int index
 
@@ -318,7 +320,7 @@ PanelWindow {
                                         anchors.margins: -6
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.deleteItem(modelData.id)
+                                        onClicked: root.deleteItem(clipTile.modelData.id)
                                     }
                                 }
 
@@ -330,7 +332,7 @@ PanelWindow {
                                     height: 38
                                     horizontalAlignment: Text.AlignHCenter
                                     text: {
-                                        var t = modelData.text
+                                        var t = clipTile.modelData.text
                                         if (t.length > 150) return t.substring(0, 150) + "..."
                                         return t
                                     }
@@ -347,7 +349,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.copyItem(modelData.id)
+                                    onClicked: root.copyItem(clipTile.modelData.id)
                                     propagateComposedEvents: true
                                 }
                             }

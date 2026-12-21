@@ -200,21 +200,21 @@ ShellRoot {
                 // экрана, right — к правому; список right визуально зеркален
                 // (в островках он якорится справа налево). Ширина симметрична
                 // относительно центра, поэтому рост идёт в обе стороны.
-                for (var d = 0; d < itemIds.length; d++) {
-                    var dit = moduleItems[itemIds[d]]
+                for (let d = 0; d < itemIds.length; d++) {
+                    let dit = moduleItems[itemIds[d]]
                     if (dit && dit.parent !== mainPanel.contentItem)
                         dit.parent = mainPanel.contentItem
                 }
-                var groups = { left: dynamicLeftRow, center: dynamicCenterRow, right: dynamicRightRow }
-                var sections = ["left", "center", "right"]
-                var visibleIds = []
-                for (var s = 0; s < sections.length; s++) {
-                    var sec = sections[s]
-                    var dorder = (BarConfig.visibleOrder(sec) || []).slice()
+                let groups = { left: dynamicLeftRow, center: dynamicCenterRow, right: dynamicRightRow }
+                let sections = ["left", "center", "right"]
+                let visibleIds = []
+                for (let s = 0; s < sections.length; s++) {
+                    let sec = sections[s]
+                    let dorder = (BarConfig.visibleOrder(sec) || []).slice()
                     if (sec === "right") dorder.reverse()
-                    for (var k = 0; k < dorder.length; k++) {
-                        var did = dorder[k]
-                        var ditem = moduleItems[did]
+                    for (let k = 0; k < dorder.length; k++) {
+                        let did = dorder[k]
+                        let ditem = moduleItems[did]
                         if (!ditem) continue
                         visibleIds.push(did)
                         resetItemAnchors(ditem)
@@ -223,9 +223,9 @@ ShellRoot {
                         ditem.y = 0
                     }
                 }
-                for (var u = 0; u < itemIds.length; u++) {
-                    var uid = itemIds[u]
-                    var uit = moduleItems[uid]
+                for (let u = 0; u < itemIds.length; u++) {
+                    let uid = itemIds[u]
+                    let uit = moduleItems[uid]
                     if (!uit) continue
                     if (visibleIds.indexOf(uid) === -1) {
                         resetItemAnchors(uit)
@@ -236,8 +236,8 @@ ShellRoot {
             }
 
             // Остальные стили: модули снова на панели, острова не в Row.
-            for (var r = 0; r < itemIds.length; r++) {
-                var rit = moduleItems[itemIds[r]]
+            for (let r = 0; r < itemIds.length; r++) {
+                let rit = moduleItems[itemIds[r]]
                 if (rit && rit.parent !== mainPanel.contentItem)
                     rit.parent = mainPanel.contentItem
             }
@@ -245,17 +245,17 @@ ShellRoot {
             function applySection(section, side) {
                 var order = BarConfig.visibleOrder(section) || []
                 var allIds = (BarConfig.defaultModuleOrder[section] || []).slice()
-                for (var h = 0; h < allIds.length; h++) {
-                    var hid = allIds[h]
+                for (let h = 0; h < allIds.length; h++) {
+                    let hid = allIds[h]
                     if (moduleItems[hid]) {
                         resetItemAnchors(moduleItems[hid])
                         moduleItems[hid].visible = false
                     }
                 }
                 var prev = null
-                for (var i = 0; i < order.length; i++) {
-                    var id = order[i]
-                    var item = moduleItems[id]
+                for (let i = 0; i < order.length; i++) {
+                    let id = order[i]
+                    let item = moduleItems[id]
                     if (!item) continue
                     resetItemAnchors(item)
                     item.visible = true
@@ -997,6 +997,7 @@ ShellRoot {
 
     PlayerPopup {
         id: playerPopup
+        panelWindow: mainPanel
         anchorItem: mprisContent
         anchorCenterX: mprisIsland.x + mprisIsland.width / 2
     }

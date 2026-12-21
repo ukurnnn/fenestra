@@ -141,9 +141,9 @@ PanelWindow {
             onStreamFinished: {
                 var ids = {}
                 try {
-                    var windows = JSON.parse(this.text || "[]")
-                    for (var i = 0; i < windows.length; i++) {
-                        var w = windows[i] || {}
+                    let windows = JSON.parse(this.text || "[]")
+                    for (let i = 0; i < windows.length; i++) {
+                        let w = windows[i] || {}
                         if (w.app_id) ids[String(w.app_id).replace(/\.desktop$/, "").toLowerCase()] = true
                     }
                 } catch (e) {
@@ -167,14 +167,14 @@ PanelWindow {
         id: dockSurface
         x: {
             if (root.vertical) {
-                var shift = root.hiddenDirection * (root.dockW + root.stripHeight + 4)
+                let shift = root.hiddenDirection * (root.dockW + root.stripHeight + 4)
                 return root.normalizedEdge === "left" ? root.stripHeight + shift : parent.width - root.stripHeight - root.dockW + shift
             }
             return (parent.width - root.dockW) / 2
         }
         y: {
             if (!root.vertical) {
-                var shift = root.hiddenDirection * (root.dockH + root.stripHeight + 4)
+                let shift = root.hiddenDirection * (root.dockH + root.stripHeight + 4)
                 return root.topEdge ? root.barOffset + root.stripHeight + shift : parent.height - root.stripHeight - root.dockH + shift
             }
             return root.verticalDockY
@@ -314,7 +314,6 @@ PanelWindow {
                             iconDelegate.dragged = false
                             if (wasDragged && target !== sourceIndex) {
                                 DockConfig.movePinnedApp(sourceIndex, target)
-                                dockRow.forceLayout()
                             } else {
                                 if (root.vertical) iconDelegate.y = sourceIndex * step
                                 else iconDelegate.x = sourceIndex * step

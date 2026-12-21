@@ -9,6 +9,8 @@ import tempfile
 import unittest
 import zlib
 
+from qml_fixture import stage_fixture
+
 
 GLASS = Path(__file__).resolve().parents[1] / "shell" / "liquid-glass"
 
@@ -86,8 +88,7 @@ class GlassTests(unittest.TestCase):
             source, count = re.subn(r"cmd: \[[^\]]+\]", 'cmd: ["/bin/false"]', power.read_text())
             self.assertEqual(count, 5)
             power.write_text(source)
-            script = shell / "glass.qml"
-            shutil.copyfile(Path(__file__).with_name("glass.qml"), script)
+            script = stage_fixture(shell, "glass.qml")
             # Exercise an existing config with the obsolete wallpaper option.
             style = json.loads((shell / "ui-style.default.json").read_text())
             style.update(uiStyle="glass", glassSilk=True)
@@ -136,8 +137,7 @@ class GlassTests(unittest.TestCase):
     def test_refraction_does_not_fold(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = shutil.copytree(GLASS, Path(tmp) / "glass")
-            script = root / "edge.qml"
-            shutil.copyfile(Path(__file__).with_name("glass-edge.qml"), script)
+            script = stage_fixture(root, "glass-edge.qml", "../shell/liquid-glass")
             image = root / "edge.ppm"
             result = subprocess.run(["qs", "-p", str(script)], cwd=root,
                                     env=dict(os.environ, EDGE_IMAGE=str(image)),

@@ -114,7 +114,7 @@ Item {
     }
 
     function focusedFrom(list) {
-        for (var i = 0; i < list.length; i++) {
+        for (let i = 0; i < list.length; i++) {
             if (list[i] && list[i].is_focused === true) return list[i]
         }
         return null
@@ -123,7 +123,7 @@ Item {
     function setWindows(list) {
         var arr = []
         var src = list || []
-        for (var i = 0; i < src.length; i++) {
+        for (let i = 0; i < src.length; i++) {
             if (src[i] && typeof src[i] === "object") arr.push(src[i])
         }
         root.windows = arr
@@ -133,7 +133,7 @@ Item {
 
     function workspaceOccupied(wsId) {
         var list = root.windows || []
-        for (var i = 0; i < list.length; i++) {
+        for (let i = 0; i < list.length; i++) {
             if (list[i] && list[i].workspace_id === wsId) return true
         }
         return false
@@ -146,9 +146,9 @@ Item {
         else if (event.WindowOpenedOrChanged) {
             const win = event.WindowOpenedOrChanged.window
             if (win) {
-                var arr = (root.windows || []).slice()
-                var found = -1
-                for (var wi = 0; wi < arr.length; wi++) {
+                let arr = (root.windows || []).slice()
+                let found = -1
+                for (let wi = 0; wi < arr.length; wi++) {
                     if (arr[wi] && arr[wi].id === win.id) { found = wi; break }
                 }
                 if (found >= 0) arr[found] = win

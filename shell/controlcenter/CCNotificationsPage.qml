@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -8,12 +9,12 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageNotif
-        groups: [tilesGrid, [scheduleRow], notificationRows]
+        groups: [tilesGrid, [scheduleRow], pageNotif.notificationRows]
     }
 
     function isFocused(idx) {
-        return cc && cc.navZone === "content" && cc.currentPage === "notifications"
-            && cc.contentFocusIndex === idx
+        return pageNotif.cc && pageNotif.cc.navZone === "content" && pageNotif.cc.currentPage === "notifications"
+            && pageNotif.cc.contentFocusIndex === idx
     }
     readonly property QtObject notificationRows: QtObject {
         readonly property int count: NotificationService.flatHistory.length
@@ -77,7 +78,7 @@ Flickable {
                         return I18n.t("Включить вручную", "Enable manually")
                     }
                     if (modelData.kind === "clear") {
-                        var n = NotificationService.history ? NotificationService.history.length : 0
+                        let n = NotificationService.history ? NotificationService.history.length : 0
                         return n > 0 ? I18n.t("Уведомлений: ", "Notifications: ") + n : I18n.t("История пуста", "History is empty")
                     }
                     if (modelData.kind === "schedule")
@@ -190,7 +191,7 @@ Flickable {
 
                 Rectangle {
                     id: groupHeader
-                    visible: modelData.kind === "header"
+                    visible: rowWrap.modelData.kind === "header"
                     width: parent.width
                     height: 24
                     color: "transparent"
@@ -204,21 +205,21 @@ Flickable {
                             font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
-                            text: modelData.kind === "header" ? (modelData.appName || I18n.t("Приложение", "Application")) : ""
+                            text: rowWrap.modelData.kind === "header" ? (rowWrap.modelData.appName || I18n.t("Приложение", "Application")) : ""
                             color: Theme.accent
                             font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true
                             elide: Text.ElideRight
                         }
                         Rectangle {
-                            visible: modelData.kind === "header" && modelData.items > 1
-                            width: grpCountText.implicitWidth + 10
-                            height: 18
+                            visible: rowWrap.modelData.kind === "header" && rowWrap.modelData.items > 1
+                            implicitWidth: grpCountText.implicitWidth + 10
+                            implicitHeight: 18
                             radius: 9
                             color: Theme.chipFillHover
                             Text {
                                 id: grpCountText
                                 anchors.centerIn: parent
-                                text: modelData.kind === "header" ? (modelData.items || 0) : 0
+                                text: rowWrap.modelData.kind === "header" ? (rowWrap.modelData.items || 0) : 0
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         }
@@ -232,7 +233,7 @@ Flickable {
                                 anchors.margins: -4
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: if (modelData.kind === "header") NotificationService.dismissApp(modelData.appName)
+                                onClicked: if (rowWrap.modelData.kind === "header") NotificationService.dismissApp(rowWrap.modelData.appName)
                             }
                         }
                     }
@@ -240,7 +241,7 @@ Flickable {
 
                 Rectangle {
                     id: card
-                    visible: modelData.kind === "item"
+                    visible: rowWrap.modelData.kind === "item"
                     width: parent.width
                     implicitHeight: cardCol.implicitHeight + 20
                     radius: 10
@@ -270,7 +271,7 @@ Flickable {
                                       ? Qt.formatDateTime(rowWrap.notification.timestamp, "HH:mm") : ""
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                            Item { Layout.fillWidth: true; height: 1 }
+                            Item { Layout.fillWidth: true; implicitHeight: 1 }
                             Text {
                                 text: "󰅖"
                                 color: nCloseMouse.containsMouse ? Theme.red : Theme.fgMuted
@@ -328,6 +329,7 @@ Flickable {
                                 Repeater {
                                     model: actionWrap.actions
                                     delegate: Rectangle {
+                                        id: actionButton
                                         required property var modelData
                                         width: 84
                                         height: 32
@@ -339,7 +341,7 @@ Flickable {
                                             anchors.centerIn: parent
                                             width: 72
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.text || modelData.identifier || I18n.t("Действие", "Action")
+                                            text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.t("Действие", "Action")
                                             color: aMouse.containsMouse ? Theme.accentInk : Theme.fg
                                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -349,7 +351,7 @@ Flickable {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: NotificationService.invokeAction(rowWrap.notification.id, modelData.identifier)
+                                            onClicked: NotificationService.invokeAction(rowWrap.notification.id, actionButton.modelData.identifier)
                                         }
                                     }
                                 }

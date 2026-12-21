@@ -2,7 +2,7 @@
 // frameSwapped measures Qt submissions, not physical presentation times.
 import QtQuick
 import Quickshell
-import "."
+import "../shell"
 
 ShellRoot {
     ControlCenter {

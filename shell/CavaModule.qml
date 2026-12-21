@@ -35,10 +35,10 @@ Item {
 
         onTriggered: {
             var changed = false
-            for (var i = 0; i < root.barCount; i++) {
-                var target = root.bars[i] / 255
+            for (let i = 0; i < root.barCount; i++) {
+                let target = root.bars[i] / 255
                 // быстрый подъём, плавное падение
-                var s = root.smoothed[i]
+                let s = root.smoothed[i]
                 root.smoothed[i] = target > s ? s + (target - s) * 0.55 : s + (target - s) * 0.22
                 // пик-шапка падает медленно
                 root.peaks[i] = Math.max(root.smoothed[i], root.peaks[i] - 0.02)
@@ -87,8 +87,8 @@ Item {
             onRead: line => {
                 var parts = line.replace(/\n$/, "").split(";")
                 if (parts.length >= root.barCount) {
-                    var newBars = []
-                    for (var i = 0; i < root.barCount; i++) {
+                    let newBars = []
+                    for (let i = 0; i < root.barCount; i++) {
                         newBars.push(Math.min(parseInt(parts[i]) || 0, 255))
                     }
                     root.bars = newBars
@@ -118,11 +118,11 @@ Item {
             var total = root.barCount * root.barWidth + (root.barCount - 1) * root.barGap
             var x0 = (width - total) / 2
 
-            for (var i = 0; i < root.barCount; i++) {
-                var v = Math.max(root.smoothed[i], 0.06)   // минимальная «дышащая» высота
-                var h = Math.max(2, v * (height - 3))
-                var x = x0 + i * (root.barWidth + root.barGap)
-                var y = height - h
+            for (let i = 0; i < root.barCount; i++) {
+                let v = Math.max(root.smoothed[i], 0.06)   // минимальная «дышащая» высота
+                let h = Math.max(2, v * (height - 3))
+                let x = x0 + i * (root.barWidth + root.barGap)
+                let y = height - h
 
                 ctx.fillStyle = grad
                 // ствол со скруглённым верхом
@@ -132,7 +132,7 @@ Item {
                 ctx.fill()
 
                 // падающая шапка-пик
-                var ph = root.peaks[i] * (height - 3)
+                let ph = root.peaks[i] * (height - 3)
                 if (ph > 2) {
                     ctx.fillStyle = Theme.fg.toString()
                     ctx.globalAlpha = 0.9

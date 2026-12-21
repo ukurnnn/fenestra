@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -120,12 +121,12 @@ Flickable {
                                         minTileWidth: 96
                                         tileHeight: 84
                                         model: [
-                                            { icon: "󰀻", label: I18n.t("Приложения", "Applications"), action: function() { cc.openAndClose(cc.appLauncher) } },
-                                            { icon: "󰅇", label: I18n.t("Буфер", "Clipboard"), action: function() { cc.openAndClose(cc.clipboardMenu) } },
-                                            { icon: "󰃭", label: I18n.t("Календарь", "Calendar"), action: function() { cc.openAndClose(cc.calendarPopup) } },
-                                            { icon: "󰏘", label: I18n.t("Тема", "Theme"), action: function() { cc.currentPage = "colors" } },
-                                            { icon: "󰎆", label: I18n.t("Плеер", "Player"), action: function() { cc.openAndClose(cc.playerPopup) } },
-                                            { icon: "󰐥", label: I18n.t("Питание", "Power"), action: function() { cc.openAndClose(cc.powerMenu) } }
+                                            { icon: "󰀻", label: I18n.t("Приложения", "Applications"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.appLauncher) } },
+                                            { icon: "󰅇", label: I18n.t("Буфер", "Clipboard"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.clipboardMenu) } },
+                                            { icon: "󰃭", label: I18n.t("Календарь", "Calendar"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.calendarPopup) } },
+                                            { icon: "󰏘", label: I18n.t("Тема", "Theme"), action: function() { pageGeneral.cc.currentPage = "colors" } },
+                                            { icon: "󰎆", label: I18n.t("Плеер", "Player"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.playerPopup) } },
+                                            { icon: "󰐥", label: I18n.t("Питание", "Power"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.powerMenu) } }
                                         ]
                                         tileDelegate: Rectangle {
                                             required property var modelData
@@ -154,12 +155,12 @@ Flickable {
                                                 spacing: 6
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: modelData.icon
+                                                    text: quickTile.modelData.icon
                                                     color: quickTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
-                                                    text: modelData.label
+                                                    text: quickTile.modelData.label
                                                     color: quickTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -176,13 +177,13 @@ Flickable {
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
-                                                    text: modelData.icon
+                                                    text: quickTile.modelData.icon
                                                     color: quickTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
-                                                    text: modelData.label
+                                                    text: quickTile.modelData.label
                                                     color: quickTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -317,14 +318,14 @@ Flickable {
                                         spacing: 12
                                         Text {
                                             width: (parent.width - 12) / 2
-                                            text: "󰖐 " + (cc.weatherModule ? (cc.weatherModule.weatherText + (cc.weatherModule.condition ? " · " + cc.weatherModule.condition : "")) : "--")
+                                            text: "󰖐 " + (pageGeneral.cc.weatherModule ? (pageGeneral.cc.weatherModule.weatherText + (pageGeneral.cc.weatherModule.condition ? " · " + pageGeneral.cc.weatherModule.condition : "")) : "--")
                                             color: Theme.fg
                                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }
                                         Text {
                                             width: (parent.width - 12) / 2
-                                            text: "󰖩 " + (cc.netConnType === "wifi" ? (cc.netSsid || "Wi-Fi") : (cc.netConnType === "ethernet" ? "Ethernet" : I18n.offline)) + (cc.netIpAddr ? " · " + cc.netIpAddr : "")
+                                            text: "󰖩 " + (pageGeneral.cc.netConnType === "wifi" ? (pageGeneral.cc.netSsid || "Wi-Fi") : (pageGeneral.cc.netConnType === "ethernet" ? "Ethernet" : I18n.offline)) + (pageGeneral.cc.netIpAddr ? " · " + pageGeneral.cc.netIpAddr : "")
                                             color: Theme.fgMuted
                                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -336,10 +337,10 @@ Flickable {
 
                                 Rectangle {
                                     id: deviceHeader
-                                    function activate() { cc.refreshDeviceInfo() }
+                                    function activate() { pageGeneral.cc.refreshDeviceInfo() }
                                     width: parent.width
                                     radius: 12
-                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "general" && cc.contentFocusIndex === actionGrid.count + quickGrid.count
+                                    property bool kbdFocused: pageGeneral.cc.navZone === "content" && pageGeneral.cc.currentPage === "general" && pageGeneral.cc.contentFocusIndex === actionGrid.count + quickGrid.count
                                     color: devHdrMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                     border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
                                     border.width: kbdFocused ? 2 : 1
@@ -363,14 +364,14 @@ Flickable {
                                             spacing: 1
                                             Text {
                                                 width: parent.width
-                                                text: cc.devHost !== "" ? cc.devHost : I18n.t("Устройство", "Device")
+                                                text: pageGeneral.cc.devHost !== "" ? pageGeneral.cc.devHost : I18n.t("Устройство", "Device")
                                                 color: Theme.fg
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true
                                                 elide: Text.ElideRight
                                             }
                                             Text {
                                                 width: parent.width
-                                                text: (cc.devOs !== "" ? cc.devOs : I18n.t("Система", "System")) + (cc.devArch !== "" ? " · " + cc.devArch : "") + (cc.devUptimeSec > 0 ? " · " + cc.formatUptimeSec(cc.devUptimeSec) : "")
+                                                text: (pageGeneral.cc.devOs !== "" ? pageGeneral.cc.devOs : I18n.t("Система", "System")) + (pageGeneral.cc.devArch !== "" ? " · " + pageGeneral.cc.devArch : "") + (pageGeneral.cc.devUptimeSec > 0 ? " · " + pageGeneral.cc.formatUptimeSec(pageGeneral.cc.devUptimeSec) : "")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                 elide: Text.ElideRight
@@ -378,7 +379,7 @@ Flickable {
                                         }
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
-                                            text: cc.devInfoLoading ? "󰑓" : "󰑐"
+                                            text: pageGeneral.cc.devInfoLoading ? "󰑓" : "󰑐"
                                             color: devHdrMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
                                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                     }
@@ -393,14 +394,15 @@ Flickable {
 
                                     Repeater {
                                         model: [
-                                            { icon: "󰍛", label: "RAM", value: cc.devRamTotalKb > 0 ? (cc.devRamPct + "% · " + cc.formatKb(cc.devRamUsedKb) + "/" + cc.formatKb(cc.devRamTotalKb)) : "—", tint: cc.deviceUsageColor(cc.devRamPct) },
-                                            { icon: "󰋊", label: I18n.t("Диск /", "Disk /"), value: cc.devDiskTotalKb > 0 ? (cc.devDiskPct + "% · " + cc.formatKb(cc.devDiskUsedKb) + "/" + cc.formatKb(cc.devDiskTotalKb)) : "—", tint: cc.deviceUsageColor(cc.devDiskPct) },
-                                            { icon: "󰾴", label: I18n.t("Подкачка", "Swap"), value: cc.devSwapTotalKb > 0 ? (cc.devSwapPct + "% · " + cc.formatKb(cc.devSwapUsedKb) + "/" + cc.formatKb(cc.devSwapTotalKb)) : I18n.t("Не настроен", "Not configured"), tint: cc.deviceUsageColor(cc.devSwapPct) },
-                                            { icon: "󰏔", label: I18n.t("Обновления", "Updates"), value: cc.devUpdatesCount < 0 ? I18n.t("Недоступно", "Unavailable") : (cc.devUpdatesCount + I18n.t(" доступно", " available")), tint: cc.devUpdatesCount > 0 ? Theme.yellow : Theme.accent },
-                                            { icon: "󰌽", label: I18n.t("Ядро", "Kernel"), value: cc.devKernel !== "" ? cc.devKernel : "—", tint: Theme.accent },
+                                            { icon: "󰍛", label: "RAM", value: pageGeneral.cc.devRamTotalKb > 0 ? (pageGeneral.cc.devRamPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devRamUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devRamTotalKb)) : "—", tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devRamPct) },
+                                            { icon: "󰋊", label: I18n.t("Диск /", "Disk /"), value: pageGeneral.cc.devDiskTotalKb > 0 ? (pageGeneral.cc.devDiskPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devDiskUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devDiskTotalKb)) : "—", tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devDiskPct) },
+                                            { icon: "󰾴", label: I18n.t("Подкачка", "Swap"), value: pageGeneral.cc.devSwapTotalKb > 0 ? (pageGeneral.cc.devSwapPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devSwapUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devSwapTotalKb)) : I18n.t("Не настроен", "Not configured"), tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devSwapPct) },
+                                            { icon: "󰏔", label: I18n.t("Обновления", "Updates"), value: pageGeneral.cc.devUpdatesCount < 0 ? I18n.t("Недоступно", "Unavailable") : (pageGeneral.cc.devUpdatesCount + I18n.t(" доступно", " available")), tint: pageGeneral.cc.devUpdatesCount > 0 ? Theme.yellow : Theme.accent },
+                                            { icon: "󰌽", label: I18n.t("Ядро", "Kernel"), value: pageGeneral.cc.devKernel !== "" ? pageGeneral.cc.devKernel : "—", tint: Theme.accent },
                                             { icon: "󰍹", label: I18n.t("Сессия", "Session"), value: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("DESKTOP_SESSION") || "—") + (Quickshell.env("XDG_SESSION_TYPE") ? " · " + Quickshell.env("XDG_SESSION_TYPE") : ""), tint: Theme.accent }
                                         ]
                                         delegate: Rectangle {
+                                            id: usageTile
                                             required property var modelData
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 46
@@ -413,13 +415,13 @@ Flickable {
                                                 anchors.leftMargin: 8
                                                 anchors.rightMargin: 8
                                                 spacing: 8
-                                                Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.icon; color: modelData.tint; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                                Text { anchors.verticalCenter: parent.verticalCenter; text: usageTile.modelData.icon; color: usageTile.modelData.tint; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                                 Column {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 28
                                                     spacing: 0
-                                                    Text { width: parent.width; text: modelData.label; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
-                                                    Text { width: parent.width; text: modelData.value; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
+                                                    Text { width: parent.width; text: usageTile.modelData.label; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
+                                                    Text { width: parent.width; text: usageTile.modelData.value; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                                 }
                                             }
                                         }
@@ -445,33 +447,34 @@ Flickable {
                                             Text { width: 70; text: "CPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             Text {
                                                 width: parent.width - 78
-                                                text: (cc.devCpu !== "" ? cc.devCpu : "—") + ((cc.devCpuCores > 0 || cc.devCpuThreads > 0) ? " (" + (cc.devCpuCores > 0 ? cc.devCpuCores + "c" : "") + (cc.devCpuCores > 0 && cc.devCpuThreads > 0 ? "/" : "") + (cc.devCpuThreads > 0 ? cc.devCpuThreads + "t" : "") + ")" : "")
+                                                text: (pageGeneral.cc.devCpu !== "" ? pageGeneral.cc.devCpu : "—") + ((pageGeneral.cc.devCpuCores > 0 || pageGeneral.cc.devCpuThreads > 0) ? " (" + (pageGeneral.cc.devCpuCores > 0 ? pageGeneral.cc.devCpuCores + "c" : "") + (pageGeneral.cc.devCpuCores > 0 && pageGeneral.cc.devCpuThreads > 0 ? "/" : "") + (pageGeneral.cc.devCpuThreads > 0 ? pageGeneral.cc.devCpuThreads + "t" : "") + ")" : "")
                                                 color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                             }
                                         }
 
                                         Repeater {
-                                            model: cc.devGpus && cc.devGpus.length > 0 ? cc.devGpus : []
+                                            model: pageGeneral.cc.devGpus && pageGeneral.cc.devGpus.length > 0 ? pageGeneral.cc.devGpus : []
                                             delegate: Row {
+                                                id: gpuRow
                                                 required property var modelData
                                                 width: hwInfoCol.width; spacing: 8
                                                 Text { width: 70; text: "GPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                                Text { width: parent.width - 78; text: String(modelData); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
+                                                Text { width: parent.width - 78; text: String(gpuRow.modelData); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
                                             }
                                         }
 
                                         Row {
                                             width: parent.width; spacing: 8
-                                            visible: cc.devGpuEdgeTemp >= 0 || cc.devGpuPowerW >= 0 || cc.devGpuSclkMhz >= 0 || cc.devGpuMclkMhz >= 0
+                                            visible: pageGeneral.cc.devGpuEdgeTemp >= 0 || pageGeneral.cc.devGpuPowerW >= 0 || pageGeneral.cc.devGpuSclkMhz >= 0 || pageGeneral.cc.devGpuMclkMhz >= 0
                                             Text { width: 70; text: I18n.t("GPU ст.", "GPU state"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             Text {
                                                 width: parent.width - 78
                                                 text: {
                                                     var parts = []
-                                                    if (cc.devGpuEdgeTemp >= 0) parts.push(Math.round(cc.devGpuEdgeTemp) + "°C")
-                                                    if (cc.devGpuPowerW >= 0) parts.push(cc.devGpuPowerW.toFixed(1) + "W")
-                                                    if (cc.devGpuSclkMhz >= 0) parts.push("SCLK " + Math.round(cc.devGpuSclkMhz))
-                                                    if (cc.devGpuMclkMhz >= 0) parts.push("MCLK " + Math.round(cc.devGpuMclkMhz))
+                                                    if (pageGeneral.cc.devGpuEdgeTemp >= 0) parts.push(Math.round(pageGeneral.cc.devGpuEdgeTemp) + "°C")
+                                                    if (pageGeneral.cc.devGpuPowerW >= 0) parts.push(pageGeneral.cc.devGpuPowerW.toFixed(1) + "W")
+                                                    if (pageGeneral.cc.devGpuSclkMhz >= 0) parts.push("SCLK " + Math.round(pageGeneral.cc.devGpuSclkMhz))
+                                                    if (pageGeneral.cc.devGpuMclkMhz >= 0) parts.push("MCLK " + Math.round(pageGeneral.cc.devGpuMclkMhz))
                                                     return parts.length > 0 ? parts.join(" · ") : "—"
                                                 }
                                                 color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
@@ -481,11 +484,12 @@ Flickable {
                                         Flow {
                                             width: parent.width
                                             spacing: 6
-                                            visible: cc.devTemps && cc.devTemps.length > 0
+                                            visible: pageGeneral.cc.devTemps && pageGeneral.cc.devTemps.length > 0
                                             Text { width: 70; height: 16; verticalAlignment: Text.AlignVCenter; text: I18n.t("Темп.", "Temp."); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             Repeater {
-                                                model: (cc.devTemps || []).slice(0, 6)
+                                                model: (pageGeneral.cc.devTemps || []).slice(0, 6)
                                                 delegate: Rectangle {
+                                                    id: temperatureTile
                                                     required property var modelData
                                                     radius: 6
                                                     color: Theme.chipFillHover
@@ -494,8 +498,8 @@ Flickable {
                                                     Text {
                                                         id: tLabel
                                                         anchors.centerIn: parent
-                                                        text: (modelData.label || I18n.t("Датчик", "Sensor")) + " " + Math.round(Number(modelData.value || 0)) + "°C"
-                                                        color: (Number(modelData.value || 0) >= 85) ? Theme.red : ((Number(modelData.value || 0) >= 70) ? Theme.orange : Theme.fg)
+                                                        text: (temperatureTile.modelData.label || I18n.t("Датчик", "Sensor")) + " " + Math.round(Number(temperatureTile.modelData.value || 0)) + "°C"
+                                                        color: (Number(temperatureTile.modelData.value || 0) >= 85) ? Theme.red : ((Number(temperatureTile.modelData.value || 0) >= 70) ? Theme.orange : Theme.fg)
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                                 }
                                             }
@@ -523,15 +527,15 @@ Flickable {
                                         maxColumns: 3
                                         tileHeight: 84
                                         model: [
-                                            { icon: "󰆓", label: I18n.t("Экспорт", "Export"), action: function() { cc.exportSettings() } },
-                                            { icon: "󰉋", label: I18n.t("Импорт", "Import"), action: function() { cc.openSettingsDialog("import") } },
-                                            { icon: "󰆴", label: I18n.t("Сброс", "Reset"), danger: true, action: function() { cc.openSettingsDialog("reset") } }
+                                            { icon: "󰆓", label: I18n.t("Экспорт", "Export"), action: function() { pageGeneral.cc.exportSettings() } },
+                                            { icon: "󰉋", label: I18n.t("Импорт", "Import"), action: function() { pageGeneral.cc.openSettingsDialog("import") } },
+                                            { icon: "󰆴", label: I18n.t("Сброс", "Reset"), danger: true, action: function() { pageGeneral.cc.openSettingsDialog("reset") } }
                                         ]
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             id: settingsTile
                                             required property int index
-                                            function activate() { if (!cc.settingsBusy) modelData.action() }
+                                            function activate() { if (!pageGeneral.cc.settingsBusy) modelData.action() }
                                             Layout.preferredWidth: settingsGrid.tileWidth
                                             Layout.preferredHeight: settingsGrid.tileHeight
                                             width: settingsGrid.tileWidth
@@ -545,7 +549,7 @@ Flickable {
                                             color: Theme.tileFill(active, false)
                                             border.color: kbdFocused ? ink : Theme.chipFillHover
                                             border.width: kbdFocused ? 2 : 1
-                                            opacity: cc.settingsBusy ? 0.65 : 1
+                                            opacity: pageGeneral.cc.settingsBusy ? 0.65 : 1
                                             Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
                                             Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
 
@@ -556,12 +560,12 @@ Flickable {
                                                 spacing: 6
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: modelData.icon
+                                                    text: settingsTile.modelData.icon
                                                     color: settingsTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
-                                                    text: modelData.label
+                                                    text: settingsTile.modelData.label
                                                     color: settingsTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -578,13 +582,13 @@ Flickable {
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: 26
-                                                    text: modelData.icon
+                                                    text: settingsTile.modelData.icon
                                                     color: settingsTile.iconInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
-                                                    text: modelData.label
+                                                    text: settingsTile.modelData.label
                                                     color: settingsTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -594,7 +598,7 @@ Flickable {
                                                 id: settingsMouse
                                                 anchors.fill: parent
                                                 hoverEnabled: true
-                                                enabled: !cc.settingsBusy
+                                                enabled: !pageGeneral.cc.settingsBusy
                                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                                 onClicked: settingsTile.activate()
                                             }
@@ -604,7 +608,7 @@ Flickable {
 
                                 Text {
                                     width: parent.width
-                                    visible: !cc.themeTransfer && cc.settingsBusy && cc.settingsDialogMode === ""
+                                    visible: !pageGeneral.cc.themeTransfer && pageGeneral.cc.settingsBusy && pageGeneral.cc.settingsDialogMode === ""
                                     text: I18n.t("Сохранение резервной копии…", "Saving backup…")
                                     color: Theme.accent
                                     font.family: FontConfig.family
@@ -612,9 +616,9 @@ Flickable {
 
                                 Text {
                                     width: parent.width
-                                    visible: !cc.themeTransfer && !cc.settingsBusy && cc.settingsStatus !== ""
-                                    text: cc.settingsStatus
-                                    color: cc.settingsStatusOk ? Theme.fgMuted : Theme.red
+                                    visible: !pageGeneral.cc.themeTransfer && !pageGeneral.cc.settingsBusy && pageGeneral.cc.settingsStatus !== ""
+                                    text: pageGeneral.cc.settingsStatus
+                                    color: pageGeneral.cc.settingsStatusOk ? Theme.fgMuted : Theme.red
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere

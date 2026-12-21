@@ -46,12 +46,12 @@ Item {
         if (backend === "powerprofilesctl") {
             setProc.command = ["bash", "-lc", "command -v powerprofilesctl >/dev/null 2>&1 && powerprofilesctl set " + p]
         } else if (backend === "governor") {
-            var gov = "schedutil"
+            let gov = "schedutil"
             if (p === "power-saver") gov = "powersave"
             else if (p === "performance") gov = "performance"
             else if (p === "balanced") gov = "balanced"
 
-            var script = "gov='" + gov + "'; " +
+            let script = "gov='" + gov + "'; " +
                 "if [ \"$gov\" = balanced ]; then " +
                 "  avail=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors 2>/dev/null); " +
                 "  if echo \"$avail\" | grep -qw schedutil; then gov=schedutil; " +
@@ -108,8 +108,8 @@ Item {
                 root.current = (p[1] || "").trim()
                 var out = []
                 var parts = (p[2] || "").split(",")
-                for (var i = 0; i < parts.length; i++) {
-                    var l = (parts[i] || "").trim()
+                for (let i = 0; i < parts.length; i++) {
+                    let l = (parts[i] || "").trim()
                     if (l === "power-saver" || l === "balanced" || l === "performance") out.push(l)
                 }
                 root.profiles = out

@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import "."
+import "../shell"
 
 ShellRoot {
     Timer {

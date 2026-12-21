@@ -54,7 +54,7 @@ Item {
         var text = (txt || "").trim()
         if (text === "") return false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
             if (obj.city !== undefined) root.city = String(obj.city)
             if (obj.lang !== undefined && String(obj.lang).trim() !== "") root.lang = String(obj.lang).trim()
@@ -99,9 +99,9 @@ Item {
         running: false
         function save() {
             try {
-                var obj = { city: root.city || "", lang: root.lang || "ru" }
-                var dir = root.configDir
-                var path = root.weatherConfigPath
+                let obj = { city: root.city || "", lang: root.lang || "ru" }
+                let dir = root.configDir
+                let path = root.weatherConfigPath
                 weatherSaveProc.command = ["bash", "-c", "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$3\"", "sh", dir, JSON.stringify(obj), path]
                 weatherSaveProc.running = true
             } catch (e) {}
@@ -136,7 +136,7 @@ Item {
                     root.wind = parts.length > 4 ? (parts[4] || "").trim() : ""
                     root.location = parts.length > 5 ? (parts[5] || "").trim() : ""
                 } else {
-                    var words = txt.split(/\s+/).filter(function(p) { return p !== "" })
+                    let words = txt.split(/\s+/).filter(function(p) { return p !== "" })
                     if (words.length >= 2) {
                         root.weatherText = words[words.length - 1]
                         root.condition = words.slice(0, words.length - 1).join(" ")

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 // self-contained Quickshell Greeter for greetd
 // Run via: qs -p /path/to/quickshell/greeter/shell.qml
 import QtQuick
@@ -83,7 +84,7 @@ ShellRoot {
             // гонка с sessProc: если он уже отработал до загрузки файла,
             // savedSession никем не применён — добиваем вручную
             if (root.savedSession !== "") {
-                for (var i = 0; i < root.sessions.length; i++)
+                for (let i = 0; i < root.sessions.length; i++)
                     if (root.sessions[i].name === root.savedSession) {
                         root.sessionExec = root.sessions[i].exec
                         root.sessionName = root.sessions[i].name
@@ -262,7 +263,7 @@ ShellRoot {
         var cmd = []
         if (root.sessionExec !== "") {
             cmd = root.sessionExec.split(" ")
-            for (var i = cmd.length - 1; i >= 0; i--)
+            for (let i = cmd.length - 1; i >= 0; i--)
                 if (cmd[i].length && cmd[i].charAt(0) === "%") cmd.splice(i, 1)
         }
         if (cmd.length === 0) cmd = ["/usr/bin/niri-session"]
@@ -289,7 +290,7 @@ ShellRoot {
                 var lines = this.text.split("\n")
                 var list = [], i = 0
                 while (i + 1 < lines.length) {
-                    var name = lines[i].trim(), exe = lines[i+1].trim()
+                    let name = lines[i].trim(), exe = lines[i+1].trim()
                     if (name !== "" && exe !== "") list.push({ name: name, exec: exe })
                     i += 2
                 }
@@ -297,7 +298,7 @@ ShellRoot {
                 root.sessions = list
                 var pick = list[0]
                 if (root.savedSession !== "") {
-                    for (var j = 0; j < list.length; j++)
+                    for (let j = 0; j < list.length; j++)
                         if (list[j].name === root.savedSession) { pick = list[j]; break }
                 }
                 root.sessionExec = pick.exec
@@ -642,8 +643,8 @@ ShellRoot {
                     Layout.alignment: Qt.AlignHCenter
                     readonly property int cols: Math.max(1, Math.min(5, root.sessions.length))
                     readonly property int rows: Math.ceil(root.sessions.length / cols)
-                    width: cols * 74 - 10
-                    height: rows * 84 + (rows - 1) * 10
+                    implicitWidth: cols * 74 - 10
+                    implicitHeight: rows * 84 + (rows - 1) * 10
 
                     Flow {
                         anchors.fill: parent
@@ -651,10 +652,11 @@ ShellRoot {
                         Repeater {
                             model: root.sessions
                             delegate: Rectangle {
+                                id: sessionButton
                                 required property var modelData
                                 width: 64; height: 84
                                 radius: 16
-                                color: (modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cAccent : root.cSurface
+                                color: (sessionButton.modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cAccent : root.cSurface
                                 border.color: root.cSurface1
                                 border.width: 1
                                 Behavior on color { ColorAnimation { duration: 140 } }
@@ -666,14 +668,14 @@ ShellRoot {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: "󰍹"
-                                        color: (modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cBg : root.cFg
+                                        color: (sessionButton.modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cBg : root.cFg
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 22
                                     }
                                     Text {
                                         width: parent.width
-                                        text: modelData.name
-                                        color: (modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cBg : root.cFgMuted
+                                        text: sessionButton.modelData.name
+                                        color: (sessionButton.modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cBg : root.cFgMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                         elide: Text.ElideRight
@@ -685,7 +687,7 @@ ShellRoot {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: { root.sessionExec = modelData.exec; root.sessionName = modelData.name }
+                                    onClicked: { root.sessionExec = sessionButton.modelData.exec; root.sessionName = sessionButton.modelData.name }
                                 }
                             }
                         }
@@ -696,7 +698,7 @@ ShellRoot {
                 Rectangle {
                     id: layBtn
                     Layout.alignment: Qt.AlignHCenter
-                    width: 96; height: 84
+                    implicitWidth: 96; implicitHeight: 84
                     radius: 16
                     color: layMa.containsMouse ? root.cAccent : root.cSurface
                     border.color: root.cSurface1
@@ -738,8 +740,8 @@ ShellRoot {
                     Layout.alignment: Qt.AlignHCenter
                     readonly property int cols: Math.max(1, Math.min(3, root.layouts.length))
                     readonly property int rows: Math.ceil(root.layouts.length / cols)
-                    width: cols * 70 - 10 + 16
-                    height: rows * 64 + (rows - 1) * 10 + 16
+                    implicitWidth: cols * 70 - 10 + 16
+                    implicitHeight: rows * 64 + (rows - 1) * 10 + 16
                     radius: 16
                     color: root.cBg
                     border.color: root.cSurface1
@@ -755,10 +757,11 @@ ShellRoot {
                             Repeater {
                                 model: root.layouts
                                 delegate: Rectangle {
+                                    id: layoutButton
                                     required property string modelData
                                     width: 60; height: 64
                                     radius: 14
-                                    color: (modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cAccent : root.cSurface
+                                    color: (layoutButton.modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cAccent : root.cSurface
                                     border.color: root.cSurface1
                                     border.width: 1
                                     Behavior on color { ColorAnimation { duration: 140 } }
@@ -769,14 +772,14 @@ ShellRoot {
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: "󰌌"
-                                            color: (modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cBg : root.cFg
+                                            color: (layoutButton.modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cBg : root.cFg
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 18
                                         }
                                         Text {
                                             width: parent.width
-                                            text: modelData.toUpperCase()
-                                            color: (modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cBg : root.cFgMuted
+                                            text: layoutButton.modelData.toUpperCase()
+                                            color: (layoutButton.modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cBg : root.cFgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 10
                                             elide: Text.ElideRight
@@ -788,7 +791,7 @@ ShellRoot {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: { root.xkbLayout = modelData; layList.visible = false }
+                                        onClicked: { root.xkbLayout = layoutButton.modelData; layList.visible = false }
                                     }
                                 }
                             }

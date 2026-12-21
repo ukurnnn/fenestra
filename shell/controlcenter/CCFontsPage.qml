@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -134,7 +135,7 @@ Flickable {
                     width: fontGrid.tileWidth
                     height: fontGrid.tileHeight
                     radius: 14
-                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === index
+                    property bool kbdFocused: pageFonts.cc.navZone === "content" && pageFonts.cc.currentPage === "fonts" && pageFonts.cc.contentFocusIndex === index
                     readonly property bool hovered: fontMouse.containsMouse
                     property bool active: FontConfig.family === modelData.family
                     readonly property color ink: Theme.tileInk(active, hovered, false, color)
@@ -243,7 +244,7 @@ Flickable {
                     Layout.preferredHeight: sizeGrid.tileHeight
                     width: sizeGrid.tileWidth
                     height: sizeGrid.tileHeight
-                    keyboardFocused: pageFonts.gridNavigation.focused && cc.contentFocusIndex === fontGrid.count + index
+                    keyboardFocused: pageFonts.gridNavigation.focused && pageFonts.cc.contentFocusIndex === fontGrid.count + index
                     active: Math.abs(FontConfig.scale - modelData) < 0.001
                     text: Math.round(modelData * 100) + "%"
                     onClicked: FontConfig.setScale(modelData)
@@ -318,7 +319,7 @@ Flickable {
                     Layout.preferredHeight: resetGrid.tileHeight
                     width: resetGrid.tileWidth
                     height: resetGrid.tileHeight
-                    keyboardFocused: cc.navZone === "content" && cc.currentPage === "fonts" && cc.contentFocusIndex === FontConfig.availableFonts.length + FontConfig.scalePresets.length
+                    keyboardFocused: pageFonts.cc.navZone === "content" && pageFonts.cc.currentPage === "fonts" && pageFonts.cc.contentFocusIndex === FontConfig.availableFonts.length + FontConfig.scalePresets.length
                     active: FontConfig.family === FontConfig.defaultFamily && FontConfig.scale === 1
                     icon: "󰑓"
                     text: I18n.t("Сбросить шрифт", "Reset font")

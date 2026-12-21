@@ -2,8 +2,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import "."
-import "controlcenter"
+import "../shell"
+import "../shell/controlcenter"
 
 ShellRoot {
     // Opaque samples decouple contrast checks from glyph antialiasing.

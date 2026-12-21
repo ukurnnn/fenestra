@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -74,7 +75,7 @@ PanelWindow {
                     Text { text: PowerProfileService.available ? (PowerProfileService.labelFor(PowerProfileService.current) + " • " + PowerProfileService.backendLabel()) : I18n.t("Профили недоступны", "Profiles unavailable"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight; Layout.fillWidth: true }
                 }
                 Rectangle {
-                    width: 28; height: 28; radius: 8
+                    implicitWidth: 28; implicitHeight: 28; radius: 8
                     color: closeArea.containsMouse ? Theme.chipFillHover : "transparent"
                     Text { anchors.centerIn: parent; text: "󰅖"; color: closeArea.containsMouse ? Theme.red : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                     MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.visible = false }
@@ -115,7 +116,7 @@ PanelWindow {
                             var p = PowerProfileService.profiles || []
                             var order = ["power-saver", "balanced", "performance"]
                             var out = []
-                            for (var i = 0; i < order.length; i++) if (p.indexOf(order[i]) !== -1) out.push(order[i])
+                            for (let i = 0; i < order.length; i++) if (p.indexOf(order[i]) !== -1) out.push(order[i])
                             return out.length > 0 ? out : p
                         }
                         property int count: Math.max(1, profiles.length)
@@ -149,6 +150,7 @@ PanelWindow {
                             Repeater {
                                 model: profileSlider.profiles
                                 delegate: Item {
+                                    id: profileOption
                                     required property var modelData
                                     required property int index
                                     width: profileSlider.width / profileSlider.count
@@ -158,13 +160,13 @@ PanelWindow {
                                     Column {
                                         anchors.centerIn: parent
                                         spacing: 1
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                     }
                                     MouseArea {
                                         anchors.fill: parent
                                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: PowerProfileService.setProfile(modelData)
+                                        onClicked: PowerProfileService.setProfile(profileOption.modelData)
                                     }
                                 }
                             }
@@ -213,6 +215,7 @@ PanelWindow {
                         id: rep
                         model: root.actions
                         delegate: Rectangle {
+                            id: powerTile
                             required property var modelData
                             width: 88; height: 84; radius: 14
                             color: holdArea.containsMouse ? Theme.emphasis(false, false, holdArea.containsMouse) : Theme.chipFill
@@ -225,7 +228,7 @@ PanelWindow {
                                 anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
                                 width: parent.width * holdArea.holdProgress
                                 radius: parent.radius
-                                visible: modelData.dangerous
+                                visible: powerTile.modelData.dangerous
                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.32)
                             }
 
@@ -235,12 +238,12 @@ PanelWindow {
                                 spacing: 6
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: modelData.icon
-                                    color: holdArea.containsMouse ? Theme.accentInk : (modelData.dangerous ? Theme.red : Theme.accent)
+                                    text: powerTile.modelData.icon
+                                    color: holdArea.containsMouse ? Theme.accentInk : (powerTile.modelData.dangerous ? Theme.red : Theme.accent)
                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                 Text {
                                     width: parent.width
-                                    text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : modelData.label
+                                    text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : powerTile.modelData.label
                                     color: holdArea.containsMouse ? Theme.accentInk : Theme.fgMuted
                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                     elide: Text.ElideRight
@@ -253,10 +256,10 @@ PanelWindow {
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 property real holdProgress: 0
                                 property bool fired: false
-                                onPressed: { fired = false; holdProgress = 0; if (modelData.dangerous) holdTimer.restart() }
+                                onPressed: { fired = false; holdProgress = 0; if (powerTile.modelData.dangerous) holdTimer.restart() }
                                 onReleased: {
-                                    if (modelData.dangerous) { holdTimer.stop(); holdProgress = 0; return }
-                                    if (!fired) { fired = true; root.runAction(modelData.cmd) }
+                                    if (powerTile.modelData.dangerous) { holdTimer.stop(); holdProgress = 0; return }
+                                    if (!fired) { fired = true; root.runAction(powerTile.modelData.cmd) }
                                 }
                                 onCanceled: { holdTimer.stop(); holdProgress = 0; fired = false }
                                 Timer {
@@ -265,7 +268,7 @@ PanelWindow {
                                         if (!holdArea.pressed) { stop(); holdArea.holdProgress = 0; return }
                                         holdArea.holdProgress = Math.min(1, holdArea.holdProgress + (16 / root.holdDuration))
                                         if (holdArea.holdProgress >= 1 && !holdArea.fired) {
-                                            holdArea.fired = true; stop(); root.runAction(modelData.cmd); holdArea.holdProgress = 0
+                                            holdArea.fired = true; stop(); root.runAction(powerTile.modelData.cmd); holdArea.holdProgress = 0
                                         }
                                     }
                                 }

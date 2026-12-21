@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -34,8 +35,8 @@ ColumnLayout {
                                         function activate() { BluetoothService.togglePower() }
                                         width: 80; height: 58; radius: 14
                                         color: BluetoothService.powered ? Theme.accentButton(false) : (btPowerMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill)
-                                        border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.chipFillHover
-                                        border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 0) ? 2 : 1
+                                        border.color: (pageBluetooth.cc.navZone === "content" && pageBluetooth.cc.currentPage === "bluetooth" && pageBluetooth.cc.contentFocusIndex === 0) ? Theme.accent2 : Theme.chipFillHover
+                                        border.width: (pageBluetooth.cc.navZone === "content" && pageBluetooth.cc.currentPage === "bluetooth" && pageBluetooth.cc.contentFocusIndex === 0) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
@@ -49,8 +50,8 @@ ColumnLayout {
                                         function activate() { BluetoothService.toggleScan() }
                                         width: 80; height: 58; radius: 14
                                         color: BluetoothService.scanning ? Theme.accentButton(false) : ((scanBtMouse.containsMouse && BluetoothService.powered) ? Theme.chipFillHover : Theme.chipFill)
-                                        border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.chipFillHover
-                                        border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 1) ? 2 : 1
+                                        border.color: (pageBluetooth.cc.navZone === "content" && pageBluetooth.cc.currentPage === "bluetooth" && pageBluetooth.cc.contentFocusIndex === 1) ? Theme.accent2 : Theme.chipFillHover
+                                        border.width: (pageBluetooth.cc.navZone === "content" && pageBluetooth.cc.currentPage === "bluetooth" && pageBluetooth.cc.contentFocusIndex === 1) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
@@ -73,8 +74,8 @@ ColumnLayout {
                                         function activate() { BluetoothService.refresh(); BluetoothService.refreshDevices() }
                                         width: 80; height: 58; radius: 14
                                         color: refreshBtMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                        border.color: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 2) ? Theme.accent2 : Theme.chipFillHover
-                                        border.width: (cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === 2) ? 2 : 1
+                                        border.color: (pageBluetooth.cc.navZone === "content" && pageBluetooth.cc.currentPage === "bluetooth" && pageBluetooth.cc.contentFocusIndex === 2) ? Theme.accent2 : Theme.chipFillHover
+                                        border.width: (pageBluetooth.cc.navZone === "content" && pageBluetooth.cc.currentPage === "bluetooth" && pageBluetooth.cc.contentFocusIndex === 2) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         Column {
                                             anchors.centerIn: parent; spacing: 4
@@ -115,17 +116,17 @@ ColumnLayout {
                                         height: 68
                                         radius: 14
                                         color: btRowMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                        property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "bluetooth" && cc.contentFocusIndex === index + 3
-                                        border.color: kbdFocused ? Theme.accent : (modelData.connected ? Theme.accent : Theme.chipFillHover)
+                                        property bool kbdFocused: pageBluetooth.cc.navZone === "content" && pageBluetooth.cc.currentPage === "bluetooth" && pageBluetooth.cc.contentFocusIndex === deviceRow.index + 3
+                                        border.color: kbdFocused ? Theme.accent : (deviceRow.modelData.connected ? Theme.accent : Theme.chipFillHover)
                                         border.width: kbdFocused ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                         Column {
                                             anchors.centerIn: parent; spacing: 2
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.iconGlyph || "󰂯"; color: modelData.connected ? Theme.accent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: modelData.name || modelData.mac; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true; elide: Text.ElideRight }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: (modelData.connected ? I18n.t("Подключено", "Connected") : (modelData.paired ? I18n.t("Сопряжено", "Paired") : I18n.t("Найдено", "Found"))) + (modelData.battery >= 0 ? " • " + modelData.battery + "%" : ""); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; opacity: BluetoothService.busy ? 0.6 : 1; text: modelData.connected ? I18n.t("Отключить", "Disconnect") : (modelData.paired ? I18n.t("Подключить", "Connect") : I18n.t("Сопрячь", "Pair")); color: modelData.connected ? Theme.red : Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: deviceRow.modelData.iconGlyph || "󰂯"; color: deviceRow.modelData.connected ? Theme.accent : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: deviceRow.modelData.name || deviceRow.modelData.mac; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true; elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; width: 170; horizontalAlignment: Text.AlignHCenter; text: (deviceRow.modelData.connected ? I18n.t("Подключено", "Connected") : (deviceRow.modelData.paired ? I18n.t("Сопряжено", "Paired") : I18n.t("Найдено", "Found"))) + (deviceRow.modelData.battery >= 0 ? " • " + deviceRow.modelData.battery + "%" : ""); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; opacity: BluetoothService.busy ? 0.6 : 1; text: deviceRow.modelData.connected ? I18n.t("Отключить", "Disconnect") : (deviceRow.modelData.paired ? I18n.t("Подключить", "Connect") : I18n.t("Сопрячь", "Pair")); color: deviceRow.modelData.connected ? Theme.red : Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true }
                                         }
                                         MouseArea {
                                             id: btRowMouse

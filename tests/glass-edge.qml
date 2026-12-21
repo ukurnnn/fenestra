@@ -1,7 +1,8 @@
+pragma ComponentBehavior: Bound
 // Copied next to components/ in a temporary directory by test_glass.py.
 import QtQuick
 import Quickshell
-import "components"
+import "../shell/liquid-glass/components"
 
 ShellRoot {
     PanelWindow {

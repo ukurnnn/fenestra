@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -70,7 +71,7 @@ Item {
 
     function playerIsListed(candidate) {
         var players = Mpris.players ? Mpris.players.values : []
-        for (var k = 0; k < players.length; k++) {
+        for (let k = 0; k < players.length; k++) {
             if (players[k] === candidate) return true
         }
         return false

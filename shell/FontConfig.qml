@@ -3,11 +3,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-Item {
+Scope {
     id: root
-    visible: false
-    width: 0
-    height: 0
 
     // Курируемый список установленных Nerd Font-семейств. Патченные под
     // иконки шрифты, поэтому глифы бара/меню (󰕾 󰖩 …) рисуются корректно.
@@ -38,13 +35,13 @@ Item {
     }
 
     function isValidFamily(f) {
-        for (var i = 0; i < availableFonts.length; i++)
+        for (let i = 0; i < availableFonts.length; i++)
             if (availableFonts[i].family === f) return true
         return false
     }
 
     function metaFor(f) {
-        for (var i = 0; i < availableFonts.length; i++)
+        for (let i = 0; i < availableFonts.length; i++)
             if (availableFonts[i].family === f) return availableFonts[i]
         return null
     }
@@ -81,14 +78,14 @@ Item {
         if (text === "") return false
         root._configSanitized = false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
             if (obj.family !== undefined) {
                 if (root.isValidFamily(obj.family)) root.family = obj.family
                 else root._configSanitized = true
             }
             if (obj.scale !== undefined) {
-                var s = Number(obj.scale)
+                let s = Number(obj.scale)
                 if (!isNaN(s) && s >= root.minScale && s <= root.maxScale) root.scale = s
                 else root._configSanitized = true
             }

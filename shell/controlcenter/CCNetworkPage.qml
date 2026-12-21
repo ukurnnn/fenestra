@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -23,11 +24,11 @@ Flickable {
 
                                 Rectangle {
                                     id: statusCard
-                                    function activate() { cc.refreshNetwork() }
+                                    function activate() { pageNetwork.cc.refreshNetwork() }
                                     width: parent.width; radius: 12; color: Theme.chipFill
                                     implicitHeight: netStatusCol.implicitHeight + 24
-                                    border.color: (cc.navZone === "content" && cc.contentFocusIndex === 0) ? Theme.accent : "transparent"
-                                    border.width: (cc.navZone === "content" && cc.contentFocusIndex === 0) ? 1 : 0
+                                    border.color: (pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 0) ? Theme.accent : "transparent"
+                                    border.width: (pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 0) ? 1 : 0
                                     Column {
                                         id: netStatusCol
                                         anchors.fill: parent; anchors.margins: 12; spacing: 6
@@ -35,8 +36,8 @@ Flickable {
                                             width: parent.width; spacing: 10
                                             Text {
                                                 Layout.alignment: Qt.AlignVCenter
-                                                text: cc.netActionBusy ? "󰑓" : (cc.netConnType === "none" ? "󰖪" : (cc.netConnType === "ethernet" ? "󰈀" : cc.netSignalIcon(cc.netSignal)))
-                                                color: cc.netConnType === "none" ? Theme.red : Theme.green
+                                                text: pageNetwork.cc.netActionBusy ? "󰑓" : (pageNetwork.cc.netConnType === "none" ? "󰖪" : (pageNetwork.cc.netConnType === "ethernet" ? "󰈀" : pageNetwork.cc.netSignalIcon(pageNetwork.cc.netSignal)))
+                                                color: pageNetwork.cc.netConnType === "none" ? Theme.red : Theme.green
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                             Column {
                                                 Layout.fillWidth: true
@@ -44,26 +45,26 @@ Flickable {
                                                 spacing: 2
                                                 Text {
                                                     width: parent.width
-                                                    text: cc.netConnType === "none" ? I18n.t("Нет подключения", "Offline") : (cc.netConnType === "ethernet" ? "Ethernet" : (cc.netSsid !== "" ? cc.netSsid : "Wi-Fi"))
+                                                    text: pageNetwork.cc.netConnType === "none" ? I18n.t("Нет подключения", "Offline") : (pageNetwork.cc.netConnType === "ethernet" ? "Ethernet" : (pageNetwork.cc.netSsid !== "" ? pageNetwork.cc.netSsid : "Wi-Fi"))
                                                     color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true; elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width
                                                     text: {
-                                                        if (cc.netConnType === "none") return I18n.t("Устройство не подключено", "Device disconnected")
+                                                        if (pageNetwork.cc.netConnType === "none") return I18n.t("Устройство не подключено", "Device disconnected")
                                                         var parts = []
-                                                        if (cc.netDevice !== "") parts.push(cc.netDevice)
-                                                        if (cc.netIpAddr !== "") parts.push(cc.netIpAddr)
-                                                        if (cc.netConnType === "wifi" && cc.netSignal >= 0) parts.push(cc.netSignal + "%")
+                                                        if (pageNetwork.cc.netDevice !== "") parts.push(pageNetwork.cc.netDevice)
+                                                        if (pageNetwork.cc.netIpAddr !== "") parts.push(pageNetwork.cc.netIpAddr)
+                                                        if (pageNetwork.cc.netConnType === "wifi" && pageNetwork.cc.netSignal >= 0) parts.push(pageNetwork.cc.netSignal + "%")
                                                         return parts.join("  ·  ")
                                                     }
                                                     color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width
-                                                    visible: cc.netActionBusy || cc.netActionError !== ""
-                                                    text: cc.netActionBusy ? cc.netPendingText() : cc.netActionError
-                                                    color: cc.netActionBusy ? Theme.accent : Theme.red
+                                                    visible: pageNetwork.cc.netActionBusy || pageNetwork.cc.netActionError !== ""
+                                                    text: pageNetwork.cc.netActionBusy ? pageNetwork.cc.netPendingText() : pageNetwork.cc.netActionError
+                                                    color: pageNetwork.cc.netActionBusy ? Theme.accent : Theme.red
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                             }
@@ -73,7 +74,7 @@ Flickable {
                                                 Layout.preferredWidth: 72
                                                 Layout.preferredHeight: 26
                                                 radius: 8
-                                                visible: cc.netConnType === "wifi" && cc.netSsid !== "" && !cc.netActionBusy
+                                                visible: pageNetwork.cc.netConnType === "wifi" && pageNetwork.cc.netSsid !== "" && !pageNetwork.cc.netActionBusy
                                                 color: forgetNetMouse.containsMouse ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red) : Theme.chipFillHover
                                                 border.color: Theme.chipFillHover
                                                 border.width: 1
@@ -86,17 +87,17 @@ Flickable {
                                                 MouseArea {
                                                     id: forgetNetMouse
                                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: cc.forgetCurrentNetwork()
+                                                    onClicked: pageNetwork.cc.forgetCurrentNetwork()
                                                 }
                                             }
                                             Rectangle {
                                                 id: openNetBtn
-                                                function activate() { cc.openAndClose(cc.networkPopup) }
+                                                function activate() { pageNetwork.cc.openAndClose(pageNetwork.cc.networkPopup) }
                                                 Layout.alignment: Qt.AlignVCenter
                                                 Layout.preferredWidth: 28
                                                 Layout.preferredHeight: 28
                                                 radius: 8
-                                                readonly property bool kbFocus: cc.navZone === "content" && cc.contentFocusIndex === 1
+                                                readonly property bool kbFocus: pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 1
                                                 color: Theme.emphasis(false, openNetBtn.kbFocus, openNetMouse.containsMouse)
                                                 border.color: openNetBtn.kbFocus ? Theme.accent : Theme.chipFillHover
                                                 border.width: openNetBtn.kbFocus ? 2 : 1
@@ -111,7 +112,7 @@ Flickable {
                                             }
                                             Text {
                                                 Layout.alignment: Qt.AlignVCenter
-                                                text: (cc.netScanning || cc.netActionBusy) ? "󰑓" : "󰑐"
+                                                text: (pageNetwork.cc.netScanning || pageNetwork.cc.netActionBusy) ? "󰑓" : "󰑐"
                                                 color: netRefreshMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
                                                 font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)
                                                 MouseArea { id: netRefreshMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: statusCard.activate() }
@@ -123,7 +124,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width; radius: 12; color: Theme.chipFill
                                     border.color: Theme.red; border.width: 1
-                                    visible: cc.netActionError !== ""
+                                    visible: pageNetwork.cc.netActionError !== ""
                                     implicitHeight: netErrRow.implicitHeight + 20
                                     RowLayout {
                                         id: netErrRow
@@ -133,14 +134,14 @@ Flickable {
                                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                                         Text {
                                             Layout.fillWidth: true
-                                            text: cc.netActionError; color: Theme.red
+                                            text: pageNetwork.cc.netActionError; color: Theme.red
                                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                             wrapMode: Text.WordWrap
                                         }
                                         Text {
                                             text: "󰅖"; color: Theme.fgMuted
                                             font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
-                                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: cc.netActionError = "" }
+                                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: pageNetwork.cc.netActionError = "" }
                                         }
                                     }
                                 }
@@ -155,12 +156,12 @@ Flickable {
                                     }
                                     Rectangle {
                                         id: hiddenNetBtn
-                                        function activate() { cc.openWifiDialog("hidden", "") }
+                                        function activate() { pageNetwork.cc.openWifiDialog("hidden", "") }
                                         Layout.preferredWidth: hiddenNetLabel.implicitWidth + 20
                                         Layout.preferredHeight: 26
                                         radius: 8
                                         color: hiddenNetMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                        border.color: cc.navZone === "content" && cc.contentFocusIndex === 2 ? Theme.accent : Theme.chipFillHover; border.width: 1
+                                        border.color: pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 2 ? Theme.accent : Theme.chipFillHover; border.width: 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         Text {
                                             id: hiddenNetLabel
@@ -187,48 +188,48 @@ Flickable {
                                         spacing: 12
                                         maxColumns: 3
                                         shrinkToCount: false
-                                        model: cc.netWifiNetworks
+                                        model: pageNetwork.cc.netWifiNetworks
 
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             required property int index
                                             id: networkTile
-                                            function activate() { cc.activateNetwork(modelData) }
+                                            function activate() { pageNetwork.cc.activateNetwork(modelData) }
                                             Layout.preferredWidth: wifiTiles.tileWidth
                                             Layout.preferredHeight: wifiTiles.tileHeight
                                             radius: 14
                                             color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.emphasis(modelData.inUse, false, netItemMouse.containsMouse) : Theme.chipFillHover
-                                            border.color: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? Theme.accent : Theme.chipFillHover
-                                            border.width: (cc.navZone === "content" && cc.contentFocusIndex === index + 3) ? 2 : 1
+                                            border.color: (pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === index + 3) ? Theme.accent : Theme.chipFillHover
+                                            border.width: (pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === index + 3) ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                                             Column {
                                                 anchors.centerIn: parent
                                                 width: parent.width - 24
                                                 spacing: 3
-                                                readonly property bool pendingConnect: cc.netActionBusy && cc.netPendingSsid === modelData.ssid && (cc.netPendingAction === "connect" || cc.netPendingAction === "up")
-                                                readonly property bool pendingDisconnect: cc.netActionBusy && cc.netPendingSsid === modelData.ssid && cc.netPendingAction === "disconnect"
+                                                readonly property bool pendingConnect: pageNetwork.cc.netActionBusy && pageNetwork.cc.netPendingSsid === networkTile.modelData.ssid && (pageNetwork.cc.netPendingAction === "connect" || pageNetwork.cc.netPendingAction === "up")
+                                                readonly property bool pendingDisconnect: pageNetwork.cc.netActionBusy && pageNetwork.cc.netPendingSsid === networkTile.modelData.ssid && pageNetwork.cc.netPendingAction === "disconnect"
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: (parent.pendingConnect || parent.pendingDisconnect) ? "󰑓" : cc.netSignalIcon(modelData.signal)
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.green
+                                                    text: (parent.pendingConnect || parent.pendingDisconnect) ? "󰑓" : pageNetwork.cc.netSignalIcon(networkTile.modelData.signal)
+                                                    color: (networkTile.modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.green
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: modelData.ssid
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fg
+                                                    text: networkTile.modelData.ssid
+                                                    color: (networkTile.modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.t("Открытая", "Open")
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                                    text: networkTile.modelData.security && networkTile.modelData.security !== "--" ? networkTile.modelData.security : I18n.t("Открытая", "Open")
+                                                    color: (networkTile.modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                                 Text {
                                                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: parent.pendingConnect ? I18n.t("Подключение…", "Connecting…") : (parent.pendingDisconnect ? I18n.t("Отключение…", "Disconnecting…") : (modelData.inUse ? I18n.t("Подключено · ", "Connected · ") + modelData.signal + "%" : modelData.signal + "%"))
-                                                    color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                                    text: parent.pendingConnect ? I18n.t("Подключение…", "Connecting…") : (parent.pendingDisconnect ? I18n.t("Отключение…", "Disconnecting…") : (networkTile.modelData.inUse ? I18n.t("Подключено · ", "Connected · ") + networkTile.modelData.signal + "%" : networkTile.modelData.signal + "%"))
+                                                    color: (networkTile.modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
                                                 }
                                             }
@@ -241,10 +242,10 @@ Flickable {
                                     }
                                     StatusMessage {
                                         width: parent.width
-                                        visible: cc.netWifiNetworks.length === 0
-                                        kind: cc.netScanning ? "info" : "empty"
-                                        icon: cc.netScanning ? "" : "󰖪"
-                                        title: cc.netScanning ? I18n.t("Поиск сетей…", "Scanning for networks…") : I18n.t("Сети не найдены", "No networks found")
+                                        visible: pageNetwork.cc.netWifiNetworks.length === 0
+                                        kind: pageNetwork.cc.netScanning ? "info" : "empty"
+                                        icon: pageNetwork.cc.netScanning ? "" : "󰖪"
+                                        title: pageNetwork.cc.netScanning ? I18n.t("Поиск сетей…", "Scanning for networks…") : I18n.t("Сети не найдены", "No networks found")
                                     }
                                 }
                             }

@@ -33,12 +33,12 @@ Item {
         if (backend === "sysfs" && devicePath !== "") {
             cmd = "if [ -f '" + devicePath + "/brightness' ]; then cat '" + devicePath + "/brightness'; fi"
         } else if (backend === "brightnessctl" && device !== "") {
-            var dev = device.replace(/'/g, "'\\''")
+            let dev = device.replace(/'/g, "'\\''")
             cmd = "brightnessctl -m -d '" + dev + "' 2>/dev/null | awk -F, '{print $3}'"
         } else if (backend === "light") {
             cmd = "light -G 2>/dev/null"
         } else if (backend === "ddcutil") {
-            var disp = devicePath !== "" ? " --bus " + devicePath : ""
+            let disp = devicePath !== "" ? " --bus " + devicePath : ""
             cmd = "ddcutil" + disp + " getvcp 10 --brief 2>/dev/null | awk '{print $4}'"
         }
         readProc.command = ["bash", "-lc", cmd]
@@ -60,7 +60,7 @@ Item {
         } else if (backend === "light") {
             cmd = "if command -v light >/dev/null 2>&1; then light -S " + target + "; fi"
         } else if (backend === "ddcutil") {
-            var dispSet = devicePath !== "" ? " --bus " + devicePath : ""
+            let dispSet = devicePath !== "" ? " --bus " + devicePath : ""
             cmd = "if command -v ddcutil >/dev/null 2>&1; then ddcutil" + dispSet + " setvcp 10 " + val + "; fi"
         }
         setProc.command = ["bash", "-lc", cmd]
@@ -130,9 +130,9 @@ Item {
                 var monsRaw = (p[7] || "").trim()
                 var mons = []
                 if (monsRaw !== "") {
-                    var parts = monsRaw.split(",")
-                    for (var i = 0; i < parts.length; i++) {
-                        var m = (parts[i] || "").trim()
+                    let parts = monsRaw.split(",")
+                    for (let i = 0; i < parts.length; i++) {
+                        let m = (parts[i] || "").trim()
                         if (m !== "") mons.push(m)
                     }
                 }

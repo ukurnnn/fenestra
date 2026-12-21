@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -50,7 +51,7 @@ Flickable {
                                                 var p = PowerProfileService.profiles || []
                                                 var order = ["power-saver", "balanced", "performance"]
                                                 var out = []
-                                                for (var i = 0; i < order.length; i++) if (p.indexOf(order[i]) !== -1) out.push(order[i])
+                                                for (let i = 0; i < order.length; i++) if (p.indexOf(order[i]) !== -1) out.push(order[i])
                                                 return out.length > 0 ? out : p
                                             }
                                             property int count: Math.max(1, profiles.length)
@@ -68,6 +69,7 @@ Flickable {
                                                 Repeater {
                                                     model: ccProfileSlider.profiles
                                                     delegate: Item {
+                                                        id: profileOption
                                                         required property var modelData
                                                         required property int index
                                                         width: ccProfileSlider.width / ccProfileSlider.count
@@ -75,10 +77,10 @@ Flickable {
                                                         property bool active: ccProfileSlider.currentIndex === index
                                                         Column {
                                                             anchors.centerIn: parent; spacing: 1
-                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(modelData); color: active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(modelData); color: active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
+                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                                         }
-                                                        MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: PowerProfileService.setProfile(modelData) }
+                                                        MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: PowerProfileService.setProfile(profileOption.modelData) }
                                                     }
                                                 }
                                             }
@@ -132,7 +134,7 @@ Flickable {
                                                 function activate() {
                                                     // Destructive commands require a continuous pointer hold.
                                                     if (!modelData.danger && pHoldArea.enabled) {
-                                                        cc.visible = false
+                                                        pagePower.cc.visible = false
                                                         Quickshell.execDetached(modelData.cmd)
                                                     }
                                                 }
@@ -143,8 +145,8 @@ Flickable {
                                                 height: 80
                                                 radius: 14
                                                 color: pHoldArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                                border.color: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.chipFillHover)
-                                                border.width: (cc.navZone === "content" && cc.currentPage === "power" && cc.contentFocusIndex === index) ? 2 : 1
+                                                border.color: (pagePower.cc.navZone === "content" && pagePower.cc.currentPage === "power" && pagePower.cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.chipFillHover)
+                                                border.width: (pagePower.cc.navZone === "content" && pagePower.cc.currentPage === "power" && pagePower.cc.contentFocusIndex === index) ? 2 : 1
                                                 Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                 clip: true
 
@@ -153,7 +155,7 @@ Flickable {
                                                     width: parent.width * pHoldArea.holdProgress
                                                     radius: 14
                                                     color: Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.32)
-                                                    visible: modelData.danger
+                                                    visible: powerTile.modelData.danger
                                                 }
 
                                                 Column {
@@ -161,21 +163,21 @@ Flickable {
                                                     spacing: 4
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
-                                                        text: modelData.icon
-                                                        color: modelData.danger ? Theme.red : Theme.fg
+                                                        text: powerTile.modelData.icon
+                                                        color: powerTile.modelData.danger ? Theme.red : Theme.fg
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         width: tiles.tileW - 8
                                                         horizontalAlignment: Text.AlignHCenter
-                                                        text: modelData.label
+                                                        text: powerTile.modelData.label
                                                         color: Theme.fg
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                         elide: Text.ElideRight
                                                     }
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
-                                                        visible: modelData.danger
+                                                        visible: powerTile.modelData.danger
                                                         text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать мышью", "Hold with mouse")
                                                         color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -184,14 +186,14 @@ Flickable {
                                                 MouseArea {
                                                     id: pHoldArea
                                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                    enabled: cc.visible && cc.currentPage === "power"
+                                                    enabled: pagePower.cc.visible && pagePower.cc.currentPage === "power"
                                                     property real holdProgress: 0
                                                     property bool fired: false
                                                     property int holdMs: 900
 
-                                                    onPressed: { fired = false; holdProgress = 0; if (modelData.danger) pHoldTimer.restart() }
+                                                    onPressed: { fired = false; holdProgress = 0; if (powerTile.modelData.danger) pHoldTimer.restart() }
                                                     onReleased: {
-                                                        if (modelData.danger) { pHoldTimer.stop(); holdProgress = 0; return }
+                                                        if (powerTile.modelData.danger) { pHoldTimer.stop(); holdProgress = 0; return }
                                                         if (!fired) { fired = true; powerTile.activate() }
                                                     }
                                                     onCanceled: { pHoldTimer.stop(); holdProgress = 0; fired = false }
@@ -203,7 +205,7 @@ Flickable {
                                                             if (!pHoldArea.enabled || !pHoldArea.pressed || !pHoldArea.containsMouse) { stop(); pHoldArea.holdProgress = 0; return }
                                                             pHoldArea.holdProgress = Math.min(1, pHoldArea.holdProgress + (16 / pHoldArea.holdMs))
                                                             if (pHoldArea.holdProgress >= 1 && !pHoldArea.fired) {
-                                                                pHoldArea.fired = true; stop(); cc.visible = false; Quickshell.execDetached(modelData.cmd); pHoldArea.holdProgress = 0
+                                                                pHoldArea.fired = true; stop(); pagePower.cc.visible = false; Quickshell.execDetached(powerTile.modelData.cmd); pHoldArea.holdProgress = 0
                                                             }
                                                         }
                                                     }
@@ -217,10 +219,10 @@ Flickable {
                                     width: parent.width
                                     implicitHeight: summary.implicitHeight + 28
                                     id: updatesCard
-                                    function activate() { cc.selectPage("updates") }
+                                    function activate() { pagePower.cc.selectPage("updates") }
                                     radius: 14
                                     color: updatesLink.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: updatesLink.containsMouse || (pagePower.gridNavigation.focused && cc.contentFocusIndex === powerRows.count) ? Theme.accent : Theme.chipFillHover
+                                    border.color: updatesLink.containsMouse || (pagePower.gridNavigation.focused && pagePower.cc.contentFocusIndex === powerRows.count) ? Theme.accent : Theme.chipFillHover
                                     RowLayout {
                                         id: summary
                                         anchors.fill: parent

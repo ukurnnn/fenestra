@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import unittest
 
+from qml_fixture import stage_fixture
+
 
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 
@@ -59,8 +61,7 @@ class ControlTests(unittest.TestCase):
             home = Path(tmp)
             config = home / ".config"
             shell = shutil.copytree(SHELL, config / "quickshell")
-            script = shell / "controls.qml"
-            shutil.copyfile(Path(__file__).with_name("controls.qml"), script)
+            script = stage_fixture(shell, "controls.qml")
             style = json.loads((shell / "ui-style.default.json").read_text())
             style.update(sheenEnabled=False, uiStyle="glass")
             (shell / "ui-style.json").write_text(json.dumps(style))
@@ -86,8 +87,7 @@ class ControlTests(unittest.TestCase):
     def test_stats_without_thermal_sensor(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
-            script = home / "stats.qml"
-            shutil.copyfile(Path(__file__).with_name("stats.qml"), script)
+            script = stage_fixture(home, "stats.qml")
             source = (SHELL / "SystemStats.qml").read_text()
             (home / "SystemStats.qml").write_text(source.replace(
                 "/sys/class/thermal/thermal_zone0/temp", str(home / "missing-sensor")))

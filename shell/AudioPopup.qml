@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -51,7 +52,7 @@ PopupWindow {
         objects: {
             var list = [root.sink, root.source]
             var n = root.nodes || []
-            for (var i = 0; i < n.length; i++) list.push(n[i])
+            for (let i = 0; i < n.length; i++) list.push(n[i])
             return list
         }
     }
@@ -129,13 +130,13 @@ PopupWindow {
             onStreamFinished: {
                 var lines = (this.text || "").trim().split("\n")
                 var out = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = (lines[i] || "").trim()
+                for (let i = 0; i < lines.length; i++) {
+                    let line = (lines[i] || "").trim()
                     if (line === "") continue
-                    var parts = line.split("\t")
-                    var name = (parts[0] || "Headphones").trim()
-                    var label = ""
-                    var pct = NaN
+                    let parts = line.split("\t")
+                    let name = (parts[0] || "Headphones").trim()
+                    let label = ""
+                    let pct = NaN
                     if (parts.length >= 3) {
                         label = (parts[1] || "").trim()
                         pct = parseInt(parts[2])
@@ -143,7 +144,7 @@ PopupWindow {
                         pct = parseInt(parts[1])
                     }
                     if (isNaN(pct)) continue
-                    var shownName = label && label !== "" && label.toLowerCase() !== "battery"
+                    let shownName = label && label !== "" && label.toLowerCase() !== "battery"
                         ? name + " (" + label + ")"
                         : name
                     out.push({ name: shownName, percent: pct })
@@ -186,8 +187,8 @@ PopupWindow {
     function outputNodes() {
         var out = []
         var list = root.nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
+        for (let i = 0; i < list.length; i++) {
+            let n = list[i]
             if (isOutputNode(n) && !isInputNode(n)) out.push(n)
         }
         return out
@@ -196,8 +197,8 @@ PopupWindow {
     function inputNodes() {
         var out = []
         var list = root.nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
+        for (let i = 0; i < list.length; i++) {
+            let n = list[i]
             if (isInputNode(n) && !isOutputNode(n)) out.push(n)
         }
         return out
@@ -206,11 +207,11 @@ PopupWindow {
     function streamNodes() {
         var out = []
         var list = root.nodes || []
-        for (var i = 0; i < list.length; i++) {
-            var n = list[i]
+        for (let i = 0; i < list.length; i++) {
+            let n = list[i]
             if (!n || !n.audio || !n.isStream) continue
             if (n.isSink || n.isSource) continue
-            var name = (n.name || "").toString().toLowerCase()
+            let name = (n.name || "").toString().toLowerCase()
             if (name.indexOf("monitor") !== -1) continue
             out.push(n)
         }
@@ -221,9 +222,9 @@ PopupWindow {
         if (!n) return I18n.t("Приложение", "Application")
         try {
             if (n.properties) {
-                var p = n.properties
-                var app = p["application.name"] || p["node.name"] || ""
-                var media = p["media.name"] || ""
+                let p = n.properties
+                let app = p["application.name"] || p["node.name"] || ""
+                let media = p["media.name"] || ""
                 if (app !== "" && media !== "" && app !== media) return app + " · " + media
                 if (app !== "") return app
                 if (media !== "") return media
@@ -428,21 +429,22 @@ PopupWindow {
                                 model: root.headphoneBatteries
 
                                 delegate: Row {
+                                    id: batteryRow
                                     required property var modelData
                                     width: outCol.width
                                     spacing: 8
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: root.batteryIcon(modelData.percent)
-                                        color: root.batteryColor(modelData.percent)
+                                        text: root.batteryIcon(batteryRow.modelData.percent)
+                                        color: root.batteryColor(batteryRow.modelData.percent)
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - 90
-                                        text: modelData.name
+                                        text: batteryRow.modelData.name
                                         color: Theme.fg
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -451,7 +453,7 @@ PopupWindow {
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: modelData.percent + "%"
+                                        text: batteryRow.modelData.percent + "%"
                                         color: Theme.fgMuted
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -486,11 +488,12 @@ PopupWindow {
                                         model: root.outputNodes()
 
                                         delegate: Rectangle {
+                                            id: sinkTile
                                             required property var modelData
                                             width: 100
                                             height: 64
                                             radius: 14
-                                            color: (root.sink && root.sink === modelData) ? Theme.emphasis(true, false, false) : (devMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
+                                            color: (root.sink && root.sink === sinkTile.modelData) ? Theme.emphasis(true, false, false) : (devMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -503,8 +506,8 @@ PopupWindow {
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: (root.sink && root.sink === modelData) ? "󰄬" : "󰓃"
-                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                                    text: (root.sink && root.sink === sinkTile.modelData) ? "󰄬" : "󰓃"
+                                                    color: ((root.sink && root.sink === sinkTile.modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
 
@@ -512,8 +515,8 @@ PopupWindow {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     width: 88
                                                     horizontalAlignment: Text.AlignHCenter
-                                                    text: root.nodeName(modelData)
-                                                    color: ((root.sink && root.sink === modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fg
+                                                    text: root.nodeName(sinkTile.modelData)
+                                                    color: ((root.sink && root.sink === sinkTile.modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -525,7 +528,7 @@ PopupWindow {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.setDefaultSink(modelData)
+                                                onClicked: root.setDefaultSink(sinkTile.modelData)
                                             }
                                         }
                                     }
@@ -668,11 +671,12 @@ PopupWindow {
                                         model: root.inputNodes()
 
                                         delegate: Rectangle {
+                                            id: sourceTile
                                             required property var modelData
                                             width: 100
                                             height: 64
                                             radius: 14
-                                            color: (root.source && root.source === modelData) ? Theme.emphasis(true, false, false) : (inDevMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
+                                            color: (root.source && root.source === sourceTile.modelData) ? Theme.emphasis(true, false, false) : (inDevMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -685,8 +689,8 @@ PopupWindow {
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: (root.source && root.source === modelData) ? "󰄬" : "󰍬"
-                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                                    text: (root.source && root.source === sourceTile.modelData) ? "󰄬" : "󰍬"
+                                                    color: ((root.source && root.source === sourceTile.modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
 
@@ -694,8 +698,8 @@ PopupWindow {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     width: 88
                                                     horizontalAlignment: Text.AlignHCenter
-                                                    text: root.nodeName(modelData)
-                                                    color: ((root.source && root.source === modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fg
+                                                    text: root.nodeName(sourceTile.modelData)
+                                                    color: ((root.source && root.source === sourceTile.modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -707,7 +711,7 @@ PopupWindow {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.setDefaultSource(modelData)
+                                                onClicked: root.setDefaultSource(sourceTile.modelData)
                                             }
                                         }
                                     }
@@ -750,6 +754,7 @@ PopupWindow {
                             model: root.streamNodes()
 
                             delegate: Column {
+                                id: streamRow
                                 required property var modelData
                                 width: appCol.width
                                 spacing: 4
@@ -760,8 +765,8 @@ PopupWindow {
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: (modelData.audio && modelData.audio.muted) ? "󰝟" : "󰎈"
-                                        color: (modelData.audio && modelData.audio.muted) ? Theme.red : Theme.accent
+                                        text: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? "󰝟" : "󰎈"
+                                        color: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? Theme.red : Theme.accent
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((14) * FontConfig.scale)
                                         MouseArea {
@@ -769,7 +774,7 @@ PopupWindow {
                                             anchors.margins: -6
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                if (modelData.audio) modelData.audio.muted = !modelData.audio.muted
+                                                if (streamRow.modelData.audio) streamRow.modelData.audio.muted = !streamRow.modelData.audio.muted
                                             }
                                         }
                                     }
@@ -777,7 +782,7 @@ PopupWindow {
                                     Text {
                                         width: parent.width - 70
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: root.streamLabel(modelData)
+                                        text: root.streamLabel(streamRow.modelData)
                                         color: Theme.fg
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -788,7 +793,7 @@ PopupWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 40
                                         horizontalAlignment: Text.AlignRight
-                                        text: modelData.audio ? Math.round(modelData.audio.volume * 100) + "%" : "--"
+                                        text: streamRow.modelData.audio ? Math.round(streamRow.modelData.audio.volume * 100) + "%" : "--"
                                         color: Theme.fgMuted
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -808,10 +813,10 @@ PopupWindow {
                                         Rectangle {
                                             anchors.left: parent.left
                                             anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width * Math.max(0, Math.min(1.5, modelData.audio ? modelData.audio.volume : 0))
+                                            width: parent.width * Math.max(0, Math.min(1.5, streamRow.modelData.audio ? streamRow.modelData.audio.volume : 0))
                                             height: parent.height
                                             radius: 3
-                                            color: (modelData.audio && modelData.audio.muted) ? Theme.fgMuted : Theme.accent2
+                                            color: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? Theme.fgMuted : Theme.accent2
                                             Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
                                         }
                                     }
@@ -822,16 +827,16 @@ PopupWindow {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onPressed: (mouse) => {
-                                            if (modelData.audio) modelData.audio.volume = Math.max(0, Math.min(1.5, mouse.x / width))
+                                            if (streamRow.modelData.audio) streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, mouse.x / width))
                                         }
                                         onPositionChanged: (mouse) => {
-                                            if (pressed && modelData.audio)
-                                                modelData.audio.volume = Math.max(0, Math.min(1.5, mouse.x / width))
+                                            if (pressed && streamRow.modelData.audio)
+                                                streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, mouse.x / width))
                                         }
                                         onWheel: (wheel) => {
-                                            if (!modelData.audio) return
+                                            if (!streamRow.modelData.audio) return
                                             var step = 0.05
-                                            modelData.audio.volume = Math.max(0, Math.min(1.5, modelData.audio.volume + (wheel.angleDelta.y > 0 ? step : -step)))
+                                            streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, streamRow.modelData.audio.volume + (wheel.angleDelta.y > 0 ? step : -step)))
                                         }
                                     }
                                 }

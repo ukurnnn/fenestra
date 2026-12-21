@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -99,7 +100,7 @@ Flickable {
                                                 function updateFromX(x) {
                                                     var p = Math.round(Math.max(0, Math.min(1, x / width)) * 100)
                                                     BrightnessService.setPercent(p)
-                                                    if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + p + "%", value: p })
+                                                    if (pageDisplay.cc.osd) pageDisplay.cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + p + "%", value: p })
                                                 }
                                                 onPressed: (mouse) => updateFromX(mouse.x)
                                                 onPositionChanged: (mouse) => { if (pressed) updateFromX(mouse.x) }
@@ -107,7 +108,7 @@ Flickable {
                                                     var step = wheel.angleDelta.y > 0 ? 5 : -5
                                                     var p = Math.max(0, Math.min(100, BrightnessService.percent + step))
                                                     BrightnessService.setPercent(p)
-                                                    if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + p + "%", value: p })
+                                                    if (pageDisplay.cc.osd) pageDisplay.cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + p + "%", value: p })
                                                 }
                                             }
                                         }
@@ -137,7 +138,7 @@ Flickable {
                                                     active: BrightnessService.percent === modelData
                                                     onClicked: {
                                                         BrightnessService.setPercent(modelData)
-                                                        if (cc.osd) cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + modelData + "%", value: modelData })
+                                                        if (pageDisplay.cc.osd) pageDisplay.cc.osd.showOsd({ icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + modelData + "%", value: modelData })
                                                     }
                                                 }
                                             }

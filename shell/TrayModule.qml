@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
@@ -27,7 +28,7 @@ Item {
                 Image {
                     id: trayIcon
                     anchors.fill: parent
-                    source: modelData.icon
+                    source: trayItem.modelData.icon
                     sourceSize.width: 20
                     sourceSize.height: 20
                     smooth: true
@@ -42,18 +43,18 @@ Item {
 
                     onClicked: (mouse) => {
                         if (mouse.button === Qt.RightButton) {
-                            if (modelData.hasMenu && root.panelWindow) {
+                            if (trayItem.modelData.hasMenu && root.panelWindow) {
                                 menuAnchor.open()
                             }
                         } else if (mouse.button === Qt.LeftButton) {
-                            modelData.activate()
+                            trayItem.modelData.activate()
                         }
                     }
                 }
 
                 QsMenuAnchor {
                     id: menuAnchor
-                    menu: modelData.menu
+                    menu: trayItem.modelData.menu
                     anchor.window: root.panelWindow
 
                     // Вычисляем абсолютную позицию иконки внутри PanelWindow

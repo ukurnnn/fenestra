@@ -63,8 +63,8 @@ Item {
         var o = root.moduleOrder || {}
         var changed = false
         var sections = ["left", "center", "right"]
-        for (var s = 0; s < sections.length; s++) {
-            var sec = sections[s]
+        for (let s = 0; s < sections.length; s++) {
+            let sec = sections[s]
             if (!o[sec]) { o[sec] = defaultModuleOrder[sec].slice(); changed = true }
         }
         if (changed) root.moduleOrder = cloneOrder(o)
@@ -73,7 +73,7 @@ Item {
 
     function isModuleHidden(id) {
         var h = root.hiddenModules || []
-        for (var i = 0; i < h.length; i++) if (h[i] === id) return true
+        for (let i = 0; i < h.length; i++) if (h[i] === id) return true
         return false
     }
 
@@ -81,7 +81,7 @@ Item {
         ensureModuleOrder()
         var list = (root.moduleOrder[section] || [])
         var out = []
-        for (var i = 0; i < list.length; i++) {
+        for (let i = 0; i < list.length; i++) {
             if (!isModuleHidden(list[i])) out.push(list[i])
         }
         return out
@@ -100,9 +100,9 @@ Item {
         ensureModuleOrder()
         var sections = ["left", "center", "right"]
         var sec = "", idx = -1
-        for (var s = 0; s < sections.length; s++) {
-            var list = root.moduleOrder[sections[s]] || []
-            for (var i = 0; i < list.length; i++) {
+        for (let s = 0; s < sections.length; s++) {
+            let list = root.moduleOrder[sections[s]] || []
+            for (let i = 0; i < list.length; i++) {
                 if (list[i] === id) { sec = sections[s]; idx = i; break }
             }
             if (sec !== "") break
@@ -122,9 +122,9 @@ Item {
         ensureModuleOrder()
         var sections = ["left", "center", "right"]
         var src = ""
-        for (var s = 0; s < sections.length; s++) {
-            var list = root.moduleOrder[sections[s]] || []
-            for (var i = 0; i < list.length; i++) {
+        for (let s = 0; s < sections.length; s++) {
+            let list = root.moduleOrder[sections[s]] || []
+            for (let i = 0; i < list.length; i++) {
                 if (list[i] === id) { src = sections[s]; break }
             }
             if (src !== "") break
@@ -170,12 +170,12 @@ Item {
     function normalizeOrder(ord) {
         var out = {}
         var sections = ["left", "center", "right"]
-        for (var s = 0; s < sections.length; s++) {
-            var sec = sections[s]
-            var src = (ord && ord[sec] instanceof Array) ? ord[sec] : []
-            var arr = []
-            for (var i = 0; i < src.length; i++) {
-                var m = src[i]
+        for (let s = 0; s < sections.length; s++) {
+            let sec = sections[s]
+            let src = (ord && ord[sec] instanceof Array) ? ord[sec] : []
+            let arr = []
+            for (let i = 0; i < src.length; i++) {
+                let m = src[i]
                 if (typeof m === "string" && root.moduleMeta[m] && arr.indexOf(m) === -1) arr.push(m)
             }
             out[sec] = arr
@@ -188,9 +188,9 @@ Item {
         if (text === "") return false
         root._configSanitized = false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
-            var v = obj.configVersion !== undefined ? parseInt(obj.configVersion) : 1
+            let v = obj.configVersion !== undefined ? parseInt(obj.configVersion) : 1
             if (isNaN(v) || v < 1) {
                 v = 1
                 root._configSanitized = true
@@ -202,10 +202,10 @@ Item {
             }
 
             if (obj.moduleOrder !== undefined) {
-                var raw = (obj.moduleOrder && typeof obj.moduleOrder === "object") ? obj.moduleOrder : {}
-                var norm = root.normalizeOrder(raw)
-                for (var si = 0; si < 3; si++) {
-                    var key = ["left", "center", "right"][si]
+                let raw = (obj.moduleOrder && typeof obj.moduleOrder === "object") ? obj.moduleOrder : {}
+                let norm = root.normalizeOrder(raw)
+                for (let si = 0; si < 3; si++) {
+                    let key = ["left", "center", "right"][si]
                     if (!(raw[key] instanceof Array)) norm[key] = defaultModuleOrder[key].slice()
                 }
                 if (JSON.stringify(norm) !== JSON.stringify(raw)) root._configSanitized = true
@@ -215,12 +215,12 @@ Item {
             if (v < 3) {
                 // Миграция v2 → v3: новый модуль активного окна между
                 // рабочими столами и медиа.
-                var ord = root.cloneOrder(root.moduleOrder)
-                var all = [].concat(ord.left, ord.center, ord.right)
+                let ord = root.cloneOrder(root.moduleOrder)
+                let all = [].concat(ord.left, ord.center, ord.right)
                 if (all.indexOf("window") === -1) {
-                    var pos = ord.left.indexOf("workspaces")
+                    let pos = ord.left.indexOf("workspaces")
                     if (pos === -1) {
-                        var mpos = ord.left.indexOf("mpris")
+                        let mpos = ord.left.indexOf("mpris")
                         ord.left.splice(mpos === -1 ? 0 : mpos, 0, "window")
                     } else {
                         ord.left.splice(pos + 1, 0, "window")
@@ -231,10 +231,10 @@ Item {
 
             if (v < 4) {
                 // Миграция v3 → v4: новый модуль обновлений в правой секции.
-                var ord4 = root.cloneOrder(root.moduleOrder)
-                var all4 = [].concat(ord4.left, ord4.center, ord4.right)
+                let ord4 = root.cloneOrder(root.moduleOrder)
+                let all4 = [].concat(ord4.left, ord4.center, ord4.right)
                 if (all4.indexOf("updates") === -1) {
-                    var upos = ord4.right.indexOf("sysmon")
+                    let upos = ord4.right.indexOf("sysmon")
                     if (upos === -1) ord4.right.push("updates")
                     else ord4.right.splice(upos + 1, 0, "updates")
                     root.moduleOrder = ord4
@@ -242,10 +242,10 @@ Item {
             }
 
             if (obj.hiddenModules !== undefined) {
-                var hidden = []
-                var srcHidden = obj.hiddenModules instanceof Array ? obj.hiddenModules : []
-                for (var hi = 0; hi < srcHidden.length; hi++) {
-                    var hm = srcHidden[hi]
+                let hidden = []
+                let srcHidden = obj.hiddenModules instanceof Array ? obj.hiddenModules : []
+                for (let hi = 0; hi < srcHidden.length; hi++) {
+                    let hm = srcHidden[hi]
                     if (typeof hm === "string" && root.moduleMeta[hm] && hidden.indexOf(hm) === -1) hidden.push(hm)
                 }
                 if (JSON.stringify(hidden) !== JSON.stringify(srcHidden)) root._configSanitized = true
@@ -308,16 +308,16 @@ Item {
 
     function save() {
         try {
-            var obj = {
+            let obj = {
                 configVersion: root.configVersion,
                 style: root.style,
                 moduleOrder: root.cloneOrder(root.moduleOrder),
                 hiddenModules: (root.hiddenModules || []).slice(),
                 compact: root.compact === true
             }
-            var json = JSON.stringify(obj).replace(/'/g, "'\\''")
-            var dir = root.configDir.replace(/'/g, "'\\''")
-            var path = root.configPath.replace(/'/g, "'\\''")
+            let json = JSON.stringify(obj).replace(/'/g, "'\\''")
+            let dir = root.configDir.replace(/'/g, "'\\''")
+            let path = root.configPath.replace(/'/g, "'\\''")
             saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
             saveProc.running = true
         } catch (e) {

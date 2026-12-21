@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -36,7 +37,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 12
-                                    color: cc.groupFill
+                                    color: pageColors.cc.groupFill
                                     implicitHeight: curSchemeCol.implicitHeight + 20
 
                                     Column {
@@ -47,7 +48,7 @@ Flickable {
 
                                         Text {
                                             text: I18n.t("Текущая схема", "Current palette")
-                                            color: cc.labelInk
+                                            color: pageColors.cc.labelInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((13) * FontConfig.scale)
                                             font.bold: true
@@ -78,18 +79,19 @@ Flickable {
                                                 model: [I18n.t("Экспорт темы", "Export theme"), I18n.t("Импорт темы", "Import theme")]
                                                 delegate: Rectangle {
                                                     required property int index
+                                                    id: transferButton
                                                     required property string modelData
                                                     Layout.fillWidth: true
                                                     implicitHeight: Math.max(32, 24 * FontConfig.scale)
                                                     radius: 10
-                                                    enabled: !cc.settingsBusy && !cc.themeApplyBusy
+                                                    enabled: !pageColors.cc.settingsBusy && !pageColors.cc.themeApplyBusy
                                                     opacity: enabled ? 1 : 0.6
                                                     color: actionMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                                     border.color: actionMouse.containsMouse ? Theme.accent : Theme.glassBorder
                                                     Text {
                                                         anchors.centerIn: parent
-                                                        text: modelData
-                                                        color: cc.labelInk
+                                                        text: transferButton.modelData
+                                                        color: pageColors.cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round(11 * FontConfig.scale)
                                                     }
@@ -98,16 +100,16 @@ Flickable {
                                                         anchors.fill: parent
                                                         hoverEnabled: true
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: index === 0 ? cc.exportSettings(true) : cc.openSettingsDialog("import-theme")
+                                                        onClicked: transferButton.index === 0 ? pageColors.cc.exportSettings(true) : pageColors.cc.openSettingsDialog("import-theme")
                                                     }
                                                 }
                                             }
                                         }
                                         Text {
                                             width: parent.width
-                                            visible: cc.themeTransfer && cc.settingsStatus !== ""
-                                            text: cc.settingsStatus
-                                            color: cc.settingsStatusOk ? cc.labelInk : Theme.red
+                                            visible: pageColors.cc.themeTransfer && pageColors.cc.settingsStatus !== ""
+                                            text: pageColors.cc.settingsStatus
+                                            color: pageColors.cc.settingsStatusOk ? pageColors.cc.labelInk : Theme.red
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round(11 * FontConfig.scale)
                                             wrapMode: Text.WrapAnywhere
@@ -117,9 +119,9 @@ Flickable {
                                             width: parent.width
                                             height: 32
                                             radius: 8
-                                            visible: cc.themeApplyBusy || cc.themeApplyStatus !== "" || cc.themeApplyMessage !== ""
+                                            visible: pageColors.cc.themeApplyBusy || pageColors.cc.themeApplyStatus !== "" || pageColors.cc.themeApplyMessage !== ""
                                             color: Theme.glassEnabled ? Theme.chipFill : Theme.bg
-                                            border.color: cc.themeApplyBusy ? Theme.accent : (cc.themeApplyStatus === "error" ? Theme.red : Theme.green)
+                                            border.color: pageColors.cc.themeApplyBusy ? Theme.accent : (pageColors.cc.themeApplyStatus === "error" ? Theme.red : Theme.green)
                                             border.width: 1
 
                                             Row {
@@ -129,14 +131,14 @@ Flickable {
                                                 spacing: 8
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    text: cc.themeApplyBusy ? "󰑓" : (cc.themeApplyStatus === "error" ? "󰅚" : "󰄬")
-                                                    color: cc.themeApplyBusy ? Theme.accent : (cc.themeApplyStatus === "error" ? Theme.red : Theme.green)
+                                                    text: pageColors.cc.themeApplyBusy ? "󰑓" : (pageColors.cc.themeApplyStatus === "error" ? "󰅚" : "󰄬")
+                                                    color: pageColors.cc.themeApplyBusy ? Theme.accent : (pageColors.cc.themeApplyStatus === "error" ? Theme.red : Theme.green)
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 24
-                                                    text: cc.themeApplyMessage !== "" ? cc.themeApplyMessage : (cc.themeApplyBusy ? I18n.t("Применение темы...", "Applying theme…") : I18n.t("Тема применена", "Theme applied"))
-                                                    color: cc.labelInk
+                                                    text: pageColors.cc.themeApplyMessage !== "" ? pageColors.cc.themeApplyMessage : (pageColors.cc.themeApplyBusy ? I18n.t("Применение темы...", "Applying theme…") : I18n.t("Тема применена", "Theme applied"))
+                                                    color: pageColors.cc.labelInk
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
@@ -146,7 +148,7 @@ Flickable {
                                         Text {
                                             width: parent.width
                                             text: I18n.t("В тему входят палитра, стиль стекла, шрифт и его размер. Обои останутся прежними.", "Themes include colors, glass settings, font and size. Your wallpaper stays unchanged.")
-                                            color: cc.detailInk
+                                            color: pageColors.cc.detailInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             wrapMode: Text.WordWrap
@@ -154,7 +156,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: I18n.t("Стиль интерфейса", "Interface style"); color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Стиль интерфейса", "Interface style"); color: pageColors.cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -179,7 +181,7 @@ Flickable {
                                             Layout.preferredHeight: styleGrid.tileHeight
                                             width: styleGrid.tileWidth
                                             height: styleGrid.tileHeight
-                                            keyboardFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
+                                            keyboardFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
                                             active: Theme.uiStyle === modelData.id
                                             icon: modelData.icon
                                             text: modelData.id === "glass" ? I18n.t("Стекло", "Glass") : (modelData.id === "classic" ? I18n.t("Классика", "Classic") : "Material UI")
@@ -193,7 +195,7 @@ Flickable {
                                     width: parent.width
                                     text: I18n.t("Анимации интерфейса", "Interface animations")
                                     checked: Theme.motionEnabled
-                                    keyboardFocused: cc.navZone === "content" && cc.contentFocusIndex === 3
+                                    keyboardFocused: pageColors.cc.navZone === "content" && pageColors.cc.contentFocusIndex === 3
                                     onToggled: Theme.setSheenEnabled(checked)
                                 }
 
@@ -207,7 +209,7 @@ Flickable {
                                     Rectangle {
                                         width: parent.width
                                         radius: 10
-                                        color: cc.groupFill
+                                        color: pageColors.cc.groupFill
                                         implicitHeight: glassTuneCol.implicitHeight + 16
 
                                         Column {
@@ -233,7 +235,7 @@ Flickable {
                                                     width: Math.min(gs.width * 0.4, Math.round(110 * Math.max(1, FontConfig.scale)))
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: gs.label
-                                                    color: cc.detailInk
+                                                    color: pageColors.cc.detailInk
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((11) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -286,7 +288,7 @@ Flickable {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     horizontalAlignment: Text.AlignRight
                                                     text: Math.round(gs.value * 100) + "%"
-                                                    color: cc.labelInk
+                                                    color: pageColors.cc.labelInk
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             }
@@ -307,6 +309,7 @@ Flickable {
                                                         { id: "strong", label: I18n.t("Яркое", "Vivid") }
                                                     ]
                                                     tileDelegate: Rectangle {
+                                                        id: presetTile
                                                         required property var modelData
                                                         Layout.preferredWidth: glassPresetGrid.tileWidth
                                                         Layout.preferredHeight: glassPresetGrid.tileHeight
@@ -324,14 +327,14 @@ Flickable {
                                                             anchors.margins: 4
                                                             horizontalAlignment: Text.AlignHCenter
                                                             verticalAlignment: Text.AlignVCenter
-                                                            text: modelData.label
+                                                            text: presetTile.modelData.label
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
-                                                            color: active ? Theme.accentInk : cc.labelInk
+                                                            color: presetTile.active ? Theme.accentInk : pageColors.cc.labelInk
                                                             font.family: FontConfig.family
                                                             font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                            font.bold: active
+                                                            font.bold: presetTile.active
                                                         }
 
                                                         MouseArea {
@@ -339,7 +342,7 @@ Flickable {
                                                             anchors.fill: parent
                                                             hoverEnabled: true
                                                             cursorShape: Qt.PointingHandCursor
-                                                            onClicked: Theme.applyGlassPreset(modelData.id)
+                                                            onClicked: Theme.applyGlassPreset(presetTile.modelData.id)
                                                         }
                                                     }
                                                 }
@@ -352,7 +355,7 @@ Flickable {
                                             Text {
                                                 width: parent.width
                                                 text: I18n.t("Автоконтраст меняет плотность стекла с учётом палитры и размытия.", "Auto contrast adjusts glass density to match the palette and blur.")
-                                                color: cc.detailInk
+                                                color: pageColors.cc.detailInk
                                                 wrapMode: Text.Wrap
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -372,6 +375,7 @@ Flickable {
                                                         { id: "adaptive", label: I18n.t("Автоконтраст", "Auto contrast") }
                                                     ]
                                                     tileDelegate: Rectangle {
+                                                        id: optionTile
                                                         required property var modelData
                                                         Layout.preferredWidth: toggleGrid.tileWidth
                                                         Layout.preferredHeight: toggleGrid.tileHeight
@@ -389,11 +393,11 @@ Flickable {
                                                             anchors.margins: 4
                                                             horizontalAlignment: Text.AlignHCenter
                                                             verticalAlignment: Text.AlignVCenter
-                                                            text: modelData.label + ": " + (enabledFlag ? I18n.t("вкл", "on") : I18n.t("выкл", "off"))
+                                                            text: optionTile.modelData.label + ": " + (optionTile.enabledFlag ? I18n.t("вкл", "on") : I18n.t("выкл", "off"))
                                                             wrapMode: Text.Wrap
                                                             maximumLineCount: 2
                                                             elide: Text.ElideRight
-                                                            color: enabledFlag ? Theme.accentInk : cc.labelInk
+                                                            color: optionTile.enabledFlag ? Theme.accentInk : pageColors.cc.labelInk
                                                             font.family: FontConfig.family
                                                             font.pixelSize: Math.round((10) * FontConfig.scale)}
 
@@ -403,7 +407,7 @@ Flickable {
                                                             hoverEnabled: true
                                                             cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
-                                                                if (modelData.id === "adaptive") Theme.setGlassAdaptive(!Theme.glassAdaptive)
+                                                                if (optionTile.modelData.id === "adaptive") Theme.setGlassAdaptive(!Theme.glassAdaptive)
                                                                 else Theme.setGlassBlur(!Theme.glassBlur)
                                                             }
                                                         }
@@ -414,7 +418,7 @@ Flickable {
                                     }
                                 }
 
-                                Text { text: I18n.t("Matugen (автоподбор цветов)", "Matugen (automatic colors)"); color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                Text { text: I18n.t("Matugen (автоподбор цветов)", "Matugen (automatic colors)"); color: pageColors.cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
 
                                 Item {
                                     width: parent.width
@@ -427,22 +431,22 @@ Flickable {
                                         minTileWidth: 200
                                         maxColumns: 1
                                         tileHeight: 80
-                                        model: cc.colorPresetsByMode("dynamic")
+                                        model: pageColors.cc.colorPresetsByMode("dynamic")
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             id: dynamicTile
                                             required property int index
                                             readonly property alias modeButton: modeToggle
                                             signal clicked()
-                                            onClicked: cc.applyColorPreset(modelData)
+                                            onClicked: pageColors.cc.applyColorPreset(modelData)
                                             Layout.preferredWidth: dynamicGrid.tileWidth
                                             Layout.preferredHeight: dynamicGrid.tileHeight
                                             width: dynamicGrid.tileWidth
                                             height: dynamicGrid.tileHeight
                                             radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 4 + 2 * dynamicTile.index
-                                            color: (cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, dynMouse.containsMouse) : Theme.chipFillHover
-                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
+                                            property bool kbdFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === 4 + 2 * dynamicTile.index
+                                            color: (pageColors.cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.emphasis(pageColors.cc.activeColorPreset === modelData.id, false, dynMouse.containsMouse) : Theme.chipFillHover
+                                            border.color: kbdFocused ? Theme.accent2 : (pageColors.cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionEnter } }
                                             Behavior on border.color { ColorAnimation { duration: Theme.motionEnter } }
@@ -455,7 +459,7 @@ Flickable {
                                                 Text {
                                                     Layout.alignment: Qt.AlignVCenter
                                                     text: "󰸉"
-                                                    color: cc.activeColorPreset === modelData.id ? Theme.accentInk : Theme.accent
+                                                    color: pageColors.cc.activeColorPreset === dynamicTile.modelData.id ? Theme.accentInk : Theme.accent
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((18) * FontConfig.scale)}
 
@@ -465,11 +469,11 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: modelData.name
+                                                        text: dynamicTile.modelData.name
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.labelInk
+                                                        color: pageColors.cc.activeColorPreset === dynamicTile.modelData.id ? Theme.accentInk : pageColors.cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -481,7 +485,7 @@ Flickable {
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.detailInk
+                                                        color: pageColors.cc.activeColorPreset === dynamicTile.modelData.id ? Theme.accentInk : pageColors.cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
@@ -491,21 +495,21 @@ Flickable {
                                                     id: modeToggle
                                                     signal clicked()
                                                     onClicked: {
-                                                        cc.wallpaperColorMode = cc.wallpaperColorMode === "dark" ? "light" : "dark"
-                                                        cc.saveColorPresets()
-                                                        if (cc.activeColorPreset === dynamicTile.modelData.id) cc.applyColorPreset(dynamicTile.modelData)
+                                                        pageColors.cc.wallpaperColorMode = pageColors.cc.wallpaperColorMode === "dark" ? "light" : "dark"
+                                                        pageColors.cc.saveColorPresets()
+                                                        if (pageColors.cc.activeColorPreset === dynamicTile.modelData.id) pageColors.cc.applyColorPreset(dynamicTile.modelData)
                                                     }
-                                                    width: Math.max(52, Math.ceil(48 * FontConfig.scale))
-                                                    height: Math.max(24, Math.ceil(20 * FontConfig.scale))
+                                                    implicitWidth: Math.max(52, Math.ceil(48 * FontConfig.scale))
+                                                    implicitHeight: Math.max(24, Math.ceil(20 * FontConfig.scale))
                                                     radius: 12
-                                                    property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === 5 + 2 * dynamicTile.index
-                                                    color: cc.wallpaperColorMode === "dark" ? (cc.activeColorPreset === modelData.id ? Theme.bg : Theme.chipFill) : Theme.yellow
+                                                    property bool kbdFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === 5 + 2 * dynamicTile.index
+                                                    color: pageColors.cc.wallpaperColorMode === "dark" ? (pageColors.cc.activeColorPreset === dynamicTile.modelData.id ? Theme.bg : Theme.chipFill) : Theme.yellow
                                                     border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
                                                     border.width: kbdFocused ? 2 : 1
                                                     Text {
                                                         anchors.centerIn: parent
-                                                        text: cc.wallpaperColorMode === "dark" ? I18n.dark : I18n.light
-                                                        color: cc.activeColorPreset === modelData.id && cc.wallpaperColorMode === "dark" ? cc.labelInk : (cc.wallpaperColorMode === "light" ? Theme.bg : cc.labelInk)
+                                                        text: pageColors.cc.wallpaperColorMode === "dark" ? I18n.dark : I18n.light
+                                                        color: pageColors.cc.activeColorPreset === dynamicTile.modelData.id && pageColors.cc.wallpaperColorMode === "dark" ? pageColors.cc.labelInk : (pageColors.cc.wallpaperColorMode === "light" ? Theme.bg : pageColors.cc.labelInk)
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                     MouseArea {
@@ -530,8 +534,8 @@ Flickable {
 
                                 Row {
                                     spacing: 8
-                                    Text { text: "󰖔"; color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                    Text { text: I18n.t("Тёмные темы", "Dark themes"); color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                    Text { text: "󰖔"; color: pageColors.cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
+                                    Text { text: I18n.t("Тёмные темы", "Dark themes"); color: pageColors.cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                 }
 
                                 Item {
@@ -544,21 +548,21 @@ Flickable {
                                         width: parent.width
                                         minTileWidth: 200
                                         tileHeight: 72
-                                        model: cc.colorPresetsByMode("dark")
+                                        model: pageColors.cc.colorPresetsByMode("dark")
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             required property int index
                                             id: darkTile
                                             signal clicked()
-                                            onClicked: cc.applyColorPreset(modelData)
+                                            onClicked: pageColors.cc.applyColorPreset(modelData)
                                             Layout.preferredWidth: darkGrid.tileWidth
                                             Layout.preferredHeight: darkGrid.tileHeight
                                             width: darkGrid.tileWidth
                                             height: darkGrid.tileHeight
                                             radius: 14
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + pageColors.presetStart
-                                            color: (cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cpdMouse.containsMouse) : Theme.chipFillHover
-                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
+                                            property bool kbdFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === index + pageColors.presetStart
+                                            color: (pageColors.cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.emphasis(pageColors.cc.activeColorPreset === modelData.id, false, cpdMouse.containsMouse) : Theme.chipFillHover
+                                            border.color: kbdFocused ? Theme.accent2 : (pageColors.cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionEnter } }
                                             Behavior on border.color { ColorAnimation { duration: Theme.motionEnter } }
@@ -574,7 +578,7 @@ Flickable {
                                                     spacing: 3
 
                                                     Repeater {
-                                                        model: cc.presetSwatches(modelData)
+                                                        model: pageColors.cc.presetSwatches(darkTile.modelData)
                                                         delegate: Rectangle {
                                                             required property var modelData
                                                             width: 14
@@ -593,11 +597,11 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: modelData.name
+                                                        text: darkTile.modelData.name
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.labelInk
+                                                        color: pageColors.cc.activeColorPreset === darkTile.modelData.id ? Theme.accentInk : pageColors.cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -605,18 +609,18 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: I18n.t("Тёмная · ", "Dark · ") + cc.presetSwatches(modelData).join(" ")
+                                                        text: I18n.t("Тёмная · ", "Dark · ") + pageColors.cc.presetSwatches(darkTile.modelData).join(" ")
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.detailInk
+                                                        color: pageColors.cc.activeColorPreset === darkTile.modelData.id ? Theme.accentInk : pageColors.cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
 
                                                 Text {
                                                     Layout.alignment: Qt.AlignVCenter
-                                                    visible: cc.activeColorPreset === modelData.id
+                                                    visible: pageColors.cc.activeColorPreset === darkTile.modelData.id
                                                     text: "󰄬"
                                                     color: Theme.accentInk
                                                     font.family: FontConfig.family
@@ -637,7 +641,7 @@ Flickable {
                                 Row {
                                     spacing: 8
                                     Text { text: "󰖨"; color: Theme.yellow; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                    Text { text: I18n.t("Светлые темы", "Light themes"); color: cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                    Text { text: I18n.t("Светлые темы", "Light themes"); color: pageColors.cc.labelInk; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                 }
 
                                 Item {
@@ -650,22 +654,22 @@ Flickable {
                                         width: parent.width
                                         minTileWidth: 200
                                         tileHeight: 72
-                                        model: cc.colorPresetsByMode("light")
+                                        model: pageColors.cc.colorPresetsByMode("light")
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             required property int index
                                             id: lightTile
                                             signal clicked()
-                                            onClicked: cc.applyColorPreset(modelData)
+                                            onClicked: pageColors.cc.applyColorPreset(modelData)
                                             Layout.preferredWidth: lightGrid.tileWidth
                                             Layout.preferredHeight: lightGrid.tileHeight
                                             width: lightGrid.tileWidth
                                             height: lightGrid.tileHeight
                                             radius: 14
                                             property int kbdOffset: pageColors.presetStart + darkGrid.count
-                                            property bool kbdFocused: cc.navZone === "content" && cc.currentPage === "colors" && cc.contentFocusIndex === index + kbdOffset
-                                            color: (cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.emphasis(cc.activeColorPreset === modelData.id, false, cplMouse.containsMouse) : Theme.chipFillHover
-                                            border.color: kbdFocused ? Theme.accent2 : (cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
+                                            property bool kbdFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === index + kbdOffset
+                                            color: (pageColors.cc.activeColorPreset === modelData.id || cplMouse.containsMouse) ? Theme.emphasis(pageColors.cc.activeColorPreset === modelData.id, false, cplMouse.containsMouse) : Theme.chipFillHover
+                                            border.color: kbdFocused ? Theme.accent2 : (pageColors.cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
                                             border.width: kbdFocused ? 2 : 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionEnter } }
                                             Behavior on border.color { ColorAnimation { duration: Theme.motionEnter } }
@@ -681,7 +685,7 @@ Flickable {
                                                     spacing: 3
 
                                                     Repeater {
-                                                        model: cc.presetSwatches(modelData)
+                                                        model: pageColors.cc.presetSwatches(lightTile.modelData)
                                                         delegate: Rectangle {
                                                             required property var modelData
                                                             width: 14
@@ -700,11 +704,11 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: modelData.name
+                                                        text: lightTile.modelData.name
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.labelInk
+                                                        color: pageColors.cc.activeColorPreset === lightTile.modelData.id ? Theme.accentInk : pageColors.cc.labelInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                                         font.bold: true
@@ -712,18 +716,18 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: I18n.t("Светлая · ", "Light · ") + cc.presetSwatches(modelData).join(" ")
+                                                        text: I18n.t("Светлая · ", "Light · ") + pageColors.cc.presetSwatches(lightTile.modelData).join(" ")
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
-                                                        color: cc.activeColorPreset === modelData.id ? Theme.accentInk : cc.detailInk
+                                                        color: pageColors.cc.activeColorPreset === lightTile.modelData.id ? Theme.accentInk : pageColors.cc.detailInk
                                                         font.family: FontConfig.family
                                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
                                                 }
 
                                                 Text {
                                                     Layout.alignment: Qt.AlignVCenter
-                                                    visible: cc.activeColorPreset === modelData.id
+                                                    visible: pageColors.cc.activeColorPreset === lightTile.modelData.id
                                                     text: "󰄬"
                                                     color: Theme.accentInk
                                                     font.family: FontConfig.family
@@ -744,7 +748,7 @@ Flickable {
                                 Rectangle {
                                     width: parent.width
                                     radius: 10
-                                    color: cc.groupFill
+                                    color: pageColors.cc.groupFill
                                     implicitHeight: noteCol.implicitHeight + 16
 
                                     Column {
@@ -756,7 +760,7 @@ Flickable {
                                         Text {
                                             width: parent.width
                                             text: I18n.t("Стиль сохраняется в ui-style.json в XDG config. «Автоподбор цветов» берёт палитру из waypaper (matugen image, dark/light).", "Style is saved in ui-style.json in XDG config. Automatic colors use the Waypaper palette via Matugen.")
-                                            color: cc.detailInk
+                                            color: pageColors.cc.detailInk
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             wrapMode: Text.WordWrap

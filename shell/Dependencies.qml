@@ -41,7 +41,7 @@ Item {
     }
 
     function specById(id) {
-        for (var i = 0; i < root.specs.length; i++) {
+        for (let i = 0; i < root.specs.length; i++) {
             if (root.specs[i].id === id) return root.specs[i]
         }
         return null
@@ -50,12 +50,12 @@ Item {
     function _specAvailable(spec) {
         if (!spec) return false
         if (spec.all === true) {
-            for (var i = 0; i < spec.cmds.length; i++) {
+            for (let i = 0; i < spec.cmds.length; i++) {
                 if (!root.has(spec.cmds[i])) return false
             }
             return true
         }
-        for (var j = 0; j < spec.cmds.length; j++) {
+        for (let j = 0; j < spec.cmds.length; j++) {
             if (root.has(spec.cmds[j])) return true
         }
         return false
@@ -76,8 +76,8 @@ Item {
         root._pendingReport = false
         if (!root._missing || root._missing.length === 0) return
         var lines = []
-        for (var i = 0; i < root._missing.length; i++) {
-            var s = root._missing[i]
+        for (let i = 0; i < root._missing.length; i++) {
+            let s = root._missing[i]
             lines.push(s.pkgs.join(" ") + " — " + s.title)
         }
         NotificationService.addNotification({
@@ -98,14 +98,14 @@ Item {
             onStreamFinished: {
                 var map = {}
                 var lines = (this.text || "").split("\n")
-                for (var i = 0; i < lines.length; i++) {
-                    var name = (lines[i] || "").trim()
+                for (let i = 0; i < lines.length; i++) {
+                    let name = (lines[i] || "").trim()
                     if (name !== "") map[name] = true
                 }
                 root.found = map
                 var miss = []
-                for (var j = 0; j < root.specs.length; j++) {
-                    var s = root.specs[j]
+                for (let j = 0; j < root.specs.length; j++) {
+                    let s = root.specs[j]
                     if (s.report === true && !root._specAvailable(s)) miss.push(s)
                 }
                 root._missing = miss

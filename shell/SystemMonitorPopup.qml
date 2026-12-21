@@ -35,10 +35,10 @@ PopupWindow {
         ctx.lineWidth = 1.5
         ctx.lineJoin = "round"
         ctx.beginPath()
-        for (var i = 0; i < history.length; i++) {
-            var x = 1 + i / Math.max(1, history.length - 1) * (canvas.width - 2)
-            var v = Math.max(0, Math.min(100, Number(history[i]) || 0))
-            var y = canvas.height - 1 - v / 100 * (canvas.height - 2)
+        for (let i = 0; i < history.length; i++) {
+            let x = 1 + i / Math.max(1, history.length - 1) * (canvas.width - 2)
+            let v = Math.max(0, Math.min(100, Number(history[i]) || 0))
+            let y = canvas.height - 1 - v / 100 * (canvas.height - 2)
             if (i === 0) ctx.moveTo(x, y)
             else ctx.lineTo(x, y)
         }
@@ -128,7 +128,7 @@ PopupWindow {
                 Canvas {
                     id: cpuCanvas
                     Layout.fillWidth: true
-                    height: 32
+                    implicitHeight: 32
                     onPaint: root.drawSparkline(cpuCanvas, SystemStats.cpuHistory, Theme.accent)
                 }
             }
@@ -153,7 +153,7 @@ PopupWindow {
                 Canvas {
                     id: ramCanvas
                     Layout.fillWidth: true
-                    height: 32
+                    implicitHeight: 32
                     onPaint: root.drawSparkline(ramCanvas, SystemStats.ramHistory, Theme.accent2)
                 }
             }
@@ -179,7 +179,7 @@ PopupWindow {
                 Canvas {
                     id: tempCanvas
                     Layout.fillWidth: true
-                    height: 32
+                    implicitHeight: 32
                     onPaint: root.drawSparkline(tempCanvas, SystemStats.tempHistory, Theme.orange)
                 }
             }

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -152,17 +153,17 @@ PopupWindow {
                 var lines = this.text.split("\n")
                 var seen = {}
                 var out = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = (lines[i] || "").trim()
+                for (let i = 0; i < lines.length; i++) {
+                    let line = (lines[i] || "").trim()
                     if (line === "") continue
-                    var parts = line.split(":")
-                    var inUse = parts[0] === "*"
-                    var ssid = parts[1] || ""
-                    var sig = parseInt(parts[2] || "0")
+                    let parts = line.split(":")
+                    let inUse = parts[0] === "*"
+                    let ssid = parts[1] || ""
+                    let sig = parseInt(parts[2] || "0")
                     if (isNaN(sig)) sig = 0
-                    var sec = parts.slice(3).join(":") || ""
+                    let sec = parts.slice(3).join(":") || ""
                     if (ssid === "") ssid = "Hidden network"
-                    var key = ssid + "|" + sig + "|" + sec
+                    let key = ssid + "|" + sig + "|" + sec
                     if (seen[key]) continue
                     seen[key] = true
                     out.push({ inUse: inUse, ssid: ssid, signal: sig, security: sec })
@@ -410,8 +411,8 @@ PopupWindow {
                             property var txData: root.txHistory || []
                             property real maxVal: {
                                 var m = 1024
-                                for (var i = 0; i < rxData.length; i++) m = Math.max(m, Number(rxData[i] || 0))
-                                for (var j = 0; j < txData.length; j++) m = Math.max(m, Number(txData[j] || 0))
+                                for (let i = 0; i < rxData.length; i++) m = Math.max(m, Number(rxData[i] || 0))
+                                for (let j = 0; j < txData.length; j++) m = Math.max(m, Number(txData[j] || 0))
                                 return m
                             }
 
@@ -450,10 +451,10 @@ PopupWindow {
                                         ctx.lineWidth = 1.5
                                         ctx.lineJoin = "round"
                                         ctx.beginPath()
-                                        for (var i = 0; i < data.length; i++) {
-                                            var x = i * width / Math.max(1, data.length - 1)
-                                            var v = Math.max(0, Number(data[i] || 0))
-                                            var y = height - (v / maxV) * height
+                                        for (let i = 0; i < data.length; i++) {
+                                            let x = i * width / Math.max(1, data.length - 1)
+                                            let v = Math.max(0, Number(data[i] || 0))
+                                            let y = height - (v / maxV) * height
                                             if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
                                         }
                                         ctx.stroke()
@@ -535,6 +536,7 @@ PopupWindow {
                                 model: root.wifiNetworks
 
                                 delegate: Rectangle {
+                                    id: networkTile
                                     required property var modelData
                                     width: 150
                                     height: 80
@@ -552,8 +554,8 @@ PopupWindow {
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            text: root.signalIcon(modelData.signal)
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.green
+                                            text: root.signalIcon(networkTile.modelData.signal)
+                                            color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.green
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((14) * FontConfig.scale)}
 
@@ -561,8 +563,8 @@ PopupWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.ssid
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fg
+                                            text: networkTile.modelData.ssid
+                                            color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fg
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((11) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -572,8 +574,8 @@ PopupWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.security && modelData.security !== "--" ? modelData.security : I18n.openNetwork
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                            text: networkTile.modelData.security && networkTile.modelData.security !== "--" ? networkTile.modelData.security : I18n.openNetwork
+                                            color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -583,8 +585,8 @@ PopupWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 134
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.inUse ? I18n.t("Подключено", "Connected") : modelData.signal + "%"
-                                            color: (modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                            text: networkTile.modelData.inUse ? I18n.t("Подключено", "Connected") : networkTile.modelData.signal + "%"
+                                            color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -597,10 +599,10 @@ PopupWindow {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            if (modelData.inUse) {
+                                            if (networkTile.modelData.inUse) {
                                                 actionProc.command = ["bash", "-lc", "nmcli device disconnect " + (root.device || "wlan0")]
                                             } else {
-                                                var ssid = (modelData.ssid || "").replace(/'/g, "'\\''")
+                                                let ssid = (networkTile.modelData.ssid || "").replace(/'/g, "'\\''")
                                                 actionProc.command = ["bash", "-lc", "nmcli dev wifi connect '" + ssid + "' || nm-connection-editor >/dev/null 2>&1 &"]
                                             }
                                             actionProc.running = true

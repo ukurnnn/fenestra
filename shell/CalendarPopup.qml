@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -165,8 +166,8 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    width: 28
-                    height: 28
+                    implicitWidth: 28
+                    implicitHeight: 28
                     radius: 8
                     color: prevArea.containsMouse ? Theme.chipFill : "transparent"
 
@@ -187,8 +188,8 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    width: 28
-                    height: 28
+                    implicitWidth: 28
+                    implicitHeight: 28
                     radius: 8
                     color: nextArea.containsMouse ? Theme.chipFill : "transparent"
 

@@ -78,8 +78,8 @@ ShellRoot {
                     RowLayout {
                         spacing: 8
                         Rectangle {
-                            width: 8
-                            height: 8
+                            implicitWidth: 8
+                            implicitHeight: 8
                             radius: 4
                             color: "#5eead4"
                         }
@@ -93,7 +93,7 @@ ShellRoot {
                         }
                     }
 
-                    Rectangle { width: 1; height: 16; color: Qt.rgba(1, 1, 1, 0.18) }
+                    Rectangle { implicitWidth: 1; implicitHeight: 16; color: Qt.rgba(1, 1, 1, 0.18) }
 
                     // Кнопка переключения светлого/тёмного стекла
                     MouseArea {
@@ -146,7 +146,7 @@ ShellRoot {
                         }
                     }
 
-                    Rectangle { width: 1; height: 16; color: Qt.rgba(1, 1, 1, 0.18) }
+                    Rectangle { implicitWidth: 1; implicitHeight: 16; color: Qt.rgba(1, 1, 1, 0.18) }
 
                     // Часы
                     Text {

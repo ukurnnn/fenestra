@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -110,7 +111,7 @@ Flickable {
                 width: (parent.width - 10) / 2
                 height: 40
                 radius: 12
-                property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === 0
+                property bool kbd: pageUpdates.cc.navZone === "content" && pageUpdates.cc.currentPage === "updates" && pageUpdates.cc.contentFocusIndex === 0
                 readonly property bool hov: checkMouse.containsMouse
                 color: (hov || kbd) ? Theme.emphasis(false, kbd, hov) : Theme.chipFill
                 border.color: kbd ? Theme.accent2 : Theme.chipFillHover
@@ -153,7 +154,7 @@ Flickable {
                 width: (parent.width - 10) / 2
                 height: 40
                 radius: 12
-                property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === 1
+                property bool kbd: pageUpdates.cc.navZone === "content" && pageUpdates.cc.currentPage === "updates" && pageUpdates.cc.contentFocusIndex === 1
                 readonly property bool hov: upgradeMouse.containsMouse
                 color: (hov || kbd) ? Theme.accentButton(hov) : (UpdatesService.hasUpdates ? Theme.accent : Theme.chipFill)
                 Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -239,7 +240,7 @@ Flickable {
                     border.color: Theme.chipFillHover
                     border.width: 1
                     implicitHeight: pkgText.implicitHeight + 16
-                    property bool kbd: cc.navZone === "content" && cc.currentPage === "updates" && cc.contentFocusIndex === index + 2
+                    property bool kbd: pageUpdates.cc.navZone === "content" && pageUpdates.cc.currentPage === "updates" && pageUpdates.cc.contentFocusIndex === index + 2
                     color: kbd ? Theme.emphasis(false, true, false)
                                : (Theme.glassEnabled ? Theme.chipFill : Theme.bg)
                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }

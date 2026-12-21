@@ -34,7 +34,7 @@ Item {
         if (text === "") return false
         root._uiStyleSanitized = false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
             root.matugenColors = obj
             if (fromDefault) {
@@ -268,9 +268,9 @@ Item {
         if (text === "") return false
         root._uiStyleSanitized = false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
-            var v = obj.uiStyleVersion !== undefined ? parseInt(obj.uiStyleVersion) : 1
+            let v = obj.uiStyleVersion !== undefined ? parseInt(obj.uiStyleVersion) : 1
             if (isNaN(v) || v < 1) {
                 v = 1
                 root._uiStyleSanitized = true
@@ -293,8 +293,8 @@ Item {
                 root.glassOpacity = readGlassNumber(obj, "glassOpacity", 0.75, 0.5, 1.0)
                 root.glassHighlightStrength = readGlassNumber(obj, "glassHighlightStrength", 1.0, 0.0, 1.0)
                 root.glassBorderStrength = readGlassNumber(obj, "glassBorderStrength", 1.0, 0.0, 1.0)
-                var preset = obj.glassPreset !== undefined ? String(obj.glassPreset) : ""
-                var presetValid = (preset === "light" || preset === "balanced" || preset === "strong" || preset === "")
+                let preset = obj.glassPreset !== undefined ? String(obj.glassPreset) : ""
+                let presetValid = (preset === "light" || preset === "balanced" || preset === "strong" || preset === "")
                 if (obj.glassPreset !== undefined && !presetValid) root._uiStyleSanitized = true
                 root.glassPreset = presetValid ? preset : "balanced"
             }

@@ -39,8 +39,8 @@ Item {
         id: layout
         anchors.fill: parent
         columns: grid.columns
-        columnSpacing: spacing
-        rowSpacing: spacing
+        columnSpacing: grid.spacing
+        rowSpacing: grid.spacing
 
         Repeater {
             id: tiles

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -81,7 +82,7 @@ PanelWindow {
         interval: 500
         running: true
         repeat: false
-        onTriggered: { if (allApps.length === 0) loadApps() }
+        onTriggered: { if (launcher.allApps.length === 0) launcher.loadApps() }
     }
 
     Connections {
@@ -120,9 +121,9 @@ PanelWindow {
                 var ids = {}
                 var wins = []
                 try {
-                    var windows = JSON.parse(this.text || "[]")
-                    for (var i = 0; i < windows.length; i++) {
-                        var w = windows[i] || {}
+                    let windows = JSON.parse(this.text || "[]")
+                    for (let i = 0; i < windows.length; i++) {
+                        let w = windows[i] || {}
                         if (w.app_id) ids[launcher.norm(String(w.app_id).replace(/\.desktop$/, ""))] = true
                         if (w.id !== undefined)
                             wins.push({
@@ -155,7 +156,7 @@ PanelWindow {
         printErrors: false
         onLoaded: {
             try {
-                var parsed = JSON.parse(usageFileView.text())
+                let parsed = JSON.parse(usageFileView.text())
                 launcher.usageTimestamps = (parsed && typeof parsed === "object") ? parsed : ({})
             } catch (e) {
                 launcher.usageTimestamps = ({})
@@ -172,7 +173,7 @@ PanelWindow {
         printErrors: false
         onLoaded: {
             try {
-                var parsed = JSON.parse(defaultUsageFileView.text())
+                let parsed = JSON.parse(defaultUsageFileView.text())
                 launcher.usageTimestamps = (parsed && typeof parsed === "object") ? parsed : ({})
             } catch (e) {
                 launcher.usageTimestamps = ({})
@@ -189,9 +190,9 @@ PanelWindow {
 
     function saveUsage() {
         try {
-            var json = JSON.stringify(usageTimestamps).replace(/'/g, "'\\''")
-            var dir = launcher.stateDir.replace(/'/g, "'\\''")
-            var path = launcher.usageFile.replace(/'/g, "'\\''")
+            let json = JSON.stringify(usageTimestamps).replace(/'/g, "'\\''")
+            let dir = launcher.stateDir.replace(/'/g, "'\\''")
+            let path = launcher.usageFile.replace(/'/g, "'\\''")
             usageWriteProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
             usageWriteProc.running = true
         } catch (e) {}
@@ -204,8 +205,8 @@ PanelWindow {
         if (!stamps || stamps.length === 0) return 0
         var now = Math.floor(Date.now() / 1000)
         var score = 0
-        for (var i = 0; i < stamps.length; i++) {
-            var ageDays = (now - stamps[i]) / 86400
+        for (let i = 0; i < stamps.length; i++) {
+            let ageDays = (now - stamps[i]) / 86400
             if (ageDays < 0 || ageDays > 90) continue
             if (ageDays <= 4)       score += 100
             else if (ageDays <= 14) score += 70
@@ -237,9 +238,9 @@ PanelWindow {
         if (entry.startupClass) keys.push(norm(entry.startupClass))
         var cmd = entry.command || []
         if (cmd.length > 0) {
-            var exe = norm(String(cmd[0]).split("/").pop().replace(/\.[^.]+$/, ""))
-            var generic = ["steam", "flatpak", "env", "bash", "sh", "nohup", "gtk-launch", "xdg-open"]
-            var isUrlLauncher = (entry.execString || "").indexOf("://") !== -1
+            let exe = norm(String(cmd[0]).split("/").pop().replace(/\.[^.]+$/, ""))
+            let generic = ["steam", "flatpak", "env", "bash", "sh", "nohup", "gtk-launch", "xdg-open"]
+            let isUrlLauncher = (entry.execString || "").indexOf("://") !== -1
             // Only use the executable name when it is unique to this entry.
             // Otherwise thunar-bulk-rename etc. would match the running Thunar.
             if (exe !== "" && !isUrlLauncher && generic.indexOf(exe) === -1 && launcher.exeCounts[exe] === 1)
@@ -251,7 +252,7 @@ PanelWindow {
     function isRunningByUser(entry) {
         if (!entry) return false
         var keys = entryKeys(entry)
-        for (var i = 0; i < keys.length; i++)
+        for (let i = 0; i < keys.length; i++)
             if (keys[i] !== "" && runningApps[keys[i]]) return true
         return false
     }
@@ -280,13 +281,13 @@ PanelWindow {
         if (appsRetryTimer) appsRetryTimer.stop()
 
         var apps = []
-        for (var i = 0; i < entries.length; i++) {
-            var entry = entries[i]
+        for (let i = 0; i < entries.length; i++) {
+            let entry = entries[i]
             if (entry.noDisplay) continue
-            var id = (entry.id || "").toLowerCase()
-            var name = (entry.name || "").toLowerCase()
-            var hidden = false
-            for (var j = 0; j < blacklist.length; j++) {
+            let id = (entry.id || "").toLowerCase()
+            let name = (entry.name || "").toLowerCase()
+            let hidden = false
+            for (let j = 0; j < blacklist.length; j++) {
                 if (id.indexOf(blacklist[j]) !== -1 || name.indexOf(blacklist[j]) !== -1) { hidden = true; break }
             }
             if (hidden) continue
@@ -294,10 +295,10 @@ PanelWindow {
         }
 
         var counts = {}
-        for (var k = 0; k < apps.length; k++) {
-            var cmd0 = apps[k].command || []
+        for (let k = 0; k < apps.length; k++) {
+            let cmd0 = apps[k].command || []
             if (cmd0.length === 0) continue
-            var exeName = norm(String(cmd0[0]).split("/").pop().replace(/\.[^.]+$/, ""))
+            let exeName = norm(String(cmd0[0]).split("/").pop().replace(/\.[^.]+$/, ""))
             if (exeName !== "") counts[exeName] = (counts[exeName] || 0) + 1
         }
         launcher.exeCounts = counts
@@ -318,37 +319,37 @@ PanelWindow {
         if (name === q) s = 1000
         else if (name.indexOf(q) === 0) s = 800
         else {
-            var words = name.split(/[ \-_.]+/)
-            for (var i = 0; i < words.length; i++) {
+            let words = name.split(/[ \-_.]+/)
+            for (let i = 0; i < words.length; i++) {
                 if (words[i] !== "" && words[i].indexOf(q) === 0) { s = 600; break }
             }
             if (s === 0 && name.indexOf(q) !== -1) s = 300
         }
 
         if (s === 0) {
-            var generic = norm(entry.genericName)
+            let generic = norm(entry.genericName)
             if (generic !== "" && generic.indexOf(q) !== -1) s = 150
         }
         if (s === 0) {
-            var kws = entry.keywords || []
+            let kws = entry.keywords || []
             if (typeof kws === "string") kws = [kws]
             outer:
-            for (var k = 0; k < kws.length; k++) {
-                var kwWords = norm(kws[k]).split(/[ \-_.]+/)
-                for (var w = 0; w < kwWords.length; w++) {
+            for (let k = 0; k < kws.length; k++) {
+                let kwWords = norm(kws[k]).split(/[ \-_.]+/)
+                for (let w = 0; w < kwWords.length; w++) {
                     if (kwWords[w] !== "" && kwWords[w].indexOf(q) === 0) { s = 100; break outer }
                 }
             }
         }
 
         if (s === 0 && allowFuzzy === true && q.length >= 3) {
-            var minBlock = Math.ceil(q.length * 0.8)
-            var bestBlock = 0
-            for (var start = 0; start <= q.length - minBlock; start++) {
-                for (var end = q.length; end >= start + minBlock; end--) {
-                    var sub = q.substring(start, end)
+            let minBlock = Math.ceil(q.length * 0.8)
+            let bestBlock = 0
+            for (let start = 0; start <= q.length - minBlock; start++) {
+                for (let end = q.length; end >= start + minBlock; end--) {
+                    let sub = q.substring(start, end)
                     if (name.indexOf(sub) !== -1) {
-                        var len = end - start
+                        let len = end - start
                         if (len > bestBlock) bestBlock = len
                         break
                     }
@@ -366,24 +367,24 @@ PanelWindow {
     function appResults(query) {
         var q = norm(query)
         if (q === "") {
-            var base = allApps.slice()
+            let base = allApps.slice()
             base.sort(compareApps)
-            var out0 = []
-            for (var i = 0; i < base.length; i++)
+            let out0 = []
+            for (let i = 0; i < base.length; i++)
                 out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? I18n.t("ЗАП", "REC") : "" })
             return out0
         }
         var scored = []
-        for (var i = 0; i < allApps.length; i++) {
-            var s = scoreApp(allApps[i], q, false)
+        for (let i = 0; i < allApps.length; i++) {
+            let s = scoreApp(allApps[i], q, false)
             if (s > 0) {
                 if (launcher.isRunningByUser(allApps[i])) s += 120
                 scored.push({ app: allApps[i], score: s })
             }
         }
         if (scored.length === 0) {
-            for (var f = 0; f < allApps.length; f++) {
-                var fs = scoreApp(allApps[f], q, true)
+            for (let f = 0; f < allApps.length; f++) {
+                let fs = scoreApp(allApps[f], q, true)
                 if (fs > 0) {
                     if (launcher.isRunningByUser(allApps[f])) fs += 120
                     scored.push({ app: allApps[f], score: fs })
@@ -395,7 +396,7 @@ PanelWindow {
             return launcher.compareApps(a.app, b.app)
         })
         var out = []
-        for (var j = 0; j < scored.length && j < launcher.maxSearchResults; j++)
+        for (let j = 0; j < scored.length && j < launcher.maxSearchResults; j++)
             out.push({ type: "app", app: scored[j].app, badge: launcher.isRunningByUser(scored[j].app) ? I18n.t("ЗАП", "REC") : "" })
         return out
     }
@@ -466,7 +467,7 @@ PanelWindow {
         var t = launcher.unitTable
         if (t[u]) return t[u]
         var stems = [u.replace(/(ами|ями|ов|ев|ей|ах|ях|ы|и|а|я|у|ю|е|о|ь)$/, "")]
-        for (var i = 0; i < stems.length; i++)
+        for (let i = 0; i < stems.length; i++)
             if (stems[i] !== "" && t[stems[i]]) return t[stems[i]]
         return null
     }
@@ -513,7 +514,7 @@ PanelWindow {
         function parseExpr() {
             var v = parseTerm()
             while (true) {
-                var c = peek()
+                let c = peek()
                 if (c === "+") { pos++; v += parseTerm() }
                 else if (c === "-") { pos++; v -= parseTerm() }
                 else break
@@ -523,7 +524,7 @@ PanelWindow {
         function parseTerm() {
             var v = parsePower()
             while (true) {
-                var c = peek()
+                let c = peek()
                 if (c === "*") { pos++; v *= parsePower() }
                 else if (c === "/") { pos++; v /= parsePower() }
                 else break
@@ -545,26 +546,26 @@ PanelWindow {
             var c = peek()
             if (c === "(") {
                 pos++
-                var v = parseExpr()
+                let v = parseExpr()
                 if (peek() !== ")") return NaN
                 pos++
                 return v
             }
             if (/[0-9.]/.test(c)) {
-                var m = s.substring(pos).match(/^(?:\d+(?:\.\d*)?|\.\d+)/)
+                let m = s.substring(pos).match(/^(?:\d+(?:\.\d*)?|\.\d+)/)
                 if (!m) return NaN
                 pos += m[0].length
                 return parseFloat(m[0])
             }
             if (/[a-zA-Z]/.test(c)) {
-                var mi = s.substring(pos).match(/^[a-zA-Z]+/)
-                var name = mi[0].toLowerCase()
+                let mi = s.substring(pos).match(/^[a-zA-Z]+/)
+                let name = mi[0].toLowerCase()
                 pos += mi[0].length
                 if (name === "pi") return Math.PI
                 if (name === "e") return Math.E
                 if (peek() !== "(") return NaN
                 pos++
-                var arg = parseExpr()
+                let arg = parseExpr()
                 if (peek() !== ")") return NaN
                 pos++
                 if (name === "sqrt") return Math.sqrt(arg)
@@ -611,7 +612,7 @@ PanelWindow {
     }
 
     function tokenMatch(hay, tokens) {
-        for (var i = 0; i < tokens.length; i++)
+        for (let i = 0; i < tokens.length; i++)
             if (tokens[i] !== "" && hay.indexOf(tokens[i]) === -1) return false
         return true
     }
@@ -621,13 +622,13 @@ PanelWindow {
         if (q === "") return []
         var tokens = q.split(/\s+/)
         var scored = []
-        for (var i = 0; i < launcher.niriWindows.length; i++) {
-            var w = launcher.niriWindows[i]
-            var title = launcher.norm(w.title)
-            var app = launcher.norm(w.appId)
-            var hay = (title + " " + app)
+        for (let i = 0; i < launcher.niriWindows.length; i++) {
+            let w = launcher.niriWindows[i]
+            let title = launcher.norm(w.title)
+            let app = launcher.norm(w.appId)
+            let hay = (title + " " + app)
             if (!launcher.tokenMatch(hay, tokens)) continue
-            var s = 0
+            let s = 0
             if (title === q) s = 1000
             else if (title.indexOf(q) === 0) s = 800
             else if (app.indexOf(q) === 0) s = 700
@@ -638,8 +639,8 @@ PanelWindow {
         }
         scored.sort(function(a, b) { return b.score - a.score })
         var out = []
-        for (var j = 0; j < scored.length && j < 5; j++) {
-            var win = scored[j].w
+        for (let j = 0; j < scored.length && j < 5; j++) {
+            let win = scored[j].w
             out.push({
                 type: "window", icon: "󰖯", badge: I18n.t("ОКНО", "WINDOW"),
                 title: win.title || win.appId || I18n.t("Окно", "Window"),
@@ -655,11 +656,11 @@ PanelWindow {
         if (q === "") return []
         var tokens = q.split(/\s+/)
         var out = []
-        for (var i = 0; i < launcher.clipboardItems.length; i++) {
-            var it = launcher.clipboardItems[i]
-            var hay = launcher.norm(it.text)
+        for (let i = 0; i < launcher.clipboardItems.length; i++) {
+            let it = launcher.clipboardItems[i]
+            let hay = launcher.norm(it.text)
             if (!launcher.tokenMatch(hay, tokens)) continue
-            var preview = launcher.clipPreview(it.text)
+            let preview = launcher.clipPreview(it.text)
             if (preview.length > 120) preview = preview.substring(0, 120) + "…"
             out.push({
                 type: "clip", icon: "󰅇", badge: I18n.t("БУФ", "CLIP"),
@@ -679,7 +680,7 @@ PanelWindow {
 
         if (t.startsWith(">")) {
             mode = "command"
-            var cmd = t.substring(1).trim()
+            let cmd = t.substring(1).trim()
             displayItems = cmd.length === 0
                 ? [{ type: "info", icon: "󰆍", title: I18n.t("Команда", "Command"), subtitle: I18n.t("> команда • Enter для запуска", "> command • Enter to run"), badge: I18n.t("КОМ", "CMD") }]
                 : [{ type: "command", icon: "󰆍", title: cmd, subtitle: I18n.t("Запустить в shell", "Run in shell"), cmd: cmd, badge: I18n.t("КОМ", "CMD") }]
@@ -689,11 +690,11 @@ PanelWindow {
 
         if (t.startsWith("=")) {
             mode = "calc"
-            var expr = t.substring(1).trim()
+            let expr = t.substring(1).trim()
             if (expr.length === 0) {
                 displayItems = [{ type: "info", icon: "󰃬", title: I18n.t("Калькулятор", "Calculator"), subtitle: "= 2+2 • %, sqrt(), sin()", badge: I18n.t("КАЛЬК", "CALC") }]
             } else {
-                var res = launcher.computeCalc(expr, true)
+                let res = launcher.computeCalc(expr, true)
                 if (res) displayItems = [res]
                 else displayItems = [{ type: "info", icon: "󰃬", title: I18n.t("Ошибка", "Error"), subtitle: expr, badge: I18n.t("КАЛЬК", "CALC") }]
             }
@@ -703,7 +704,7 @@ PanelWindow {
 
         if (t.startsWith("?")) {
             mode = "web"
-            var q = t.substring(1).trim()
+            let q = t.substring(1).trim()
             displayItems = q.length === 0
                 ? [{ type: "info", icon: "󰜏", title: I18n.t("Поиск в вебе", "Web search"), subtitle: I18n.t("? запрос • откроется в браузере", "? query • opens in browser"), badge: I18n.t("ВЕБ", "WEB") }]
                 : [{ type: "web", icon: "󰜏", title: q, subtitle: I18n.t("Искать в DuckDuckGo", "Search DuckDuckGo"), query: q, badge: I18n.t("ВЕБ", "WEB") }]
@@ -713,7 +714,7 @@ PanelWindow {
 
         if (t.startsWith("/")) {
             mode = "files"
-            var fq = t.substring(1).trim()
+            let fq = t.substring(1).trim()
             if (fq.length === 0) {
                 displayItems = [{ type: "info", icon: "󰈞", title: I18n.t("Поиск файлов", "File search"), subtitle: I18n.t("/ имя или часть пути", "/ name or partial path"), badge: I18n.t("ФАЙЛ", "FILE") }]
                 resultsList.currentIndex = 0
@@ -721,7 +722,7 @@ PanelWindow {
             }
             displayItems = [{ type: "info", icon: "󰈞", title: I18n.t("Поиск файлов...", "Searching files…"), subtitle: fq, badge: I18n.t("ФАЙЛ", "FILE") }]
             fileProc.query = fq
-            var qEsc = shellQuote(fq)
+            let qEsc = shellQuote(fq)
             fileProc.command = ["bash", "-lc",
                 "q=" + qEsc + "; " +
                 "if command -v fd >/dev/null 2>&1; then fd -H -i -t f --max-results 8 -- \"$q\" \"$HOME\" 2>/dev/null; " +
@@ -733,7 +734,7 @@ PanelWindow {
 
         mode = "search"
         if (query.trim() === "") {
-            var baseApps = appResults("")
+            let baseApps = appResults("")
             displayItems = baseApps.slice(0, launcher.maxSearchResults)
             resultsList.currentIndex = 0
             return
@@ -741,16 +742,16 @@ PanelWindow {
 
         var combined = []
         var wins = windowResults(query)
-        for (var wi = 0; wi < wins.length; wi++) combined.push(wins[wi])
+        for (let wi = 0; wi < wins.length; wi++) combined.push(wins[wi])
 
         var apps = appResults(query)
-        for (var ai = 0; ai < apps.length && ai < 8; ai++) combined.push(apps[ai])
+        for (let ai = 0; ai < apps.length && ai < 8; ai++) combined.push(apps[ai])
 
         var calcItem = computeCalc(query, false)
         if (calcItem) combined.push(calcItem)
 
         var clips = clipboardResults(query)
-        for (var ci = 0; ci < clips.length; ci++) combined.push(clips[ci])
+        for (let ci = 0; ci < clips.length; ci++) combined.push(clips[ci])
 
         displayItems = combined.slice(0, launcher.maxSearchResults)
         resultsList.currentIndex = 0
@@ -785,7 +786,7 @@ PanelWindow {
             return
         }
         if (item.type === "clip") {
-            var clipId = String(item.clipId === undefined ? "" : item.clipId).replace(/[^0-9]/g, "")
+            let clipId = String(item.clipId === undefined ? "" : item.clipId).replace(/[^0-9]/g, "")
             if (clipId !== "") {
                 clipCopyProc.command = ["bash", "-c", "setsid -f nohup sh -c 'cliphist decode " + clipId + " | wl-copy' >/dev/null 2>&1"]
                 clipCopyProc.running = true
@@ -794,7 +795,7 @@ PanelWindow {
             return
         }
         if (item.type === "web") {
-            var url = "https://duckduckgo.com/?q=" + encodeURIComponent(item.query || "")
+            let url = "https://duckduckgo.com/?q=" + encodeURIComponent(item.query || "")
             Quickshell.execDetached(["xdg-open", url])
             launcher.visible = false
             return
@@ -831,13 +832,13 @@ PanelWindow {
             onStreamFinished: {
                 var lines = (this.text || "").split("\n")
                 var out = []
-                for (var i = 0; i < lines.length; i++) {
-                    var line = lines[i]
+                for (let i = 0; i < lines.length; i++) {
+                    let line = lines[i]
                     if (line === "") continue
-                    var tab = line.indexOf("\t")
+                    let tab = line.indexOf("\t")
                     if (tab === -1) continue
-                    var id = line.substring(0, tab).trim()
-                    var text = line.substring(tab + 1)
+                    let id = line.substring(0, tab).trim()
+                    let text = line.substring(tab + 1)
                     if (id === "" || text === "") continue
                     if (text.indexOf("[[ binary data") === 0) continue
                     out.push({ id: id, text: text })
@@ -859,11 +860,11 @@ PanelWindow {
                 if (launcher.mode !== "files") return
                 var lines = (this.text || "").trim().split("\n")
                 var out = []
-                for (var i = 0; i < lines.length; i++) {
-                    var p = (lines[i] || "").trim()
+                for (let i = 0; i < lines.length; i++) {
+                    let p = (lines[i] || "").trim()
                     if (p === "") continue
-                    var parts = p.split("/")
-                    var name = parts[parts.length - 1] || p
+                    let parts = p.split("/")
+                    let name = parts[parts.length - 1] || p
                     out.push({ type: "file", icon: "󰈔", title: name, subtitle: p, path: p, badge: I18n.t("ФАЙЛ", "FILE") })
                 }
                 if (out.length === 0) out.push({ type: "info", icon: "󰈞", title: I18n.t("Ничего не найдено", "No results"), subtitle: fileProc.query, badge: I18n.t("ФАЙЛ", "FILE") })
@@ -965,6 +966,7 @@ PanelWindow {
                     currentIndex: 0
 
                     delegate: Rectangle {
+                        id: resultItem
                         required property var modelData
                         required property int index
 
@@ -1004,17 +1006,17 @@ PanelWindow {
                                 IconImage {
                                     id: appIcon
                                     anchors.fill: parent
-                                    source: iconSource
-                                    visible: iconSource !== "" && status !== Image.Error
+                                    source: resultItem.iconSource
+                                    visible: resultItem.iconSource !== "" && status !== Image.Error
                                     asynchronous: true
                                     mipmap: true
                                     smooth: true
                                 }
                                 Text {
                                     anchors.centerIn: parent
-                                    visible: iconSource === "" || appIcon.status === Image.Error
-                                    text: glyph
-                                    color: index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
+                                    visible: resultItem.iconSource === "" || appIcon.status === Image.Error
+                                    text: resultItem.glyph
+                                    color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
                             }
@@ -1029,25 +1031,25 @@ PanelWindow {
                                     spacing: 6
                                     Text {
                                         Layout.fillWidth: true
-                                        text: isApp ? (modelData.app.name || "") : (modelData.title || "")
-                                        color: index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
+                                        text: resultItem.isApp ? (resultItem.modelData.app.name || "") : (resultItem.modelData.title || "")
+                                        color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                         font.bold: true
                                         elide: Text.ElideRight
                                     }
                                     Rectangle {
-                                        visible: !!modelData.badge
+                                        visible: !!resultItem.modelData.badge
                                         radius: 5
-                                        color: index === resultsList.currentIndex ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18) : Theme.chipFillHover
-                                        border.color: index === resultsList.currentIndex ? "transparent" : Theme.glassBorder
+                                        color: resultItem.index === resultsList.currentIndex ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18) : Theme.chipFillHover
+                                        border.color: resultItem.index === resultsList.currentIndex ? "transparent" : Theme.glassBorder
                                         implicitWidth: badgeText.implicitWidth + 8
                                         implicitHeight: 16
                                         Text {
                                             id: badgeText
                                             anchors.centerIn: parent
-                                            text: modelData.badge || ""
-                                            color: index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
+                                            text: resultItem.modelData.badge || ""
+                                            color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((8) * FontConfig.scale)
                                             font.bold: true
@@ -1058,8 +1060,8 @@ PanelWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     visible: text !== ""
-                                    text: isApp ? (modelData.app.genericName || modelData.app.comment || "") : (modelData.subtitle || "")
-                                    color: index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
+                                    text: resultItem.isApp ? (resultItem.modelData.app.genericName || resultItem.modelData.app.comment || "") : (resultItem.modelData.subtitle || "")
+                                    color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((9) * FontConfig.scale)
                                     elide: Text.ElideRight
@@ -1072,7 +1074,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: launcher.launchItem(modelData)
+                            onClicked: launcher.launchItem(resultItem.modelData)
                         }
                     }
                 }

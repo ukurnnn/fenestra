@@ -119,10 +119,10 @@ Item {
         if (text === "") return false
         root._configSanitized = false
         try {
-            var obj = JSON.parse(text)
+            let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
 
-            var v = obj.configVersion !== undefined ? parseInt(obj.configVersion) : 1
+            let v = obj.configVersion !== undefined ? parseInt(obj.configVersion) : 1
             if (isNaN(v) || v < 1) {
                 v = 1
                 root._configSanitized = true
@@ -219,17 +219,17 @@ Item {
     function _writeConfig() {
         try {
             root._saveDirty = false
-            var obj = {
+            let obj = {
                 configVersion: root.configVersion,
                 directory: root.directory,
                 recordingDirectory: root.recordingDirectory,
                 showNotification: root.showNotification
             }
-            var json = JSON.stringify(obj)
+            let json = JSON.stringify(obj)
             root._writtenJson = json
-            var q = json.replace(/'/g, "'\\''")
-            var dir = root.configDir.replace(/'/g, "'\\''")
-            var path = root.configPath.replace(/'/g, "'\\''")
+            let q = json.replace(/'/g, "'\\''")
+            let dir = root.configDir.replace(/'/g, "'\\''")
+            let path = root.configPath.replace(/'/g, "'\\''")
             saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + q + "' > '" + path + "'"]
             saveProc.running = true
         } catch (e) {
