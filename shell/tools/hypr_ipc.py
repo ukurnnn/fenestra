@@ -85,9 +85,18 @@ def workspace_ref(record):
     wid = record.get("id")
     if type(wid) is int and wid not in (0, -1):
         return wid
-    # Current socket1 no longer includes a numbered id for named workspaces.
+    # New socket1: numbered workspaces keep id; named workspaces have a
+    # raw address (e.g. "Desk") plus type instead of a negative numeric id.
     key = record.get("address")
-    if isinstance(key, str) and (key.startswith(("name:", "special:")) or key == "special"):
+    if not isinstance(key, str) or not key:
+        return None
+    if record.get("type") == "normal" and key == record.get("name"):
+        # A normal workspace can be *named* "special:notes" or "name:desk".
+        # Its raw address must not be interpreted as a selector.
+        return "name:" + key
+    if record.get("type") == "special" and key.startswith("special:"):
+        return key
+    if not record.get("type") and (key.startswith(("name:", "special:")) or key == "special"):
         return key
     return None
 
