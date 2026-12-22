@@ -29,3 +29,5 @@ CCAutomationPage 1.0 CCAutomationPage.qml
 CCDiagnosticsPage 1.0 CCDiagnosticsPage.qml
 
 CCScreenEdgeIcon 1.0 CCScreenEdgeIcon.qml
+
+CCLayoutMonitor 1.0 CCLayoutMonitor.qml

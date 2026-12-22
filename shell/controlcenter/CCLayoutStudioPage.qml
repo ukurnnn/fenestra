@@ -8,22 +8,32 @@ Flickable {
     id: studio
     property var cc: null
     property string previewOutput: ""
-    readonly property var previewScreen: Quickshell.screens.find(s => s.name === previewOutput) ?? BarConfig.placement.screen
-    property string selectedModule: "clock"
-    readonly property var sides: [
-        { id: "left", label: BarConfig.sectionLabel("left") },
-        { id: "center", label: I18n.t("Центр", "Center") },
-        { id: "right", label: BarConfig.sectionLabel("right") }
-    ]
-    readonly property var modules: BarConfig.moduleOrder.left.concat(
-        BarConfig.moduleOrder.center, BarConfig.moduleOrder.right)
-    readonly property string selectedSection: sides.find(
-        side => BarConfig.moduleOrder[side.id].includes(selectedModule))?.id ?? ""
-    readonly property var sectionModules: BarConfig.moduleOrder[selectedSection] ?? []
-    readonly property int moduleIndex: sectionModules.indexOf(selectedModule)
-    readonly property CCGridNavigation gridNavigation: CCGridNavigation {
+    readonly property var previewScreen: Quickshell.screens.find(s => s.name === previewOutput)
+        ?? BarConfig.placement.screen
+    // Selection only; the owners remain the sole source of persisted settings.
+    property string tab: "widgets"
+    property string widget: "clock"
+    property string section: "left"
+    property string module: "workspaces"
+    readonly property var sectionIds: ["left", "center", "right"]
+    readonly property var sectionModules: BarConfig.moduleOrder[section] ?? []
+    readonly property string currentModule: sectionModules.includes(module) ? module : (sectionModules[0] ?? "")
+    readonly property int moduleIndex: sectionModules.indexOf(currentModule)
+    readonly property bool barHere: BarConfig.placement.onScreen(previewScreen)
+    readonly property bool dockHere: DockConfig.placement.onScreen(previewScreen)
+    readonly property bool clockHere: sameOutput(previewScreen, cc?.clockWidgetScreen)
+    readonly property bool statsHere: sameOutput(previewScreen, cc?.statsWidgetScreen)
+    readonly property bool widgetHere: widget === "clock" ? clockHere : statsHere
+    readonly property string widgetName: widget === "clock" ? I18n.t("Часы", "Clock") : I18n.t("Мониторинг", "System monitor")
+    readonly property var widgetRect: widget === "clock" ? cc?.clockWidgetRect : cc?.statsWidgetRect
+    readonly property var widgetScreen: widget === "clock" ? cc?.clockWidgetScreen : cc?.statsWidgetScreen
+    readonly property string widgetPosition: widget === "clock" ? WidgetConfig.clockPosition : WidgetConfig.statsPosition
+    readonly property bool widgetEnabled: widget === "clock" ? WidgetConfig.clocksEnabled : WidgetConfig.statsEnabled
+    readonly property bool canArrange: (clockHere && WidgetConfig.clocksEnabled) || (statsHere && WidgetConfig.statsEnabled)
+    readonly property var gridNavigation: CCGridNavigation {
         page: studio
-        groups: [previewGrid, quickGrid, moduleGrid, orderGrid, editors]
+        groups: [outputs, visibility, tabs, arrange, widgetSelector, corners, gridOptions, steps,
+                 panelEdges, sections, modules, moduleActions, destinations, editors]
     }
 
     anchors.fill: parent
@@ -32,279 +42,303 @@ Flickable {
     contentWidth: width
     contentHeight: body.implicitHeight
 
-    component StudioText: Text {
+    function sameOutput(a, b) { return !!a && !!b && a.name === b.name }
+    function onOff(v) { return v ? I18n.t("Вкл.", "On") : I18n.t("Выкл.", "Off") }
+    function where(s) { return s?.name || "—" }
+    function cornerName(id) {
+        switch (id) {
+        case "top-left": return I18n.t("Сверху слева", "Top left")
+        case "top-right": return I18n.t("Сверху справа", "Top right")
+        case "bottom-left": return I18n.t("Снизу слева", "Bottom left")
+        case "bottom-right": return I18n.t("Снизу справа", "Bottom right")
+        default: return I18n.t("Вручную", "Custom")
+        }
+    }
+    function selectPart(part) {
+        if (part === "clock" || part === "stats") {
+            widget = part
+            tab = "widgets"
+        } else tab = part
+        // A map pick is a shortcut into the inspector, not a settings write.
+        Qt.callLater(() => { contentY = Math.max(0, Math.min(tabs.y - 6, contentHeight - height)) })
+    }
+    function selectOutput(name) {
+        previewOutput = name
+        if (!widgetHere) {
+            if (clockHere) widget = "clock"
+            else if (statsHere) widget = "stats"
+        }
+    }
+
+    component Label: Text {
         width: parent.width
-        wrapMode: Text.WordWrap
-        color: studio.cc.labelInk
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        color: studio.cc?.detailInk ?? Theme.fg
         font.family: FontConfig.family
-        font.pixelSize: Math.round(12 * FontConfig.scale)
+        font.pixelSize: Math.round(11 * FontConfig.scale)
+    }
+    component Heading: Label {
+        topPadding: 5
+        color: studio.cc?.labelInk ?? Theme.fg
+        font.bold: true
+        font.pixelSize: Math.round(13 * FontConfig.scale)
+    }
+    // A small common vocabulary of real buttons keeps pointer, keyboard, and
+    // accessibility activation on the same setter. An empty section has no
+    // layout height or keyboard stops.
+    component Actions: CCTileGrid {
+        id: actions
+        property int rowHeight: 40
+        signal chosen(var entry)
+        visible: count > 0
+        width: parent.width
+        spacing: 6
+        minTileWidth: Math.round(95 * FontConfig.scale)
+        maxColumns: 4
+        tileHeight: Math.round(rowHeight * FontConfig.scale)
+        tileDelegate: CCTile {
+            required property var modelData
+            required property int index
+            Layout.preferredWidth: actions.tileWidth
+            Layout.preferredHeight: actions.tileHeight
+            text: modelData.label
+            subtext: modelData.detail ?? ""
+            active: modelData.active === true
+            enabled: modelData.available !== false
+            keyboardFocused: studio.gridNavigation.isFocused(actions, index)
+            onClicked: actions.chosen(modelData)
+        }
     }
 
     Column {
         id: body
         width: studio.width
-        spacing: 12
-        bottomPadding: 16
+        spacing: 8
+        bottomPadding: 18
 
-        StudioText {
-            text: I18n.t("Рабочий стол · схема: ", "Desktop layout · diagram: ") + (studio.previewScreen?.name || "—")
-            font.bold: true
+        Heading {
+            topPadding: 0
+            text: monitor.wide ? I18n.t("Карта рабочего стола", "Desktop map")
+                : I18n.t("Карта: ", "Map: ") + studio.where(studio.previewScreen)
+                    + "  ·  " + monitor.ow + " × " + monitor.oh
         }
-
-        CCTileGrid {
-            id: previewGrid
-            visible: count > 0
+        Actions {
+            id: outputs
+            model: Quickshell.screens.length > 1 ? Quickshell.screens.map(s => ({
+                id: s.name, label: s.name, active: studio.sameOutput(s, studio.previewScreen)
+            })) : []
+            onChosen: e => studio.selectOutput(e.id)
+        }
+        CCLayoutMonitor {
+            id: monitor
             width: parent.width
-            minTileWidth: Math.round(120 * FontConfig.scale)
-            maxColumns: 4
-            tileHeight: Math.round(52 * FontConfig.scale)
-            model: Quickshell.screens.length > 1 ? Quickshell.screens.map(s => s.name) : []
-            tileDelegate: CCTile {
-                required property string modelData
-                required property int index
-                Layout.preferredWidth: previewGrid.tileWidth
-                Layout.preferredHeight: previewGrid.tileHeight
-                text: modelData
-                subtext: I18n.t("Смотреть схему", "Preview layout")
-                active: studio.previewScreen?.name === modelData
-                keyboardFocused: studio.gridNavigation.isFocused(previewGrid, index)
-                onClicked: { studio.previewOutput = modelData; studio.contentY = 0 }
-            }
+            // Leave room for first actions on compact windows and large text.
+            height: Math.max(94, Math.min(174 * FontConfig.scale, studio.height * 0.39))
+            output: studio.previewScreen
+            controller: studio.cc
+            selection: studio.tab === "widgets" ? studio.widget : studio.tab
+            onPicked: part => studio.selectPart(part)
         }
-
-        Rectangle {
-            id: diagram
-            width: parent.width
-            height: Math.max(140, Math.round(150 * FontConfig.scale))
-            radius: Theme.tileRadius
-            color: Theme.glassPanelStrong
-            border.color: Theme.glassBorderStrong
-            clip: true
-            readonly property bool verticalDock: DockConfig.effectivePosition === "left" || DockConfig.effectivePosition === "right"
-
-            GridLayout {
-                id: previewBar
-                visible: !!BarConfig.edgeOn(studio.previewScreen)
-                columns: BarConfig.vertical ? 1 : 3
-                rows: BarConfig.vertical ? 3 : 1
-                readonly property int inset: BarConfig.style === "full" ? 0 : 7
-                x: BarConfig.vertical ? (previewBar.visible && BarConfig.effectivePosition === "left" ? inset : diagram.width - width - inset) : (diagram.width - width) / 2
-                y: BarConfig.vertical ? (diagram.height - height) / 2 : (previewBar.visible && BarConfig.effectivePosition === "bottom" ? diagram.height - height - inset : inset)
-                width: BarConfig.vertical ? 28 : BarConfig.style === "full" ? diagram.width
-                    : BarConfig.style === "dynamic" ? diagram.width * 0.80 : diagram.width - 16
-                height: BarConfig.vertical ? (BarConfig.style === "full" ? diagram.height : BarConfig.style === "dynamic" ? diagram.height * 0.80 : diagram.height - 14) : 28
-                rowSpacing: BarConfig.style === "islands" ? 4 : 0
-                columnSpacing: rowSpacing
-
-                Repeater {
-                    model: studio.sides
-                    delegate: Rectangle {
-                        id: group
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        Layout.fillHeight: true
-                        Layout.preferredHeight: 1
-                        radius: BarConfig.style === "islands" ? 8 : 0
-                        color: Theme.chipFill
-                        clip: true
-
-                        Text {
-                            anchors.centerIn: parent
-                            width: Math.max(0, parent.width - 6)
-                            horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
-                            text: BarConfig.visualOrder(group.modelData.id)
-                                .map(id => BarConfig.moduleMeta[id].icon).join(BarConfig.vertical ? "\n" : "  ") || "·"
-                            color: studio.cc.labelInk
-                            font.family: FontConfig.family
-                            font.pixelSize: BarConfig.vertical ? 9 : BarConfig.compact ? 11 : 13
-                        }
-                    }
-                }
-            }
-
-            Repeater {
-                model: [
-                    { screen: studio.cc?.clockWidgetScreen ?? Quickshell.screens[0], visible: WidgetConfig.clocksEnabled, x: WidgetConfig.clockX, y: WidgetConfig.clockY, icon: "󰥔" },
-                    { screen: studio.cc?.statsWidgetScreen ?? Quickshell.screens[0], visible: WidgetConfig.statsEnabled, x: WidgetConfig.statsX, y: WidgetConfig.statsY, icon: "󰍛" }
-                ]
-                delegate: Rectangle {
-                    id: widget
-                    required property var modelData
-                    visible: modelData.visible && studio.previewScreen === modelData.screen
-                    x: 8 + (diagram.width - width - 16) * Math.max(0, Math.min(1, modelData.x))
-                    y: 40 + (diagram.height - height - 65) * Math.max(0, Math.min(1, modelData.y))
-                    width: 48
-                    height: 32
-                    radius: 8
-                    color: Theme.chipFillHover
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: widget.modelData.icon
-                        color: studio.cc.labelInk
-                        font.family: FontConfig.family
-                        font.pixelSize: 15
-                    }
-                }
-            }
-
-            Rectangle {
-                id: dockPreview
-                visible: !!DockConfig.edgeOn(studio.previewScreen)
-                width: diagram.verticalDock ? 14 : 54
-                height: diagram.verticalDock ? 54 : 14
-                x: DockConfig.effectivePosition === "left" ? (previewBar.visible && BarConfig.effectivePosition === "left" ? previewBar.x + previewBar.width + 4 : 4) : DockConfig.effectivePosition === "right"
-                    ? diagram.width - width - 4 - (previewBar.visible && BarConfig.effectivePosition === "right" ? previewBar.width : 0) : (diagram.width - width) / 2
-                y: DockConfig.effectivePosition === "top" ? (previewBar.visible && BarConfig.effectivePosition === "top" ? previewBar.y + previewBar.height + 5 : 5)
-                    : DockConfig.effectivePosition === "bottom" ? diagram.height - height - 5 - (previewBar.visible && BarConfig.effectivePosition === "bottom" ? previewBar.height : 0)
-                    : (diagram.height - height) / 2
-                radius: 6
-                color: Theme.chipFillHover
-
-                Grid {
-                    anchors.centerIn: parent
-                    columns: diagram.verticalDock ? 1 : 3
-                    spacing: 4
-                    Repeater {
-                        model: 3
-                        delegate: Rectangle {
-                            width: 6
-                            height: 6
-                            radius: 2
-                            color: Theme.accent
-                        }
-                    }
-                }
-            }
-        }
-
-        StudioText {
-            text: I18n.t("Схема показывает порядок модулей, сторону дока и положение виджетов. Изменения применяются сразу.",
-                         "The diagram shows module order, dock edge and widget positions. Changes apply immediately.")
-            color: studio.cc.detailInk
-        }
-
-        CCTileGrid {
-            id: quickGrid
-            width: parent.width
-            minTileWidth: Math.round(104 * FontConfig.scale)
-            maxColumns: 3
-            tileHeight: Math.round(52 * FontConfig.scale)
+        Heading { text: I18n.t("Видимость", "Visibility") }
+        Actions {
+            id: visibility
+            rowHeight: 50
             model: [
-                { id: "dock", label: I18n.t("Док", "Dock"), enabled: DockConfig.effectiveEnabled },
-                { id: "clock", label: I18n.t("Часы", "Clock"), enabled: WidgetConfig.clocksEnabled },
-                { id: "stats", label: I18n.t("Мониторинг", "System monitor"), enabled: WidgetConfig.statsEnabled }
+                {id: "dock", label: I18n.t("Док", "Dock"), active: DockConfig.effectiveEnabled,
+                 available: studio.dockHere, detail: studio.dockHere ? studio.onOff(DockConfig.effectiveEnabled) : DockConfig.placement.name},
+                {id: "clock", label: I18n.t("Часы", "Clock"), active: WidgetConfig.clocksEnabled,
+                 available: studio.clockHere, detail: studio.clockHere ? studio.onOff(WidgetConfig.clocksEnabled) : studio.where(studio.cc?.clockWidgetScreen)},
+                {id: "stats", label: I18n.t("Мониторинг", "System monitor"), active: WidgetConfig.statsEnabled,
+                 available: studio.statsHere, detail: studio.statsHere ? studio.onOff(WidgetConfig.statsEnabled) : studio.where(studio.cc?.statsWidgetScreen)},
+                {id: "bar", label: I18n.t("Панель", "Bar"), active: BarConfig.effectiveEnabled,
+                 available: studio.barHere, detail: studio.barHere ? studio.onOff(BarConfig.effectiveEnabled) : BarConfig.placement.name}
             ]
-
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                Layout.preferredWidth: quickGrid.tileWidth
-                Layout.preferredHeight: quickGrid.tileHeight
-                keyboardFocused: studio.gridNavigation.isFocused(quickGrid, index)
-                text: modelData.label
-                active: modelData.enabled
-                subtext: modelData.enabled ? I18n.t("Вкл.", "On") : I18n.t("Выкл.", "Off")
-                onClicked: {
-                    if (modelData.id === "dock") DockConfig.setEnabled(!DockConfig.effectiveEnabled)
-                    else if (modelData.id === "clock") WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
-                    else WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
-                }
+            onChosen: e => {
+                if (e.id === "dock") DockConfig.setEnabled(!DockConfig.effectiveEnabled)
+                else if (e.id === "bar") BarConfig.setEnabled(!BarConfig.effectiveEnabled)
+                else if (e.id === "clock") WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
+                else WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
             }
         }
 
-        StudioText {
-            text: I18n.t("Модули панели", "Bar modules")
-            font.bold: true
-        }
-
-        CCTileGrid {
-            id: moduleGrid
-            width: parent.width
-            minTileWidth: Math.round(114 * FontConfig.scale)
-            maxColumns: 4
-            tileHeight: Math.round(42 * FontConfig.scale)
-            model: studio.modules
-
-            tileDelegate: CCTile {
-                required property string modelData
-                required property int index
-                Layout.preferredWidth: moduleGrid.tileWidth
-                Layout.preferredHeight: moduleGrid.tileHeight
-                keyboardFocused: studio.gridNavigation.isFocused(moduleGrid, index)
-                text: BarConfig.moduleMeta[modelData].name
-                active: studio.selectedModule === modelData
-                onClicked: studio.selectedModule = modelData
-            }
-        }
-
-        StudioText {
-            text: studio.selectedSection === "" ? "" : I18n.t("Секция: ", "Section: ")
-                + studio.sides.find(side => side.id === studio.selectedSection).label
-            color: studio.cc.detailInk
-        }
-
-        CCTileGrid {
-            id: orderGrid
-            width: parent.width
-            minTileWidth: Math.round(104 * FontConfig.scale)
+        Heading { text: I18n.t("Расстановка", "Arrange") }
+        Actions {
+            id: tabs
             maxColumns: 3
-            tileHeight: Math.round(42 * FontConfig.scale)
-            model: [
-                { id: "previous", label: I18n.t("Раньше", "Earlier"), available: studio.moduleIndex > 0 },
-                { id: "next", label: I18n.t("Позже", "Later"), available: studio.moduleIndex >= 0
-                    && studio.moduleIndex < studio.sectionModules.length - 1 },
-                { id: "visibility", label: BarConfig.isModuleHidden(studio.selectedModule)
-                    ? I18n.t("Показать", "Show") : I18n.t("Скрыть", "Hide"), available: studio.moduleIndex >= 0 }
-            ].concat(studio.sides.map(side => ({ id: side.id, label: side.label,
-                available: studio.moduleIndex >= 0 && studio.selectedSection !== side.id })))
+            model: [{id:"widgets", label:I18n.t("Виджеты", "Widgets")},
+                    {id:"bar", label:I18n.t("Панель", "Bar")},
+                    {id:"dock", label:I18n.t("Док", "Dock")}]
+                .map(e => ({id:e.id, label:e.label, active:studio.tab === e.id}))
+            onChosen: e => studio.tab = e.id
+        }
 
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                Layout.preferredWidth: orderGrid.tileWidth
-                Layout.preferredHeight: orderGrid.tileHeight
-                keyboardFocused: studio.gridNavigation.isFocused(orderGrid, index)
-                enabled: modelData.available
-                text: modelData.label
-                onClicked: {
-                    const id = studio.selectedModule
-                    if (modelData.id === "previous") BarConfig.moveModule(id, -1)
-                    else if (modelData.id === "next") BarConfig.moveModule(id, 1)
-                    else if (modelData.id === "visibility") BarConfig.setModuleHidden(id, !BarConfig.isModuleHidden(id))
-                    else BarConfig.moveModuleToSection(id, modelData.id)
-                }
+        Label {
+            visible: studio.tab === "widgets"
+            text: WidgetConfig.editMode
+                ? I18n.t("Расстановка включена. Перетащи часы или мониторинг на рабочем столе. Здесь можно её завершить.",
+                         "Editing is on. Drag the clock or system monitor on the desktop, then finish here.")
+                : I18n.t("Перетащи часы и мониторинг на рабочем столе или выбери угол ниже. Чтобы закончить, вернись сюда.",
+                         "Arrange the clock and system monitor on the desktop, or pick a corner below. Return here to finish.")
+        }
+        Actions {
+            id: arrange
+            model: studio.tab === "widgets" ? [{id:"edit", active: WidgetConfig.editMode,
+                available: WidgetConfig.editMode || studio.canArrange,
+                label: WidgetConfig.editMode ? I18n.t("Завершить расстановку", "Finish editing")
+                    : I18n.t("Расставить на рабочем столе", "Arrange on desktop")}] : []
+            onChosen: {
+                const starting = !WidgetConfig.editMode
+                WidgetConfig.setEditMode(starting)
+                if (starting) studio.cc.visible = false
+            }
+        }
+        Heading {
+            visible: studio.tab === "widgets"
+            text: I18n.t("Положение виджета", "Widget position")
+        }
+        Actions {
+            id: widgetSelector
+            maxColumns: 2
+            model: studio.tab === "widgets" ? [
+                {id:"clock", label:I18n.t("Часы", "Clock"), active:studio.widget === "clock", available:studio.clockHere},
+                {id:"stats", label:I18n.t("Мониторинг", "System monitor"), active:studio.widget === "stats", available:studio.statsHere}
+            ] : []
+            onChosen: e => studio.widget = e.id
+        }
+        Label {
+            visible: studio.tab === "widgets"
+            text: !studio.widgetHere ? studio.widgetName + " · " + studio.where(studio.widgetScreen)
+                : (!studio.widgetEnabled ? I18n.t("Скрыт", "Hidden") + " · " : "")
+                    + studio.cornerName(studio.widgetPosition)
+                    + (studio.widgetRect && studio.widgetEnabled ? "  ·  x " + Math.round(studio.widgetRect.x) + "   y " + Math.round(studio.widgetRect.y) : "")
+        }
+        Actions {
+            id: corners
+            model: studio.tab === "widgets" && studio.widgetHere ? WidgetConfig.positions.map(p => ({
+                id:p, label:studio.cornerName(p), active:p === studio.widgetPosition
+            })) : []
+            onChosen: e => {
+                if (studio.widget === "clock") WidgetConfig.setClockPosition(e.id)
+                else WidgetConfig.setStatsPosition(e.id)
+            }
+        }
+        Heading {
+            visible: studio.tab === "widgets"
+            text: I18n.t("Сетка расстановки", "Alignment grid")
+        }
+        Actions {
+            id: gridOptions
+            rowHeight: 54
+            maxColumns: 2
+            minTileWidth: Math.round(122 * FontConfig.scale)
+            model: studio.tab === "widgets" ? [
+                {id:"show", label:I18n.t("Показывать сетку", "Show edit grid"), detail:studio.onOff(WidgetConfig.gridVisible), active:WidgetConfig.gridVisible},
+                {id:"snap", label:I18n.t("Привязка к сетке", "Snap to grid"), detail:studio.onOff(WidgetConfig.gridSnap), active:WidgetConfig.gridSnap}
+            ] : []
+            onChosen: e => {
+                if (e.id === "show") WidgetConfig.setGridVisible(!WidgetConfig.gridVisible)
+                else WidgetConfig.setGridSnap(!WidgetConfig.gridSnap)
+            }
+        }
+        Label {
+            visible: studio.tab === "widgets"
+            text: I18n.t("Шаг, логические пиксели", "Spacing in logical pixels")
+        }
+        Actions {
+            id: steps
+            rowHeight: 36
+            minTileWidth: Math.round(46 * FontConfig.scale)
+            maxColumns: 5
+            model: studio.tab === "widgets" ? WidgetConfig.gridSizes.map(size => ({id:size, label:String(size), active:size === WidgetConfig.gridSize})) : []
+            onChosen: e => WidgetConfig.setGridSize(e.id)
+        }
+
+        Heading {
+            visible: studio.tab !== "widgets"
+            text: (studio.tab === "bar" ? I18n.t("Край панели", "Bar edge") : I18n.t("Край дока", "Dock edge"))
+                + " · " + (studio.tab === "bar" ? BarConfig.placement.name : DockConfig.placement.name)
+        }
+        Actions {
+            id: panelEdges
+            model: studio.tab !== "widgets" ? BarConfig.positions.map(p => ({id:p.id, label:p.label,
+                active:p.id === (studio.tab === "bar" ? BarConfig.effectivePosition : DockConfig.effectivePosition),
+                available:studio.tab === "bar" ? studio.barHere : studio.dockHere})) : []
+            onChosen: e => {
+                if (studio.tab === "bar") BarConfig.setPosition(e.id)
+                else DockConfig.setPosition(e.id)
             }
         }
 
-        StudioText {
-            text: I18n.t("Подробные настройки", "Detailed settings")
-            font.bold: true
+        Heading { visible: studio.tab === "bar"; text: I18n.t("Секции панели", "Bar sections") }
+        Actions {
+            id: sections
+            maxColumns: 3
+            model: studio.tab === "bar" ? studio.sectionIds.map(s => ({id:s, label: BarConfig.sectionLabel(s)
+                + " · " + (BarConfig.moduleOrder[s]?.length ?? 0), active:studio.section === s})) : []
+            onChosen: e => studio.section = e.id
+        }
+        Label {
+            visible: studio.tab === "bar"
+            text: studio.sectionModules.length ? I18n.t("Выбери модуль для перемещения или скрытия.", "Select a module to move or hide it.")
+                : I18n.t("Пустая секция. Чтобы добавить модуль, выбери его в другой секции.", "Empty section. Select a module in another section to move it here.")
+        }
+        Actions {
+            id: modules
+            rowHeight: 51
+            maxColumns: 3
+            model: studio.tab === "bar" ? studio.sectionModules.map((m,i) => ({id:m,
+                label:(i+1) + " · " + (BarConfig.moduleMeta[m]?.name ?? m),
+                detail:BarConfig.isModuleHidden(m) ? I18n.t("Скрыт", "Hidden") : "",
+                active:m === studio.currentModule})) : []
+            onChosen: e => studio.module = e.id
+        }
+        Heading {
+            visible: studio.tab === "bar" && !!studio.currentModule
+            text: BarConfig.moduleMeta[studio.currentModule]?.name ?? ""
+        }
+        Actions {
+            id: moduleActions
+            maxColumns: 3
+            model: studio.tab === "bar" && studio.currentModule ? [
+                {id:"previous", label:I18n.t("Раньше", "Earlier"), available:studio.moduleIndex > 0},
+                {id:"next", label:I18n.t("Позже", "Later"), available:studio.moduleIndex < studio.sectionModules.length - 1},
+                {id:"show", label:BarConfig.isModuleHidden(studio.currentModule) ? I18n.t("Показать", "Show") : I18n.t("Скрыть", "Hide")}
+            ] : []
+            onChosen: e => {
+                const m = studio.currentModule
+                studio.module = m
+                if (e.id === "show") BarConfig.setModuleHidden(m, !BarConfig.isModuleHidden(m))
+                else BarConfig.moveModule(m, e.id === "previous" ? -1 : 1)
+            }
+        }
+        Label {
+            visible: studio.tab === "bar" && !!studio.currentModule
+            text: I18n.t("Перенести в секцию", "Move to section")
+        }
+        Actions {
+            id: destinations
+            maxColumns: 2
+            model: studio.tab === "bar" && studio.currentModule ? studio.sectionIds.filter(s => s !== studio.section)
+                .map(s => ({id:s, label:BarConfig.sectionLabel(s)})) : []
+            onChosen: e => {
+                const m = studio.currentModule
+                BarConfig.moveModuleToSection(m, e.id)
+                studio.section = e.id
+                studio.module = m
+            }
         }
 
-        CCTileGrid {
+        Heading { text: I18n.t("Все настройки", "Full settings") }
+        Actions {
             id: editors
-            width: parent.width
-            minTileWidth: Math.round(104 * FontConfig.scale)
             maxColumns: 3
-            tileHeight: Math.round(42 * FontConfig.scale)
             model: [
-                { id: "bar", label: I18n.t("Настроить панель", "Edit bar") },
-                { id: "dock", label: I18n.t("Настроить док", "Edit dock") },
-                { id: "widgets", label: I18n.t("Настроить виджеты", "Edit widgets") }
+                { id:"bar", label:I18n.t("Настройки панели", "Bar settings") },
+                { id:"dock", label:I18n.t("Настройки дока", "Dock settings") },
+                { id:"widgets", label:I18n.t("Настройки виджетов", "Widget settings") }
             ]
-
-            tileDelegate: CCTile {
-                required property var modelData
-                required property int index
-                Layout.preferredWidth: editors.tileWidth
-                Layout.preferredHeight: editors.tileHeight
-                keyboardFocused: studio.gridNavigation.isFocused(editors, index)
-                text: modelData.label
-                onClicked: studio.cc.selectPage(modelData.id)
-            }
+            onChosen: e => studio.cc.selectPage(e.id)
         }
     }
 }
