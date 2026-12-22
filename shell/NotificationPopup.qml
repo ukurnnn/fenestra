@@ -15,11 +15,11 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? popupColumn : null; radius: 12 }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? popupColumn : null; radius: Theme.popupRadius }
     }
 
-    implicitWidth: 390
-    implicitHeight: Math.min(popupColumn.implicitHeight + 16, 520)
+    implicitWidth: Math.min(390 * Theme.popupWidthScale, Math.max(1, (screen?.width ?? 390) - 16))
+    implicitHeight: Math.min(popupColumn.implicitHeight + 16, 520 * Theme.popupWidthScale, Math.max(1, (screen?.height ?? 600) - BarConfig.panelThickness - 16))
 
     Timer {
         interval: 1000
@@ -28,14 +28,19 @@ PanelWindow {
         onTriggered: NotificationService.expirePopups()
     }
 
-    Column {
-        id: popupColumn
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.topMargin: 8
-        anchors.rightMargin: 8
-        spacing: 8
-        width: 374
+    Flickable {
+        id: viewport
+        anchors.fill: parent
+        anchors.margins: 8
+        clip: true
+        contentWidth: width
+        contentHeight: popupColumn.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        onContentHeightChanged: returnToBounds()
+        Column {
+            id: popupColumn
+            spacing: 8
+            width: viewport.width
 
         Repeater {
             model: NotificationService.popups.slice(0, 5)
@@ -44,8 +49,8 @@ PanelWindow {
                 required property var modelData
                 property int notifId: modelData.id
                 readonly property bool redacted: NotificationService.privateBanners
-                width: 374
-                radius: 12
+                width: popupColumn.width
+                radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
                 edge: modelData.urgency === 2 ? Theme.red : Theme.glassEdge
                 borderWidth: 1
@@ -128,8 +133,8 @@ PanelWindow {
                             id: tiles
                             anchors.top: parent.top
                             width: parent.width
-                            readonly property int tileW: 100
-                            readonly property int tileH: 42
+                            readonly property int tileW: Math.min(width, 100 * Theme.popupWidthScale)
+                            readonly property int tileH: Math.round(42 * Theme.popupWidthScale)
                             readonly property int gap: 10
                             readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
                             readonly property int tileRows: Math.ceil(rep.count / cols)
@@ -143,7 +148,7 @@ PanelWindow {
                                 delegate: Rectangle {
                                     id: actionButton
                                     required property var modelData
-                                    width: 100; height: 42; radius: 14
+                                    width: tiles.tileW; height: tiles.tileH; radius: Theme.tileRadius
                                     color: Theme.emphasis(false, false, actionArea.containsMouse)
                                     border.color: Theme.glassBorder; border.width: 1
                                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -158,7 +163,7 @@ PanelWindow {
                                         Text {
                                             id: actionText
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 88
+                                            width: tiles.tileW - 12
                                             horizontalAlignment: Text.AlignHCenter
                                             textFormat: Text.PlainText
                                             text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.actionFallback
@@ -178,5 +183,6 @@ PanelWindow {
                 }
             }
         }
+    }
     }
 }

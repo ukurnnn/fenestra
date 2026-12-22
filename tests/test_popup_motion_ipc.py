@@ -66,6 +66,45 @@ OSD = '''
 
 @unittest.skipUnless(os.getenv('FENESTRA_TEST_IPC') == '1', 'requires isolated Wayland and qs')
 class PopupMotionTests(unittest.TestCase):
+    def test_single_owner_and_reopen(self):
+        shell = display.BarEdgesTests("runTest")
+        self.addCleanup(shell.doCleanups)
+        shell.setUp()
+        shell.use_fixture_stream()
+        display.inject(Path(shell.shell), "    id: rootShell\n", """
+    IpcHandler {
+        target: "popupowners"
+        function state(): string {
+            return JSON.stringify([calendarPopup, weatherPopup, clipboardMenu, themeMenu,
+                powerMenu, audioPopup, networkPopup, playerPopup, appLauncher, controlCenter,
+                sysPopup].map(w => w.visible))
+        }
+        function reopen(): void {
+            calendarPopup.dismiss()
+            calendarPopup.togglePanel()
+        }
+        function monitor(): void { sysPopup.visible = true }
+    }
+""")
+
+        def owners():
+            return [i for i, v in enumerate(json.loads(shell.call("state", target="popupowners"))) if v]
+
+        with shell.shell_session():
+            for i, target in enumerate(("calendar", "weather", "clipboard", "thememenu", "powermenu",
+                                        "audiopopup", "networkpopup", "playerpopup", "launcher", "controlcenter")):
+                shell.call("toggle", target=target)
+                display.until(owners, lambda v: v == [i], target)
+            shell.call("monitor", target="popupowners")
+            display.until(owners, lambda v: v == [10], "monitor")
+            shell.call("toggle", target="calendar")
+            display.until(owners, lambda v: v == [0], "calendar")
+            shell.call("reopen", target="popupowners")
+            self.assertEqual(owners(), [0])
+            shell.call("toggle", target="calendar")
+            display.until(owners, lambda v: not v, "closed")
+        self.assertNotRegex(shell.log.read_text(), r"TypeError|ReferenceError|Binding loop|Cannot assign")
+
     def test_popup_layout_and_interruption(self):
         shell = display.BarEdgesTests('runTest')
         self.addCleanup(shell.doCleanups)
