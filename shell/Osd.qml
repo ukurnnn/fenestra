@@ -6,11 +6,13 @@ import Quickshell.Wayland
 PanelWindow {
     id: root
     anchors { bottom: true; left: true; right: true }
-    implicitHeight: 120
+    implicitHeight: Math.max(120, Math.ceil(pill.height) + 60)
     color: "transparent"
-    visible: showing
+    // Keep the layer mapped until the final faded frame. A new event can
+    // reverse an in-flight exit without remapping a transparent surface.
+    visible: showing || reveal.progress > 0
     exclusiveZone: 0
-    mask: Region { item: pill }
+    mask: Region {} // Feedback only; never intercept a click through the pill.
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-osd"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -37,6 +39,8 @@ PanelWindow {
         hideTimer.restart()
     }
 
+    PopupReveal { id: reveal; shown: root.showing; animateExit: true }
+
     Timer {
         id: hideTimer
         interval: 1600
@@ -48,7 +52,7 @@ PanelWindow {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.showing ? 60 : 30
+        anchors.bottomMargin: 30 + 30 * reveal.progress
         width: Math.max(240, osdContent.implicitWidth + 32)
         height: osdContent.implicitHeight + 20
         radius: 16
@@ -57,12 +61,8 @@ PanelWindow {
         borderWidth: 1
         highlight: true
         animateColor: true
-        opacity: root.showing ? 1 : 0
-        scale: root.showing ? 1 : 0.96
-
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+        opacity: reveal.progress
+        scale: 0.96 + 0.04 * reveal.progress
 
         ColumnLayout {
             id: osdContent

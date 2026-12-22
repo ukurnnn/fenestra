@@ -799,21 +799,21 @@ PanelWindow {
 
     MouseArea { anchors.fill: parent; onClicked: launcher.visible = false }
 
+    PopupReveal {
+        id: reveal
+        shown: launcher.visible
+        enterDuration: Theme.materialMotion ? Theme.materialSpatial : Theme.motionLayout
+    }
+
     Item {
         id: launcherBox
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        width: Math.min(600, parent.width - 80)
-        height: launcher.visible || Theme.materialMotion ? 320 : 0
-        anchors.bottomMargin: launcher.visible ? 10 : Theme.materialMotion ? -22 : -height - 20
-
-        Behavior on height { enabled: !Theme.materialMotion; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
-        Behavior on anchors.bottomMargin {
-            NumberAnimation {
-                duration: Theme.materialMotion ? Theme.materialSpatial : Theme.motionLayout
-                easing.type: Theme.materialMotion ? Easing.OutExpo : Easing.OutCubic
-            }
-        }
+        width: Math.max(0, Math.min(600, parent.width - 80))
+        // Lay out the input and results at their final size before mapping.
+        // Animate a short translation, not a repeatedly collapsing ListView.
+        height: Math.max(0, Math.min(320, parent.height - 20))
+        anchors.bottomMargin: 10 - (Theme.materialActive ? 32 : 20) * (1 - reveal.progress)
 
         GlassSurface {
             anchors.fill: parent
@@ -821,13 +821,10 @@ PanelWindow {
             base: Theme.glassPanel
             edge: Theme.glassBorderStrong
             highlight: true
-            opacity: launcher.visible ? 1 : 0
-            scale: launcher.visible ? 1 : Theme.materialMotion ? 0.92 : 0.985
+            opacity: reveal.progress
+            scale: 1 - (Theme.materialActive ? 0.08 : 0.015) * (1 - reveal.progress)
             transformOrigin: Item.Bottom
             animateColor: true
-
-            Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-            Behavior on scale { enabled: Theme.motionEnabled && launcher.visible; SpringAnimation { spring: Theme.materialMotion ? 5 : 4; damping: Theme.materialMotion ? 0.46 : 0.35; epsilon: 0.0005 } }
 
             MouseArea { anchors.fill: parent; onClicked: {} }
 
