@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "Clipboard.js" as Clipboard
+import "LauncherModel.js" as Model
+import "LauncherMath.js" as Calc
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
@@ -31,17 +33,44 @@ PanelWindow {
 
     property var allApps: []
     property var displayItems: []
+    onModeChanged: if (mode !== "files" && fileProc && fileProc.running) fileProc.running = false
     property string searchText: ""
     property int maxSearchResults: 12
     property string mode: "apps"
     property var usageTimestamps: ({})
-    property var niriWindows: []
+    // Use the compositor service already shared with the Overview, never poll a second copy.
+    readonly property var niriWindows: visible ? NiriService.windows : []
+    readonly property var runningApps: Model.runningIds(niriWindows)
+    property var extensionService: null
+    property int viewRevision: 0
+    Connections {
+        target: launcher.extensionService
+        function onLauncherAliasesChanged() { launcher.queueRefresh() }
+    }
+    Connections {
+        target: NiriService
+        function onWindowsChanged() { launcher.queueRefresh() }
+        function onAllWorkspacesChanged() { launcher.queueRefresh() }
+    }
+    function queueRefresh() {
+        if (modelRefresh && visible && ["apps","search","windows","command","settings"].includes(mode))
+            modelRefresh.restart()
+    }
+    Timer { id: modelRefresh; interval: 0; onTriggered: launcher.refreshSelection() }
+    function refreshSelection() {
+        if (!visible || !["apps","search","windows","command","settings"].includes(mode)) return
+        const index = resultsList.currentIndex
+        const key = Model.key(displayItems[index])
+        filterApps(searchText)
+        if (key) resultsList.currentIndex = displayItems.findIndex(item => Model.key(item) === key)
+        else if (index < 0) resultsList.currentIndex = -1
+    }
     property var clipboardItems: []
     property var settingsPages: []
     property var settingsIndex: []
     signal settingsRequested(string page)
-    onSettingsPagesChanged: if (visible && mode === "settings") filterApps(searchText)
-    onSettingsIndexChanged: if (visible && mode === "settings") filterApps(searchText)
+    onSettingsPagesChanged: queueRefresh()
+    onSettingsIndexChanged: queueRefresh()
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string configHome: {
@@ -69,7 +98,6 @@ PanelWindow {
         // Set the namespace after construction, before the first map (Quickshell #1411).
         launcher.WlrLayershell.namespace = "quickshell-launcher"
         loadUsage()
-        refreshRunningApps()
     }
 
     property int appLoadRetries: 0
@@ -97,64 +125,7 @@ PanelWindow {
         function onApplicationsChanged() { launcher.loadApps() }
     }
 
-    // Windows in the current user's Niri session only. This avoids promoting
-    // system services or background helpers to the top of the launcher.
-    property var runningApps: ({})
     property var exeCounts: ({})
-
-    // Список окон нужен только при открытом лаунчере: при открытии его
-    // обновляет onVisibleChanged, а в скрытом состоянии опрос niri не нужен.
-    Timer {
-        id: runningAppsTimer
-        interval: 10000
-        running: launcher.visible
-        repeat: true
-        onTriggered: launcher.refreshRunningApps()
-    }
-
-    Timer {
-        id: postLaunchRefreshTimer
-        interval: 1500
-        running: false
-        repeat: false
-        onTriggered: launcher.refreshRunningApps()
-    }
-
-    Process {
-        id: runningAppsProc
-        command: ["niri", "msg", "--json", "windows"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var ids = {}
-                var wins = []
-                try {
-                    let windows = JSON.parse(this.text || "[]")
-                    for (let i = 0; i < windows.length; i++) {
-                        let w = windows[i] || {}
-                        if (w.app_id) ids[launcher.norm(String(w.app_id).replace(/\.desktop$/, ""))] = true
-                        if (w.id !== undefined)
-                            wins.push({
-                                id: w.id,
-                                title: String(w.title || ""),
-                                appId: String(w.app_id || ""),
-                                workspaceId: w.workspace_id !== undefined ? w.workspace_id : 0,
-                                focused: w.is_focused === true
-                            })
-                    }
-                } catch (e) {}
-                launcher.niriWindows = wins
-                launcher.runningApps = ids
-                launcher.refreshRanking()
-            }
-        }
-    }
-
-    function refreshRunningApps() { runningAppsProc.running = true }
-
-    function refreshRanking() {
-        allApps.sort(compareApps)
-        if (launcher.mode === "apps" || launcher.mode === "search") launcher.filterApps(launcher.searchText || "")
-    }
 
     FileView {
         id: usageFileView
@@ -209,7 +180,7 @@ PanelWindow {
 
     function frecencyScore(appId) {
         var stamps = usageTimestamps[appId]
-        if (!stamps || stamps.length === 0) return 0
+        if (!Array.isArray(stamps) || stamps.length === 0) return 0
         var now = Math.floor(Date.now() / 1000)
         var score = 0
         for (let i = 0; i < stamps.length; i++) {
@@ -228,8 +199,8 @@ PanelWindow {
         if (id === "") return
         var now = Math.floor(Date.now() / 1000)
         var cutoff = now - 90 * 86400
-        var newTimestamps = Object.assign({}, usageTimestamps)
-        var stamps = (newTimestamps[id] || []).slice()
+        var newTimestamps = Object.assign(Object.create(null), usageTimestamps)
+        var stamps = Array.isArray(newTimestamps[id]) ? newTimestamps[id].slice() : []
         stamps = stamps.filter(function(ts) { return ts >= cutoff })
         stamps.push(now)
         newTimestamps[id] = stamps
@@ -237,7 +208,7 @@ PanelWindow {
         saveUsage()
     }
 
-    function norm(s) { return (s === undefined || s === null ? "" : ("" + s)).toLowerCase().trim() }
+    function norm(s) { return Model.normalize(s) }
 
     function entryKeys(entry) {
         var keys = []
@@ -313,8 +284,7 @@ PanelWindow {
         apps.sort(compareApps)
 
         allApps = apps
-        if (launcher.visible || launcher.mode === "apps" || launcher.mode === "search")
-            launcher.filterApps(launcher.searchText || "")
+        launcher.queueRefresh()
     }
 
     function scoreApp(entry, query, allowFuzzy) {
@@ -333,6 +303,8 @@ PanelWindow {
             if (s === 0 && name.indexOf(q) !== -1) s = 300
         }
 
+        if (s === 0 && norm(entry.id).replace(/\.desktop$/, "") === q) s = 960
+        if (s === 0 && q.includes(" ") && Model.termsMatch(name, q)) s = 400
         if (s === 0) {
             let generic = norm(entry.genericName)
             if (generic !== "" && generic.indexOf(q) !== -1) s = 150
@@ -349,7 +321,7 @@ PanelWindow {
             }
         }
 
-        if (s === 0 && allowFuzzy === true && q.length >= 3) {
+        if (s === 0 && allowFuzzy === true && q.length >= 3 && q.length <= 60) {
             let minBlock = Math.ceil(q.length * 0.8)
             let bestBlock = 0
             for (let start = 0; start <= q.length - minBlock; start++) {
@@ -385,7 +357,7 @@ PanelWindow {
         for (let i = 0; i < allApps.length; i++) {
             let s = scoreApp(allApps[i], q, false)
             if (s > 0) {
-                if (launcher.isRunningByUser(allApps[i])) s += 120
+                if (launcher.isRunningByUser(allApps[i])) s += 35
                 scored.push({ app: allApps[i], score: s })
             }
         }
@@ -393,7 +365,7 @@ PanelWindow {
             for (let f = 0; f < allApps.length; f++) {
                 let fs = scoreApp(allApps[f], q, true)
                 if (fs > 0) {
-                    if (launcher.isRunningByUser(allApps[f])) fs += 120
+                    if (launcher.isRunningByUser(allApps[f])) fs += 35
                     scored.push({ app: allApps[f], score: fs })
                 }
             }
@@ -404,11 +376,9 @@ PanelWindow {
         })
         var out = []
         for (let j = 0; j < scored.length && j < launcher.maxSearchResults; j++)
-            out.push({ type: "app", app: scored[j].app, badge: launcher.isRunningByUser(scored[j].app) ? I18n.t("ЗАП", "REC") : "" })
+            out.push({ type: "app", app: scored[j].app, score: scored[j].score, badge: launcher.isRunningByUser(scored[j].app) ? I18n.t("ЗАП", "REC") : "" })
         return out
     }
-
-    function shellQuote(s) { s = String(s === undefined || s === null ? "" : s); return "'" + s.replace(/'/g, "'\\''") + "'" }
 
     readonly property var unitTable: ({
         "мм": ["len", 0.001], "mm": ["len", 0.001],
@@ -472,10 +442,10 @@ PanelWindow {
 
     function lookupUnit(u) {
         var t = launcher.unitTable
-        if (t[u]) return t[u]
+        if (Object.prototype.hasOwnProperty.call(t, u)) return t[u]
         var stems = [u.replace(/(ами|ями|ов|ев|ей|ах|ях|ы|и|а|я|у|ю|е|о|ь)$/, "")]
         for (let i = 0; i < stems.length; i++)
-            if (stems[i] !== "" && t[stems[i]]) return t[stems[i]]
+            if (stems[i] && Object.prototype.hasOwnProperty.call(t, stems[i])) return t[stems[i]]
         return null
     }
 
@@ -500,111 +470,17 @@ PanelWindow {
         }
     }
 
-    function preprocessExpr(expr) {
-        var s = String(expr || "").trim()
-        s = s.replace(/[×·]/g, "*").replace(/÷/g, "/").replace(/[−–]/g, "-")
-        s = s.replace(/(\d),(\d)/g, "$1.$2")
-        s = s.replace(/\s*процент(?:ов|а)?\s*/gi, "%")
-        s = s.replace(/(\d+(?:\.\d+)?)\s*%\s*(?:от|of)\s*/gi, "($1/100)*")
-        s = s.replace(/(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)\s*%/g, "($1*(1+$2/100))")
-        s = s.replace(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*%/g, "($1*(1-$2/100))")
-        s = s.replace(/(\d+(?:\.\d+)?)\s*%/g, "($1/100)")
-        return s
-    }
-
-    function evalMath(input) {
-        var s = String(input || "")
-        var pos = 0
-        var len = s.length
-        function skip() { while (pos < len && /\s/.test(s.charAt(pos))) pos++ }
-        function peek() { skip(); return pos < len ? s.charAt(pos) : "" }
-        function parseExpr() {
-            var v = parseTerm()
-            while (true) {
-                let c = peek()
-                if (c === "+") { pos++; v += parseTerm() }
-                else if (c === "-") { pos++; v -= parseTerm() }
-                else break
-            }
-            return v
-        }
-        function parseTerm() {
-            var v = parsePower()
-            while (true) {
-                let c = peek()
-                if (c === "*") { pos++; v *= parsePower() }
-                else if (c === "/") { pos++; v /= parsePower() }
-                else break
-            }
-            return v
-        }
-        function parsePower() {
-            var v = parseUnary()
-            if (peek() === "^") { pos++; v = Math.pow(v, parsePower()) }
-            return v
-        }
-        function parseUnary() {
-            var c = peek()
-            if (c === "+") { pos++; return parseUnary() }
-            if (c === "-") { pos++; return -parseUnary() }
-            return parsePrimary()
-        }
-        function parsePrimary() {
-            var c = peek()
-            if (c === "(") {
-                pos++
-                let v = parseExpr()
-                if (peek() !== ")") return NaN
-                pos++
-                return v
-            }
-            if (/[0-9.]/.test(c)) {
-                let m = s.substring(pos).match(/^(?:\d+(?:\.\d*)?|\.\d+)/)
-                if (!m) return NaN
-                pos += m[0].length
-                return parseFloat(m[0])
-            }
-            if (/[a-zA-Z]/.test(c)) {
-                let mi = s.substring(pos).match(/^[a-zA-Z]+/)
-                let name = mi[0].toLowerCase()
-                pos += mi[0].length
-                if (name === "pi") return Math.PI
-                if (name === "e") return Math.E
-                if (peek() !== "(") return NaN
-                pos++
-                let arg = parseExpr()
-                if (peek() !== ")") return NaN
-                pos++
-                if (name === "sqrt") return Math.sqrt(arg)
-                if (name === "sin") return Math.sin(arg)
-                if (name === "cos") return Math.cos(arg)
-                if (name === "tan") return Math.tan(arg)
-                if (name === "ln" || name === "log") return Math.log(arg)
-                if (name === "lg") return Math.log10 ? Math.log10(arg) : Math.log(arg) / Math.LN10
-                if (name === "abs") return Math.abs(arg)
-                if (name === "round") return Math.round(arg)
-                if (name === "floor") return Math.floor(arg)
-                if (name === "ceil") return Math.ceil(arg)
-                return NaN
-            }
-            return NaN
-        }
-        var result = parseExpr()
-        skip()
-        if (pos < len || !isFinite(result)) return NaN
-        return result
-    }
-
     function computeCalc(raw, allowPlain) {
+        if (String(raw || "").length > 256) return null
         var conv = launcher.parseConverter(raw)
         if (conv) return conv
         var orig = String(raw || "").trim()
         if (orig === "") return null
-        var s = launcher.preprocessExpr(orig)
-        if (!/\d/.test(s)) return null
+        var s = Calc.preprocessExpr(orig)
+        if (!/\d|\b(?:pi|e)\b/i.test(s)) return null
         if (!allowPlain && !/[+\-*\/^()%]|sqrt|sin|cos|tan|ln|lg|abs|round|floor|ceil|pi/.test(s)) return null
         if (!/^[0-9\s.,+\-*\/^()%a-zA-Z]+$/.test(s)) return null
-        var v = launcher.evalMath(s)
+        var v = Calc.evalMath(s)
         if (!isFinite(v)) return null
         var shown = launcher.formatNumber(v)
         return {
@@ -618,54 +494,53 @@ PanelWindow {
         return String(text || "").replace(/\s+/g, " ").trim()
     }
 
-    function tokenMatch(hay, tokens) {
-        for (let i = 0; i < tokens.length; i++)
-            if (tokens[i] !== "" && hay.indexOf(tokens[i]) === -1) return false
-        return true
+    function windowResults(query, limit) {
+        return Model.rankWindows(niriWindows, NiriService.allWorkspaces, query)
+            .slice(0, limit).map(match => ({
+                type: "window", icon: "󰖯", badge: I18n.t("ОКНО", "WINDOW"),
+                title: match.window.title || match.window.app_id || I18n.t("Окно", "Window"),
+                subtitle: (match.window.app_id || "") + (match.workspace
+                    ? I18n.t(" · рабочий стол ", " · workspace ") + match.workspace : ""),
+                windowId: match.window.id, score: match.score
+            }))
     }
 
-    function windowResults(query) {
-        var q = launcher.norm(query)
-        if (q === "") return []
-        var tokens = q.split(/\s+/)
-        var scored = []
-        for (let i = 0; i < launcher.niriWindows.length; i++) {
-            let w = launcher.niriWindows[i]
-            let title = launcher.norm(w.title)
-            let app = launcher.norm(w.appId)
-            let hay = (title + " " + app)
-            if (!launcher.tokenMatch(hay, tokens)) continue
-            let s = 0
-            if (title === q) s = 1000
-            else if (title.indexOf(q) === 0) s = 800
-            else if (app.indexOf(q) === 0) s = 700
-            else if (title.indexOf(q) !== -1) s = 500
-            else s = 300
-            if (w.focused) s += 20
-            scored.push({ w: w, score: s })
-        }
-        scored.sort(function(a, b) { return b.score - a.score })
-        var out = []
-        for (let j = 0; j < scored.length && j < 5; j++) {
-            let win = scored[j].w
-            out.push({
-                type: "window", icon: "󰖯", badge: I18n.t("ОКНО", "WINDOW"),
-                title: win.title || win.appId || I18n.t("Окно", "Window"),
-                subtitle: (win.appId || I18n.t("Окно", "Window")) + (win.workspaceId ? I18n.t(" · рабочий стол ", " · workspace ") + win.workspaceId : ""),
-                windowId: win.id
-            })
-        }
-        return out
+    // Only the explicit launcher activation handler can dispatch a catalog action.
+    function quickActions(query) {
+        const data = [
+            ["windows", "󰖯", I18n.t("Переключиться на окно", "Switch to a window"), "окна windows switch focus"],
+            ["clipboard", "󰅇", I18n.t("Найти в истории буфера", "Search clipboard history"), "буфер история clipboard search"],
+            ["calc", "󰃬", I18n.t("Открыть калькулятор", "Open calculator"), "вычислить калькулятор calculator"],
+            ["dnd", "󰂛", I18n.t("Переключить «Не беспокоить»", "Toggle Do Not Disturb"), "dnd не беспокоить тишина focus"],
+            ["updates", "󰚰", I18n.t("Посмотреть обновления пакетов", "View package updates"), "pacman packages пакеты"],
+            ["shellupdates", "󰚰", I18n.t("Посмотреть обновления Fenestra", "View Fenestra updates"), "shell updates обновления оболочки"]
+        ]
+        return data.filter(a => Model.termsMatch(a[2] + " " + a[3], query)).map(a => ({
+            type: "action", icon: a[1], title: a[2], actionId: a[0], badge: I18n.t("ДЕЙСТВ", "ACTION"),
+            subtitle: I18n.t("Enter для выбора", "Press Enter to select"),
+            score: Model.normalize(a[2]) === Model.normalize(query) ? 940 : 460
+        }))
+    }
+
+    function extensionResults(query) {
+        if (!extensionService) return []
+        return (extensionService.launcherAliases || []).filter(alias =>
+            Model.termsMatch(alias.title + " " + (alias.keywords || []).join(" "), query)).map(alias => ({
+                type: "extension", aliasId: alias.id, title: alias.title,
+                icon: "󰒓", badge: I18n.t("ДОП", "EXT"),
+                subtitle: alias.extensionName, score: Model.normalize(alias.title) === Model.normalize(query) ? 935 : 360
+            }))
     }
 
     function clipboardResults(query) {
         var out = []
         for (let it of Clipboard.matches(launcher.clipboardItems, query)) {
-            if (it.hidden || it.text.startsWith("[[ binary data")) continue
-            let preview = launcher.clipPreview(it.text)
+            if (it.hidden || it.kind === "binary") continue
+            let preview = it.kind === "image" ? I18n.t("Изображение", "Image") + " · " + it.format
+                + (it.dimensions ? " " + it.dimensions : "") : launcher.clipPreview(it.text)
             if (preview.length > 120) preview = preview.substring(0, 120) + "…"
             out.push({
-                type: "clip", icon: "󰅇", badge: it.pinned ? "★" : I18n.t("БУФ", "CLIP"),
+                type: "clip", icon: it.kind === "image" ? "󰋩" : "󰅇", badge: it.pinned ? "★" : I18n.t("БУФ", "CLIP"),
                 title: preview,
                 subtitle: I18n.t("Буфер обмена", "Clipboard"),
                 clipId: it.id
@@ -675,11 +550,11 @@ PanelWindow {
         return out
     }
 
-    function settingsResults(query) {
+    function settingsResults(query, scoped) {
         const matches = SettingsSearch.matches(query, launcher.settingsPages, launcher.settingsIndex)
         const center = I18n.t("Центр управления", "Control Center")
         const badge = I18n.t("НАСТР", "SETTINGS")
-        if (!matches.length) return [{
+        if (!matches.length) return !scoped ? [] : [{
             type: "info", icon: "󰒓", badge: badge,
             title: I18n.t("Нет подходящих настроек", "No matching settings"),
             subtitle: I18n.t("Введите название или оставьте только : для списка страниц",
@@ -687,7 +562,7 @@ PanelWindow {
         }]
         return matches.map(match => ({
             type: "settings", icon: match.page.childIcon || match.page.icon, badge: badge,
-            title: match.page.label, pageId: match.page.id,
+            title: match.page.label, pageId: match.page.id, score: ({40: 980, 30: 640, 20: 450, 10: 230})[match.score] || 0,
             subtitle: match.section ? center + "  ›  " + match.section : center
         }))
     }
@@ -708,17 +583,27 @@ PanelWindow {
 
         if (t.startsWith(":")) {
             mode = "settings"
-            displayItems = launcher.settingsResults(t.substring(1))
+            displayItems = launcher.settingsResults(t.substring(1), true)
             resultsList.currentIndex = 0
+            return
+        }
+
+        if (t.startsWith("#")) {
+            mode = "windows"
+            displayItems = launcher.windowResults(t.substring(1), launcher.maxSearchResults)
+            resultsList.currentIndex = displayItems.length ? 0 : -1
             return
         }
 
         if (t.startsWith(">")) {
             mode = "command"
-            let cmd = t.substring(1).trim()
-            displayItems = cmd.length === 0
-                ? [{ type: "info", icon: "󰆍", title: I18n.t("Команда", "Command"), subtitle: I18n.t("> команда • Enter для запуска", "> command • Enter to run"), badge: I18n.t("КОМ", "CMD") }]
-                : [{ type: "command", icon: "󰆍", title: cmd, subtitle: I18n.t("Запустить в shell", "Run in shell"), cmd: cmd, badge: I18n.t("КОМ", "CMD") }]
+            const term = t.substring(1).trim()
+            displayItems = quickActions(term).concat(extensionResults(term)).slice(0, maxSearchResults)
+            if (!displayItems.length) displayItems = [{
+                type: "info", icon: "󰆍", title: I18n.t("Действие не найдено", "No matching action"),
+                subtitle: I18n.t("Введите > для списка. Команды shell здесь не выполняются.",
+                                 "Type > for available actions. Shell commands are not executed.")
+            }]
             resultsList.currentIndex = 0
             return
         }
@@ -756,13 +641,8 @@ PanelWindow {
                 return
             }
             displayItems = [{ type: "info", icon: "󰈞", title: I18n.t("Поиск файлов...", "Searching files…"), subtitle: fq, badge: I18n.t("ФАЙЛ", "FILE") }]
-            fileProc.query = fq
-            let qEsc = shellQuote(fq)
-            fileProc.command = ["bash", "-lc",
-                "q=" + qEsc + "; " +
-                "if command -v fd >/dev/null 2>&1; then fd -H -i -t f --max-results 8 -- \"$q\" \"$HOME\" 2>/dev/null; " +
-                "else find \"$HOME\" -type f -iname \"*$q*\" 2>/dev/null | head -n 8; fi"]
-            fileProc.running = true
+            // Debounce keystrokes and never label the output of one search with another query.
+            fileDelay.restart()
             resultsList.currentIndex = 0
             return
         }
@@ -775,18 +655,16 @@ PanelWindow {
             return
         }
 
-        var combined = []
-        var wins = windowResults(query)
-        for (let wi = 0; wi < wins.length; wi++) combined.push(wins[wi])
-
-        var apps = appResults(query)
-        for (let ai = 0; ai < apps.length && ai < 8; ai++) combined.push(apps[ai])
-
+        var combined = windowResults(query, 5).concat(appResults(query))
+        if (query.trim().length >= 2)
+            combined = combined.concat(settingsResults(query, false), extensionResults(query))
         var calcItem = computeCalc(query, false)
-        if (calcItem) combined.push(calcItem)
-
-        displayItems = combined.slice(0, launcher.maxSearchResults)
-        resultsList.currentIndex = 0
+        if (calcItem) {
+            calcItem.score = 1450
+            combined.push(calcItem)
+        }
+        displayItems = Model.ranked(combined, maxSearchResults)
+        resultsList.currentIndex = displayItems.length ? 0 : -1
     }
 
     function launchItem(item) {
@@ -798,27 +676,39 @@ PanelWindow {
         if (item.type === "app") {
             recordLaunch(item.app.id || "")
             try { item.app.execute() } catch (e) {}
-            postLaunchRefreshTimer.start()
             launcher.visible = false
             return
         }
-        if (item.type === "command") {
-            Quickshell.execDetached(["bash", "-lc", item.cmd])
-            launcher.visible = false
+        if (item.type === "extension") {
+            const page = extensionService ? extensionService.pageForAlias(item.aliasId) : ""
+            if (page) launcher.settingsRequested(page)
+            return
+        }
+        if (item.type === "action") {
+            switch (item.actionId) {
+            case "windows": searchField.text = "#"; break
+            case "clipboard": searchField.text = "@"; break
+            case "calc": searchField.text = "="; break
+            case "dnd": NotificationService.toggleDnd(); launcher.visible = false; break
+            case "updates": case "shellupdates": launcher.settingsRequested(item.actionId); break
+            }
             return
         }
         if (item.type === "calc" || item.type === "conv") {
             if (item.value && item.value !== "" && item.value !== "__ERR__") {
-                copyProc.command = ["bash", "-lc", "printf '%s' " + shellQuote(item.value) + " | wl-copy 2>/dev/null || true"]
-                copyProc.running = true
+                Quickshell.execDetached(["wl-copy", "--", String(item.value)])
             }
             launcher.visible = false
             return
         }
         if (item.type === "window") {
+            if (focusWindowProc.running || !NiriService.windows.some(w => w.id === item.windowId)) {
+                launcher.queueRefresh()
+                return
+            }
+            focusWindowProc.viewRevision = viewRevision
             focusWindowProc.command = ["niri", "msg", "action", "focus-window", "--id", String(item.windowId)]
             focusWindowProc.running = true
-            launcher.visible = false
             return
         }
         if (item.type === "clip") {
@@ -842,8 +732,12 @@ PanelWindow {
 
     Process {
         id: focusWindowProc
-        command: ["true"]
-        running: false
+        property int viewRevision: 0
+        onExited: (code, status) => {
+            if (launcher.viewRevision !== focusWindowProc.viewRevision || !launcher.visible) return
+            if (code === 0) launcher.visible = false
+            else launcher.queueRefresh()
+        }
     }
 
     Process {
@@ -852,24 +746,45 @@ PanelWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!launcher.visible || launcher.mode !== "clipboard") return
-                launcher.clipboardItems = JSON.parse(this.text || "null") || []
+                launcher.clipboardItems = Clipboard.parseRows(this.text) || []
                 launcher.filterApps(launcher.searchText)
             }
+        }
+    }
+
+    Timer {
+        id: fileDelay
+        interval: 120
+        onTriggered: {
+            if (!launcher.visible || launcher.mode !== "files" || fileProc.running) return
+            const query = launcher.searchText.substring(1).trim()
+            if (!query) return
+            fileProc.query = query
+            fileProc.viewRevision = launcher.viewRevision
+            fileProc.command = ["sh", "-c",
+                "if command -v fd >/dev/null 2>&1; then exec fd -H -i -F -0 -t f --max-results 8 -- \"$1\" \"$HOME\" 2>/dev/null; "
+                + "else find \"$HOME\" -type f -iname \"*$1*\" -print0 2>/dev/null | head -z -n 8; fi",
+                "fenestra-file-search", query]
+            fileProc.running = true
         }
     }
 
     Process {
         id: fileProc
         property string query: ""
-        command: ["bash", "-c", "true"]
-        running: false
+        property int viewRevision: -1
+        function current(): bool {
+            return launcher.visible && launcher.mode === "files" && launcher.viewRevision === viewRevision
+                && launcher.searchText.substring(1).trim() === query
+        }
+        onExited: if (!current() && launcher.visible && launcher.mode === "files") fileDelay.restart()
         stdout: StdioCollector {
             onStreamFinished: {
-                if (launcher.mode !== "files") return
-                var lines = (this.text || "").trim().split("\n")
+                if (!fileProc.current()) return
+                var lines = (this.text || "").split("\u0000")
                 var out = []
                 for (let i = 0; i < lines.length; i++) {
-                    let p = (lines[i] || "").trim()
+                    let p = lines[i] || ""
                     if (p === "") continue
                     let parts = p.split("/")
                     let name = parts[parts.length - 1] || p
@@ -881,8 +796,6 @@ PanelWindow {
             }
         }
     }
-
-    Process { id: copyProc; command: ["bash", "-c", "true"]; running: false }
 
     MouseArea { anchors.fill: parent; onClicked: launcher.visible = false }
 
@@ -938,8 +851,8 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
-                        placeholderText: I18n.t("Поиск  ·  @ буфер  ·  : настройки  ·  = кальк.  ·  > ком.  ·  ? веб  ·  / файлы",
-                                                "Search  ·  @ clips  ·  : settings  ·  = calc  ·  > cmd  ·  ? web  ·  / files")
+                        placeholderText: I18n.t("Поиск  ·  @ буфер  ·  : настройки  ·  = кальк.  ·  > действия  ·  # окна",
+                                                "Search  ·  @ clips  ·  : settings  ·  = calc  ·  > actions  ·  # windows")
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg
                         font.family: FontConfig.family
@@ -1079,6 +992,7 @@ PanelWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     visible: text !== ""
+                                    textFormat: Text.PlainText
                                     text: resultItem.isApp ? (resultItem.modelData.app.genericName || resultItem.modelData.app.comment || "") : (resultItem.modelData.subtitle || "")
                                     color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
                                     font.family: FontConfig.family
@@ -1102,18 +1016,19 @@ PanelWindow {
     }
 
     onVisibleChanged: {
+        viewRevision += 1
         if (visible) {
+            if (extensionService) extensionService.ensureLoaded()
             mode = "apps"
             searchField.text = ""
             launcher.filterApps("")
             resultsList.currentIndex = 0
             searchField.forceActiveFocus()
             loadUsage()
-            refreshRunningApps()
         } else {
+            searchField.text = ""
             clipboardItems = []
             displayItems = []
-            searchField.text = ""
             mode = "apps"
         }
     }
