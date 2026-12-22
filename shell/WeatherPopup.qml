@@ -1,4 +1,5 @@
 import QtQuick
+import "menuparts" as PopupParts
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -13,6 +14,8 @@ BarPopupWindow {
     }
 
     property var weatherModule: null
+    readonly property bool hasForecast: !!weatherModule && weatherModule.lastUpdated > 0
+    readonly property bool failed: !!weatherModule && weatherModule.lastRequestFailed === true
 
     IpcHandler {
         target: "weather"
@@ -55,11 +58,12 @@ BarPopupWindow {
         id: popupBox
         host: root
         preferredWidth: 360
-        preferredHeight: contentCol.implicitHeight + 32
+        preferredHeight: contentCol.implicitHeight + 2 * Theme.popupInset
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         Flickable {
+            id: forecastView
             anchors.fill: parent
             anchors.margins: Theme.popupInset
             contentHeight: contentCol.implicitHeight
@@ -69,7 +73,7 @@ BarPopupWindow {
 
             ColumnLayout {
                 id: contentCol
-                width: parent.width
+                width: forecastView.width
                 spacing: 12
 
                 RowLayout {
@@ -101,12 +105,14 @@ BarPopupWindow {
                             text: (root.weatherModule && root.weatherModule.loading) ? "󰑓" : "󰑐"
                             color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                        MouseArea {
+                        PopupParts.BarPopupAction {
+                            label: I18n.t("Обновить погоду", "Refresh weather")
                             id: refreshArea
+                            enabled: !!root.weatherModule && !root.weatherModule.loading
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: { if (root.weatherModule) root.weatherModule.refresh() }
+                            onTriggered: { if (root.weatherModule) root.weatherModule.refresh() }
                         }
                     }
 
@@ -119,19 +125,34 @@ BarPopupWindow {
                             text: "󰅖"
                             color: closeArea.containsMouse ? Theme.red : Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                        MouseArea {
+                        PopupParts.BarPopupAction {
+                            label: I18n.t("Закрыть", "Close")
                             id: closeArea
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.dismiss()
+                            onTriggered: root.dismiss()
                         }
                     }
                 }
 
+                StatusMessage {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 8
+                    Layout.bottomMargin: 8
+                    visible: !root.hasForecast
+                    kind: root.weatherModule?.loading ? "info" : "empty"
+                    icon: root.weatherModule?.loading ? "󰑐" : "󰖐"
+                    title: root.weatherModule?.loading ? I18n.t("Получаем прогноз…", "Fetching forecast…")
+                                                       : I18n.t("Нет данных о погоде", "No weather data")
+                    hint: root.weatherModule && !root.weatherModule.loading ?
+                              I18n.t("Проверьте соединение и обновите прогноз.", "Check your connection and refresh the forecast.") : ""
+                }
+
                 Rectangle {
                     Layout.fillWidth: true
-                    radius: 14
+                    visible: root.hasForecast
+                    radius: Theme.tileRadius
                     color: Theme.chipFill
                     implicitHeight: mainInfo.implicitHeight + 24
 
@@ -173,6 +194,7 @@ BarPopupWindow {
 
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: root.weatherModule && root.weatherModule.condition !== "" ? root.weatherModule.condition : I18n.t("Нет данных о погоде", "No weather data")
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family
@@ -187,7 +209,9 @@ BarPopupWindow {
 
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: 2
+                    visible: root.hasForecast
+                    columns: forecastView.width >= 245 * Theme.popupWidthScale ? 2 : 1
+                    uniformCellWidths: true
                     columnSpacing: 8
                     rowSpacing: 8
 
@@ -204,7 +228,7 @@ BarPopupWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.round(58 * Theme.popupWidthScale)
-                            radius: 12
+                            radius: Theme.tileRadius
                             color: Theme.chipFill
                             border.color: Theme.chipFillHover
                             border.width: 1
@@ -225,6 +249,8 @@ BarPopupWindow {
                                     spacing: 0
 
                                     Text {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
                                         text: weatherTile.modelData.label
                                         color: Theme.fgMuted
                                         font.family: FontConfig.family
@@ -232,6 +258,7 @@ BarPopupWindow {
 
                                     Text {
                                         Layout.fillWidth: true
+                                        textFormat: Text.PlainText
                                         text: weatherTile.modelData.value
                                         color: Theme.fg
                                         font.family: FontConfig.family
@@ -246,11 +273,14 @@ BarPopupWindow {
 
                 RowLayout {
                     Layout.fillWidth: true
+                    visible: root.hasForecast
                     spacing: 8
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.weatherModule && root.weatherModule.loading ? I18n.t("Обновление...", "Updating…") : (I18n.t("Обновлено: ", "Updated: ") + root.updatedText())
+                        text: root.weatherModule?.loading ? I18n.t("Обновление…", "Updating…")
+                              : root.failed ? I18n.t("Не обновлено · ", "Refresh failed · ") + root.updatedText()
+                                            : I18n.t("Обновлено: ", "Updated: ") + root.updatedText()
                         color: Theme.fgMuted
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -259,6 +289,8 @@ BarPopupWindow {
 
                     Text {
                         visible: root.weatherModule && root.weatherModule.city !== ""
+                        Layout.maximumWidth: forecastView.width * 0.4
+                        textFormat: Text.PlainText
                         text: root.weatherModule ? root.weatherModule.city : ""
                         color: Theme.overlay
                         font.family: FontConfig.family

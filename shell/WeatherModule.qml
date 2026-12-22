@@ -17,6 +17,7 @@ Item {
     property string city: ""
     property string lang: "ru"
     property bool loading: false
+    property bool lastRequestFailed: false
     property double lastUpdated: 0
 
     readonly property string configHome: {
@@ -32,8 +33,33 @@ Item {
         if (!weatherProc.running) weatherProc.running = true
     }
 
+    // Only the requested six-field wttr response is usable. Error text and
+    // partial replies are not a forecast and must not overwrite a good sample.
+    function acceptForecast(response) {
+        const parts = String(response || "").trim().split("|")
+        if (parts.length !== 6) return false
+        const value = parts.map(v => v.trim())
+        if (!value[0] || !/^[+−-]?\d+(?:[.,]\d+)?\s*°(?:[CF])?$/i.test(value[1])) return false
+        condition = value[0]
+        weatherText = value[1]
+        feelsLike = value[2]
+        humidity = value[3]
+        wind = value[4]
+        location = value[5]
+        lastUpdated = Date.now()
+        return true
+    }
+
     function weatherIcon(cond) {
         var c = (cond !== undefined ? cond : root.condition || "").toLowerCase()
+        if (/гроз/.test(c)) return "󰙾"
+        if (/сне[гж]|метел|ледян|ледов/.test(c)) return "󰖘"
+        if (/дожд|ливн|ливе|морос/.test(c)) return "󰖗"
+        if (/туман|дымк/.test(c)) return "󰖑"
+        if (/переменн|местами облач/.test(c)) return "󰖕"
+        if (/облач|пасмур/.test(c)) return "󰖐"
+        if (/солнеч|ясно/.test(c)) return "󰖙"
+        if (/ветр/.test(c)) return "󰖝"
         if (c.indexOf("thunder") !== -1 || c.indexOf("storm") !== -1) return "󰙾"
         if (c.indexOf("snow") !== -1 || c.indexOf("sleet") !== -1 || c.indexOf("blizzard") !== -1 || c.indexOf("ice") !== -1) return "󰖘"
         if (c.indexOf("rain") !== -1 || c.indexOf("drizzle") !== -1 || c.indexOf("shower") !== -1) return "󰖗"
@@ -111,46 +137,18 @@ Item {
     Process {
         id: weatherProc
         command: [
-            "curl", "-s", "--max-time", "10",
+            "curl", "--silent", "--fail", "--max-time", "10",
             "https://wttr.in/" + encodeURIComponent(root.city || "") + "?M&format=%C|%t|%f|%h|%w|%l&lang=" + encodeURIComponent(root.lang || "ru")
         ]
         running: true
 
         onStarted: root.loading = true
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.loading = false
-                var txt = (this.text || "").replace(/\r/g, "").trim()
-                if (txt === "" || txt.charAt(0) === "<" || txt.indexOf("Unknown location") === 0 || txt.indexOf("Sorry") === 0) {
-                    if (root.lastUpdated === 0) root.weatherText = "N/A"
-                    return
-                }
-
-                var parts = txt.split("|")
-                if (parts.length >= 2) {
-                    root.condition = (parts[0] || "").trim()
-                    root.weatherText = (parts[1] || "").trim()
-                    root.feelsLike = parts.length > 2 ? (parts[2] || "").trim() : ""
-                    root.humidity = parts.length > 3 ? (parts[3] || "").trim() : ""
-                    root.wind = parts.length > 4 ? (parts[4] || "").trim() : ""
-                    root.location = parts.length > 5 ? (parts[5] || "").trim() : ""
-                } else {
-                    let words = txt.split(/\s+/).filter(function(p) { return p !== "" })
-                    if (words.length >= 2) {
-                        root.weatherText = words[words.length - 1]
-                        root.condition = words.slice(0, words.length - 1).join(" ")
-                    } else if (words.length === 1) {
-                        root.weatherText = words[0]
-                    }
-                }
-                root.lastUpdated = Date.now()
-            }
-        }
-
+        stdout: StdioCollector { id: forecast }
         onExited: (code, status) => {
             root.loading = false
-            if (code !== 0 && root.lastUpdated === 0) root.weatherText = "N/A"
+            root.lastRequestFailed = code !== 0 || status !== 0 || !root.acceptForecast(forecast.text)
+            if (root.lastRequestFailed && !root.lastUpdated) root.weatherText = "N/A"
         }
     }
 
@@ -197,7 +195,7 @@ Item {
         onClicked: {
             if (root.popup) {
                 if (typeof root.popup.toggleFromBar === "function") root.popup.toggleFromBar()
-                else root.popup.visible = !root.popup.visible
+                else root.popup.togglePanel()
             }
         }
     }

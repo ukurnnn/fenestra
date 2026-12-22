@@ -30,18 +30,27 @@ BarPopupWindow {
         ctx.stroke()
     }
 
+    function repaint() {
+        if (!visible || closing) return
+        cpuCanvas.requestPaint()
+        ramCanvas.requestPaint()
+        if (SystemStats.tempAvailable) tempCanvas.requestPaint()
+    }
+
+    onVisibleChanged: if (visible) Qt.callLater(repaint)
     Connections {
+        enabled: root.visible && !root.closing
         target: SystemStats
         function onCpuHistoryChanged() { cpuCanvas.requestPaint() }
         function onRamHistoryChanged() { ramCanvas.requestPaint() }
-        function onTempHistoryChanged() { tempCanvas.requestPaint() }
-        function onTempAvailableChanged() { tempCanvas.requestPaint() }
+        function onTempHistoryChanged() { if (SystemStats.tempAvailable) tempCanvas.requestPaint() }
     }
-
-    Component.onCompleted: {
-        cpuCanvas.requestPaint()
-        ramCanvas.requestPaint()
-        tempCanvas.requestPaint()
+    Connections {
+        enabled: root.visible && !root.closing
+        target: Theme
+        function onAccentChanged() { cpuCanvas.requestPaint() }
+        function onAccent2Changed() { ramCanvas.requestPaint() }
+        function onOrangeChanged() { if (SystemStats.tempAvailable) tempCanvas.requestPaint() }
     }
 
     CloseHandler { target: root }
@@ -54,109 +63,121 @@ BarPopupWindow {
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
-        ColumnLayout {
-            id: contentColumn
+        Flickable {
+            id: graphs
             anchors.fill: parent
             anchors.margins: Theme.popupInset
-            spacing: 8
+            contentHeight: contentColumn.implicitHeight
+            contentWidth: width
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
-            RowLayout {
-                Layout.fillWidth: true
+            ColumnLayout {
+                id: contentColumn
+                width: graphs.width
                 spacing: 8
 
-                Text {
-                    text: "󰍛"
-                    color: Theme.accent
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((15) * FontConfig.scale)}
-                Text {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: I18n.t("Система", "System")
-                    color: Theme.fg
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((13) * FontConfig.scale)
-                    font.bold: true
-                }
-                Text {
-                    text: I18n.t("60 с", "60 s")
-                    color: Theme.fgMuted
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((10) * FontConfig.scale)}
-            }
+                    spacing: 8
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "CPU"
-                    color: Theme.fgMuted
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)}
-                Text {
-                    Layout.minimumWidth: 34
-                    text: Math.round(SystemStats.cpuUsage) + "%"
-                    color: Theme.fg
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)
-                    horizontalAlignment: Text.AlignRight
+                    Text {
+                        text: "󰍛"
+                        color: Theme.accent
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((15) * FontConfig.scale)}
+                    Text {
+                        Layout.fillWidth: true
+                        text: I18n.t("Система", "System")
+                        color: Theme.fg
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((13) * FontConfig.scale)
+                        font.bold: true
+                    }
+                    Text {
+                        text: I18n.t("60 с", "60 s")
+                        color: Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((10) * FontConfig.scale)}
                 }
-                Canvas {
-                    id: cpuCanvas
+
+                RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: 32
-                    onPaint: root.drawSparkline(cpuCanvas, SystemStats.cpuHistory, Theme.accent)
-                }
-            }
+                    spacing: 8
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "RAM"
-                    color: Theme.fgMuted
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)}
-                Text {
-                    Layout.minimumWidth: 34
-                    text: Math.round(SystemStats.ramUsage) + "%"
-                    color: Theme.fg
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)
-                    horizontalAlignment: Text.AlignRight
+                    Text {
+                        Layout.preferredWidth: Math.round(44 * FontConfig.scale)
+                        text: "CPU"
+                        color: Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((11) * FontConfig.scale)}
+                    Text {
+                        Layout.preferredWidth: Math.round(42 * FontConfig.scale)
+                        text: Math.round(SystemStats.cpuUsage) + "%"
+                        color: Theme.fg
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((11) * FontConfig.scale)
+                        horizontalAlignment: Text.AlignRight
+                    }
+                    Canvas {
+                        id: cpuCanvas
+                        Layout.fillWidth: true
+                        implicitHeight: 32
+                        onPaint: root.drawSparkline(cpuCanvas, SystemStats.cpuHistory, Theme.accent)
+                    }
                 }
-                Canvas {
-                    id: ramCanvas
+
+                RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: 32
-                    onPaint: root.drawSparkline(ramCanvas, SystemStats.ramHistory, Theme.accent2)
-                }
-            }
+                    spacing: 8
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                visible: SystemStats.tempAvailable
-
-                Text {
-                    text: I18n.t("Темп.", "Temp.")
-                    color: Theme.fgMuted
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)}
-                Text {
-                    Layout.minimumWidth: 34
-                    text: Math.round(SystemStats.cpuTemp) + "°C"
-                    color: Theme.fg
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)
-                    horizontalAlignment: Text.AlignRight
+                    Text {
+                        Layout.preferredWidth: Math.round(44 * FontConfig.scale)
+                        text: "RAM"
+                        color: Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((11) * FontConfig.scale)}
+                    Text {
+                        Layout.preferredWidth: Math.round(42 * FontConfig.scale)
+                        text: Math.round(SystemStats.ramUsage) + "%"
+                        color: Theme.fg
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((11) * FontConfig.scale)
+                        horizontalAlignment: Text.AlignRight
+                    }
+                    Canvas {
+                        id: ramCanvas
+                        Layout.fillWidth: true
+                        implicitHeight: 32
+                        onPaint: root.drawSparkline(ramCanvas, SystemStats.ramHistory, Theme.accent2)
+                    }
                 }
-                Canvas {
-                    id: tempCanvas
+
+                RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: 32
-                    onPaint: root.drawSparkline(tempCanvas, SystemStats.tempHistory, Theme.orange)
+                    spacing: 8
+                    visible: SystemStats.tempAvailable
+
+                    Text {
+                        Layout.preferredWidth: Math.round(44 * FontConfig.scale)
+                        text: I18n.t("Темп.", "Temp.")
+                        color: Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((11) * FontConfig.scale)}
+                    Text {
+                        Layout.preferredWidth: Math.round(42 * FontConfig.scale)
+                        text: Math.round(SystemStats.cpuTemp) + "°C"
+                        color: Theme.fg
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round((11) * FontConfig.scale)
+                        horizontalAlignment: Text.AlignRight
+                    }
+                    Canvas {
+                        id: tempCanvas
+                        Layout.fillWidth: true
+                        implicitHeight: 32
+                        onPaint: root.drawSparkline(tempCanvas, SystemStats.tempHistory, Theme.orange)
+                    }
                 }
             }
         }
