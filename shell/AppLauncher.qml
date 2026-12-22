@@ -107,8 +107,8 @@ PanelWindow {
     Timer {
         id: appsRetryTimer
         interval: 500
-        running: false
-        repeat: true
+        // loadApps schedules the next attempt only while the startup budget lasts.
+        repeat: false
         onTriggered: {
             launcher.appLoadRetries++
             launcher.loadApps()
@@ -249,7 +249,6 @@ PanelWindow {
 
     function loadApps() {
         var entries = DesktopEntries.applications.values || []
-        console.log("AppLauncher: loadApps entries=" + entries.length)
         if (entries.length === 0) {
             // DesktopEntries may still be scanning at startup. Retry instead of
             // leaving the launcher permanently empty.

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../shell"
 import "../shell/LauncherModel.js" as Model
 import "../shell/LauncherMath.js" as Calc
@@ -100,11 +101,48 @@ ShellRoot {
             if (app.displayItems.some(row => row.path === "/fixture/old result"))
                 root.check(false, "stale file result rendered after new query")
             if (app.displayItems.some(row => row.path === "/fixture/new result") || ticks >= 100) {
+                stop()
                 root.check(app.displayItems.length === 1 && app.displayItems[0].path === "/fixture/new result",
                            "a superseding file query is executed and its NUL-delimited result is preserved")
-                console.log("LAUNCHER_CHECKS", root.checks)
-                Qt.quit()
+                app.visible = false
+                app.allApps = []
+                // Exercise the real 500 ms interval; skip only the first 38 attempts.
+                app.appLoadRetries = 38
+                app.loadApps()
+                waitForQuiet.start()
             }
         }
     }
+    FileView {
+        id: lateEntry
+        path: Quickshell.env("XDG_DATA_HOME") + "/applications/fenestra-late-fixture.desktop"
+        preload: false
+        printErrors: false
+    }
+    Timer {
+        id: waitForQuiet
+        interval: 2300
+        onTriggered: {
+            root.check(app.appLoadRetries === 40, "empty application catalog should settle at 40 retries, got " + app.appLoadRetries)
+            lateEntry.setText("[Desktop Entry]\nType=Application\nName=Fenestra Late Fixture\nExec=/usr/bin/true\n")
+            waitForEntry.start()
+        }
+    }
+    Timer {
+        id: waitForEntry
+        interval: 100
+        repeat: true
+        property int ticks: 0
+        onTriggered: {
+            ticks++
+            if (ticks === 12) app.visible = true
+            const appeared = app.allApps.some(entry => entry.name === "Fenestra Late Fixture")
+            if (!appeared && ticks < 50) return
+            stop()
+            root.check(appeared && app.appLoadRetries === 0, "new .desktop appears after empty-catalog cutoff")
+            console.log("LAUNCHER_CHECKS", root.checks)
+            Qt.quit()
+        }
+    }
+
 }
