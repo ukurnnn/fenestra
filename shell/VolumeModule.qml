@@ -86,7 +86,7 @@ Item {
                         }
                         return
                     }
-                    if (root.popup) root.popup.visible = !root.popup.visible
+                    if (root.popup) root.popup.toggleFromBar()
                 }
 
                 onWheel: (wheel) => {
@@ -136,7 +136,7 @@ Item {
                         root.showSinkOsd()
                         return
                     }
-                    if (root.popup) root.popup.visible = !root.popup.visible
+                    if (root.popup) root.popup.toggleFromBar()
                 }
 
                 onWheel: (wheel) => {

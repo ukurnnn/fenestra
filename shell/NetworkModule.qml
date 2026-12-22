@@ -125,7 +125,7 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            if (root.popup) root.popup.visible = !root.popup.visible
+            if (root.popup) root.popup.toggleFromBar()
         }
     }
 }

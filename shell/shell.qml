@@ -168,22 +168,34 @@ ShellRoot {
             : BarConfig.vertical ? (sideRailLoader.item?.notchItem?.visible ? sideRailLoader.item.notchItem : null)
             : overflowBackground.visible ? overflowBackground : dynamicBar.visible ? dynamicBar : null
 
+        // A side rail is a full-height input/layout surface, not a painted
+        // rectangle. Only request compositor blur behind actual islands.
+        function islandBlurTarget(module, horizontal) {
+            if (!Theme.glassEnabled || !Theme.glassBlur || BarConfig.style !== "islands") return null
+            const tile = BarConfig.vertical ? sideRailLoader.item?.itemFor(module) : horizontal
+            return tile?.visible ? tile : null
+        }
         BackgroundEffect.blurRegion: Region {
             Region { item: mainPanel.paintedNotch?.blurBody ?? null; radius: mainPanel.paintedNotch?.radius ?? 0 }
             Region { item: mainPanel.paintedNotch?.blurBridge ?? null }
-            Region { item: BarConfig.vertical && BarConfig.style !== "dynamic" && Theme.glassEnabled && Theme.glassBlur ? (sideRailLoader.item?.backgroundItem?.visible ? sideRailLoader.item.backgroundItem : sideRailLoader.item) : null; radius: 16 }
+            Region {
+                item: BarConfig.vertical && Theme.glassEnabled && Theme.glassBlur && sideRailLoader.item?.backgroundItem?.visible
+                      ? sideRailLoader.item.backgroundItem : null
+                radius: item?.effectiveRadius ?? 0
+            }
             Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && wsIsland.visible ? wsIsland : null; radius: wsIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && windowIsland.visible ? windowIsland : null; radius: windowIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && mprisIsland.visible ? mprisIsland : null; radius: mprisIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && centerIsland.visible ? centerIsland : null; radius: centerIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && powerIsland.visible ? powerIsland : null; radius: powerIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && trayIsland.visible ? trayIsland : null; radius: trayIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && netIsland.visible ? netIsland : null; radius: netIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && layoutIsland.visible ? layoutIsland : null; radius: layoutIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && sysIsland.visible ? sysIsland : null; radius: sysIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && updIsland.visible ? updIsland : null; radius: updIsland.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && volIsland.visible ? volIsland : null; radius: volIsland.radius }
+            Region { item: mainPanel.islandBlurTarget("workspaces", wsIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("window", windowIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("mpris", mprisIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("clock", centerIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("power", powerIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("tray", trayIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("network", netIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("layout", layoutIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("sysmon", sysIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("updates", updIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("volume", volIsland); radius: item?.effectiveRadius ?? 0 }
+            Region { item: mainPanel.islandBlurTarget("recording", null); radius: item?.effectiveRadius ?? 0 }
         }
 
         property var moduleItems: ({
@@ -414,12 +426,12 @@ ShellRoot {
                     case "clock": if (alternate) weatherPopup.toggleFromBar()
                                   else calendarPopup.toggleFromBar(); break
                     case "mpris": if (alternate && mprisContent.player?.canTogglePlaying) mprisContent.player.togglePlaying()
-                                  else playerPopup.visible = !playerPopup.visible; break
-                    case "volume": audioPopup.visible = !audioPopup.visible; break
-                    case "sysmon": sysPopup.visible = !sysPopup.visible; break
+                                  else playerPopup.toggleFromBar(); break
+                    case "volume": audioPopup.toggleFromBar(); break
+                    case "sysmon": sysPopup.toggleFromBar(); break
                     case "updates": controlCenter.openFrom(mainPanel.screen, "updates"); break
                     case "layout": CompositorService.nextLayout(); break
-                    case "network": networkPopup.visible = !networkPopup.visible; break
+                    case "network": networkPopup.toggleFromBar(); break
                     case "power": if (alternate) powerButton.cycleProfile()
                                   else powerMenu.toggleFromBar(); break
                     case "recording": ScreenshotService.stopRecording(); break
@@ -912,7 +924,7 @@ ShellRoot {
                      : Math.max(0, netRow.signal) / 100
                 color: netRow.stateColor
                 visible: BarConfig.compact
-                onClicked: networkPopup.visible = !networkPopup.visible
+                onClicked: networkPopup.toggleFromBar()
             }
 
             NetworkModule {
@@ -998,7 +1010,7 @@ ShellRoot {
                       : SystemStats.ramUsage > 50 ? Theme.yellow
                       : Theme.accent2
                 visible: BarConfig.compact
-                onClicked: sysPopup.visible = !sysPopup.visible
+                onClicked: sysPopup.toggleFromBar()
             }
 
             SystemMonitorModule {
@@ -1099,7 +1111,7 @@ ShellRoot {
                 value2: volRow.sourceAudio ? volRow.sourceAudio.volume : -1
                 color2: (volRow.sourceAudio && volRow.sourceAudio.muted) ? Theme.red : Theme.green
                 visible: BarConfig.compact
-                onClicked: audioPopup.visible = !audioPopup.visible
+                onClicked: audioPopup.toggleFromBar()
             }
 
             VolumeModule {
@@ -1187,38 +1199,17 @@ ShellRoot {
     PowerMenu {
         id: powerMenu
         triggerItem: sideRailLoader.item?.itemFor("power") ?? powerButton
-        property string invokedOutput: ""
-        function toggleFromBar() {
-            if (!visible) invokedOutput = mainPanel.screen?.name ?? ""
-            togglePanel()
-        }
-        screen: rootShell.invocationScreen(invokedOutput)
-        onVisibleChanged: if (!visible) invokedOutput = ""
     }
 
     CalendarPopup {
         id: calendarPopup
         triggerItem: sideRailLoader.item?.itemFor("clock") ?? clockText
-        property string invokedOutput: ""
-        function toggleFromBar() {
-            if (!visible) invokedOutput = mainPanel.screen?.name ?? ""
-            togglePanel()
-        }
-        screen: rootShell.invocationScreen(invokedOutput)
-        onVisibleChanged: if (!visible) invokedOutput = ""
         weatherModule: weatherModule
     }
 
     WeatherPopup {
         id: weatherPopup
         triggerItem: sideRailLoader.item?.itemFor("clock") ?? weatherModule
-        property string invokedOutput: ""
-        function toggleFromBar() {
-            if (!visible) invokedOutput = mainPanel.screen?.name ?? ""
-            togglePanel()
-        }
-        screen: rootShell.invocationScreen(invokedOutput)
-        onVisibleChanged: if (!visible) invokedOutput = ""
         weatherModule: weatherModule
     }
 
@@ -1239,7 +1230,6 @@ ShellRoot {
 
     PlayerPopup {
         id: playerPopup
-        screen: mainPanel.screen ?? CompositorService.focusedScreen
         triggerItem: sideRailLoader.item?.itemFor("mpris") ?? mprisContent
     }
 
@@ -1249,25 +1239,29 @@ ShellRoot {
         id: sysPopup
         property bool visible: false
         active: visible
+        function toggleFromBar() {
+            if (item) item.toggleFromBar()
+            else visible = !visible
+        }
         SystemMonitorPopup {
-            screen: mainPanel.screen ?? CompositorService.focusedScreen
-            triggerItem: sideRailLoader.item?.itemFor("sysmon") ?? sysRow
-            visible: true
+            triggerItem: sideRailLoader.item?.itemFor("sysmon") ?? sysIsland
+            // The first entrance must run after PopupReveal has initialized.
+            Component.onCompleted: Qt.callLater(() => {
+                if (sysPopup.visible) openOn(BarConfig.placement.screen)
+            })
             onVisibleChanged: if (!visible) sysPopup.visible = false
         }
     }
 
     AudioPopup {
         id: audioPopup
-        screen: mainPanel.screen ?? CompositorService.focusedScreen
-        triggerItem: sideRailLoader.item?.itemFor("volume") ?? volRow
+        triggerItem: sideRailLoader.item?.itemFor("volume") ?? volIsland
         osd: osd
     }
 
     NetworkPopup {
         id: networkPopup
-        screen: mainPanel.screen ?? CompositorService.focusedScreen
-        triggerItem: sideRailLoader.item?.itemFor("network") ?? netRow
+        triggerItem: sideRailLoader.item?.itemFor("network") ?? netIsland
     }
 
     ControlCenter {

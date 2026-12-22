@@ -277,7 +277,7 @@ Item {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.popup.visible = !root.popup.visible
+                onClicked: root.popup.toggleFromBar()
             }
         }
 
@@ -346,7 +346,7 @@ Item {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.popup.visible = !root.popup.visible
+                onClicked: root.popup.toggleFromBar()
                 onWheel: (wheel) => {
                     if (!root.player) return
                     if (wheel.angleDelta.y > 0) { if (root.player.canGoNext !== false) root.player.next() }
