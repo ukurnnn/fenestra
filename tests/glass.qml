@@ -44,13 +44,25 @@ ShellRoot {
         return null
     }
 
+    // Distinguish an unavailable shader or a page that never loads from a
+    // failed interaction; a bare subprocess timeout used to hide that detail.
     Timer {
+        id: deadline
+        interval: 16000; running: true
+        onTriggered: run.fail("deadline at step " + run.step + ", page=" + center.currentPage
+            + ", style=" + Theme.renderStyle + ", nativeShader=" + sample.shaderActive)
+    }
+
+    Timer {
+        id: run
         interval: 100
         running: true
         repeat: true
         property int step: 0
 
         function fail(reason) {
+            stop()
+            deadline.stop()
             console.error("Motion regression:", reason)
             Qt.quit()
         }
@@ -62,7 +74,7 @@ ShellRoot {
                 const app = { name: "Sample Player", keywords: ["Audio mixer"] }
                 if (launcher.scoreApp(app, "mix", false) <= 0 || launcher.scoreApp(app, "absent", false) > 0)
                     return fail("launcher keyword scope")
-                if (launcher.evalMath("sqrt(9) + (2 * 4)") !== 11)
+                if (launcher.computeCalc("sqrt(9) + (2 * 4)", true)?.value !== "11")
                     return fail("launcher expression scope")
                 launcher.visible = true
                 step++
@@ -111,27 +123,36 @@ ShellRoot {
                 if (center.activeLoader.item !== fonts) return fail("language reset page")
                 center.openPage("power")
             } else if (step === 4) {
-                if (center.currentPage !== "power" || center.sectionTabs.length !== 2) return
-                if (!center.expanded.colors || !center.expanded.power || center.currentEntry.label !== "Power") return
+                if (center.currentPage !== "power" || center.sectionTabs.map(tab => tab.id).join(",") !== "power,updates,shellupdates")
+                    return fail("system tab routes")
+                if (!center.expanded.colors || !center.expanded.power || center.currentEntry.label !== "Power")
+                    return fail("system section expansion")
                 center.setExpanded("power", false)
                 center.openSearch("updates")
-                if (!center.searchResults.length) return
-                center.gotoSearchResult(center.searchResults[0].page)
+                const packages = center.searchResults.find(result => result.page === "updates")
+                const shell = center.searchResults.find(result => result.page === "shellupdates")
+                if (!packages || !shell) return fail("both update routes are searchable")
+                center.gotoSearchResult(packages.page)
+                if (center.currentPage !== "updates" || center.currentEntry.label !== "Pacman") return fail("package update route")
+                center.openSearch("Fenestra updates")
+                const match = center.searchResults.find(result => result.page === shell.page)
+                if (!match) return fail("specific shell update search")
+                center.gotoSearchResult(match.page)
             } else if (step === 5) {
-                if (center.currentPage !== "updates" || center.sectionId !== "power" ||
-                        !center.activeLoader.item || center.searchQuery !== "") return
-                if (!center.expanded.power || center.currentEntry.label !== "Updates") return
+                if (!center.activeLoader.item) return
+                if (center.currentPage !== "shellupdates" || center.sectionId !== "power" || center.searchQuery !== "" ||
+                        !center.expanded.power || center.currentEntry.label !== "Fenestra updates") return fail("shell update route")
                 I18n.select("ru")
                 center.openSearch("test")
             } else if (step === 6) {
-                if (center.searchQuery !== "test" || center.currentEntry.label !== "Обновления") return
+                if (center.searchQuery !== "test" || center.currentEntry.label !== "Обновления Fenestra") return fail("localized shell update route")
                 center.openPage("colors")
                 center.navZone = "content"
                 const colors = center.activeLoader.item
                 center.contentFocusIndex = 0
                 for (let i = 0; i < colors.gridNavigation.count; ++i) {
                     const target = colors.gridNavigation.itemAt(i)
-                    if (!(target instanceof Item) || typeof target.clicked !== "function")
+                    if (!(target instanceof Item) || !["click", "activate", "clicked"].some(action => typeof target[action] === "function"))
                         return fail("missing color action " + i)
                 }
                 colors.gridNavigation.move("down")
@@ -139,10 +160,14 @@ ShellRoot {
                 center.activateFocused()
                 if (Theme.motionEnabled || Theme.motionLayout || Theme.motionFeedback) return fail("motion toggle")
                 colors.gridNavigation.move("down")
-                colors.gridNavigation.move("right")
-                if (center.contentFocusIndex !== 5) return fail("mode focus")
+                colors.gridNavigation.move("right") // one toggle for both modes
+                const mode = colors.gridNavigation.itemAt(center.contentFocusIndex)
+                if (!(mode instanceof CCSwitch) || !mode.keyboardFocused || center.contentFocusIndex !== 4)
+                    return fail("unified mode focus")
                 colors.gridNavigation.move("down")
-                if (center.contentFocusIndex < 6) return fail("preset focus")
+                if (colors.gridNavigation.itemAt(center.contentFocusIndex)?.modelData.kind !== "wallpaper") return fail("automatic color focus")
+                colors.gridNavigation.move("down")
+                if (center.contentFocusIndex !== colors.presetStart) return fail("preset focus")
                 Theme.setUiStyle("classic")
             } else if (step === 7) {
                 if (Theme.uiStyle !== "classic" || Theme.motionEnabled) return fail("classic")
@@ -157,7 +182,7 @@ ShellRoot {
                 Theme.setGlassOpacity(0.61)
                 Theme.setGlassOpacity(0.83)
             } else if (step === 10) {
-                if (Theme.glassOpacity !== 0.83) return fail("slider")
+                if (Theme.glassOpacity !== 0.83) return fail("slider: " + Theme.glassOpacity)
                 FontConfig.setScaleDuringDrag(FontConfig.maxScale)
                 center.openSearch("а")
                 center.searchCursor = center.searchResults.length - 1
@@ -178,7 +203,8 @@ ShellRoot {
                             || !center.activePage || center.activePage.cc !== center)
                         return fail("page registry " + page.id)
                     const nav = center.gridNavigation
-                    if (!nav || (page.id !== "display" && nav.count < 1))
+                    const safeAutomation = page.id === "automation" && AutomationService.forcedOff
+                    if (!nav || (safeAutomation ? nav.count !== 0 : page.id !== "display" && nav.count < 1))
                         return fail("missing navigation " + page.id)
                     center.navZone = "content"
                     for (let i = 0; i < nav.count; ++i) {
@@ -193,8 +219,15 @@ ShellRoot {
                         }
                     }
                     if (page.id === "widgets") {
-                        if (nav.count !== 19) return fail("widget count")
-                        for (const index of [2, 5]) {
+                        // Edit and reset; three size controls per widget; styles,
+                        // positions, orientations and the three visibility controls.
+                        const total = 2 + 6 + WidgetConfig.clockStyles.length + WidgetConfig.statsModes.length
+                            + 2 * WidgetConfig.positions.length + WidgetConfig.orientations.length + 3
+                        if (nav.count !== total) return fail("widget count: " + nav.count + " != " + total)
+                        const minimal = []
+                        for (let i = 0; i < nav.count; ++i) if (nav.itemAt(i)?.modelData === "minimal") minimal.push(i)
+                        if (minimal.length !== 2) return fail("clock and statistics minimal choices")
+                        for (const index of minimal) {
                             center.contentFocusIndex = index
                             if (!nav.itemAt(index).keyboardFocused) return fail("widget focus " + index)
                             center.activateFocused()

@@ -94,9 +94,15 @@ class GlassTests(unittest.TestCase):
             style.update(uiStyle="glass", glassSilk=True)
             (shell / "ui-style.json").write_text(json.dumps(style))
             image = home / "panel.ppm"
+            # Exercise the pages, not an external network, package service or live power bus.
+            stubs = home / "bin"
+            stubs.mkdir()
+            for name in ("curl", "checkupdates", "pacman", "nmcli", "bluetoothctl", "powerprofilesctl"):
+                (stubs / name).symlink_to("/bin/false")
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config), PANEL_IMAGE=str(image),
                        XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
-                       XDG_DATA_HOME=str(home / ".local/share"))
+                       XDG_DATA_HOME=str(home / ".local/share"), PATH=str(stubs) + os.pathsep + os.environ["PATH"],
+                       FENESTRA_NO_SHELL_UPDATE_CHECK="1", DBUS_SYSTEM_BUS_ADDRESS="unix:path="+tmp+"/absent")
             result = subprocess.run(["qs", "-p", str(script)], cwd=home, env=env,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     text=True, timeout=20)

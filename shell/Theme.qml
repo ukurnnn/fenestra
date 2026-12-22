@@ -351,10 +351,16 @@ Item {
         else defaultUiStyleFile.preload = true
     }
 
+    // A previous local style write can notify the watcher during the next
+    // slider's debounce. Ignore only that exact echo, never another edit.
+    property string _lastStyleWrite: ""
     FileView {
         id: uiStyleFile
         atomicWrites: true
-        onSaveFailed: error => console.warn("Cannot save ui-style.json", error)
+        onSaveFailed: error => {
+            root._lastStyleWrite = ""
+            console.warn("Cannot save ui-style.json", error)
+        }
         path: root.uiStylePath
         preload: true
         watchChanges: true
@@ -362,6 +368,8 @@ Item {
 
         onLoaded: {
             var txt = uiStyleFile.text()
+            if (sliderSave.running && txt === root._lastStyleWrite) return
+            if (txt !== root._lastStyleWrite) root._lastStyleWrite = ""
             if (!root.applyUiStyleText(txt, false)) {
                 ConfigGuard.reportBroken("ui-style.json", txt)
                 root.loadDefaultUiStyle()
@@ -410,7 +418,8 @@ Item {
 
     function saveUiStyle() {
         sliderSave.stop()
-        uiStyleFile.setText(JSON.stringify(uiStyleObject(), null, 2) + "\n")
+        root._lastStyleWrite = JSON.stringify(uiStyleObject(), null, 2) + "\n"
+        uiStyleFile.setText(root._lastStyleWrite)
     }
 
     function setUiStyle(id) {
