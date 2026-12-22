@@ -52,6 +52,9 @@ HOOK = """
         function state(): string {
             return JSON.stringify({edit:WidgetConfig.editMode, visible:WidgetConfig.gridVisible, snap:WidgetConfig.gridSnap,
                 step:WidgetConfig.gridSize, edge:BarConfig.position, dockEdge:DockConfig.effectivePosition, scale:FontConfig.scale,
+                savedPlacement: {clockPosition: WidgetConfig.clockPosition, clockX: WidgetConfig.clockX,
+                    clockY: WidgetConfig.clockY, statsPosition: WidgetConfig.statsPosition,
+                    statsX: WidgetConfig.statsX, statsY: WidgetConfig.statsY},
                 clock:rootShell.gridTestRead(clockPanel), stats:rootShell.gridTestRead(statsPanel)})
         }
     }
@@ -94,15 +97,25 @@ class WidgetGridInputTests(unittest.TestCase):
     def event(self, name, op, x, y):
         self.assertEqual(self.qa("pointer", name, op, str(round(x)), str(round(y))), "true")
 
+    def persisted(self, state):
+        # A setter updates QML before its FileView write completes. Wait for
+        # both widgets, including normalized positions, then use those exact bytes.
+        def matches(raw):
+            cfg = json.loads(raw)
+            return all(cfg.get(k) == v for k, v in state["savedPlacement"].items())
+
+        return display.until(self.file.read_bytes, matches, "widget placements persisted")
+
     def drag(self, name, desired, expected):
-        before = self.state()[name]
+        state = self.state()
+        before = state[name]
         x, y, w, h = before["rect"]
         # Press the plate, not a resize handle. Input is delivered by QtTest
         # through the QQuickWindow; never call the production drag helpers.
         grip = min(35, w // 2), min(30, h // 2)
         point = [max(1, min(int(bound) - 1, round(d) + g))
                  for d, g, bound in zip(desired, grip, before["size"])]
-        old = self.file.read_bytes()
+        old = self.persisted(state)
         self.event(name, "down", x + grip[0], y + grip[1])
         try:
             self.wait(lambda s: s[name]["dragging"], f"{name}: press received")
@@ -112,8 +125,13 @@ class WidgetGridInputTests(unittest.TestCase):
             self.assertEqual(self.file.read_bytes(), old, "previews must not write preferences")
         finally:
             self.event(name, "up", *point)
-        self.wait(lambda s: not s[name]["dragging"] and self.near(s[name]["rect"], expected),
-                  f"{name}: released and committed")
+        released = self.wait(lambda s: not s[name]["dragging"] and self.near(s[name]["rect"], expected),
+                             f"{name}: released at destination")
+        placement = released["savedPlacement"]
+        self.assertEqual(placement[name + "Position"], "custom")
+        physical = [placement[name + axis] * size for axis, size in zip(("X", "Y"), before["size"])]
+        self.assertTrue(self.near(physical, expected), (name, physical, expected))
+        self.persisted(released)
 
     @staticmethod
     def near(rect, xy):
@@ -211,7 +229,9 @@ class WidgetGridInputTests(unittest.TestCase):
                     self.qa("preset", name, corner)
                     anchor = (left if corner.endswith("left") else right - w,
                               top if corner.startswith("top") else bottom - h)
-                    self.wait(lambda s: self.near(s[name]["rect"], anchor), "anchored preset respects chrome")
+                    anchored = self.wait(lambda s: s["savedPlacement"][name + "Position"] == corner
+                                         and self.near(s[name]["rect"], anchor), "anchored preset respects chrome")
+                    self.persisted(anchored)
                     fraction = .22 if first else .70
                     if horizontal:
                         x = 32 * round((sw - w) * fraction / 32)
