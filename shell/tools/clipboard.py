@@ -1,4 +1,4 @@
-"""Read cliphist previews, keeping only pin fingerprints in shell state."""
+"""Read cliphist previews, with private pins and optional observation dates."""
 import hashlib
 import json
 import os
@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 SECRET = re.compile(
     r"password|passwd|secret|token|api[_ -]?key|private key|bearer\s+|"
@@ -31,7 +32,7 @@ def fingerprint(ident, preview):
 def save(path, pins):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as out:
-        json.dump(sorted(pins), out)
+        json.dump(sorted(pins) if isinstance(pins, set) else pins, out)
     os.replace(out.name, path)
 
 
@@ -40,15 +41,28 @@ def history(path, action="list", target=""):
                           check=True).stdout.decode(errors="replace")
     rows = dict(entries(data))
     pins = set(json.loads(path.read_text())) if path.exists() else set()
+    raw = os.getenv("FENESTRA_CLIPBOARD_DAYS", "")
+    days = int(raw) if re.fullmatch("[1-9][0-9]{0,2}", raw) else 0
+    dates = path.with_name("clipboard-seen.json")
+    now = int(time.time())
+    seen = {}
+    if days:
+        previous = json.loads(dates.read_text()) if dates.exists() else {}
+        if not isinstance(previous, dict):
+            raise ValueError("Invalid history dates")
+        for key in rows:
+            start = previous.get(key)
+            seen[key] = start if type(start) is int and 0 < start <= now else now
     if action == "toggle":
         pins ^= {fingerprint(target, rows[target])}
     elif action == "wipe":
         subprocess.run(["cliphist", "wipe"], check=True)
         rows.clear()
-    elif action in ("delete", "trim"):
-        targets = [target] if action == "delete" else [
-            key for key, text in rows.items() if fingerprint(key, text) not in pins
-        ][50:]
+    elif action in ("delete", "trim", "expire"):
+        eligible = [key for key, text in rows.items() if fingerprint(key, text) not in pins]
+        targets = [target] if action == "delete" else eligible[50:]
+        if action == "expire":
+            targets = [key for key in eligible if days and now - seen[key] >= days * 86400]
         for key in targets:
             if key in rows:
                 subprocess.run(["cliphist", "delete"], input=(key + "\t\n").encode(), check=True)
@@ -56,6 +70,11 @@ def history(path, action="list", target=""):
     if action != "list":
         pins.intersection_update(fingerprint(k, v) for k, v in rows.items())
         save(path, pins)
+
+    if days:
+        save(dates, {key: seen[key] for key in rows})
+    elif action == "wipe":
+        dates.unlink(missing_ok=True)
 
     pinned, recent = [], []
     for key, text in rows.items():

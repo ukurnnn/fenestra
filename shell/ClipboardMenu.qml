@@ -35,6 +35,10 @@ PanelWindow {
         function toggle(): void { root.visible = !root.visible }
     }
 
+    readonly property int retentionDays: {
+        const raw = Quickshell.env("FENESTRA_CLIPBOARD_DAYS") || ""
+        return /^[1-9][0-9]{0,2}$/.test(raw) ? Number(raw) : 0
+    }
     property string pending: ""
     property bool failed: false
 
@@ -161,9 +165,10 @@ PanelWindow {
                 }
 
                 ActionLabel {
-                    visible: root.pending === "" && root.items.length > 50
-                    text: I18n.t("Оставить 50 + ★", "Keep 50 + ★")
-                    onTriggered: root.pending = "trim"
+                    visible: root.pending === "" && root.items.length > (root.retentionDays ? 0 : 50)
+                    text: root.retentionDays ? I18n.t("Старше %1 дн.", "Older than %1d").arg(root.retentionDays)
+                                             : I18n.t("Оставить 50 + ★", "Keep 50 + ★")
+                    onTriggered: root.pending = root.retentionDays ? "expire" : "trim"
                 }
 
                 ActionLabel {
