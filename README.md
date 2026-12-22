@@ -28,11 +28,11 @@
 
 ---
 
-## Fenestra 0.2.0
+## Fenestra 0.3.0
 
 [Latest release](https://github.com/ukurnnn/fenestra/releases/latest) · [Changelog](CHANGELOG.md) · [Update and rollback, keyboard commands, audit and roadmap](docs/FENESTRA-2.md)
 
-The 0.2.0 release incorporates the completed Fenestra 2.0 roadmap milestone; the release number follows the existing 0.1.0 tag.
+Arrange the desktop clock and resource widget on an optional snap grid, even along the bar and dock edges. Layout Studio now shows placement on the selected monitor. Capture Hub keeps the last successful result when you cancel a selection.
 
 ## 📸 Gallery
 

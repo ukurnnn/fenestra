@@ -119,6 +119,37 @@ class ReleaseLabels(unittest.TestCase):
         self.assertEqual(self.calls, [])
         self.assertEqual(result["release_tag"], "v0.2.0")
 
+    def test_tag_only_bundle_is_a_base_not_a_revision(self):
+        (self.shell / updates.RELEASE_BASE).write_text('{"tag":"v0.3.0"}')
+        (self.shell / updates.MARKER).write_text(B)
+
+        def unavailable(path):
+            raise updates.CheckError("network")
+
+        def head_only(path):
+            if path == "/commits?sha=master&per_page=1":
+                return [row(B)]
+            return unavailable(path)
+
+        offline = updates.check_with_release(self.shell, unavailable)
+        current = updates.check_with_release(self.shell, head_only)
+        for result in (offline, current):
+            self.assertEqual((result["installed_base"], result["installed_release"], result["remote_release"]),
+                             ("v0.3.0", "", ""))
+            self.assertFalse(result["release_checked"])
+            self.assertEqual(result["count"], 0)
+        self.assertEqual((offline["status"], current["status"]), ("error", "current"))
+        # Only a resolved published tag can upgrade this label to an exact release.
+        verified = updates.release_labels(current, self.shell, self.get)
+        self.assertEqual((verified["installed_release"], verified["remote_release"], verified["status"]),
+                         ("v0.3.0", "v0.3.0", "current"))
+
+    def test_malformed_bundle_is_not_release_provenance(self):
+        for content in ('{"tag":"not-a-version"}', '{"tag":"v0.3.0","revision":"bad"}'):
+            with self.subTest(content=content):
+                (self.shell / updates.RELEASE_BASE).write_text(content)
+                self.assertEqual(updates.bundled_release(self.shell), ("", ""))
+
     def test_malformed_remote_tag_is_not_used_to_form_url(self):
         result = updates.release_labels(self.result, self.shell, lambda path: {"tag_name":"../../fake", "draft":False, "prerelease":False})
         self.assertEqual((result["release_tag"], result["release_checked"], result["status"]), ("v0.2.0", False, "behind"))

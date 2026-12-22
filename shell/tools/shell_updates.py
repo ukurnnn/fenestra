@@ -163,9 +163,8 @@ def check(shell, get=fetch):
         return dict(result, status="error", error=code)
 
 
-def valid_release(tag, sha):
-    return (isinstance(tag, str) and len(tag) <= 32 and RELEASE_TAG.fullmatch(tag)
-            and isinstance(sha, str) and REVISION.fullmatch(sha))
+def valid_release_tag(tag):
+    return isinstance(tag, str) and len(tag) <= 32 and RELEASE_TAG.fullmatch(tag)
 
 
 def bundled_release(shell):
@@ -175,8 +174,13 @@ def bundled_release(shell):
         with (shell / RELEASE_BASE).open("rb") as fp:
             data = json.loads(fp.read(1024))
         tag, sha = data.get("tag"), data.get("revision")
-        if valid_release(tag, sha):
-            return tag, sha
+        if valid_release_tag(tag):
+            # A release commit cannot contain its own hash. A tag-only file
+            # supplies a base label, never an identity or an update target.
+            if "revision" not in data:
+                return tag, ""
+            if isinstance(sha, str) and REVISION.fullmatch(sha):
+                return tag, sha  # Legacy manifests with a known tag commit.
     except (OSError, UnicodeError, ValueError, AttributeError):
         pass
     return "", ""
@@ -190,8 +194,7 @@ def release_labels(result, shell, get=fetch):
         try:
             latest = get("/releases/latest")
             candidate = latest.get("tag_name") if isinstance(latest, dict) else None
-            if (not isinstance(candidate, str) or len(candidate) > 32
-                    or not RELEASE_TAG.fullmatch(candidate) or latest.get("draft") is not False
+            if (not valid_release_tag(candidate) or latest.get("draft") is not False
                     or latest.get("prerelease") is not False):
                 raise CheckError("response")
             # target_commitish can be a moving branch. Resolve the real tag to
