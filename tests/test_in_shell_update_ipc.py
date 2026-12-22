@@ -1,4 +1,10 @@
 import os
+import hashlib
+import io
+import shutil
+import tarfile
+import tempfile
+from unittest.mock import patch
 from pathlib import Path
 import unittest
 import test_in_shell_update as fixture
@@ -6,9 +12,50 @@ up = fixture.up
 
 @unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires isolated Wayland and qs")
 class RealUpdaterTests(unittest.TestCase):
-    setUp = fixture.UpdaterTests.setUp
     git = fixture.UpdaterTests.git
     run_update = fixture.UpdaterTests.run_update
+
+    def setUp(self):
+        self.synthetic_git = shutil.which("git") is None
+        if not self.synthetic_git:
+            fixture.UpdaterTests.setUp(self)
+            return
+        # The minimal Debian Wayland container lacks Git. Unit CI and the real
+        # Arch integration exercise actual Git; here emulate only Git's byte
+        # outputs, keeping archive validation, exchange, restart and rollback real.
+        tmp = tempfile.TemporaryDirectory(prefix="fenestra-updater-ipc-")
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.repo = self.base / "upstream"; self.repo.mkdir()
+        self.target = self.base / "config" / "quickshell"; self.target.parent.mkdir()
+        self.state = self.base / "state" / "update.json"
+        self.old, self.new = "a" * 40, "b" * 40
+        base = {".fenestra-revision": b"$Format:%H$\n", "BarConfig.qml": b"import QtQuick\nItem {}\n",
+                "LockScreen.qml": b"import Quickshell\nShellRoot {}\n"}
+        self.snapshots = {self.old: dict(base, **{"shell.qml": (fixture.MAIN + "// old\n").encode()}),
+                          self.new: dict(base, **{"shell.qml": (fixture.MAIN + "// new\n").encode()})}
+        def git_output(repo, *args, **kwargs):
+            action = args[0]
+            if action == "rev-parse": return (self.new + "\n").encode()
+            if action == "merge-base": return b""
+            if action == "ls-tree":
+                files = self.snapshots[args[2]]
+                return b"".join(b"100644 blob " + hashlib.sha1(f"blob {len(value)}\0".encode() + value).hexdigest().encode()
+                    + b"\tshell/" + name.encode() + b"\0" for name, value in files.items())
+            if action == "archive":
+                archive = next(a.split("=", 1)[1] for a in args if a.startswith("--output="))
+                revision = args[-2]
+                with tarfile.open(archive, "w") as tar:
+                    for name, value in self.snapshots[revision].items():
+                        if name == ".fenestra-revision": value = (revision + "\n").encode()
+                        member = tarfile.TarInfo("shell/" + name); member.size = len(value); member.mode = 0o644
+                        tar.addfile(member, io.BytesIO(value))
+                return b""
+            raise AssertionError(args)
+        patcher = patch.object(up, "git", git_output); patcher.start(); self.addCleanup(patcher.stop)
+        up.extract_snapshot(self.repo, self.old, self.base / "old.tar", self.target)
+        (self.target / "bar-config.json").write_text('{"position":"left"}')
+        self.rec = {"operation":"1234567890123", "phase":"idle"}
     # Only the actual restart scenario is duplicated in Wayland CI.
     require_exchange = fixture.UpdaterTests.require_exchange
 
@@ -43,10 +90,13 @@ class RealUpdaterTests(unittest.TestCase):
         bus = os.environ.get("DBUS_SESSION_BUS_ADDRESS", "")
         if runtime == login or (runtime / display).resolve().parent != runtime or not bus or f"{login}/bus" in bus:
             self.skipTest("requires private compositor and bus")
-        (self.repo / "shell/shell.qml").write_text("not valid QML !!!")
-        self.git("add", "."); self.git("commit", "-qm", "broken")
-        self.new = self.git("rev-parse", "HEAD").strip()
-        self.git("update-ref", "refs/remotes/origin/master", self.new)
+        if self.synthetic_git:
+            self.snapshots[self.new]["shell.qml"] = b"not valid QML !!!"
+        else:
+            (self.repo / "shell/shell.qml").write_text("not valid QML !!!")
+            self.git("add", "."); self.git("commit", "-qm", "broken")
+            self.new = self.git("rev-parse", "HEAD").strip()
+            self.git("update-ref", "refs/remotes/origin/master", self.new)
         shell = up.Shell(self.target)
         def cleanup():
             try: shell.stop_new()
