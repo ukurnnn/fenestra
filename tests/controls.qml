@@ -101,11 +101,11 @@ ShellRoot {
                     Theme.matugenColors = ({ bg: "#fafafa", fg: "#20242b", fgMuted: "#535864",
                                              surface: "#eeeeee", surface1: "#dddddd", accent: "#193968" })
                 if (step === 96) {
-                    FontConfig.family = "FiraCode Nerd Font"
+                    FontConfig.savedFamily = "FiraCode Nerd Font"
                     Theme.matugenColors = ({ bg: "#707070", fg: "#808080", fgMuted: "#777777",
                                              surface: "#767676", surface1: "#787878", accent: "#797979" })
                 }
-                FontConfig.scale = step % 8 >= 4 ? FontConfig.maxScale : 1
+                FontConfig.savedScale = step % 8 >= 4 ? FontConfig.maxScale : 1
                 I18n.language = step % 4 ? "en" : "ru"
                 step++
                 return

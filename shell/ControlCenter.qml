@@ -849,20 +849,47 @@ PanelWindow {
     }
     // Only palettes with ready-to-use color values can be previewed without
     // running Matugen or writing its configuration.
+    // These optional Studio variants use the named palettes' fixed swatches.
+    // The existing Colors page still generates its seed-based variants.
+    readonly property var studioPaletteVariants: ({
+        "nord": {"bg":"#2e3440","surface":"#3b4252","surface1":"#434c5e","overlay":"#4c566a","fg":"#eceff4","fgMuted":"#d8dee9","accent":"#88c0d0","accent2":"#81a1c1","green":"#a3be8c","yellow":"#ebcb8b","orange":"#d08770","red":"#bf616a","mauve":"#b48ead","pink":"#b48ead","teal":"#8fbcbb","sky":"#8fbcbb"},
+        "rose-pine": {"bg":"#191724","surface":"#1f1d2e","surface1":"#26233a","overlay":"#524f67","fg":"#e0def4","fgMuted":"#908caa","accent":"#c4a7e7","accent2":"#eb6f92","green":"#9ccfd8","yellow":"#f6c177","orange":"#f6c177","red":"#eb6f92","mauve":"#c4a7e7","pink":"#eb6f92","teal":"#31748f","sky":"#9ccfd8"},
+        "catppuccin-latte": {"bg":"#eff1f5","surface":"#e6e9ef","surface1":"#dce0e8","overlay":"#9ca0b0","fg":"#4c4f69","fgMuted":"#6c6f85","accent":"#1e66f5","accent2":"#8839ef","green":"#40a02b","yellow":"#df8e1d","orange":"#fe640b","red":"#d20f39","mauve":"#8839ef","pink":"#ea76cb","teal":"#179299","sky":"#04a5e5"},
+        "solarized-light": {"bg":"#fdf6e3","surface":"#eee8d5","surface1":"#e7e1d1","overlay":"#93a1a1","fg":"#073642","fgMuted":"#586e75","accent":"#268bd2","accent2":"#2aa198","green":"#657b00","yellow":"#876500","orange":"#cb4b16","red":"#dc322f","mauve":"#6c71c4","pink":"#d33682","teal":"#2aa198","sky":"#268bd2"}
+    })
     readonly property var studioPalettes: colorPresets.filter(preset => preset.kind === "custom" && preset.palette)
+        .concat(colorPresets.filter(preset => root.studioPaletteVariants[preset.id])
+            .map(preset => Object.assign({}, preset, { palette: root.studioPaletteVariants[preset.id] })))
     readonly property bool studioEditable: visible && currentPage === "studio"
         && !studioPending && !themeApplyBusy && !settingsBusy
     property var studioPending: null
     property bool studioSaveFailed: false
 
-    function stageStudioPreview(style, presetId) {
+    function stageStudioPreview(changes) {
         if (!root.studioEditable) return
+        const draft = Theme.studioDraft || {}
+        const style = changes.style ?? draft.style
+        const font = changes.font ?? draft.font
+        const scale = changes.fontScale ?? draft.fontScale
+        const presetId = changes.presetId ?? draft.preset?.id
         const preset = root.studioPalettes.find(entry => entry.id === presetId) ?? null
         const nextStyle = (style === "glass" || style === "classic" || style === "material")
             && style !== Theme.uiStyle ? style : ""
-        const nextPreset = preset?.id !== root.activeColorPreset ? preset : null
+        // Matugen may have produced a different palette with the same preset ID.
+        const nextPreset = preset && Object.keys(preset.palette)
+            .some(key => String(preset.palette[key]).toLowerCase()
+                !== String(Theme.matugenColors[key] || "").toLowerCase()) ? preset : null
+        const nextFont = FontConfig.isValidFamily(font) && font !== FontConfig.savedFamily ? font : ""
+        const nextScale = scale !== null && scale !== undefined && scale !== FontConfig.savedScale
+            ? FontConfig.clampScale(scale) : null
         root.studioSaveFailed = false
-        Theme.studioDraft = nextStyle || nextPreset ? { style: nextStyle, preset: nextPreset } : null
+        Theme.studioDraft = nextStyle || nextPreset || nextFont || nextScale !== null
+            ? { style: nextStyle, preset: nextPreset, font: nextFont, fontScale: nextScale } : null
+    }
+
+    function commitStudioStyleAndFont(draft) {
+        if (draft.style) Theme.setUiStyle(draft.style)
+        FontConfig.setAppearance(draft.font, draft.fontScale)
     }
 
     function discardStudioPreview() {
@@ -874,7 +901,7 @@ PanelWindow {
         if (!root.studioEditable || !Theme.studioDraft) return
         const draft = Theme.studioDraft
         if (!draft.preset) {
-            if (draft.style) Theme.setUiStyle(draft.style)
+            root.commitStudioStyleAndFont(draft)
             root.discardStudioPreview()
             return
         }
@@ -895,7 +922,7 @@ PanelWindow {
             Theme.loadMatugenText(JSON.stringify(draft.preset.palette), false)
             root.activeColorPreset = draft.preset.id
             root.saveColorPresets()
-            if (draft.style) Theme.setUiStyle(draft.style)
+            root.commitStudioStyleAndFont(draft)
             Theme.reloadMatugenColors()
             root.studioPending = null
             root.discardStudioPreview()

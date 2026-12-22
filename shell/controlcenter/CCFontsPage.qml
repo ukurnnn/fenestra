@@ -291,7 +291,7 @@ Flickable {
                 cursorShape: Qt.PointingHandCursor
                 function applyFrom(x) {
                     var f = Math.max(0, Math.min(1, x / sizeSlider.width))
-                    FontConfig.scale = FontConfig.minScale + f * (FontConfig.maxScale - FontConfig.minScale)
+                    FontConfig.setScaleDuringDrag(FontConfig.minScale + f * (FontConfig.maxScale - FontConfig.minScale))
                 }
                 // Preview continuously, persist the final scale once per gesture.
                 onPressed: (mouse) => applyFrom(mouse.x)

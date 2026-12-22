@@ -16,7 +16,7 @@ Flickable {
     readonly property var actions: [cancelTile, applyTile]
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: studio
-        groups: [styleGrid, paletteGrid, studio.actions]
+        groups: [styleGrid, paletteGrid, fontGrid, scaleGrid, studio.actions]
     }
 
     anchors.fill: parent
@@ -110,7 +110,7 @@ Flickable {
                 active: Theme.renderStyle === modelData.id
                 text: modelData.label
                 icon: modelData.icon
-                onClicked: studio.cc.stageStudioPreview(modelData.id, studio.paletteChoice)
+                onClicked: studio.cc.stageStudioPreview({ style: modelData.id })
             }
         }
 
@@ -135,7 +135,7 @@ Flickable {
                 keyboardFocused: studio.gridNavigation.isFocused(paletteGrid, index)
                 active: studio.paletteChoice === modelData.id
                 text: modelData.name
-                onClicked: studio.cc.stageStudioPreview(Theme.renderStyle, modelData.id)
+                onClicked: studio.cc.stageStudioPreview({ presetId: modelData.id })
             }
         }
 
@@ -143,6 +143,56 @@ Flickable {
             text: I18n.t("Цвета от обоев, остальные пресеты и импорт доступны в «Цветах».",
                          "Wallpaper colors, other presets and import are available in Colors.")
             color: studio.cc.detailInk
+        }
+
+        StudioText {
+            text: I18n.t("Шрифт интерфейса", "Interface font") + " · Aa Бб 0123"
+            font.bold: true
+        }
+
+        CCTileGrid {
+            id: fontGrid
+            width: parent.width
+            minTileWidth: Math.round(110 * FontConfig.scale)
+            maxColumns: 3
+            tileHeight: Math.max(42, Math.round(50 * FontConfig.scale))
+            model: FontConfig.availableFonts
+            tileDelegate: CCTile {
+                required property var modelData
+                required property int index
+                Layout.preferredWidth: fontGrid.tileWidth
+                Layout.preferredHeight: fontGrid.tileHeight
+                enabled: studio.cc.studioEditable
+                keyboardFocused: studio.gridNavigation.isFocused(fontGrid, index)
+                active: FontConfig.family === modelData.family
+                text: modelData.label
+                onClicked: studio.cc.stageStudioPreview({ font: modelData.family })
+            }
+        }
+
+        StudioText {
+            text: I18n.t("Масштаб интерфейса", "Interface scale") + " · " + Math.round(FontConfig.scale * 100) + "%"
+            font.bold: true
+        }
+
+        CCTileGrid {
+            id: scaleGrid
+            width: parent.width
+            minTileWidth: Math.round(70 * FontConfig.scale)
+            maxColumns: 5
+            tileHeight: Math.max(42, Math.round(44 * FontConfig.scale))
+            model: [0.85, 1, 1.15, 1.3, 1.5]
+            tileDelegate: CCTile {
+                required property real modelData
+                required property int index
+                Layout.preferredWidth: scaleGrid.tileWidth
+                Layout.preferredHeight: scaleGrid.tileHeight
+                enabled: studio.cc.studioEditable
+                keyboardFocused: studio.gridNavigation.isFocused(scaleGrid, index)
+                active: Math.abs(FontConfig.scale - modelData) < 0.001
+                text: Math.round(modelData * 100) + "%"
+                onClicked: studio.cc.stageStudioPreview({ fontScale: modelData })
+            }
         }
 
         RowLayout {

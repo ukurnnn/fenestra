@@ -99,9 +99,9 @@ Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "m
 
 ### Theme Studio
 
-Open **Control Center → Theme → Theme Studio**, run `qs ipc call controlcenter open studio`, or type `: theme studio` in the launcher. Choose one of the three interface styles or a built-in palette with ready-to-use colors. The shell's own panels and bar show the changes live; the existing wallpaper does not change.
+Open **Control Center → Theme → Theme Studio**, run `qs ipc call controlcenter open studio`, or type `: theme studio` in the launcher. Choose an interface style, a built-in palette, a font, or an interface scale up to 150%. Studio includes fixed palettes for Stone Trio, Kanagawa, Nord, Rosé Pine, Catppuccin Latte, and Solarized Light; these can differ from Matugen-generated variants in Colors. The shell's own panels and bar show the changes live; the existing wallpaper does not change.
 
-**Apply** keeps the selected appearance. **Cancel**, **Esc**, switching to another Control Center page, and closing the panel discard the unapplied preview. The **Colors** page still handles Matugen and wallpaper-derived colors, other presets, and import/export. Font and animation settings are not part of this preview.
+**Apply** keeps the selected appearance. **Cancel**, **Esc**, switching to another Control Center page, and closing the panel discard the unapplied preview. The **Colors** page still handles Matugen and wallpaper-derived colors, other presets, and import/export. Missing fonts use the normal Qt fallback. Animation settings remain outside the preview.
 
 ### Liquid Glass
 

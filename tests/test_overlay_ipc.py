@@ -152,7 +152,7 @@ class OverlayIpcTests(unittest.TestCase):
                         # until the user activates Apply.
                         config_paths = {
                             key: shell / key for key in ("ui-style.json", "matugen-colors.json",
-                                                         "color-presets.json")
+                                                         "color-presets.json", "font-config.json")
                         }
 
                         def wait_until(predicate):
@@ -177,6 +177,28 @@ class OverlayIpcTests(unittest.TestCase):
                             self.assertEqual(call("style", "current"), "glass")
                             self.assertEqual(config_bytes(), baseline)
 
+                        def stage_font_and_scale():
+                            # At 100%, the six built-in palettes plus Current run
+                            # across three rows, then come the Font and Scale grids.
+                            keys("-s", "150", "-k", "Down", "-k", "Down", "-k", "Down",
+                                 "-k", "Right", "-k", "Return", "-k", "End", "-k", "Up",
+                                 "-k", "Right", "-k", "Right", "-k", "Right", "-k", "Right",
+                                 "-k", "Return", "-s", "200")
+                            self.assertEqual(config_bytes(), baseline)
+
+                        def studio_frame(scale):
+                            output = os.getenv("FENESTRA_TEST_STUDIO_FRAMES")
+                            if not output:
+                                return None
+                            path = Path(output) / f"theme-studio-{scale}.png"
+                            path.parent.mkdir(parents=True, exist_ok=True)
+                            subprocess.run(["grim", str(path)], env=env, check=True,
+                                           capture_output=True, timeout=5)
+                            data = path.read_bytes()
+                            self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+                            self.assertGreater(len(data), 10_000)
+                            return data
+
                         call("style", "set", "glass")
                         wait_until(lambda: current_style_file() == "glass")
                         # Allow existing default config initialization to settle.
@@ -184,7 +206,14 @@ class OverlayIpcTests(unittest.TestCase):
                         baseline = config_bytes()
                         assert_settings_route(": theme studio", "studio")
                         stage_material_and_palette()
-                        keys("-s", "150", "-k", "End", "-k", "Left", "-k", "Return", "-s", "100")
+                        frame100 = studio_frame(100)
+                        stage_font_and_scale()
+                        # Bring the action row on-screen at the larger preview size.
+                        keys("-s", "150", "-k", "End", "-s", "200")
+                        frame150 = studio_frame(150)
+                        if frame100 is not None:
+                            self.assertNotEqual(frame100, frame150)
+                        keys("-s", "150", "-k", "Left", "-k", "Return", "-s", "100")
                         wait_until(lambda: call("style", "effective") == "glass")
                         state(False, True)
                         self.assertEqual(config_bytes(), baseline)
@@ -211,8 +240,13 @@ class OverlayIpcTests(unittest.TestCase):
 
                         call("controlcenter", "open", "studio")
                         stage_material_and_palette()
+                        stage_font_and_scale()
                         keys("-s", "150", "-k", "End", "-k", "Return", "-s", "100")
                         wait_until(lambda: current_style_file() == "material")
+                        wait_until(lambda: config_bytes()["font-config.json"] != baseline["font-config.json"])
+                        font = json.loads(config_paths["font-config.json"].read_text())
+                        self.assertEqual(font["family"], "FiraCode Nerd Font")
+                        self.assertEqual(font["scale"], 1.5)
                         wait_until(lambda: config_bytes()["color-presets.json"] != baseline["color-presets.json"])
                         self.assertEqual(call("style", "current"), "material")
                         self.assertEqual(call("style", "effective"), "material")

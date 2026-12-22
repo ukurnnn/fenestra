@@ -20,13 +20,15 @@ Scope {
     readonly property string defaultFamily: "JetBrainsMono Nerd Font"
 
     // Активное семейство шрифта всего интерфейса.
-    property string family: defaultFamily
+    property string savedFamily: defaultFamily
+    readonly property string family: Theme.studioDraft?.font || root.savedFamily
 
     // Глобальный масштаб шрифта (множитель ко всем font.pixelSize).
     readonly property real minScale: 0.8
     readonly property real maxScale: 1.5
     readonly property var scalePresets: [0.9, 1.0, 1.1, 1.25]
-    property real scale: 1.0
+    property real savedScale: 1.0
+    readonly property real scale: Theme.studioDraft?.fontScale ?? root.savedScale
 
     function clampScale(v) {
         var s = Number(v)
@@ -47,17 +49,29 @@ Scope {
     }
 
     function setFamily(f) {
-        if (isValidFamily(f)) { root.family = f; save() }
+        if (isValidFamily(f)) { root.savedFamily = f; save() }
     }
 
     function setScale(v) {
         var s = clampScale(v)
-        if (s !== root.scale) { root.scale = s; save() }
+        if (s !== root.savedScale) { root.savedScale = s; save() }
+    }
+
+    // The existing Fonts slider persists on release, not on every move.
+    function setScaleDuringDrag(v) { root.savedScale = clampScale(v) }
+
+    function setAppearance(f, scale) {
+        const nextFamily = root.isValidFamily(f) ? f : root.savedFamily
+        const nextScale = scale === null || scale === undefined ? root.savedScale : clampScale(scale)
+        if (nextFamily === root.savedFamily && nextScale === root.savedScale) return
+        root.savedFamily = nextFamily
+        root.savedScale = nextScale
+        root.save()
     }
 
     function reset() {
-        root.family = defaultFamily
-        root.scale = 1.0
+        root.savedFamily = defaultFamily
+        root.savedScale = 1.0
         save()
     }
 
@@ -81,17 +95,17 @@ Scope {
             let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
             if (obj.family !== undefined) {
-                if (root.isValidFamily(obj.family)) root.family = obj.family
+                if (root.isValidFamily(obj.family)) root.savedFamily = obj.family
                 else root._configSanitized = true
             }
             if (obj.scale !== undefined) {
                 let s = Number(obj.scale)
-                if (!isNaN(s) && s >= root.minScale && s <= root.maxScale) root.scale = s
+                if (!isNaN(s) && s >= root.minScale && s <= root.maxScale) root.savedScale = s
                 else root._configSanitized = true
             }
             if (fromDefault) {
                 root._loadedFromDefault = true
-                if (root.family !== root.defaultFamily) root.save()
+                if (root.savedFamily !== root.defaultFamily) root.save()
             } else if (root._configSanitized) {
                 root.save()
             }
@@ -114,7 +128,7 @@ Scope {
             var txt = cfgFile.text()
             if (!root.applyConfigText(txt, false)) {
                 ConfigGuard.reportBroken("font-config.json", txt)
-                root.family = root.defaultFamily
+                root.savedFamily = root.defaultFamily
             } else if (root._configSanitized) {
                 ConfigGuard.reportSanitized("font-config.json")
             }
@@ -122,7 +136,7 @@ Scope {
 
         onLoadFailed: function(error) {
             ensureDir.running = true
-            root.family = root.defaultFamily
+            root.savedFamily = root.defaultFamily
         }
 
         onFileChanged: cfgFile.reload()
@@ -134,7 +148,7 @@ Scope {
     }
 
     function save() {
-        const obj = { configVersion: root.configVersion, family: root.family, scale: root.scale }
+        const obj = { configVersion: root.configVersion, family: root.savedFamily, scale: root.savedScale }
         cfgFile.setText(JSON.stringify(obj, null, 2) + "\n")
     }
 }
