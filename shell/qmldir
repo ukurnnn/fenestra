@@ -3,6 +3,8 @@ singleton I18n 1.0 I18n.qml
 singleton ConfigGuard 1.0 ConfigGuard.qml
 singleton Dependencies 1.0 Dependencies.qml
 singleton NiriService 1.0 NiriService.qml
+singleton CompositorService 1.0 CompositorService.qml
+singleton HyprlandService 1.0 HyprlandService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton ScreenshotService 1.0 ScreenshotService.qml
 PanelPlacement 1.0 PanelPlacement.qml

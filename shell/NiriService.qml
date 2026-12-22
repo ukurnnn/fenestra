@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "WorkspaceOverviewModel.js" as OverviewModel
+import "CompositorEnvironment.js" as Env
 
 Item {
     id: root
@@ -43,7 +44,9 @@ Item {
 
     // Niri sends the complete workspace/window/layout snapshots on every connection.
     // Separate CLI queries can finish later and overwrite newer stream deltas.
-    readonly property string socketPath: Quickshell.env("NIRI_SOCKET") || ""
+    readonly property string socketPath: Env.select(Quickshell.env("XDG_CURRENT_DESKTOP"), Quickshell.env("NIRI_SOCKET"),
+                                                     Quickshell.env("XDG_RUNTIME_DIR"), Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")) === "niri"
+            ? Quickshell.env("NIRI_SOCKET") : ""
     property bool streamConnected: false
     property int retryDelay: 1000
 
