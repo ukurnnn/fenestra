@@ -157,6 +157,7 @@ ShellRoot {
         exclusiveZone: BarConfig.vertical ? BarConfig.panelThickness : (BarConfig.style === "full" ? 40 : 48)
 
         BackgroundEffect.blurRegion: Region {
+            Region { item: Theme.glassEnabled && Theme.glassBlur && overflowBackground.visible ? overflowBackground : null; radius: overflowBackground.radius }
             Region { item: BarConfig.vertical && Theme.glassEnabled && Theme.glassBlur ? (sideRailLoader.item?.backgroundItem?.visible ? sideRailLoader.item.backgroundItem : sideRailLoader.item) : null; radius: 16 }
             Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && dynamicBar.visible ? dynamicBar : null; radius: dynamicBar.radius }
@@ -187,6 +188,21 @@ ShellRoot {
             power: powerIsland
         })
 
+        function sectionWidth(section, gap) {
+            const ids = BarConfig.visibleOrder(section)
+            return ids.reduce((sum, id) => sum + (moduleItems[id]?.width || 0), 0)
+                   + Math.max(0, ids.length - 1) * gap
+        }
+        readonly property real horizontalGap: BarConfig.style === "islands" ? 6 : 0
+        readonly property real sectionLeftWidth: sectionWidth("left", horizontalGap)
+        readonly property real sectionCenterWidth: sectionWidth("center", horizontalGap)
+        readonly property real sectionRightWidth: sectionWidth("right", horizontalGap)
+        readonly property real totalModuleWidth: sectionLeftWidth + sectionCenterWidth + sectionRightWidth
+        readonly property bool horizontalOverflow: !BarConfig.vertical && width > 0
+            && (BarConfig.style === "dynamic"
+                ? sectionCenterWidth + 2 * (16 + Math.max(sectionLeftWidth, sectionRightWidth + dynamicActivities.implicitWidth)) > width
+                : totalModuleWidth + 2 * (8 + horizontalGap) > width)
+
         function resetItemAnchors(item) {
             item.leftIsland = null
             item.rightIsland = null
@@ -210,6 +226,7 @@ ShellRoot {
             var itemIds = Object.keys(moduleItems)
 
             if (BarConfig.vertical) {
+                if (dynamicActivities.parent !== dynamicRightRow) dynamicActivities.parent = dynamicRightRow
                 for (const id of itemIds) {
                     const item = moduleItems[id]
                     if (!item) continue
@@ -219,6 +236,30 @@ ShellRoot {
                 }
                 return
             }
+
+            if (horizontalOverflow) {
+                // Compact fall-back for small displays / high DPI: retain every
+                // module in an ordered scroll row, rather than overlaying sections.
+                for (const id of itemIds) {
+                    const item = moduleItems[id]
+                    if (!item) continue
+                    resetItemAnchors(item)
+                    item.parent = mainPanel.contentItem
+                    item.visible = false
+                }
+                for (const section of ["left", "center", "right"]) {
+                    for (const id of BarConfig.visualOrder(section)) {
+                        const item = moduleItems[id]
+                        if (!item) continue
+                        item.parent = overflowRow
+                        item.visible = true
+                    }
+                }
+                if (style === "dynamic") dynamicActivities.parent = overflowRow
+                else dynamicActivities.parent = dynamicRightRow
+                return
+            }
+            if (dynamicActivities.parent !== dynamicRightRow) dynamicActivities.parent = dynamicRightRow
 
             if (style === "dynamic") {
                 // Один центрированный остров. Секции раскладываются как в
@@ -302,7 +343,11 @@ ShellRoot {
                         } else {
                             item.x = Qt.binding(() => {
                                 const total = order.reduce((sum, key) => sum + moduleItems[key].width, 0)
-                                return Math.round((mainPanel.width - total - gap * (order.length - 1)) / 2)
+                                const own = total + gap * Math.max(0, order.length - 1)
+                                const desired = (mainPanel.width - own) / 2
+                                const minX = edgeMargin + mainPanel.sectionLeftWidth + gap
+                                const maxX = mainPanel.width - edgeMargin - mainPanel.sectionRightWidth - gap - own
+                                return Math.round(Math.max(minX, Math.min(maxX, desired)))
                             })
                         }
                     }
@@ -322,6 +367,7 @@ ShellRoot {
         }
 
         Component.onCompleted: Qt.callLater(applyBarLayout)
+        onHorizontalOverflowChanged: Qt.callLater(applyBarLayout)
         Connections {
             target: BarConfig
             function onStyleChanged() { mainPanel.applyBarLayout() }
@@ -375,6 +421,63 @@ ShellRoot {
         }
 
         GlassSurface {
+            id: overflowBackground
+            anchors.fill: parent
+            visible: mainPanel.horizontalOverflow && BarConfig.style === "dynamic"
+            radius: 20
+            base: Theme.glassIsland
+            edge: Theme.glassEdge
+            highlight: true
+            borderWidth: 1
+            z: -1
+        }
+        Flickable {
+            id: overflowFlick
+            visible: mainPanel.horizontalOverflow
+            x: 18
+            width: parent.width - 36
+            height: parent.height
+            contentHeight: height
+            contentWidth: Math.max(width, overflowRow.implicitWidth)
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Row {
+                id: overflowRow
+                x: Math.max(0, (overflowFlick.width - implicitWidth) / 2)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: mainPanel.horizontalGap
+            }
+        }
+        Repeater {
+            model: [-1, 1]
+            delegate: Rectangle {
+                required property int modelData
+                visible: mainPanel.horizontalOverflow
+                x: modelData < 0 ? 0 : mainPanel.width - width
+                anchors.verticalCenter: parent.verticalCenter
+                width: 18
+                height: 32
+                radius: 8
+                color: arrowHover.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                opacity: (modelData < 0 ? overflowFlick.contentX > 0
+                    : overflowFlick.contentX < overflowFlick.contentWidth - overflowFlick.width) ? 1 : 0.3
+                Text {
+                    anchors.centerIn: parent
+                    text: parent.modelData < 0 ? "‹" : "›"
+                    color: Theme.fg
+                    font.pixelSize: 20
+                }
+                MouseArea {
+                    id: arrowHover
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    hoverEnabled: true
+                    onClicked: overflowFlick.contentX = Math.max(0, Math.min(overflowFlick.contentWidth - overflowFlick.width, overflowFlick.contentX + parent.modelData * Math.max(80, overflowFlick.width / 2)))
+                }
+            }
+        }
+
+        GlassSurface {
             id: monoBarBg
             anchors.left: parent.left
             anchors.right: parent.right
@@ -411,7 +514,7 @@ ShellRoot {
         // ширина симметрично следует за заполнением в обе стороны.
         GlassSurface {
             id: dynamicBar
-            readonly property bool active: !BarConfig.vertical && BarConfig.style === "dynamic"
+            readonly property bool active: !BarConfig.vertical && !mainPanel.horizontalOverflow && BarConfig.style === "dynamic"
             readonly property real contentWidth: dynamicLeftRow.implicitWidth
                                                   + dynamicCenterRow.implicitWidth
                                                   + dynamicRightRow.implicitWidth
@@ -441,7 +544,7 @@ ShellRoot {
             borderWidth: 1
             animateColor: false
             // Keep the Row measurable even if every optional module is hidden.
-            visible: !BarConfig.vertical && (active || (hasContent && dropShift > -(height + 11)))
+            visible: !BarConfig.vertical && !mainPanel.horizontalOverflow && (active || (hasContent && dropShift > -(height + 11)))
             z: -1
 
             Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
