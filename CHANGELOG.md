@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Exporting settings and themes, launching helpers and loading packaged defaults now work from checkout paths containing spaces, `%` or `#`.
 - A revision check requested while an update finishes is replayed automatically after its lock is released.
 - Arch dependency resolution stops safely if repository metadata cannot resolve core packages, instead of treating them as AUR candidates; diagnostic and starter-app checks also distinguish runtime requirements from optional tools.
+- Stop polling an empty desktop application catalog after the bounded startup retry budget, while still accepting applications added later.
 
 ## [0.2.0] - 2026-12-22
 
