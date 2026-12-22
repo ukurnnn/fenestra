@@ -235,3 +235,7 @@ keeps the numbers and highlights the selected tab at its inside edge. All modes 
 live Niri events and the same workspace IDs; changing appearance never moves a window.
 The selection (`workspaceStyle` in `bar-config.json`) works at all four bar edges and is
 included in settings exports and profiles. Older settings default to `pills`.
+
+The active workspace marker flows between stable hit targets on every bar edge. The
+leading and trailing edges settle independently, including during rapid reversals.
+The existing interface-animation switch also disables workspace motion.

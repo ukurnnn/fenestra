@@ -10,6 +10,12 @@ Item {
     required property bool occupied
     required property bool urgent
     property string workspaceName: ""
+    property string workspaceKey: String(workspaceIndex)
+    property string outputName: ""
+    property WorkspaceFlow flow: null
+    readonly property bool sharedActive: !!flow && current && flow.hasTarget && (flow.targetKey === workspaceKey || flow.targetOutput === outputName)
+    readonly property bool selectedInk: flow ? (current && !sharedActive || flow.covers(cell)) : current
+    readonly property color markerInk: flow && flow.covers(cell) ? Theme.readableInk(Theme.accentInk, flow.selectionColor) : activeInk
     property string variant: BarConfig.workspaceStyle
     property string edge: BarConfig.position
     property bool interactive: true
@@ -20,13 +26,13 @@ Item {
     readonly property bool pills: !beads && !tabs
     readonly property color stateColor: urgent ? Theme.red : Theme.accent
     readonly property real uiScale: FontConfig.scale
-    readonly property int numberSize: Math.round((vertical ? 11 : current ? 13 : 12) * uiScale)
+    readonly property int numberSize: Math.round((vertical ? 11 : flow ? 12 : current ? 13 : 12) * uiScale)
     readonly property color activeInk: Theme.readableInk(Theme.accentInk, stateColor)
     signal activated()
 
     implicitWidth: vertical ? Math.max(12, Math.min(railWidth, Math.round(36 * uiScale)))
-        : beads ? Math.round((current ? 30 : 22) * uiScale)
-        : Math.max(current && pills ? 36 : 26, Math.ceil(numMetrics.advanceWidth) + 2)
+        : beads ? Math.round((flow ? 22 : current ? 30 : 22) * uiScale)
+        : Math.max(!flow && current && pills ? 36 : 26, Math.ceil(flow ? stableMetrics.advanceWidth : numMetrics.advanceWidth) + 2)
     implicitHeight: vertical ? Math.round((beads ? 22 : 26) * uiScale) : 26
     width: implicitWidth
     height: implicitHeight
@@ -51,21 +57,34 @@ Item {
         font.pixelSize: cell.numberSize
         font.bold: cell.current
     }
-    Behavior on implicitWidth { enabled: Theme.motionEnabled && cell.interactive; NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+    TextMetrics { id: stableMetrics; text: numMetrics.text; font.family: FontConfig.family; font.pixelSize: cell.numberSize; font.bold: true }
+    onCurrentChanged: if (flow) flow.schedule()
+    onWidthChanged: if (flow) flow.schedule()
+    onHeightChanged: if (flow) flow.schedule()
+    Behavior on implicitWidth { enabled: Theme.motionEnabled && cell.interactive && !cell.flow; NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
     Rectangle {
-        anchors.fill: parent
+        parent: cell.flow ? cell.flow.backgroundLayer : cell
+        x: cell.flow ? cell.x : 0
+        y: cell.flow ? cell.y : 0
+        width: cell.width; height: cell.height
+        visible: cell.visible
         radius: cell.pills ? height / 2 : 5
-        color: cell.pills && cell.current ? cell.stateColor
+        color: cell.pills && cell.current && !cell.sharedActive ? cell.stateColor
             : hit.containsMouse ? Theme.chipFillHover : cell.pills ? Theme.chipFill : "transparent"
+    }
+    Rectangle {
+        anchors.fill: parent
+        color: "transparent"
+        radius: cell.pills ? height / 2 : 5
         border.width: cell.activeFocus || (cell.pills && cell.urgent) ? 2 : 0
-        border.color: cell.activeFocus ? (cell.pills && cell.current ? cell.activeInk : Theme.accent) : Theme.red
+        border.color: cell.activeFocus ? (cell.pills && cell.selectedInk ? cell.markerInk : Theme.accent) : Theme.red
     }
 
     // Beads: an elongated selection, a solid occupied bead, a hollow vacant bead.
     Rectangle {
         id: bead
-        visible: cell.beads
+        visible: cell.beads && !cell.sharedActive
         anchors.centerIn: parent
         readonly property real diameter: Math.round(8 * cell.uiScale)
         readonly property real length: Math.min(cell.vertical ? cell.height - 4 : cell.width - 4, Math.round(22 * cell.uiScale))
@@ -82,6 +101,11 @@ Item {
         }
     }
 
+    Rectangle {
+        anchors.centerIn: parent
+        visible: cell.beads && cell.sharedActive && cell.occupied && !cell.flow.moving
+        width: 3; height: 3; radius: 2; color: cell.activeInk
+    }
     Text {
         visible: !cell.beads
         anchors.centerIn: parent
@@ -91,7 +115,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         font: numMetrics.font
-        color: cell.pills && cell.current ? cell.activeInk : cell.urgent ? Theme.red : Theme.fg
+        color: cell.pills && cell.selectedInk ? cell.markerInk : cell.urgent ? Theme.red : Theme.fg
     }
     Rectangle {
         visible: cell.pills && cell.occupied
@@ -99,13 +123,13 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: cell.vertical ? 2 : 3
         width: cell.vertical ? 3 : 4; height: width; radius: width / 2
-        color: cell.current ? cell.activeInk : cell.stateColor
+        color: cell.selectedInk ? cell.markerInk : cell.stateColor
     }
 
     // Tabs: the accent faces the desk, like a page tab on the screen edge.
     // Occupied but inactive workspaces retain a short centered notch.
     Rectangle {
-        visible: cell.tabs && (cell.current || cell.urgent || cell.occupied)
+        visible: cell.tabs && !cell.sharedActive && (cell.current || cell.urgent || cell.occupied)
         readonly property real longSide: cell.vertical ? cell.height : cell.width
         readonly property real span: Math.min(longSide - 4, (cell.current || cell.urgent ? 21 : 6) * cell.uiScale)
         width: cell.vertical ? 3 : span

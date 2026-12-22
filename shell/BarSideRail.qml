@@ -129,17 +129,28 @@ Item {
         borderWidth: BarConfig.style === "islands" ? 1 : 0
         highlight: BarConfig.style === "islands"
         animateColor: false
+        WorkspaceFlow {
+            id: sideWorkspaceFlow
+            anchors.fill: list
+            source: workspaceRepeater
+            positioner: list
+            screenName: rail.panelWindow.screen?.name ?? ""
+        }
         Column {
             id: list
             anchors.centerIn: parent
             spacing: 4
             Repeater {
+                id: workspaceRepeater
                 model: NiriService.allWorkspaces.filter(w => !rail.panelWindow.screen?.name || w.output === rail.panelWindow.screen.name)
                 delegate: WorkspaceIndicator {
                     required property var modelData
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.horizontalCenter: list.horizontalCenter
                     railWidth: tile.width - 8
                     workspaceIndex: modelData.idx
+                    workspaceKey: String(modelData.id)
+                    outputName: modelData.output || ""
+                    flow: sideWorkspaceFlow
                     workspaceName: modelData.name || ""
                     current: modelData.is_active === true
                     occupied: NiriService.workspaceOccupied(modelData.id)
