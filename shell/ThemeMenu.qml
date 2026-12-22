@@ -18,7 +18,7 @@ PopupPanel {
     onVisibleChanged: if (visible) menuBox.openPicker()
     MenuParts.StylePicker {
         id: menuBox
-        opacity: root.progress
+        opacity: root.revealProgress
         scale: root.popupScale
         anchors.centerIn: parent
         width: Math.max(1, Math.min(root.width - 24, 450 * Math.max(1, FontConfig.scale * 0.85)))

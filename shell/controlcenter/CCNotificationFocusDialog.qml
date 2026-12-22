@@ -11,7 +11,7 @@ Popup {
     objectName: "notificationFocusEditor"
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.max(1, Math.min(484, parent ? parent.width - 24 : 484))
+    width: Math.max(1, Math.min(484 * Theme.popupWidthScale, parent ? parent.width - 24 : 484))
     height: Math.max(1, Math.min(530, parent ? parent.height - 24 : 530))
     padding: 14
     modal: true
@@ -28,7 +28,7 @@ Popup {
     palette.highlight: Theme.accent
     palette.highlightedText: Theme.accentInk
     palette.placeholderText: Theme.fgMuted
-    background: Rectangle { radius: 14; color: Theme.bg; border.color: Theme.surface1 }
+    background: Rectangle { radius: Theme.popupRadius; color: Theme.bg; border.color: Theme.surface1 }
 
     readonly property var kinds: ["app", "workspace", "monitor", "bluetooth", "power"]
     readonly property var kindLabels: [I18n.t("Открыто приложение", "App is open"), I18n.t("Рабочее пространство в фокусе", "Workspace is focused"), I18n.t("Подключён монитор", "Display is attached"), I18n.t("Подключено Bluetooth-устройство", "Bluetooth device is connected"), I18n.t("Активен профиль питания", "Power profile is active")]

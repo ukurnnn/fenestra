@@ -12,8 +12,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: closing ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     property bool closing: false
-    readonly property real progress: reveal.progress
-    readonly property real popupScale: 1 - (1 - progress) * (Theme.materialActive ? 0.06 : Theme.glassEnabled ? 0.025 : 0)
+    readonly property real revealProgress: reveal.progress
+    readonly property real popupScale: 1 - (1 - revealProgress) * (Theme.materialActive ? 0.06 : Theme.glassEnabled ? 0.025 : 0)
 
     function dismiss() {
         if (!visible || closing) return
@@ -21,7 +21,7 @@ PanelWindow {
         finishExit()
     }
     function finishExit() {
-        if (closing && progress === 0) visible = false
+        if (closing && revealProgress === 0) visible = false
     }
     function togglePanel() {
         if (visible && !closing) dismiss()

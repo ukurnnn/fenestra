@@ -6,12 +6,8 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PopupPanel {
+BarPopupWindow {
     id: root
-    property Item triggerItem: null
-    readonly property string barEdge: BarConfig.edgeOn(root.screen)
-    readonly property int barInset: barEdge ? BarConfig.panelThickness : 0
-    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "quickshell-powermenu"
 
     BackgroundEffect.blurRegion: Region {
@@ -39,7 +35,7 @@ PopupPanel {
     Rectangle {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.18)
-        opacity: root.progress
+        opacity: root.revealProgress
         MouseArea { anchors.fill: parent; onClicked: root.dismiss() }
     }
 

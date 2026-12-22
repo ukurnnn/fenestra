@@ -24,7 +24,7 @@ GlassSurface {
        : Math.round(Math.max(8, Math.min(parent.height - height - 8, originPoint.y - height / 2)))
     transformOrigin: vertical ? (side === "left" ? Item.Left : Item.Right)
                               : (side === "bottom" ? Item.Bottom : Item.Top)
-    opacity: host.progress
+    opacity: host.revealProgress
     scale: host.popupScale
     radius: Theme.popupRadius
     base: Theme.glassPanel

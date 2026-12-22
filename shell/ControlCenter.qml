@@ -21,6 +21,24 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    component DialogBody: Flickable {
+        id: viewport
+        default property alias fields: form.data
+        anchors.fill: parent
+        anchors.margins: Theme.popupInset
+        clip: true
+        contentWidth: width
+        contentHeight: form.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        onVisibleChanged: if (visible) contentY = 0
+
+        Column {
+            id: form
+            width: viewport.width
+            spacing: 10
+        }
+    }
+
     // Refraction follows the geometry of the layer, not its blur region.
     // Keep input, dialogs and the outside click target on the original overlay.
     readonly property bool useGlassLayer: Theme.controlCenterRefraction
@@ -2277,9 +2295,9 @@ PanelWindow {
             GlassSurface {
                 id: wifiDialogCard
                 anchors.centerIn: parent
-                width: Math.min(420, parent.width - 48)
-                height: dialogCol.implicitHeight + 32
-                radius: 16
+                width: Math.max(1, Math.min(420 * Theme.popupWidthScale, parent.width - 48))
+                height: Math.max(1, Math.min(parent.height - 24, dialogCol.contentHeight + 2 * Theme.popupInset))
+                radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
@@ -2287,13 +2305,8 @@ PanelWindow {
 
                 MouseArea { anchors.fill: parent; onClicked: {} }
 
-                Column {
+                DialogBody {
                     id: dialogCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 16
-                    spacing: 10
 
                     RowLayout {
                         width: parent.width
@@ -2415,7 +2428,7 @@ PanelWindow {
                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                         Rectangle {
                             id: cancelNetBtn
-                            Layout.preferredWidth: 86
+                            Layout.preferredWidth: 86 * Theme.popupWidthScale
                             Layout.preferredHeight: 34
                             radius: 10
                             color: (cancelNetMouse.containsMouse && !root.wifiDialogBusy) ? Theme.chipFillHover : Theme.chipFill
@@ -2437,7 +2450,7 @@ PanelWindow {
                         }
                         Rectangle {
                             id: submitNetBtn
-                            Layout.preferredWidth: 112
+                            Layout.preferredWidth: 112 * Theme.popupWidthScale
                             Layout.preferredHeight: 34
                             radius: 10
                             color: root.wifiDialogBusy ? Theme.chipFillHover : Theme.accentButton(submitNetMouse.containsMouse)
@@ -2490,9 +2503,9 @@ PanelWindow {
             GlassSurface {
                 id: settingsDialogCard
                 anchors.centerIn: parent
-                width: Math.min(460, parent.width - 48)
-                height: settingsDialogCol.implicitHeight + 32
-                radius: 16
+                width: Math.max(1, Math.min(460 * Theme.popupWidthScale, parent.width - 48))
+                height: Math.max(1, Math.min(parent.height - 24, settingsDialogCol.contentHeight + 2 * Theme.popupInset))
+                radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
@@ -2500,13 +2513,8 @@ PanelWindow {
 
                 MouseArea { anchors.fill: parent; onClicked: {} }
 
-                Column {
+                DialogBody {
                     id: settingsDialogCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 16
-                    spacing: 10
 
                     RowLayout {
                         width: parent.width
@@ -2600,7 +2608,7 @@ PanelWindow {
                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
 
                         Rectangle {
-                            Layout.preferredWidth: 86
+                            Layout.preferredWidth: 86 * Theme.popupWidthScale
                             Layout.preferredHeight: 34
                             radius: 10
                             color: (cancelSettingsMouse.containsMouse && !root.settingsBusy) ? Theme.chipFillHover : Theme.chipFill
@@ -2623,7 +2631,7 @@ PanelWindow {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: 128
+                            Layout.preferredWidth: 128 * Theme.popupWidthScale
                             Layout.preferredHeight: 34
                             radius: 10
                             color: {
@@ -2681,9 +2689,9 @@ PanelWindow {
             GlassSurface {
                 id: notifScheduleDialogCard
                 anchors.centerIn: parent
-                width: Math.min(420, parent.width - 48)
-                height: notifSchedCol.implicitHeight + 32
-                radius: 16
+                width: Math.max(1, Math.min(420 * Theme.popupWidthScale, parent.width - 48))
+                height: Math.max(1, Math.min(parent.height - 24, notifSchedCol.contentHeight + 2 * Theme.popupInset))
+                radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
@@ -2691,13 +2699,8 @@ PanelWindow {
 
                 MouseArea { anchors.fill: parent; onClicked: {} }
 
-                Column {
+                DialogBody {
                     id: notifSchedCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 16
-                    spacing: 10
 
                     RowLayout {
                         width: parent.width
@@ -2818,7 +2821,7 @@ PanelWindow {
                         Item { Layout.fillWidth: true; implicitHeight: 1 }
 
                         Rectangle {
-                            Layout.preferredWidth: 86
+                            Layout.preferredWidth: 86 * Theme.popupWidthScale
                             Layout.preferredHeight: 34
                             radius: 10
                             color: cancelNotifSchedMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
@@ -2840,7 +2843,7 @@ PanelWindow {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: 104
+                            Layout.preferredWidth: 104 * Theme.popupWidthScale
                             Layout.preferredHeight: 34
                             radius: 10
                             color: Theme.accentButton(saveNotifSchedMouse.containsMouse)

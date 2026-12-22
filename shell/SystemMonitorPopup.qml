@@ -5,8 +5,7 @@ import Quickshell.Wayland
 
 BarPopupWindow {
     id: root
-    naturalWidth: 280
-    naturalHeight: contentColumn.implicitHeight + 2 * Theme.popupInset
+    WlrLayershell.namespace: "quickshell-systemmonitorpopup"
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
@@ -47,18 +46,11 @@ BarPopupWindow {
 
     CloseHandler { target: root }
 
-    GlassSurface {
+    BarPopupSurface {
         id: card
-        anchors.fill: parent
-        radius: Theme.popupRadius
-        base: Theme.glassPanel
-        edge: Theme.glassBorderStrong
-        borderWidth: 1
-        highlight: true
-        opacity: root.revealProgress
-        scale: 1 - (1 - root.revealProgress) * (Theme.materialActive ? 0.06 : 0.025)
-        transformOrigin: root.pivot
-
+        host: root
+        preferredWidth: 280
+        preferredHeight: contentColumn.implicitHeight + 2 * Theme.popupInset
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 

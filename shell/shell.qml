@@ -1239,11 +1239,8 @@ ShellRoot {
 
     PlayerPopup {
         id: playerPopup
-        panelWindow: mainPanel
-        anchorItem: sideRailLoader.item?.itemFor("mpris") ?? mprisContent
-        // Dynamic and overflow rows use their own coordinate system.
-        anchorCenterX: BarConfig.vertical || BarConfig.style === "dynamic" || mainPanel.horizontalOverflow
-            ? -1 : mprisIsland.x + mprisIsland.width / 2
+        screen: mainPanel.screen ?? CompositorService.focusedScreen
+        triggerItem: sideRailLoader.item?.itemFor("mpris") ?? mprisContent
     }
 
     // Three graphs subscribe to SystemStats every second. Keep the samples for bar
@@ -1253,8 +1250,8 @@ ShellRoot {
         property bool visible: false
         active: visible
         SystemMonitorPopup {
-            panelWindow: mainPanel
-            anchorItem: sideRailLoader.item?.itemFor("sysmon") ?? sysRow
+            screen: mainPanel.screen ?? CompositorService.focusedScreen
+            triggerItem: sideRailLoader.item?.itemFor("sysmon") ?? sysRow
             visible: true
             onVisibleChanged: if (!visible) sysPopup.visible = false
         }
@@ -1262,15 +1259,15 @@ ShellRoot {
 
     AudioPopup {
         id: audioPopup
-        panelWindow: mainPanel
-        anchorItem: sideRailLoader.item?.itemFor("volume") ?? volRow
+        screen: mainPanel.screen ?? CompositorService.focusedScreen
+        triggerItem: sideRailLoader.item?.itemFor("volume") ?? volRow
         osd: osd
     }
 
     NetworkPopup {
         id: networkPopup
-        panelWindow: mainPanel
-        anchorItem: sideRailLoader.item?.itemFor("network") ?? netRow
+        screen: mainPanel.screen ?? CompositorService.focusedScreen
+        triggerItem: sideRailLoader.item?.itemFor("network") ?? netRow
     }
 
     ControlCenter {

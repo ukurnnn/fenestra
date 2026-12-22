@@ -4,12 +4,8 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PopupPanel {
+BarPopupWindow {
     id: root
-    readonly property string barEdge: BarConfig.edgeOn(root.screen)
-    readonly property int barInset: barEdge ? BarConfig.panelThickness : 0
-    property Item triggerItem: null
-    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "quickshell-weather"
 
     BackgroundEffect.blurRegion: Region {

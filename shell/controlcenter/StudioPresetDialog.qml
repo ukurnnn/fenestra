@@ -20,7 +20,7 @@ Popup {
 
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(474, parent ? Math.max(1, parent.width - 24) : 474)
+    width: Math.min(474 * Theme.popupWidthScale, parent ? Math.max(1, parent.width - 24) : 474)
     height: Math.min(form.implicitHeight + 2 * padding,
                      parent ? Math.max(1, parent.height - 24) : 480)
     padding: 16
@@ -29,7 +29,7 @@ Popup {
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     enter: Transition {}
     exit: Transition {}
-    background: Rectangle { radius: Theme.tileRadius; color: Theme.bg; border.color: Theme.overlay }
+    background: Rectangle { radius: Theme.popupRadius; color: Theme.bg; border.color: Theme.overlay }
 
     function recipe() {
         // A named scheme applied before opening Studio can be exported too,

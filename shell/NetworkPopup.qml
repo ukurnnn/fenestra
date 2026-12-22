@@ -7,8 +7,7 @@ import Quickshell.Io
 
 BarPopupWindow {
     id: root
-    naturalWidth: 360
-    naturalHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 460 * Theme.popupWidthScale)
+    WlrLayershell.namespace: "quickshell-networkpopup"
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
@@ -54,7 +53,7 @@ BarPopupWindow {
 
     IpcHandler {
         target: "networkpopup"
-        function toggle(): void { root.visible = !root.visible }
+        function toggle(): void { root.togglePanel() }
     }
 
     function signalIcon(sig) {
@@ -248,19 +247,11 @@ BarPopupWindow {
         target: root
     }
 
-    GlassSurface {
+    BarPopupSurface {
         id: card
-        anchors.fill: parent
-        radius: Theme.popupRadius
-        base: Theme.glassPanel
-        edge: Theme.glassBorderStrong
-        borderWidth: 1
-        highlight: true
-        opacity: root.revealProgress
-        scale: 1 - (1 - root.revealProgress) * (Theme.materialActive ? 0.06 : 0.025)
-        transformOrigin: root.pivot
-        animateColor: true
-
+        host: root
+        preferredWidth: 360
+        preferredHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 460 * Theme.popupWidthScale)
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 

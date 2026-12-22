@@ -9,8 +9,7 @@ import "player-selection.js" as PlayerSelection
 
 BarPopupWindow {
     id: root
-    naturalWidth: 660
-    naturalHeight: (player ? 272 : 210) * Theme.popupWidthScale
+    WlrLayershell.namespace: "quickshell-playerpopup"
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? playerCard : null; radius: playerCard.radius }
@@ -46,7 +45,7 @@ BarPopupWindow {
 
     IpcHandler {
         target: "playerpopup"
-        function toggle(): void { root.visible = !root.visible }
+        function toggle(): void { root.togglePanel() }
     }
 
     function formatTime(sec) {
@@ -223,19 +222,12 @@ BarPopupWindow {
 
     CloseHandler { target: root }
 
-    GlassSurface {
+    BarPopupSurface {
         id: playerCard
-        anchors.fill: parent
-        radius: Theme.popupRadius
-        base: Theme.glassPanel
+        host: root
+        preferredWidth: 660
+        preferredHeight: (player ? 272 : 210) * Theme.popupWidthScale
         edge: root.player && root.player.isPlaying ? (Theme.mediaAccentActive ? Theme.mediaAccent : Theme.accent) : Theme.glassBorderStrong
-        borderWidth: 1
-        highlight: true
-
-        opacity: root.revealProgress
-        scale: 1 - (1 - root.revealProgress) * (Theme.materialActive ? 0.06 : 0.025)
-        transformOrigin: root.pivot
-        animateColor: true
         sheen: true
         sheenActive: root.visible
         sheenOpacity: 0.7
@@ -246,7 +238,7 @@ BarPopupWindow {
             anchors.fill: parent
             focus: true
             Keys.onPressed: (event) => {
-                if (event.key === Qt.Key_Escape) { root.visible = false; event.accepted = true; return }
+                if (event.key === Qt.Key_Escape) { root.dismiss(); event.accepted = true; return }
                 if (!root.player) { event.accepted = true; return }
 
                 if (event.key === Qt.Key_Space || event.key === Qt.Key_K) {

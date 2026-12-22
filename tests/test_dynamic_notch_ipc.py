@@ -21,14 +21,16 @@ PROBE = """
         }
         function mediaPopup(): string {
             playerPopup.visible = true
-            const a = playerPopup.anchorItem, p = playerPopup
-            if (!a || !a.visible) return "{}"
-            const origin = a.mapToItem(mainPanel.contentItem, 0, 0), edge = BarConfig.position
-            const x = edge === "left" ? mainPanel.width : edge === "right" ? 0
-                : Math.max(8, Math.min(mainPanel.width - p.width - 8, origin.x + a.width / 2 - p.width / 2))
-            const y = edge === "top" ? mainPanel.height : edge === "bottom" ? 0
-                : Math.max(0, Math.min(mainPanel.height - p.height, origin.y))
-            return JSON.stringify({actual: [p.anchor.rect.x, p.anchor.rect.y], expected: [x, y]})
+            const a = playerPopup.triggerItem
+            const p = playerPopup.contentItem.children.find(c => c instanceof BarPopupSurface)
+            if (!a || !a.visible || !p || !p.parent.width) return "{}"
+            const origin = a.mapToItem(mainPanel.contentItem, a.width / 2, a.height / 2)
+            const edge = BarConfig.position, inset = BarConfig.panelThickness + 8
+            const x = edge === "left" ? inset : edge === "right" ? p.parent.width - p.width - inset
+                : Math.max(8, Math.min(p.parent.width - p.width - 8, origin.x - p.width / 2))
+            const y = edge === "top" ? inset : edge === "bottom" ? p.parent.height - p.height - inset
+                : Math.max(8, Math.min(p.parent.height - p.height - 8, origin.y - p.height / 2))
+            return JSON.stringify({actual: [p.x, p.y], expected: [x, y]})
         }
         function crowd(): void {
             const count = 10 + Math.ceil(Math.max(mainPanel.screen.width, mainPanel.screen.height) / 12)

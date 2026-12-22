@@ -165,7 +165,7 @@ PopupPanel {
         borderWidth: 1
         highlight: true
         animateColor: true
-        opacity: root.progress
+        opacity: root.revealProgress
         scale: root.popupScale
         transformOrigin: Item.Bottom
 
