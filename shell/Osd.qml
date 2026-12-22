@@ -81,6 +81,7 @@ PanelWindow {
                     font.pixelSize: Math.round((18) * FontConfig.scale)}
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.label
                     color: Theme.fg
                     font.family: FontConfig.family
@@ -94,7 +95,7 @@ PanelWindow {
             Rectangle {
                 visible: root.value >= 0
                 Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Math.min(220, root.width - 48)
+                Layout.preferredWidth: Math.max(1, Math.min(220, root.width - 48))
                 Layout.preferredHeight: 6
                 radius: 3
                 color: Theme.chipFillHover

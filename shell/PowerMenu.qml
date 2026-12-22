@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import "menuparts" as MenuParts
 
 BarPopupWindow {
     id: root
@@ -48,6 +49,14 @@ BarPopupWindow {
         MouseArea { anchors.fill: parent }
 
         Flickable {
+            id: scroll
+            function showItem(item) {
+                if (!item.activeFocus) return
+                const y = item.mapToItem(body, 0, 0).y
+                contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height),
+                    Math.min(y, Math.max(contentY, y + item.height - height))))
+            }
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
             anchors.fill: parent
             anchors.margins: Theme.popupInset
             clip: true
@@ -59,6 +68,7 @@ BarPopupWindow {
                 id: body
                 width: parent.width
                 spacing: 12
+                Keys.onEscapePressed: event => { root.dismiss(); event.accepted = true }
 
                 // Header
                 RowLayout {
@@ -69,11 +79,14 @@ BarPopupWindow {
                         Text { text: I18n.t("Питание", "Power"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale); font.bold: true }
                         Text { text: PowerProfileService.available ? (PowerProfileService.labelFor(PowerProfileService.current) + " • " + PowerProfileService.backendLabel()) : I18n.t("Профили недоступны", "Profiles unavailable"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight; Layout.fillWidth: true }
                     }
-                    Rectangle {
-                        implicitWidth: 28; implicitHeight: 28; radius: 8
-                        color: closeArea.containsMouse ? Theme.chipFillHover : "transparent"
-                        Text { anchors.centerIn: parent; text: "󰅖"; color: closeArea.containsMouse ? Theme.red : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                        MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.dismiss() }
+                    MenuParts.PopupAction {
+                        id: closeButton
+                        text: "×"
+                        accessibleLabel: I18n.t("Закрыть", "Close")
+                        font.pixelSize: Math.round(19 * FontConfig.scale)
+                        hoverInk: Theme.red
+                        onClicked: root.dismiss()
+                        onActiveFocusChanged: scroll.showItem(this)
                     }
                 }
 
@@ -153,16 +166,35 @@ BarPopupWindow {
                                         height: profileSlider.height
 
                                         property bool active: profileSlider.currentIndex === index
+                                        enabled: !PowerProfileService.busy
+                                        activeFocusOnTab: true
+                                        Accessible.role: Accessible.RadioButton
+                                        Accessible.name: PowerProfileService.labelFor(modelData)
+                                        Accessible.checkable: true
+                                        Accessible.checked: active
+                                        Accessible.onPressAction: choose()
+                                        function choose() { if (enabled && root.visible && !root.closing) PowerProfileService.setProfile(modelData) }
+                                        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) choose(); event.accepted = true }
+                                        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) choose(); event.accepted = true }
+                                        Keys.onSpacePressed: event => { if (!event.isAutoRepeat) choose(); event.accepted = true }
+                                        onActiveFocusChanged: scroll.showItem(this)
+                                        Rectangle {
+                                            anchors.fill: parent; anchors.margins: 1
+                                            color: "transparent"; radius: 11
+                                            border.width: profileOption.activeFocus ? Theme.focusWidth : 0
+                                            border.color: profileOption.active ? Theme.accentInk : Theme.fg
+                                        }
                                         Column {
                                             anchors.centerIn: parent
+                                            width: Math.max(1, parent.width - 6)
                                             spacing: 1
                                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.labelFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
+                                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: PowerProfileService.labelFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
                                         }
                                         MouseArea {
                                             anchors.fill: parent
                                             hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            onClicked: PowerProfileService.setProfile(profileOption.modelData)
+                                            onClicked: profileOption.choose()
                                         }
                                     }
                                 }
@@ -187,7 +219,17 @@ BarPopupWindow {
 
 
                 // Power actions at bottom
-                Text { text: I18n.t("Действия", "Actions"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 2
+                    Text { text: I18n.t("Действия", "Actions"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale); font.bold: true }
+                    Text {
+                        Layout.fillWidth: true
+                        text: I18n.t("Для действий, кроме блокировки, удерживайте кнопку или пробел.",
+                                    "Hold the button or Space for session and power actions.")
+                        color: Theme.fgMuted; wrapMode: Text.Wrap
+                        font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
+                    }
+                }
 
                 Item {
                     Layout.fillWidth: true
@@ -198,7 +240,7 @@ BarPopupWindow {
                         anchors.top: parent.top
                         width: parent.width
                         readonly property int tileW: Math.round(100 * Theme.popupWidthScale)
-                        readonly property int tileH: 84
+                        readonly property int tileH: Math.round(76 * Theme.popupWidthScale)
                         readonly property int gap: 10
                         readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
                         readonly property int tileRows: Math.ceil(rep.count / cols)
@@ -218,8 +260,37 @@ BarPopupWindow {
                                 Layout.preferredHeight: tiles.tileH
                                 radius: Theme.tileRadius
                                 color: holdArea.containsMouse ? Theme.emphasis(false, false, holdArea.containsMouse) : Theme.chipFill
-                                border.color: Theme.chipFillHover
-                                border.width: 1
+                                property bool keyHeld: false
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: modelData.label
+                                Accessible.description: modelData.dangerous ? I18n.t("Удерживайте пробел для подтверждения", "Hold Space to confirm") : ""
+                                Accessible.onPressAction: {
+                                    if (!enabled || !root.visible || root.closing) return
+                                    if (modelData.dangerous) forceActiveFocus(Qt.TabFocusReason)
+                                    else root.runAction(modelData.cmd)
+                                }
+                                onActiveFocusChanged: {
+                                    if (activeFocus) scroll.showItem(this)
+                                    else { keyHeld = false; holdArea.cancelHold() }
+                                }
+                                onEnabledChanged: if (!enabled && holdArea) { keyHeld = false; holdArea.cancelHold() }
+                                Keys.onPressed: event => {
+                                    if (![Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) return
+                                    event.accepted = true
+                                    if (event.isAutoRepeat || keyHeld || holdArea.pressed || root.closing) return
+                                    keyHeld = true
+                                    holdArea.beginHold()
+                                }
+                                Keys.onReleased: event => {
+                                    if (![Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) return
+                                    event.accepted = true
+                                    if (event.isAutoRepeat || !keyHeld) return
+                                    keyHeld = false
+                                    holdArea.releaseHold(activeFocus)
+                                }
+                                border.color: activeFocus ? Theme.controlFocusInk(color, Theme.fg) : Theme.chipFillHover
+                                border.width: activeFocus ? Theme.focusWidth : 1
                                 clip: true
                                 Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
@@ -238,12 +309,12 @@ BarPopupWindow {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: powerTile.modelData.icon
-                                        color: holdArea.containsMouse ? Theme.accentInk : (powerTile.modelData.dangerous ? Theme.red : Theme.accent)
+                                        color: holdArea.containsMouse ? Theme.tileInk(false, true, false, powerTile.color) : (powerTile.modelData.dangerous ? Theme.red : Theme.accent)
                                         font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                     Text {
                                         width: parent.width
-                                        text: holdArea.pressed ? Math.round(holdArea.holdProgress * 100) + "%" : powerTile.modelData.label
-                                        color: holdArea.containsMouse ? Theme.accentInk : Theme.fgMuted
+                                        text: powerTile.modelData.dangerous && holdTimer.running ? Math.round(holdArea.holdProgress * 100) + "%" : powerTile.modelData.label
+                                        color: Theme.tileInk(false, holdArea.containsMouse, true, powerTile.color)
                                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                         wrapMode: Text.Wrap
                                         maximumLineCount: 2
@@ -257,18 +328,29 @@ BarPopupWindow {
                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     property real holdProgress: 0
                                     property bool fired: false
-                                    onPressed: { fired = false; holdProgress = 0; if (powerTile.modelData.dangerous) holdTimer.restart() }
-                                    onReleased: {
-                                        if (powerTile.modelData.dangerous) { holdTimer.stop(); holdProgress = 0; return }
-                                        if (containsMouse && !root.closing && !fired) { fired = true; root.runAction(powerTile.modelData.cmd) }
+                                    property double started: 0
+                                    function beginHold() {
+                                        fired = false; holdProgress = 0
+                                        if (powerTile.modelData.dangerous) { started = Date.now(); holdTimer.restart() }
                                     }
-                                    onExited: { holdTimer.stop(); holdProgress = 0 }
-                                    onCanceled: { holdTimer.stop(); holdProgress = 0; fired = false }
+                                    function cancelHold() { holdTimer.stop(); holdProgress = 0 }
+                                    function releaseHold(accept) {
+                                        cancelHold()
+                                        if (accept && !powerTile.modelData.dangerous && !root.closing && root.visible && !fired) {
+                                            fired = true; root.runAction(powerTile.modelData.cmd)
+                                        }
+                                    }
+                                    onPressed: { powerTile.keyHeld = false; powerTile.forceActiveFocus(Qt.MouseFocusReason); beginHold() }
+                                    onReleased: releaseHold(containsMouse)
+                                    onExited: if (!powerTile.keyHeld) cancelHold()
+                                    onCanceled: cancelHold()
                                     Timer {
                                         id: holdTimer; interval: 16; repeat: true
                                         onTriggered: {
-                                            if (!root.visible || root.closing || !holdArea.pressed || !holdArea.containsMouse) { stop(); holdArea.holdProgress = 0; return }
-                                            holdArea.holdProgress = Math.min(1, holdArea.holdProgress + (16 / root.holdDuration))
+                                            const holding = powerTile.keyHeld ? powerTile.activeFocus
+                                                              : holdArea.pressed && holdArea.containsMouse
+                                            if (!root.visible || root.closing || !powerTile.enabled || !holding) { holdArea.cancelHold(); return }
+                                            holdArea.holdProgress = Math.min(1, (Date.now() - holdArea.started) / root.holdDuration)
                                             if (holdArea.holdProgress >= 1 && !holdArea.fired) {
                                                 holdArea.fired = true; stop(); root.runAction(powerTile.modelData.cmd); holdArea.holdProgress = 0
                                             }

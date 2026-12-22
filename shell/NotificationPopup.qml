@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
+import "menuparts" as MenuParts
 import Quickshell
 import Quickshell.Wayland
 
@@ -14,12 +16,18 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-notifications"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    // Blank outside margins are not controls, and a passive banner must not
+    // intercept clicks meant for the application below them.
+    mask: Region { item: viewport }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? popupColumn : null; radius: Theme.popupRadius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? viewport : null; radius: Theme.popupRadius }
     }
 
-    implicitWidth: Math.min(390 * Theme.popupWidthScale, Math.max(1, (screen?.width ?? 390) - 16))
-    implicitHeight: Math.min(popupColumn.implicitHeight + 16, 520 * Theme.popupWidthScale, Math.max(1, (screen?.height ?? 600) - BarConfig.panelThickness - 16))
+    readonly property string edge: BarConfig.edgeOn(screen)
+    readonly property int xInset: edge === "left" || edge === "right" ? BarConfig.panelThickness : 0
+    readonly property int yInset: edge === "top" || edge === "bottom" ? BarConfig.panelThickness : 0
+    implicitWidth: Math.min(390 * Theme.popupWidthScale, Math.max(1, (screen?.width ?? 390) - xInset - 16))
+    implicitHeight: Math.min(popupColumn.implicitHeight + 16, 520 * Theme.popupWidthScale, Math.max(1, (screen?.height ?? 600) - yInset - 16))
 
     Timer {
         interval: 1000
@@ -37,6 +45,7 @@ PanelWindow {
         contentHeight: popupColumn.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         onContentHeightChanged: returnToBounds()
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
         Column {
             id: popupColumn
             spacing: 8
@@ -55,6 +64,7 @@ PanelWindow {
                     edge: modelData.urgency === 2 ? Theme.red : Theme.glassEdge
                     borderWidth: 1
                     highlight: false
+                    readingSurface: true
                     implicitHeight: contentLayout.implicitHeight + 20
 
                     MouseArea {
@@ -82,18 +92,20 @@ PanelWindow {
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true
                                 elide: Text.ElideRight
                             }
-                            Text {
+                            MenuParts.PopupAction {
                                 visible: !notifCard.redacted
                                 text: I18n.t("Очистить", "Clear")
-                                color: clearAppArea.containsMouse ? Theme.red : Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)
-                                MouseArea { id: clearAppArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismissApp(notifCard.modelData.appName) }
+                                accessibleLabel: I18n.t("Очистить уведомления %1", "Clear notifications from %1").arg(notifCard.modelData.appName || I18n.appFallback)
+                                hoverInk: Theme.red
+                                focusPolicy: Qt.NoFocus
+                                onClicked: NotificationService.dismissApp(notifCard.modelData.appName)
                             }
-                            Text {
-                                text: "󰅖"
-                                color: closeArea.containsMouse ? Theme.red : Theme.overlay
-                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                                MouseArea { id: closeArea; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: NotificationService.dismiss(notifCard.notifId) }
+                            MenuParts.PopupAction {
+                                text: "×"; accessibleLabel: I18n.t("Закрыть уведомление", "Dismiss notification")
+                                font.pixelSize: Math.round(18 * FontConfig.scale)
+                                hoverInk: Theme.red
+                                focusPolicy: Qt.NoFocus
+                                onClicked: NotificationService.dismiss(notifCard.notifId)
                             }
                         }
 
@@ -103,7 +115,8 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 140
-                            visible: !notifCard.redacted && notifCard.modelData.preview === true && (notifCard.modelData.image || "") !== ""
+                            // Do not reserve a blank image well for broken or redacted previews.
+                            visible: !notifCard.redacted && previewImage.status === Image.Ready
                             radius: 8
                             color: Theme.chipFill
                             clip: true
@@ -112,7 +125,7 @@ PanelWindow {
                                 id: previewImage
                                 anchors.fill: parent
                                 source: {
-                                    if (notifCard.redacted || !notifCard.modelData.preview) return ""
+                                    if (notifCard.redacted || notifCard.modelData.preview !== true) return ""
                                     var p = notifCard.modelData.image || ""
                                     if (p === "") return ""
                                     if (p.indexOf("://") !== -1) return p
@@ -148,12 +161,16 @@ PanelWindow {
                                     delegate: Rectangle {
                                         id: actionButton
                                         required property var modelData
-                                        Layout.fillWidth: true; Layout.preferredHeight: tiles.tileH; radius: Theme.tileRadius
+                                        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: tiles.tileH; radius: Theme.tileRadius
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: actionText.text
+                                        Accessible.onPressAction: NotificationService.invokeAction(notifCard.notifId, modelData.identifier)
                                         color: Theme.emphasis(false, false, actionArea.containsMouse)
                                         border.color: Theme.glassBorder; border.width: 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         Column {
                                             anchors.centerIn: parent
+                                            width: Math.max(1, parent.width - 12)
                                             spacing: 2
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -163,7 +180,7 @@ PanelWindow {
                                             Text {
                                                 id: actionText
                                                 anchors.horizontalCenter: parent.horizontalCenter
-                                                width: tiles.tileW - 12
+                                                width: parent.width
                                                 horizontalAlignment: Text.AlignHCenter
                                                 textFormat: Text.PlainText
                                                 text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.actionFallback

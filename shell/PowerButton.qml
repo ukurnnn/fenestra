@@ -9,6 +9,15 @@ Item {
     property string icon: "󰐥"
     property var target: null
 
+    Accessible.role: Accessible.Button
+    Accessible.name: I18n.t("Меню питания", "Power menu")
+    Accessible.onPressAction: toggleMenu()
+    function toggleMenu() {
+        if (!target) return
+        if (typeof target.toggleFromBar === "function") target.toggleFromBar()
+        else target.visible = !target.visible
+    }
+
     function cycleProfile() {
         if (!PowerProfileService.available) return
         var ps = PowerProfileService.profiles && PowerProfileService.profiles.length > 0 ? PowerProfileService.profiles : ["power-saver", "balanced", "performance"]
@@ -47,10 +56,7 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: (mouse) => {
             if (mouse.button === Qt.RightButton) { root.cycleProfile(); return }
-            if (root.target) {
-                if (typeof root.target.toggleFromBar === "function") root.target.toggleFromBar()
-                else root.target.visible = !root.target.visible
-            }
+            root.toggleMenu()
         }
     }
 }
