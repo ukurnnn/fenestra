@@ -27,7 +27,7 @@ BarPopupWindow {
     property int holdDuration: 900
 
     function runAction(cmd) {
-        if (!cmd || !cmd.length) return
+        if (!root.visible || root.closing || !cmd || !cmd.length) return
         Quickshell.execDetached(cmd)
         root.dismiss()
     }
@@ -328,12 +328,11 @@ BarPopupWindow {
                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     property real holdProgress: 0
                                     property bool fired: false
-                                    property double started: 0
                                     function beginHold() {
                                         fired = false; holdProgress = 0
-                                        if (powerTile.modelData.dangerous) { started = Date.now(); holdTimer.restart() }
+                                        if (powerTile.modelData.dangerous) { holdFill.restart(); holdTimer.restart() }
                                     }
-                                    function cancelHold() { holdTimer.stop(); holdProgress = 0 }
+                                    function cancelHold() { holdTimer.stop(); holdFill.stop(); holdProgress = 0 }
                                     function releaseHold(accept) {
                                         cancelHold()
                                         if (accept && !powerTile.modelData.dangerous && !root.closing && root.visible && !fired) {
@@ -344,16 +343,24 @@ BarPopupWindow {
                                     onReleased: releaseHold(containsMouse)
                                     onExited: if (!powerTile.keyHeld) cancelHold()
                                     onCanceled: cancelHold()
+                                    NumberAnimation {
+                                        id: holdFill
+                                        target: holdArea; property: "holdProgress"
+                                        from: 0; to: 1; duration: root.holdDuration
+                                    }
+                                    // A single monotonic Qt timeout authorizes the operation.
+                                    // Neither a wall-clock jump nor animation completion can trigger it.
                                     Timer {
-                                        id: holdTimer; interval: 16; repeat: true
+                                        id: holdTimer; interval: root.holdDuration
                                         onTriggered: {
                                             const holding = powerTile.keyHeld ? powerTile.activeFocus
                                                               : holdArea.pressed && holdArea.containsMouse
-                                            if (!root.visible || root.closing || !powerTile.enabled || !holding) { holdArea.cancelHold(); return }
-                                            holdArea.holdProgress = Math.min(1, (Date.now() - holdArea.started) / root.holdDuration)
-                                            if (holdArea.holdProgress >= 1 && !holdArea.fired) {
-                                                holdArea.fired = true; stop(); root.runAction(powerTile.modelData.cmd); holdArea.holdProgress = 0
+                                            if (!root.visible || root.closing || !powerTile.enabled || !holding || holdArea.fired) {
+                                                holdArea.cancelHold(); return
                                             }
+                                            holdArea.fired = true
+                                            holdArea.cancelHold()
+                                            root.runAction(powerTile.modelData.cmd)
                                         }
                                     }
                                 }

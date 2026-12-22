@@ -17,12 +17,16 @@ CLIP = """
         target: "clipViewQA"
         function state(): string {
             const pt = emptyMessage.mapToItem(itemsList, 0, 0)
+            const item = rep.itemAt(root.selected), pos = item?.mapToItem(sheet, 0, 0)
             return JSON.stringify({shown: root.visible, ready: !listProc.running,
                 search: searchField.activeFocus, pending: root.pending, rows: root.filteredItems.length,
                 failed: root.failed, message: emptyMessage.title, empty: emptyMessage.visible,
                 rect: [pt.x, pt.y, emptyMessage.width, emptyMessage.height],
-                view: [0, 0, itemsList.width, itemsList.height]})
+                view: [0, 0, itemsList.width, itemsList.height],
+                index: root.selected, tile: pos ? [pos.x,pos.y,item.width,item.height] : [],
+                frame:[0,0,sheet.width,sheet.height], short:sheet.shortForm, outerScroll:sheet.contentY})
         }
+        function last(): void { root.selectItem(root.filteredItems.length - 1) }
         function query(q: string): void { searchField.text = q }
         function confirmHidden(): void { root.copyItem(root.filteredItems[0], false) }
         function back(): void { root.goBack() }
@@ -179,6 +183,15 @@ class PopupOverlayTests(unittest.TestCase):
             clean = self.await_state("clip", lambda s: s["ready"] and s["empty"] and s["search"])
             self.assertNotEqual(clean["message"], err["message"])
             self.assertNotEqual(clean["message"], empty["message"])
+            self.data.write_text(json.dumps([{"id":str(i),"text":f"Example {i}","kind":"text","pinned":False}
+                                            for i in range(24)]))
+            self.sh.call("reopen", target="clipViewQA")
+            self.await_state("clip", lambda s: s["ready"] and s["rows"] == 24 and len(s["tile"]) == 4)
+            self.sh.call("last", target="clipViewQA")
+            last = self.await_state("clip", lambda s: s["index"] == 23 and display.within(s["tile"], s["frame"]))
+            if last["short"]:
+                self.assertGreater(last["outerScroll"], 0)
+
 
     def test_passive_banners_scroll_and_theme_reopen(self):
         with self.sh.shell_session():
