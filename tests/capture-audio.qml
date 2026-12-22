@@ -58,6 +58,7 @@ ShellRoot {
             tile.clicked()
             return true
         }
+        function language(code: string): void { I18n.select(code) }
         function revealCapture(): bool { controller.visible = true; return controller.visible }
         function reopenDuringCountdown(): bool {
             if (!press(0)) return false

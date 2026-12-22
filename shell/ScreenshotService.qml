@@ -34,7 +34,9 @@ Item {
     readonly property bool stopping: root._stopRequested
     readonly property bool copying: clipboardProc.running
     readonly property string captureHelper: decodeURIComponent(String(Qt.resolvedUrl("tools/capture.py")).replace(/^file:\/\//, ""))
-    property string message: ""
+    property var _feedback: null
+    readonly property string message: _feedback ? I18n.t(_feedback[0], _feedback[1]) + _feedback[2] : ""
+    function feedback(ru, en, detail) { root._feedback = [ru, en, detail || ""] }
     property bool _stopRequested: false
     property bool _configSanitized: false
     property double _niriNotifyUntil: 0
@@ -137,7 +139,7 @@ Item {
             root.lastAvailable = false
             root.lastPreview = ""
         }
-        root.message = I18n.t("Сохранённый файл недоступен или изменился.", "The saved file is unavailable or has changed.")
+        root.feedback("Сохранённый файл недоступен или изменился.", "The saved file is unavailable or has changed.")
     }
 
     Process {
@@ -148,7 +150,7 @@ Item {
             if (serial !== root._statusSerial) return
             if (code === 3 && status === 0) root.unavailable(target)
             else if (code !== 0 || status !== 0)
-                root.message = I18n.t("Не удалось открыть файл. Проверьте приложение по умолчанию.", "Could not open the file. Check your default application.")
+                root.feedback("Не удалось открыть файл. Проверьте приложение по умолчанию.", "Could not open the file. Check your default application.")
         }
     }
 
@@ -165,25 +167,27 @@ Item {
     }
 
     function setDirectory(v) {
+        ++root._statusSerial
         var p = normalizeDirectory(v)
         if (!validDirectory(p)) {
-            root.message = I18n.t("Путь должен быть абсолютным или начинаться с ~/", "Path must be absolute or start with ~/")
+            root.feedback("Путь должен быть абсолютным или начинаться с ~/", "Path must be absolute or start with ~/")
             return false
         }
         root.directory = p
-        root.message = I18n.t("Сохранено", "Saved")
+        root.feedback("Сохранено", "Saved")
         root.save()
         return true
     }
 
     function setRecordingDirectory(v) {
+        ++root._statusSerial
         var p = normalizeDirectory(v)
         if (!validDirectory(p)) {
-            root.message = I18n.t("Путь должен быть абсолютным или начинаться с ~/", "Path must be absolute or start with ~/")
+            root.feedback("Путь должен быть абсолютным или начинаться с ~/", "Path must be absolute or start with ~/")
             return false
         }
         root.recordingDirectory = p
-        root.message = I18n.t("Сохранено", "Saved")
+        root.feedback("Сохранено", "Saved")
         root.save()
         return true
     }
@@ -346,12 +350,13 @@ Item {
         })
     }
 
-    function notifyError(text) {
-        root.message = text
+    function notifyError(ru, en, detail) {
+        ++root._statusSerial
+        root.feedback(ru, en, detail)
         NotificationService.addNotification({
             appName: I18n.t("Скриншоты", "Screenshots"),
             summary: I18n.t("Не удалось выполнить действие", "Action failed"),
-            body: text,
+            body: root.message,
             urgency: 1
         })
     }
@@ -375,18 +380,18 @@ Item {
             } else if (code === 2 && status === 0) {
                 root.captureCancelled()
             } else {
-                if (code === 6) root.notifyError(I18n.t("Не удалось определить окно или экран для захвата. Рабочий стол не снят.", "No capture target was available. The desktop was not captured."))
-                else if (code === 127) root.notifyError(I18n.t("Не найден инструмент захвата для этой сессии.", "A capture tool required by this session is missing."))
+                if (code === 6) root.notifyError("Не удалось определить окно или экран для захвата. Рабочий стол не снят.", "No capture target was available. The desktop was not captured.")
+                else if (code === 127) root.notifyError("Не найден инструмент захвата для этой сессии.", "A capture tool required by this session is missing.")
                 else if (captureProc.kind === "window" && CompositorService.compositorId === "hyprland")
-                    root.notifyError(I18n.t("Снимок окна не сохранён. Проверьте папку и поддержку grim -T.", "Window capture was not saved. Check the folder and support for grim -T."))
-                else root.notifyError(I18n.t("Снимок не сохранён. Проверьте выбранный экран и папку.", "Screenshot not saved. Check the selected screen and folder."))
+                    root.notifyError("Снимок окна не сохранён. Проверьте папку и поддержку grim -T.", "Window capture was not saved. Check the folder and support for grim -T.")
+                else root.notifyError("Снимок не сохранён. Проверьте выбранный экран и папку.", "Screenshot not saved. Check the selected screen and folder.")
             }
         }
     }
 
     function captureCancelled() {
         ++root._statusSerial
-        root.message = I18n.t("Захват отменён. Новый файл не создан.", "Capture cancelled. No new file was created.")
+        root.feedback("Захват отменён. Новый файл не создан.", "Capture cancelled. No new file was created.")
     }
 
     function setResult(kind, path, preview, mode, pixelWidth, pixelHeight, identity) {
@@ -399,7 +404,8 @@ Item {
         root.lastKind = kind
         root.lastPath = path
         root.lastPreview = preview
-        root.message = kind === "video" ? I18n.t("Запись сохранена.", "Recording saved.") : I18n.t("Снимок сохранён.", "Screenshot saved.")
+        if (kind === "video") root.feedback("Запись сохранена.", "Recording saved.")
+        else root.feedback("Снимок сохранён.", "Screenshot saved.")
     }
 
     function commandFor(kind, path) {
@@ -414,7 +420,7 @@ Item {
         const path = root.makeScreenshotPath()
         root.busy = true
         ++root._statusSerial
-        root.message = ""
+        root._feedback = null
         if (kind !== "area" && CompositorService.compositorId === "niri") {
             root._niriExpectedPath = path
             root._niriNotifyUntil = Date.now() + 10000
@@ -458,9 +464,9 @@ Item {
             if (serial !== root._statusSerial) return
             if (code === 3 && status === 0) root.unavailable(target)
             else if (code !== 0 || status !== 0)
-                root.message = I18n.t("Файл сохранён, но не скопирован. Проверьте файл и wl-copy.",
+                root.feedback("Файл сохранён, но не скопирован. Проверьте файл и wl-copy.",
                                       "File saved but not copied. Check the file and wl-copy.")
-            else if (manual) root.message = I18n.t("Скопировано в буфер обмена", "Copied to clipboard")
+            else if (manual) root.feedback("Скопировано в буфер обмена", "Copied to clipboard")
         }
     }
 
@@ -476,16 +482,16 @@ Item {
             root.recordingPath = ""
             stopTimer.stop()
             if (code === 127) {
-                root.notifyError(I18n.t("Не найден wf-recorder или wl-screenrec.", "Install wf-recorder or wl-screenrec."))
+                root.notifyError("Не найден wf-recorder или wl-screenrec.", "Install wf-recorder or wl-screenrec.")
             } else if (code === 6 && status === 0) {
-                root.notifyError(I18n.t("Не удалось определить экран для записи.", "Could not identify the output to record."))
+                root.notifyError("Не удалось определить экран для записи.", "Could not identify the output to record.")
             } else if (!forced && ((code === 0 && status === 0) || (wasStop && (code === 2 || code === 130)))) {
                 root.finalizing = true
                 reviewProc.target = path
                 reviewProc.command = ["python3", root.captureHelper, "review-video", path]
                 reviewProc.running = true
             } else {
-                root.notifyError(I18n.t("Запись прервана. Готовый файл не подтверждён: ", "Recording interrupted. File not confirmed: ") + path)
+                root.notifyError("Запись прервана. Готовый файл не подтверждён: ", "Recording interrupted. File not confirmed: ", path)
             }
         }
     }
@@ -496,7 +502,7 @@ Item {
         onExited: (code, status) => {
             root.finalizing = false
             if (code !== 0 || status !== 0) {
-                root.notifyError(I18n.t("Не найден готовый MP4-файл: ", "No finalized MP4 file found: ") + target)
+                root.notifyError("Не найден готовый MP4-файл: ", "No finalized MP4 file found: ", target)
                 return
             }
             let result = {}
@@ -522,7 +528,7 @@ Item {
         root.recordingPath = root.makeRecordingPath()
         root._stopRequested = false
         root._forceStopped = false
-        root.message = ""
+        root._feedback = null
         recordProc.command = root.commandFor("record", root.recordingPath)
         root.recording = true
         recordProc.running = true
