@@ -1832,25 +1832,27 @@ PanelWindow {
                         // Держим активную кнопку навигации в зоне видимости
                         // (переключение страниц с клавиатуры).
                         property string revealingGroup: ""
+                        property bool revealActivePending: false
                         Timer {
                             id: revealTimeout
                             interval: 250
                             onTriggered: {
-                                const revealed = navFlick.revealingGroup
+                                const pending = navFlick.revealActivePending
                                 navFlick.revealingGroup = ""
-                                // The expanded group can be taller than the viewport.
-                                // Once the layout settles, reveal the actual active child.
-                                // Manual scrolling clears revealingGroup and wins.
-                                if (revealed && root.sectionId === revealed && root.expanded[revealed])
-                                    navFlick.ensureActiveVisible()
+                                navFlick.revealActivePending = false
+                                // A still-expanding earlier section can also move the
+                                // selected row after navigation. Reveal the final child.
+                                if (pending) navFlick.ensureActiveVisible()
                             }
                         }
                         onContentHeightChanged: {
                             if (root.searchQuery) Qt.callLater(ensureSearchVisible)
-                            if (revealingGroup && root.searchQuery === "")
-                                ensureActiveVisible(revealingGroup)
+                            if (root.searchQuery === "") {
+                                if (revealActivePending) Qt.callLater(ensureActiveVisible)
+                                else if (revealingGroup) ensureActiveVisible(revealingGroup)
+                            }
                         }
-                        onMovementStarted: revealingGroup = ""
+                        onMovementStarted: { revealingGroup = ""; revealActivePending = false }
                         function ensureActiveVisible(groupId) {
                             if (root.searchQuery !== "") return
                             let top = 0
@@ -1879,10 +1881,15 @@ PanelWindow {
                         }
                         Connections {
                             target: root
-                            function onCurrentPageChanged() { Qt.callLater(navFlick.ensureActiveVisible) }
+                            function onCurrentPageChanged() {
+                                navFlick.revealActivePending = true
+                                revealTimeout.restart()
+                                Qt.callLater(navFlick.ensureActiveVisible)
+                            }
                             function onSearchCursorChanged() { Qt.callLater(navFlick.ensureSearchVisible) }
                             function onSearchQueryChanged() {
                                 navFlick.revealingGroup = ""
+                                navFlick.revealActivePending = false
                                 navFlick.contentY = 0
                                 if (root.searchQuery === "") Qt.callLater(navFlick.ensureActiveVisible)
                             }
