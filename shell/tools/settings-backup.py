@@ -20,6 +20,7 @@ FILES = THEME_FILES + [
     "notification-config.json",
     "screenshot-config.json",
     "profile-rules.json",
+    "automation.json",
 ]
 # Schema versions written on import. Must match the defaults files and
 # Theme.qml (uiStyleVersion) / BarConfig.qml (configVersion); tests check the defaults.
@@ -71,6 +72,13 @@ def number(v, lo, hi):
 def sanitize(name, obj, defaults):
     base = copy.deepcopy(defaults) if isinstance(defaults, dict) else {}
     out = base
+    if name == "automation.json":
+        spec = importlib.util.spec_from_file_location("fenestra_automation_settings",
+            Path(__file__).resolve().with_name("automation_settings.py"))
+        store = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(store)
+        # Import preferences, not fresh authority to execute a restored rule.
+        return dict(obj, enabled=False) if store.valid(obj) else store.DEFAULT.copy()
     if name == "ui-style.json":
         out["uiStyleVersion"] = UI_STYLE_VERSION
         style = obj.get("uiStyle")

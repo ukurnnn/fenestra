@@ -35,3 +35,6 @@ dock-config.json
 
 shell/.before-import-*/
 shell/.settings.lock
+
+# User-authored opt-in scenarios in a linked configuration
+/shell/automation.json

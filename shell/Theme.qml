@@ -168,7 +168,7 @@ Item {
     property color sky:       color("sky")
 
     property string uiStyle: "classic"
-    readonly property string renderStyle: root.studioDraft?.style || root.uiStyle
+    readonly property string renderStyle: root.studioDraft?.style || AutomationService.style || root.uiStyle
     readonly property bool materialActive: root.renderStyle === "material"
     readonly property bool glassEnabled: root.renderStyle === "glass"
     property real glassOpacity: 0.75
@@ -187,7 +187,7 @@ Item {
     }
     property bool sheenEnabled: true
     // Retain the v6 preference key for existing profiles and theme exports.
-    readonly property bool motionEnabled: sheenEnabled
+    readonly property bool motionEnabled: sheenEnabled && !AutomationService.reduceMotion
     // Expressive spatial motion can overshoot. Keep opacity and color monotonic.
     readonly property bool materialMotion: materialActive && motionEnabled
     readonly property int materialSpatial: materialMotion ? 300 : 0
@@ -408,6 +408,7 @@ Item {
     }
 
     function setUiStyle(id) {
+        AutomationService.manual("style")
         root.uiStyle = (id === "glass" || id === "classic" || id === "material") ? id : "glass"
         saveUiStyle()
     }
@@ -467,7 +468,7 @@ Item {
     function setGlassBorderStrength(v) { root.glassBorderStrength = clampValue(v, 0.0, 1.0); root.glassPreset = ""; sliderSave.restart() }
     function setGlassAdaptive(v) { root.glassAdaptive = v === true; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
-    function setSheenEnabled(v) { root.sheenEnabled = v === true; saveUiStyle() }
+    function setSheenEnabled(v) { AutomationService.manual("motion"); root.sheenEnabled = v === true; saveUiStyle() }
 
     function applyGlassPreset(id) {
         var known = (id === "light" || id === "balanced" || id === "strong")
