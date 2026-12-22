@@ -38,6 +38,9 @@ class DynamicIslandIpcTests(unittest.TestCase):
             UpdatesService.count = updates
             NotificationService.manualDnd = dnd
         }
+        function timerFinished(): bool {
+            return NotificationService.history.some(item => item.appName === I18n.t("Таймер", "Timer"))
+        }
         function state(): string {
             return JSON.stringify([dynamicActivities.recordingShown,
                                    dynamicActivities.updatesShown, dynamicActivities.dndShown,
@@ -108,6 +111,30 @@ class DynamicIslandIpcTests(unittest.TestCase):
                             state(False, False, False, False, True, True)
                             call("testisland", "activate", "recording")
                             state(False, False, False, False, True, True)
+
+                    call("testisland", "configure", "dynamic", "false", "false", "0", "false")
+                    state(False, False, False, False, False, False)
+                    self.assertEqual(call("timer", "start", "60"), "true")
+                    state(False, False, False, True, False, False)
+                    call("testisland", "activate", "timer")
+                    self.assertEqual(call("timer", "status"), "paused")
+                    remaining = int(call("timer", "remaining"))
+                    self.assertTrue(0 < remaining <= 60)
+                    for invalid in ("0", "86401"):
+                        self.assertEqual(call("timer", "start", invalid), "false")
+                    self.assertEqual(int(call("timer", "remaining")), remaining)
+                    call("testisland", "activate", "timer")
+                    self.assertEqual(call("timer", "status"), "running")
+                    call("timer", "cancel")
+                    state(False, False, False, False, False, False)
+                    self.assertEqual(call("testisland", "timerFinished"), "false")
+
+                    self.assertEqual(call("timer", "start", "2"), "true")
+                    call("testisland", "configure", "islands", "false", "false", "0", "false")
+                    state(False, False, False, False, False, False)
+                    wait_for(lambda: call("timer", "status"), "idle")
+                    self.assertEqual(call("timer", "remaining"), "0")
+                    self.assertEqual(call("testisland", "timerFinished"), "true")
                 finally:
                     proc.terminate()
                     proc.wait(5)
