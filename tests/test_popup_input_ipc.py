@@ -78,6 +78,13 @@ HOOK = """
             const win = networkPopup
             return rootShell.qaEvent.mouseClick(win.contentItem,1,1,second ? Qt.RightButton : Qt.LeftButton,Qt.NoModifier,0)
         }
+        function openMonitor(): void { sysPopup.toggleFromBar() }
+        function mapped(name: string): string {
+            const w = ({weather:weatherPopup, audiopopup:audioPopup, networkpopup:networkPopup,
+                        powermenu:powerMenu, sysmon:sysPopup.item, clipboard:clipboardMenu})[name]
+            return JSON.stringify([!!w?.visible, !!w?.contentItem.Window.window?.active])
+        }
+        function clipboardText(): string { return clipboardMenu.searchText }
         function motion(on: bool): void { Theme.sheenEnabled = on }
         function interrupt(op: string): void { rootShell.qaAction = op; rootShell.qaObservation = []; calendarPopup.dismiss() }
         function transition(): string {
@@ -149,14 +156,44 @@ class PopupInputTests(unittest.TestCase):
                 self.qa("configure", next_edge)
                 display.until(self.state, lambda s: not s["open"], "old edge unmapped")
 
+    def start_keyboard(self):
+        seat = subprocess.Popen([self.wtype, "-s", "60000"], env=self.shell.env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        def stop_seat():
+            seat.terminate()
+            seat.wait(timeout=3)
+        self.addCleanup(stop_seat)
+
+    def send_keys(self, *args):
+        subprocess.run([self.wtype, "-s", "150", *args, "-s", "100"], env=self.shell.env,
+                       check=True, capture_output=True, timeout=5)
+
+    def test_unfocused_cards_accept_native_escape_and_search_keeps_focus(self):
+        if not self.wtype:
+            self.skipTest("requires isolated compositor virtual keyboard")
+        self.start_keyboard()
+        def mapped(name):
+            return json.loads(self.qa("mapped", name))
+        with self.shell.shell_session():
+            # No synthetic focusControl(), pointer click, or Tab between
+            # mapping and Escape: this is how a newly opened card is used.
+            for name in ("weather", "audiopopup", "networkpopup", "powermenu", "sysmon"):
+                with self.subTest(popup=name):
+                    if name == "sysmon":
+                        self.qa("openMonitor")
+                    else:
+                        self.shell.call("toggle", target=name)
+                    display.until(lambda: mapped(name), lambda s: s == [True, True], "mapped " + name)
+                    self.send_keys("-k", "Escape")
+                    display.until(lambda: mapped(name), lambda s: not s[0], "native Escape closes " + name)
+            self.shell.call("toggle", target="clipboard")
+            display.until(lambda: mapped("clipboard"), lambda s: s == [True, True], "mapped clipboard")
+            self.send_keys("needle")
+            display.until(lambda: self.qa("clipboardText"), lambda s: s == "needle", "initial text input retained")
+
     def test_escape_from_focused_descendant(self):
         if self.wtype:
-            seat = subprocess.Popen([self.wtype, "-s", "60000"], env=self.shell.env,
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            def stop_seat():
-                seat.terminate()
-                seat.wait(timeout=3)
-            self.addCleanup(stop_seat)
+            self.start_keyboard()
         with self.shell.shell_session():
             if not self.wtype and self.qa("input") != "true":
                 self.skipTest("requires isolated virtual keyboard or QtTest")
@@ -164,8 +201,7 @@ class PopupInputTests(unittest.TestCase):
             display.until(self.state, lambda d: d["open"] and d["reveal"] == 1, "shortcut opened network")
             display.until(lambda: self.qa("focusControl"), lambda r: r == "true", "focus inside network card")
             if self.wtype:
-                subprocess.run([self.wtype, "-s", "150", "-k", "Escape", "-s", "100"],
-                               env=self.shell.env, check=True, capture_output=True, timeout=5)
+                self.send_keys("-k", "Escape")
             else:
                 self.assertEqual(self.qa("key"), "true")
             display.until(self.state, lambda d: not d["open"], "Escape bubbled from content")

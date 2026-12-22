@@ -31,7 +31,25 @@ PanelWindow {
         if (visible && !closing) dismiss()
         else showPanel()
     }
-    onVisibleChanged: if (!visible) closing = false
+    // Quickshell's contentItem lives *under* the native QQuickRootItem.
+    // On a fresh layer with no input field, the compositor can leave focus
+    // on that native root, outside the subtree that receives our Keys events.
+    function ensureInitialFocus() {
+        const win = contentItem.Window.window
+        if (!visible || closing || !win?.active) return
+        if (!win.activeFocusItem || win.activeFocusItem === win.contentItem)
+            contentItem.forceActiveFocus(Qt.PopupFocusReason)
+    }
+    onVisibleChanged: {
+        if (!visible) closing = false
+        else Qt.callLater(ensureInitialFocus)
+    }
+    onClosingChanged: if (!closing && visible) Qt.callLater(ensureInitialFocus)
+    Connections {
+        target: panel.contentItem.Window.window
+        function onActiveChanged() { Qt.callLater(panel.ensureInitialFocus) }
+        function onActiveFocusItemChanged() { Qt.callLater(panel.ensureInitialFocus) }
+    }
     PopupReveal {
         id: reveal
         shown: panel.visible && !panel.closing
