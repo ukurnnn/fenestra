@@ -28,7 +28,7 @@
 
 ---
 
-## Fenestra 2.0 preview
+## Fenestra 2.0
 
 [Update and rollback, keyboard commands, audit and roadmap](docs/FENESTRA-2.md)
 
@@ -90,11 +90,13 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 - **Dynamic Island** shows an interactive countdown, connected devices, and real long-running shell operations. Try `qs ipc call timer start 300`.
 - **Clipboard** supports per-record pins, masked previews, optional filtered collection and confirmed cleanup. See [launcher and clipboard](docs/LAUNCHER-CLIPBOARD.md). Start a launcher query with `@` to include history.
 - **Profiles and sessions** include four presets, saved configurations, an interactive preview/restore planner, and opt-in focus rules. See [Profiles & sessions](docs/PROFILES-SESSIONS.md).
+- **Automation** provides opt-in temporary shell scenarios by app, workspace, monitor or time, with priority, preview, pause and manual override. See [automation rules](docs/AUTOMATION.md).
+- **Extensible widgets**: permissioned local JSON manifests provide launcher aliases and five built-in card renderers for the Widgets page or desktop. See [extension API and examples](docs/EXTENSIONS.md).
 - **Maintenance** includes [diagnostics, clean startup and reversible updates](docs/DIAGNOSTICS.md). The Python helpers require Python 3.10+ and Linux. Updates also require GNU `mv --exchange --no-copy` and filesystem support for atomic exchange.
 
 - **🧩 Bar**: top, bottom, left or right; islands, dynamic island, monolithic and full-edge styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
 - **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Control Center settings with `:`
-- **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions and diagnostics; settings search (`Ctrl+F`)
+- **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions, automation and diagnostics; settings search (`Ctrl+F`)
 - **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and Niri blur), classic, Material UI; Matugen palettes, colors from your wallpaper
 - **🔊 Audio & media**: [PipeWire application playback/recording mixers and device selection](docs/CAPTURE-AUDIO.md), headphone battery, MPRIS popup, Cava visualizer, OSD
 - **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, editable focus rules and private banners

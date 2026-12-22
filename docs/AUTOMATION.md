@@ -1,6 +1,6 @@
 # Shell scenarios
 
-Open **Control Center → Tools → Scenarios** or run `qs ipc call controlcenter open automation`. New installs have **no rules** and automation **off**. A rule is a temporary presentation change, not a workflow that runs programs.
+Open **Control Center → Tools → Automation** or run `qs ipc call controlcenter open automation`. New installs have **no rules** and automation **off**. A rule is a temporary presentation change, not a workflow that runs programs.
 
 ## Start with one rule
 
