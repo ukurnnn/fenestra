@@ -39,7 +39,11 @@ Switch {
         border.color: control.checked ? Theme.accent : Theme.overlay
         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
         Rectangle {
-            width: height
+            width: height + (Theme.materialMotion && control.down ? 4 : 0)
+            Behavior on width {
+                enabled: Theme.materialMotion && control.visible
+                NumberAnimation { duration: Theme.materialFade; easing.type: Easing.OutCubic }
+            }
             height: parent.height - (Theme.materialActive && !control.checked && !control.down ? 12 : 6)
             radius: Theme.glassEnabled || Theme.materialActive ? height / 2 : 3
             anchors.verticalCenter: parent.verticalCenter
@@ -47,10 +51,20 @@ Switch {
                 enabled: control.visible && Theme.motionEnabled
                 NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
             }
-            x: 3 + control.visualPosition * (parent.width - width - 6)
+            // Animate the normalized position so thumb resizing never retargets travel.
+            property real travel: control.visualPosition
+            Behavior on travel {
+                enabled: Theme.materialMotion && control.visible && !control.down
+                NumberAnimation {
+                    duration: Theme.materialFast
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 0.95
+                }
+            }
+            x: 3 + (Theme.materialMotion ? travel : control.visualPosition) * (parent.width - width - 6)
             color: Theme.readableInk(control.checked ? Theme.bg : Theme.fgMuted, parent.color)
             Behavior on x {
-                enabled: !control.down && Theme.motionEnabled
+                enabled: !Theme.materialActive && !control.down && Theme.motionEnabled
                 NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
             }
         }

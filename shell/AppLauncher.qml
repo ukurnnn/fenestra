@@ -891,11 +891,16 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         width: Math.min(600, parent.width - 80)
-        height: launcher.visible ? 320 : 0
-        anchors.bottomMargin: launcher.visible ? 10 : -height - 20
+        height: launcher.visible || Theme.materialMotion ? 320 : 0
+        anchors.bottomMargin: launcher.visible ? 10 : Theme.materialMotion ? -22 : -height - 20
 
-        Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: !Theme.materialMotion; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+        Behavior on anchors.bottomMargin {
+            NumberAnimation {
+                duration: Theme.materialMotion ? Theme.materialSpatial : Theme.motionLayout
+                easing.type: Theme.materialMotion ? Easing.OutExpo : Easing.OutCubic
+            }
+        }
 
         GlassSurface {
             anchors.fill: parent
@@ -904,12 +909,12 @@ PanelWindow {
             edge: Theme.glassBorderStrong
             highlight: true
             opacity: launcher.visible ? 1 : 0
-            scale: launcher.visible ? 1 : 0.985
+            scale: launcher.visible ? 1 : Theme.materialMotion ? 0.92 : 0.985
             transformOrigin: Item.Bottom
             animateColor: true
 
             Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-            Behavior on scale { enabled: Theme.motionEnabled && launcher.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
+            Behavior on scale { enabled: Theme.motionEnabled && launcher.visible; SpringAnimation { spring: Theme.materialMotion ? 5 : 4; damping: Theme.materialMotion ? 0.46 : 0.35; epsilon: 0.0005 } }
 
             MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -981,7 +986,11 @@ PanelWindow {
 
                         width: resultsList.width
                         height: 34
-                        radius: 8
+                        radius: Theme.materialMotion && index === resultsList.currentIndex ? height / 2 : 8
+                        Behavior on radius {
+                            enabled: Theme.materialMotion && launcher.visible
+                            NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
+                        }
                         color: index === resultsList.currentIndex ? Theme.emphasis(true, false, false) : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
                         border.color: index === resultsList.currentIndex ? Theme.accent : "transparent"
                         border.width: 1

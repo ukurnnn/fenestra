@@ -26,12 +26,17 @@ Rectangle {
     scale: tileMouse.pressed ? Theme.tilePressScale : (hovered ? Theme.tileHoverScale : 1)
     Behavior on scale {
         enabled: tile.visible && tile.enabled && Theme.motionEnabled
-        SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.0005 }
+        SpringAnimation { spring: Theme.materialMotion ? 7 : 5; damping: Theme.materialMotion ? 0.44 : 0.36; epsilon: 0.0005 }
     }
-    radius: Theme.materialActive && active ? height / 2 : Theme.tileRadius
+    radius: Theme.materialMotion && tileMouse.pressed ? Math.min(10, height / 4)
+            : Theme.materialActive && active ? height / 2 : Theme.tileRadius
     Behavior on radius {
-        enabled: Theme.materialActive && Theme.motionEnabled
-        NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic }
+        enabled: Theme.materialMotion && tile.visible
+        NumberAnimation {
+            duration: tileMouse.pressed ? Theme.materialFade : Theme.materialFast
+            easing.type: tileMouse.pressed ? Easing.OutCubic : Easing.OutBack
+            easing.overshoot: 0.85
+        }
     }
     color: Theme.tileFill(tile.active, tile.hovered)
     border.color: tile.keyboardFocused ? (tile.active ? tile.ink : Theme.accent) : (tile.active ? Theme.accent : Theme.chipFillHover)
@@ -45,8 +50,14 @@ Rectangle {
         radius: parent.radius
         visible: Theme.materialActive
         color: tile.ink
-        opacity: tileMouse.pressed ? 0.14 : (tile.hovered && tile.active ? 0.08 : 0)
+        opacity: tileMouse.pressed ? (Theme.materialMotion ? 0.05 : 0.14) : (tile.hovered && tile.active ? 0.08 : 0)
         Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
+    }
+
+    MaterialPress {
+        surface: tile
+        input: tileMouse
+        ink: tile.ink
     }
 
     Column {

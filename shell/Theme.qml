@@ -179,6 +179,11 @@ Item {
     property bool sheenEnabled: true
     // Retain the v6 preference key for existing profiles and theme exports.
     readonly property bool motionEnabled: sheenEnabled
+    // Expressive spatial motion can overshoot. Keep opacity and color monotonic.
+    readonly property bool materialMotion: materialActive && motionEnabled
+    readonly property int materialSpatial: materialMotion ? 300 : 0
+    readonly property int materialFast: materialMotion ? 220 : 0
+    readonly property int materialFade: materialMotion ? 75 : 0
     readonly property int motionFeedback: motionEnabled ? 140 : 0
     readonly property int motionExit: motionEnabled ? 120 : 0
     readonly property int motionEnter: motionEnabled ? 200 : 0

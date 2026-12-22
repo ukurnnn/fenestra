@@ -1628,14 +1628,14 @@ PanelWindow {
         borderWidth: 1
         highlight: true
         opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.97
+        scale: root.visible ? 1 : Theme.materialMotion ? 0.91 : 0.97
         animateColor: true
         sheen: true
         sheenActive: root.visible
         sheenOpacity: 0.55
 
         Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { enabled: Theme.motionEnabled && root.visible; SpringAnimation { spring: 4; damping: 0.35; epsilon: 0.0005 } }
+        Behavior on scale { enabled: Theme.motionEnabled && root.visible; SpringAnimation { spring: Theme.materialMotion ? 5 : 4; damping: Theme.materialMotion ? 0.46 : 0.35; epsilon: 0.0005 } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -1879,7 +1879,10 @@ PanelWindow {
                             color: Theme.accent
                             Behavior on y {
                                 enabled: root.visible && navCol.visible && Theme.motionEnabled
-                                NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic }
+                                NumberAnimation {
+                                    duration: Theme.materialMotion ? Theme.materialSpatial : Theme.motionEnter
+                                    easing.type: Theme.materialMotion ? Easing.OutExpo : Easing.OutCubic
+                                }
                             }
                         }
 
@@ -1925,6 +1928,7 @@ PanelWindow {
                                     }
 
                                     Rectangle {
+                                        id: navSurface
                                         // Keep glyphs at full size while the row unfolds.
                                         x: menuRow.childRow ? 17 : 0
                                         y: 1 + (menuRow.height - root.menuHeight) * 0.5
@@ -1935,6 +1939,11 @@ PanelWindow {
                                             : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22))
                                             : sideMouse.containsMouse ? Theme.chipFillHover : "transparent"
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                        MaterialPress {
+                                            surface: navSurface
+                                            input: sideMouse
+                                            ink: menuRow.active ? Theme.containerInk : Theme.fg
+                                        }
                                         RowLayout {
                                             anchors.fill: parent
                                             anchors.leftMargin: 10

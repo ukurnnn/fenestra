@@ -24,6 +24,12 @@ python3 -B shell/tools/maintenance.py rollback "$snapshot"
 
 `doctor` checks command availability and parses installed JSON. Missing optional tools disable their respective features. `python3 -B shell/tools/maintenance.py safe` starts a temporary Classic configuration with software rendering. Use a separate Wayland session and D-Bus for isolation. The process can still access desktop services.
 
+## Material UI motion
+
+Select Material UI in Theme Studio or run `qs ipc call style set material`. With interface animations enabled, the launcher rises without resizing its content. Control Center pages fade through over 300 ms, with 75 ms for the outgoing page. Quick tiles soften on release and the switch thumb stretches during a press. The press wave uses Qt Quick Controls' optional `QtQuick.Controls.Material.impl` module, loaded on demand. This is a private Qt API. Check the ripple after Qt upgrades.
+
+Switching to Classic or Glass keeps their existing movement. Turning off interface animations also releases Material wave instances. The motion regression test covers interrupted navigation, theme isolation and reduced motion.
+
 ## Everyday use
 
 - Choose Dynamic Island in the bar settings. Start a 1–86400 second timer with `qs ipc call timer start 300`. Click to pause or resume. IPC also provides `pause`, `resume`, `remaining`, `status` and `cancel`. The timer lives in the running shell.
