@@ -48,6 +48,13 @@ OSD = '''
         target: "osdmotionqa"
         function switchLayout(): string {
             // Same compositor event and Connections handler that drive the real OSD.
+            // On Sway the disposable Niri stream must introduce its session first.
+            // A disconnected or startup snapshot alone must never open the OSD.
+            if (!NiriService.streamConnected) {
+                NiriService.handleNiriEvent({WorkspacesChanged:{workspaces:[]}})
+                NiriService.handleNiriEvent({KeyboardLayoutsChanged:{
+                    keyboard_layouts:{current_idx:0,names:["English","Russian"]}}})
+            }
             NiriService.handleNiriEvent({KeyboardLayoutSwitched:{idx:NiriService.keyboardLayoutIdx === 1 ? 0 : 1}})
             return JSON.stringify([root.showing, root.visible, pill.opacity])
         }
