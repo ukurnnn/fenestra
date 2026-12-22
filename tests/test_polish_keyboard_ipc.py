@@ -78,6 +78,21 @@ class KeyboardUsabilityTests(unittest.TestCase):
         self.fixture.setUp()
         config = Path(self.fixture.shell).parent
         self.wtype = shutil.which("wtype") if os.getenv("FENESTRA_TEST_LAUNCHER_KEYS") == "1" else None
+        if self.wtype:
+            # With WLR_LIBINPUT_NO_DEVICES, an idle virtual keyboard keeps
+            # keyboard focus mapped between short-lived wtype commands.
+            seat = subprocess.Popen([self.wtype, "-s", "60000"], env=self.fixture.env,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            def stop_seat():
+                seat.terminate()
+                seat.communicate(timeout=3)
+            self.addCleanup(stop_seat)
+            if shutil.which("swaymsg") and self.fixture.env.get("SWAYSOCK"):
+                def keyboard_attached():
+                    proc = subprocess.run(["swaymsg", "-r", "-t", "get_inputs"], env=self.fixture.env,
+                                          text=True, capture_output=True, check=True, timeout=3)
+                    return any(i["type"] == "keyboard" for i in json.loads(proc.stdout))
+                display.until(keyboard_attached, bool, "virtual seat has a keyboard")
         if not self.wtype:
             shell = config / "shell.qml"
             display.inject(shell, "import QtQuick\n", "import QtTest\nimport QtQuick.Controls\n")
@@ -88,7 +103,11 @@ class KeyboardUsabilityTests(unittest.TestCase):
 
     def key(self, name):
         if self.wtype:
-            subprocess.run([self.wtype, "-k", {"escape": "Escape", "down": "Down", "right": "Right", "enter": "Return"}[name]],
+            key = {"escape": "Escape", "down": "Down", "right": "Right", "enter": "Return"}[name]
+            # wtype registers a fresh virtual keyboard each time. Let the
+            # compositor attach it to the seat before pressing the key, then
+            # dispatch the release before the temporary keyboard disappears.
+            subprocess.run([self.wtype, "-s", "150", "-k", key, "-s", "100"],
                            env=self.fixture.env, check=True, capture_output=True, timeout=5)
         else:
             self.assertEqual(self.fixture.call("key", name, target="qaInput"), "true")
