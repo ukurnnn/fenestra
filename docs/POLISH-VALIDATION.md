@@ -38,3 +38,8 @@ Representative full-resolution captures, without crops or personal desktop conte
 - [Glass, dark, left, 100%](screenshots/polish/dark-glass-left-100.webp)
 - [Material, light, bottom, 150%](screenshots/polish/light-material-bottom-150.webp)
 - [Glass, light, right, 150%](screenshots/polish/light-glass-right-150.webp)
+
+The same 48 checks also passed on headless Sway/pixman at compositor scale 1.5
+(1920×1080 physical, 1280×720 logical), independently of the 100%/150% shell
+font settings. On a fractional output `grim -s 1` resamples the final row/column;
+the test compares notch pixels to reference pixels on the **same edge**.

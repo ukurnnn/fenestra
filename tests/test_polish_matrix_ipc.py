@@ -131,12 +131,19 @@ class PolishMatrix(unittest.TestCase):
                                 # In every palette/style the edge center is painted,
                                 # and the edge extremities remain the demo wallpaper.
                                 bg = (39,56,79)
-                                rgb = img.getpixel(edge_pixel)
-                                if max(abs(a-b) for a,b in zip(rgb,bg)) <= 6: return None
-                                other = {"top":(width//2,0), "bottom":(width//2,height-1),
-                                         "left":(0,height//2), "right":(width-1,height//2)}
-                                if (img.getpixel((1,1)) != bg or any(img.getpixel(pt) != bg
-                                        for side,pt in other.items() if side != edge)): return None
+                                centers = {"top":(width//2,0), "bottom":(width//2,height-1),
+                                           "left":(0,height//2), "right":(width-1,height//2)}
+                                # grim resamples fractional outputs: the final row/column
+                                # can be darker than the solid backdrop. Compare two pixels
+                                # on the very same edge, rather than weakening the threshold.
+                                refs = {"top":(width//9,0), "bottom":(width//9,height-1),
+                                        "left":(0,height//9), "right":(width-1,height//9)}
+                                def edge_delta(side, pt):
+                                    return max(abs(a-b) for a,b in
+                                               zip(img.getpixel(pt),img.getpixel(refs[side])))
+                                if edge_delta(edge, edge_pixel) <= 6: return None
+                                if (img.getpixel((1,1)) != bg or any(edge_delta(side,pt)>3
+                                        for side,pt in centers.items() if side != edge)): return None
                                 box=(width//2-120,height//2-100,width//2+120,height//2+100)
                                 core=img.crop(box)
                                 # Presence of real settings text, not just a painted backdrop.
