@@ -87,6 +87,17 @@ class SanitizeTests(unittest.TestCase):
         self.assertEqual(out["directory"], "~/Pictures/Screenshots")
         self.assertEqual(out["recordingDirectory"], "/srv/rec")
 
+    def test_notification_mute_preferences(self):
+        name = "notification-config.json"
+        defaults = self.defaults(name)
+        legacy = sb.sanitize(name, {"configVersion": 1, "manualDnd": True}, defaults)
+        self.assertEqual(legacy["mutedApps"], [])
+        self.assertTrue(legacy["manualDnd"])
+        self.assertEqual(sb.sanitize(name, {"mutedApps": "Mail"}, defaults)["mutedApps"], [])
+        prefs = sb.sanitize(name, {"mutedApps": ["Mail", 42, " ", "Mail", {}, "Чат"]}, defaults)
+        self.assertEqual(prefs["mutedApps"], ["Mail", "Чат"])
+        self.assertEqual(sb.sanitize(name, prefs, defaults), prefs)
+
     def test_notification_schedule_validation(self):
         d = self.defaults("notification-config.json")
         bad = sb.sanitize("notification-config.json",

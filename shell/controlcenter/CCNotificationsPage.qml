@@ -9,24 +9,13 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageNotif
-        groups: [tilesGrid, [scheduleRow], pageNotif.notificationRows]
+        groups: [tilesGrid, [scheduleRow], itemsRepeater]
     }
 
     function isFocused(idx) {
         return pageNotif.cc && pageNotif.cc.navZone === "content" && pageNotif.cc.currentPage === "notifications"
             && pageNotif.cc.contentFocusIndex === idx
     }
-    readonly property QtObject notificationRows: QtObject {
-        readonly property int count: NotificationService.flatHistory.length
-        function itemAt(index) {
-            for (let i = 0; i < itemsRepeater.count; i++) {
-                const row = itemsRepeater.itemAt(i)
-                if (row && row.flatIndex === index) return row
-            }
-            return null
-        }
-    }
-
     anchors.fill: parent
     clip: true
     contentWidth: width
@@ -178,11 +167,15 @@ Flickable {
 
             delegate: Item {
                 id: rowWrap
-                function activate() { if (modelData.kind === "item") NotificationService.dismiss(notification.id) }
+                function activate() {
+                    if (modelData.kind === "item") NotificationService.dismiss(notification.id)
+                    else NotificationService.toggleAppMute(modelData.appName)
+                }
                 required property var modelData
                 required property int index
                 readonly property var notification: modelData.kind === "item" ? modelData.item : ({})
-                property int flatIndex: modelData.kind === "item" ? modelData.flatIndex : -1
+                readonly property bool focusedRow: pageNotif.gridNavigation.isFocused(itemsRepeater, index)
+                readonly property bool muted: modelData.kind === "header" && NotificationService.isMuted(modelData.appName)
 
                 width: notifCol.width
                 height: modelData.kind === "header"
@@ -193,18 +186,19 @@ Flickable {
                     id: groupHeader
                     visible: rowWrap.modelData.kind === "header"
                     width: parent.width
-                    height: 24
+                    height: 32
                     color: "transparent"
 
                     RowLayout {
                         anchors.fill: parent
                         spacing: 6
                         Text {
-                            text: "󰂚"
+                            text: rowWrap.muted ? "󰂛" : "󰂚"
                             color: Theme.accent
                             font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: rowWrap.modelData.kind === "header" ? (rowWrap.modelData.appName || I18n.t("Приложение", "Application")) : ""
                             color: Theme.accent
                             font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true
@@ -219,11 +213,37 @@ Flickable {
                             Text {
                                 id: grpCountText
                                 anchors.centerIn: parent
-                                text: rowWrap.modelData.kind === "header" ? (rowWrap.modelData.items || 0) : 0
+                                textFormat: Text.PlainText
+                            text: rowWrap.modelData.kind === "header" ? (rowWrap.modelData.items || 0) : 0
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         }
+                        Rectangle {
+                            implicitWidth: muteLabel.implicitWidth + 18
+                            implicitHeight: 28
+                            radius: 10
+                            color: muteMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                            border.color: rowWrap.focusedRow ? Theme.accent : "transparent"
+                            border.width: 2
+                            Text {
+                                id: muteLabel
+                                anchors.centerIn: parent
+                                text: rowWrap.muted ? I18n.t("Включить баннеры", "Unmute popups")
+                                                    : I18n.t("Скрыть баннеры", "Mute popups")
+                                color: rowWrap.muted ? Theme.accent : Theme.fg
+                                font.family: FontConfig.family
+                                font.pixelSize: Math.round(11 * FontConfig.scale)
+                            }
+                            MouseArea {
+                                id: muteMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: rowWrap.activate()
+                            }
+                        }
                         Text {
+                            visible: rowWrap.modelData.kind === "header" && rowWrap.modelData.items > 0
                             text: I18n.t("Очистить", "Clear")
                             color: groupClearMouse.containsMouse ? Theme.red : Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -246,7 +266,7 @@ Flickable {
                     implicitHeight: cardCol.implicitHeight + 20
                     radius: 10
                     color: Theme.chipFill
-                    property bool kbdFocused: pageNotif.isFocused(5 + rowWrap.flatIndex)
+                    property bool kbdFocused: rowWrap.focusedRow
                     border.color: kbdFocused ? Theme.accent : (rowWrap.notification.urgency === 2 ? Theme.red : "transparent")
                     border.width: kbdFocused ? 2 : (rowWrap.notification.urgency === 2 ? 1 : 0)
 

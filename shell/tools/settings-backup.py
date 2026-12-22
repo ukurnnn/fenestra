@@ -222,7 +222,12 @@ def sanitize(name, obj, defaults):
         if isinstance(obj.get("showNotification"), bool):
             out["showNotification"] = obj["showNotification"]
     elif name == "notification-config.json":
-        out["configVersion"] = 1
+        out["configVersion"] = 2
+        muted = obj.get("mutedApps")
+        if isinstance(muted, list):
+            out["mutedApps"] = list(dict.fromkeys(
+                app for app in muted if isinstance(app, str) and app.strip()
+            ))
         for key in ("manualDnd", "scheduleEnabled", "allowUrgent"):
             if isinstance(obj.get(key), bool):
                 out[key] = obj[key]

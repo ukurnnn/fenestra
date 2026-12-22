@@ -33,7 +33,24 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/notification-config.json"
     readonly property string defaultConfigPath: repoDir + "/notification-config.default.json"
-    readonly property int configVersion: 1
+    readonly property int configVersion: 2
+    property var mutedApps: []
+
+    function isMuted(appName) {
+        return root.mutedApps.indexOf(appName) !== -1
+    }
+
+    function toggleAppMute(appName) {
+        if (typeof appName !== "string" || !appName.trim()) return
+        root.mutedApps = root.isMuted(appName)
+            ? root.mutedApps.filter(name => name !== appName)
+            : root.mutedApps.concat([appName])
+        root.save()
+    }
+
+    onMutedAppsChanged: {
+        root.popups = root.popups.filter(item => !root.isMuted(item.appName))
+    }
 
     function validTime(t) {
         return typeof t === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t)
@@ -103,7 +120,7 @@ Item {
     readonly property var groupedHistory: {
         var h = root.history || []
         var groups = []
-        var map = {}
+        var map = Object.create(null)
         for (let i = 0; i < h.length; i++) {
             let it = h[i]
             if (!it) continue
@@ -120,28 +137,21 @@ Item {
         return groups
     }
 
-    readonly property var flatHistory: {
-        var out = []
-        var groups = root.groupedHistory || []
-        for (let i = 0; i < groups.length; i++) {
-            let items = groups[i].items || []
-            for (let j = 0; j < items.length; j++) out.push(items[j])
-        }
-        return out
-    }
-
     // Плоская модель для отрисовки: заголовок приложения + его уведомления.
     readonly property var displayItems: {
         var out = []
         var groups = root.groupedHistory || []
-        var flat = 0
         for (let i = 0; i < groups.length; i++) {
             let g = groups[i]
             out.push({ kind: "header", appName: g.appName, count: g.count, items: g.items.length, key: "h:" + g.appName })
             for (let j = 0; j < g.items.length; j++) {
-                out.push({ kind: "item", item: g.items[j], flatIndex: flat, key: "i:" + g.items[j].id })
-                flat++
+                out.push({ kind: "item", item: g.items[j], key: "i:" + g.items[j].id })
             }
+        }
+        // Keep the unmute control accessible after clearing history or restarting.
+        for (const name of root.mutedApps) {
+            if (!groups.some(group => group.appName === name))
+                out.push({ kind: "header", appName: name, count: 0, items: 0, key: "h:" + name })
         }
         return out
     }
@@ -183,7 +193,7 @@ Item {
         // всплывающие карточки подавляются. Срочные (urgency=2) пропускаются,
         // только если это разрешено настройкой.
         var dndNow = root.isDndNow()
-        var allowPopup = !dndNow || (root.allowUrgent && urgency === 2)
+        var allowPopup = !root.isMuted(app) && (!dndNow || (root.allowUrgent && urgency === 2))
 
         for (let i = 0; i < history.length; i++) {
             let it = history[i]
@@ -332,6 +342,16 @@ Item {
             if (typeof obj.allowUrgent === "boolean") root.allowUrgent = obj.allowUrgent
             else if (obj.allowUrgent !== undefined) root._configSanitized = true
 
+            let muted = []
+            if (Array.isArray(obj.mutedApps)) {
+                for (const name of obj.mutedApps) {
+                    if (typeof name === "string" && name.trim() && muted.indexOf(name) < 0)
+                        muted.push(name)
+                    else root._configSanitized = true
+                }
+            } else if (obj.mutedApps !== undefined) root._configSanitized = true
+            root.mutedApps = muted
+
             let st = root.scheduleStart
             let en = root.scheduleEnd
             if (root.validTime(obj.scheduleStart)) st = obj.scheduleStart
@@ -363,6 +383,8 @@ Item {
 
     FileView {
         id: cfgFile
+        atomicWrites: true
+        onSaveFailed: error => console.warn("Cannot save notification-config.json", error)
         path: root.configPath
         preload: true
         watchChanges: true
@@ -370,7 +392,6 @@ Item {
 
         onLoaded: {
             var txt = cfgFile.text().trim()
-            if (root._writtenJson !== "" && txt === root._writtenJson) return
             if (!root.applyConfigText(txt, false)) {
                 ConfigGuard.reportBroken("notification-config.json", txt)
                 root.loadDefaults()
@@ -378,7 +399,7 @@ Item {
                 ConfigGuard.reportSanitized("notification-config.json")
             }
         }
-        onLoadFailed: function(error) { root.loadDefaults() }
+        onLoadFailed: ensureDir.running = true
         onFileChanged: cfgFile.reload()
     }
 
@@ -390,44 +411,22 @@ Item {
         onLoaded: { root.applyConfigText(defaultCfgFile.text(), true) }
     }
 
-    property bool _saveDirty: false
-    property string _writtenJson: ""
-
     Process {
-        id: saveProc
-        command: ["bash", "-c", "true"]
-        running: false
-        onRunningChanged: {
-            if (running) return
-            if (root._saveDirty) root._writeConfig()
-        }
+        id: ensureDir
+        command: ["mkdir", "-p", root.configDir]
+        onExited: root.loadDefaults()
     }
 
     function save() {
-        if (saveProc.running) { root._saveDirty = true; return }
-        root._writeConfig()
-    }
-
-    function _writeConfig() {
-        try {
-            root._saveDirty = false
-            let obj = {
-                configVersion: root.configVersion,
-                manualDnd: root.manualDnd,
-                scheduleEnabled: root.scheduleEnabled,
-                scheduleStart: root.scheduleStart,
-                scheduleEnd: root.scheduleEnd,
-                allowUrgent: root.allowUrgent
-            }
-            let json = JSON.stringify(obj)
-            root._writtenJson = json
-            let q = json.replace(/'/g, "'\\''")
-            let dir = root.configDir.replace(/'/g, "'\\''")
-            let path = root.configPath.replace(/'/g, "'\\''")
-            saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + q + "' > '" + path + "'"]
-            saveProc.running = true
-        } catch (e) {
-        }
+        cfgFile.setText(JSON.stringify({
+            configVersion: root.configVersion,
+            manualDnd: root.manualDnd,
+            scheduleEnabled: root.scheduleEnabled,
+            scheduleStart: root.scheduleStart,
+            scheduleEnd: root.scheduleEnd,
+            allowUrgent: root.allowUrgent,
+            mutedApps: root.mutedApps
+        }, null, 2) + "\n")
     }
 
     Component.onCompleted: root.reschedule()
