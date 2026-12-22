@@ -10,9 +10,9 @@ The initial milestone started at master `8eebd88`; follow-up work includes maste
 | Profiles / sessions / automation | GUI for user profiles and reviewed workspace placement, confirmed restore with recovery snapshot, exact-app temporary dock suppression. Opt-in automation editor with dry preview, app/workspace/monitor/time triggers, priority, temporary style/motion/DND, pause, manual override and safe-mode disable. | General arbitrary program execution and permanent profile changes are deliberately not introduced; session restore does not launch/close apps or reproduce exact window geometry. |
 | Theme Studio / widgets | Portable named appearance recipes, import preview with Apply/Cancel, keyboard-size controls and independent reset; actual edge/available display geometry. | Recipes cover the selected style/font/scale and fixed Studio palette (or keep current colors); exact color snapshot uses Colors export. |
 | Lock screen | Style-aware authentication face, accessible password contrast and privacy-preserving battery/playback indicators. | Existing authentication unchanged; no PAM or real locking exercised. |
-| Layout Studio / bar | Persisted top/bottom/left/right status bar, compact vertical rail, overflow navigation and edge-aware dock/popups/diagram. | Side bar uses compact real labels/icons rather than rotating horizontal text. One configured bar edge per shell; individual per-monitor edge profiles are not implemented. |
+| Layout Studio / bar | Four-edge status bar, compact vertical rail, attached Dynamic Island and flowing workspace indicators. Independently choose actual outputs for bar and dock, save per-connector edge/visibility and dock size, with automatic fallback/return and screen-specific layout insets. | One bar and one dock may be placed on different displays; no duplicated bars on every display. Virtual mixed-scale output removal/return was tested under headless Sway; physical hotplug is not established. |
 | Extensions v2 | Validated local JSON manifests, permissioned launcher aliases and five fixed widget renderers with bounded read-only data sources, Control Center and passive desktop placements, explicit approval and revocation on content change. | No third-party executable QML/native code, network or commands. Arbitrary executable plug-ins would require a separately designed sandbox. |
-| Architecture / diagnostics | Shared Niri event stream, exact workspace IDs/focus, inspectable diagnostics, private safe mode and atomic recovery/rollback, lazy system monitor Canvas release. | No claim of total crash recovery or GPU/memory reduction. Physical mixed-DPI/hotplug and longer measurements remain necessary. |
+| Architecture / diagnostics | Shared Niri event stream, exact workspace IDs/focus, inspectable diagnostics, private safe mode and atomic recovery/rollback, lazy system monitor Canvas and overlay release. Reproducible private performance matrix: 24 trials, 144 page transitions, process CPU/RSS/PSS, IPC readiness, explicit lifecycle checks. | Software llvmpipe on a busy physical CPU host; not a controlled GPU, physical scanout, power or latency benchmark. No speedup or leak-free claim. |
 | Installation / updates | Redesigned terminal setup, separate Pacman and Fenestra checks, explicit pinned in-shell update with verified restart, atomic recovery and rollback for copied default configs. | Linked/custom installations update manually. System packages and Niri are never modified by the shell updater. |
 | Visual / accessibility | UI-family styling, restrained transitions, focus/hover/press controls, contrast tokens and reduced-motion behavior across three themes. | This is not a pixel-identical clone of Apple. Real window-background refraction still requires the optional Niri integration; stock Niri cannot sample foreign windows in QML. |
 
@@ -27,6 +27,12 @@ The initial milestone started at master `8eebd88`; follow-up work includes maste
 - [Studio presets and widget sizing](STUDIO-PRESETS.md)
 - [Lock screen appearance](LOCK-APPEARANCE.md)
 - [Configuration and bar edges](CONFIGURATION.md)
+- [Per-monitor bar and dock placement](MONITOR-PLACEMENT.md)
+- [Reproducible performance measurements](PERFORMANCE.md)
+
+## Scope of the completed milestone
+
+The planned 2.0 user-facing work is implemented within the supported boundaries above: extensible declarative widgets, opt-in shell scenarios, per-connector preferences, and reproducible performance checks. Executable third-party plugins, automatic execution of arbitrary commands, compositor-specific Apple-equivalent refraction, duplicated panels on every monitor and physical GPU/hotplug trials are separate future projects, not hidden claims of completion.
 
 ## Verification
 
