@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+### Highlights
+- First release supporting both **Niri and Hyprland** through a shared compositor interface. Hyprland 0.57.2 and Niri 26.04 were exercised in isolated nested sessions; other Wayland compositors have a reduced mode without compositor-specific window actions.
+- Polish of the entire desktop, with Glass, Material UI and Classic preserved. Real background refraction of other windows remains an optional Niri-specific integration, not a required patch.
+
+### Added
+- Bilingual Control Center navigation, keyboard-first window/app/settings search, Workspace Overview with confirmed moves, and Theme/Layout Studios with preview and apply/cancel.
+- Four-edge status bar and dock, attached Dynamic Island on all edges, three workspace-indicator styles and continuous selection animation; per-output bar/dock placement and saved profiles.
+- Separate Pacman and Fenestra update pages. The in-shell updater checks the selected revision, preserves settings and verifies restart, with automatic recovery on failure and explicit rollback for supported copied installations.
+- Declarative extensions and passive widgets with exact manifest approval; opt-in context/time-based automation with reversible actions, priorities, preview and manual overrides.
+- Notification focus rules and DND, pinned/masked clipboard history with confirmed cleanup, recording/capture review, PipeWire graph audio controls and a countdown activity.
+- Hyprland Lua shortcut/autostart example, compositor-aware dependency checks, optional independent greeter host, and portable HOME/XDG paths. New regression tests and full-display screenshots for both supported compositors.
 ### Added
 - `shell/tools/profile.py`: save, apply and list named settings profiles (`save`, `apply`, `list`).
 - `shell/tools/first-run.py`: terminal setup for style, bar layout and dock. Refuses to overwrite existing settings without `--force`.
@@ -12,9 +25,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tests for profiles, first-run and niri-binds; a test that checks the bar module list against `BarConfig.qml`.
 
 ### Changed
+- Non-destructive Light/Dark switch independent of color scheme; Matugen uses the live wallpaper and handles muted palettes and tiny saturated accents more faithfully.
+- Terminal installer is responsive and feature-aware, with noninteractive safety checks, backups and atomic updates. Neither compositor is installed or reconfigured automatically by the normal setup.
+- More consistent control contrast, large-font layout, opening/closing motion and accessible interactions. Fewer network polling subprocesses and deferred overlay loading; benchmark notes distinguish software-render timings from physical GPU performance.
 - Glass uses the preview’s lighting on transparent shell surfaces. The desktop background, media controls and theme colors stay unchanged.
 
 ### Fixed
+- Language selector and close button hit targets no longer lose clicks to the drag strip. Focus, empty states and long lists remain usable with larger fonts and keyboard navigation.
+- Workspace selection and brightness retain the user's most recent intent across slow IPC. Layout changes ignore unusable virtual keyboard keymaps. Crowded docks stay within usable output and all pins remain reachable.
+- Rapid glass slider edits are no longer overwritten by stale saves; animation reversal and reduced motion preserve geometry and finish correctly.
+- Updates and restore preserve settings links, backup files, private directory permissions and profile layouts. Cross-compositor window restores are safely refused.
 - Importing a settings backup (or applying a profile) dropped the **Updates** module from the bar.
 - Imported `ui-style.json` and `bar-config.json` were written with old schema versions (4 and 3), so the shell re-migrated them on every import. They now carry the current versions (6 and 4).
 
@@ -32,3 +52,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Unit tests for `shell/tools/settings-backup.py` (`python3 -m unittest discover -s tests -v`), run in CI.
 - Issue and pull request templates, `SECURITY.md`, this changelog.
+
+[Unreleased]: https://github.com/ukurnnn/fenestra/compare/v0.2.0...master
+[0.2.0]: https://github.com/ukurnnn/fenestra/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/ukurnnn/fenestra/releases/tag/v0.1.0
