@@ -341,9 +341,9 @@ Flickable {
                                                                     minTileWidth: 48
                                                                     tileHeight: 28
                                                                         model: [
-                                                                            { id: "left", icon: "󰉢", label: I18n.t("Слева", "Left") },
-                                                                            { id: "center", icon: "󰘞", label: I18n.t("Центр", "Center") },
-                                                                            { id: "right", icon: "󰉣", label: I18n.t("Справа", "Right") }
+                                                                            { id: "left", icon: BarConfig.vertical ? "↑" : "󰉢", label: BarConfig.sectionLabel("left") },
+                                                                            { id: "center", icon: "󰘞", label: BarConfig.sectionLabel("center") },
+                                                                            { id: "right", icon: BarConfig.vertical ? "↓" : "󰉣", label: BarConfig.sectionLabel("right") }
                                                                         ]
                                                                         tileDelegate: Rectangle {
                                                                             id: sectionButton
