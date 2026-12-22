@@ -99,7 +99,7 @@ The status bar can attach to any edge. The desktop above uses the top edge; here
 - **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and optional compositor blur), classic, Material UI; Matugen palettes, colors from your wallpaper
 - **🔊 Audio & media**: [PipeWire application playback/recording mixers and device selection](docs/CAPTURE-AUDIO.md), headphone battery, MPRIS popup, Cava visualizer, OSD
 - **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, editable focus rules and private banners
-- **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs), lock screen (`WlSessionLock` + PAM), screenshots and screen recording
+- **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs) with [optional grid alignment and Layout Studio](docs/FENESTRA-NEXT.md#whats-included), lock screen (`WlSessionLock` + PAM), screenshots and screen recording
 - **🌐 System**: Wi-Fi via NetworkManager, Bluetooth, brightness, power profiles, package updates, calendar, weather (wttr.in, no API key), config guard for broken JSON
 - **Extensions v1**: [explicitly enabled declarative launcher aliases](docs/EXTENSIONS.md), with no loading of untrusted QML or executable code.
 - **Capture Hub**: [screen/window/region screenshots, silent recording, preview and copy](docs/CAPTURE-AUDIO.md).
