@@ -165,6 +165,8 @@ Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/co
 - `active`: preset id selected in Control Center.
 - `wallpaperMode`: `dark` or `light` for automatic color selection Matugen mode.
 
+Automatic colors read the selected wallpaper from Waypaper under XDG_CONFIG_HOME (or ~/.config), use Matugen Fidelity with Lanczos3 resampling, and map Material 3 color roles directly into the Fenestra palette. No Matugen templates, wallpaper commands or external app hooks run; if the selection is missing or generation fails, the previous palette remains. Matugen 4.x and Python 3 are recommended. Choose Dark/Light on the Colors page and click Automatic colors to regenerate.
+
 Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custom palettes like Stone Trio, and automatic color selection preset).
 
 ## Desktop widgets

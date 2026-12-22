@@ -102,7 +102,9 @@ def sanitize(name, obj, defaults):
             out["family"] = family
         out["scale"] = number(obj.get("scale"), 0.8, 1.5) or 1.0
     elif name == "matugen-colors.json":
-        for key in set(defaults) | {"pink", "teal", "sky"}:
+        for key in set(defaults) | {"pink", "teal", "sky", "sourceColor",
+                                    "materialBorder", "materialPrimaryContainer",
+                                    "materialOnPrimaryContainer", "materialOnPrimary"}:
             value = obj.get(key)
             if isinstance(value, str) and re.fullmatch(r"#[a-fA-F0-9]{6}(?:[a-fA-F0-9]{2})?", value):
                 out[key] = value

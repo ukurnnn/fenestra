@@ -481,7 +481,9 @@ Flickable {
 
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: "waypaper · matugen"
+                                                        text: pageColors.cc.activeColorPreset === dynamicTile.modelData.id && Theme.matugenColors.sourceColor
+                                                            ? "Matugen Fidelity · " + Theme.matugenColors.sourceColor.toUpperCase()
+                                                            : "Waypaper · Matugen Fidelity"
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
@@ -495,6 +497,7 @@ Flickable {
                                                     id: modeToggle
                                                     signal clicked()
                                                     onClicked: {
+                                                        if (pageColors.cc.themeApplyBusy || pageColors.cc.settingsBusy) return
                                                         pageColors.cc.wallpaperColorMode = pageColors.cc.wallpaperColorMode === "dark" ? "light" : "dark"
                                                         pageColors.cc.saveColorPresets()
                                                         if (pageColors.cc.activeColorPreset === dynamicTile.modelData.id) pageColors.cc.applyColorPreset(dynamicTile.modelData)
