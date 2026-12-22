@@ -10,6 +10,8 @@ Rectangle {
     property string text: ""
     property string subtext: ""
     property string icon: ""
+    // Optional native artwork instead of a glyph; empty tiles do not instantiate it.
+    property Component iconDelegate: null
     property int iconPixelSize: 18
     property bool active: false
     property bool keyboardFocused: false
@@ -100,10 +102,17 @@ Rectangle {
             : Theme.glassEnabled ? 1 - 0.016 * tile.pressure : 1
         transform: Translate { y: Theme.glassEnabled && tile.motion ? 1.5 * tile.pressure : 0 }
 
+        Loader {
+            anchors.horizontalCenter: parent.horizontalCenter
+            active: tile.iconDelegate !== null
+            visible: active
+            sourceComponent: tile.iconDelegate
+        }
+
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: tile.icon
-            visible: tile.icon !== ""
+            visible: tile.iconDelegate === null && tile.icon !== ""
             color: tile.ink
             font.family: FontConfig.family
             font.pixelSize: Math.round((tile.iconPixelSize) * FontConfig.scale)}

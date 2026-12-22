@@ -16,10 +16,10 @@ Item {
     readonly property int panelThickness: vertical ? Math.max(64, Math.round(68 * FontConfig.scale))
         : style === "full" ? 44 : 52
     readonly property var positions: [
-        { id: "top", label: I18n.t("Сверху", "Top"), icon: "󰋘" },
-        { id: "bottom", label: I18n.t("Снизу", "Bottom"), icon: "󰋙" },
-        { id: "left", label: I18n.t("Слева", "Left"), icon: "󰋚" },
-        { id: "right", label: I18n.t("Справа", "Right"), icon: "󰋛" }
+        { id: "top", label: I18n.t("Сверху", "Top") },
+        { id: "bottom", label: I18n.t("Снизу", "Bottom") },
+        { id: "left", label: I18n.t("Слева", "Left") },
+        { id: "right", label: I18n.t("Справа", "Right") }
     ]
     function sectionLabel(s) {
         return s === "center" ? I18n.t("Центр", "Center")

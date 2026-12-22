@@ -87,13 +87,18 @@ Flickable {
                                     tileHeight: Math.round(58 * FontConfig.scale)
                                     model: BarConfig.positions
                                     tileDelegate: CCTile {
+                                        id: edgeTile
                                         required property var modelData
                                         required property int index
                                         width: positionGrid.tileWidth
                                         height: positionGrid.tileHeight
                                         Layout.preferredWidth: width
                                         Layout.preferredHeight: height
-                                        icon: modelData.icon
+                                        iconDelegate: CCScreenEdgeIcon {
+                                            edge: edgeTile.modelData.id
+                                            ink: edgeTile.ink
+                                            sizeScale: FontConfig.scale
+                                        }
                                         text: modelData.label
                                         active: BarConfig.position === modelData.id
                                         keyboardFocused: pageBar.gridNavigation.isFocused(positionGrid, index)
