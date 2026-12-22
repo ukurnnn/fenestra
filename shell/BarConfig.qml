@@ -301,6 +301,7 @@ Item {
         path: root.configPath
         preload: true
         watchChanges: true
+        atomicWrites: true
         printErrors: false
 
         onLoaded: {
@@ -328,28 +329,14 @@ Item {
         onLoaded: { root.applyConfigText(defaultCfgFile.text(), true) }
     }
 
-    Process {
-        id: saveProc
-        command: ["bash", "-c", "true"]
-        running: false
-    }
-
     function save() {
-        try {
-            let obj = {
-                configVersion: root.configVersion,
-                style: root.style,
-                position: root.position,
-                moduleOrder: root.cloneOrder(root.moduleOrder),
-                hiddenModules: (root.hiddenModules || []).slice(),
-                compact: root.compact === true
-            }
-            let json = JSON.stringify(obj).replace(/'/g, "'\\''")
-            let dir = root.configDir.replace(/'/g, "'\\''")
-            let path = root.configPath.replace(/'/g, "'\\''")
-            saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
-            saveProc.running = true
-        } catch (e) {
-        }
+        cfgFile.setText(JSON.stringify({
+            configVersion: root.configVersion,
+            style: root.style,
+            position: root.position,
+            moduleOrder: root.cloneOrder(root.moduleOrder),
+            hiddenModules: (root.hiddenModules || []).slice(),
+            compact: root.compact === true
+        }, null, 2) + "\n")
     }
 }
