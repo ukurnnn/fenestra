@@ -31,7 +31,7 @@ class OverlayIpcTests(unittest.TestCase):
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config),
                        XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
                        XDG_DATA_HOME=str(home / ".local/share"),
-                       PATH=str(tools) + os.pathsep + os.environ["PATH"], NO_COLOR="1")
+                       PATH=str(tools) + os.pathsep + os.environ["PATH"], NO_COLOR="1", FENESTRA_NO_SHELL_UPDATE_CHECK="1")
             for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"):
                 env.pop(key, None)
 
