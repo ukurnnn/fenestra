@@ -21,7 +21,12 @@ SOURCE = """
         property string trackAlbum: "Session B"
         property string trackArtUrl: ""
         property real position: 0
-        property real length: 180
+        property bool positionSupported: true
+        property bool lengthSupported: true
+        property real reportedLength: 180
+        // Quickshell 0.3.2 returns the current position when length is missing.
+        readonly property real length: lengthSupported ? reportedLength : position
+        property bool canControl: true
         property real volume: 0.73
         property bool volumeSupported: true
         property bool canSeek: true
@@ -44,10 +49,14 @@ SOURCE = """
         target: "playerdeckqa"
         function sources(count: int): void { root.qaCount = count; root.updatePlayer() }
         function noMetadata(): void {
-            qaFirst.trackArtist = ""; qaFirst.trackAlbum = ""; qaFirst.length = 0
+            qaFirst.trackArtist = ""; qaFirst.trackAlbum = ""; qaFirst.reportedLength = 0
             qaFirst.position = 0; qaFirst.volumeSupported = false; qaFirst.canSeek = false
             root.updatePlayer()
         }
+        function timeline(hasPosition: bool, hasLength: bool, at: real): void {
+            qaFirst.positionSupported = hasPosition; qaFirst.lengthSupported = hasLength; qaFirst.position = at
+        }
+        function control(value: bool): void { qaFirst.canControl = value }
         function fit(style: string, scale: real, width: int): void {
             Theme.setUiStyle(style); FontConfig.setScale(scale); playerCard.preferredWidth = width
         }
@@ -77,6 +86,8 @@ SOURCE = """
             return JSON.stringify({ width:mediaViewport.width, bounds, style:Theme.uiStyle, scale:FontConfig.scale,
                 title:titleText.text, artist:artistLabel.visible, album:albumLabel.visible, status:statusText.text,
                 plain:titleText.textFormat === Text.PlainText, duration:durationText.text, seek:seekBar.visible,
+                elapsed:elapsedText.visible ? elapsedText.text : "", canSeek:root.canSeekNow, percent:percentText.text,
+                writable:[muteBtn,volumeSlider,shuffleBtn,loopBtn,prevBtn,playBtn,nextBtn].map(x => x.enabled),
                 volume:volumeGroup.visible, level:qaFirst.volume, position:qaFirst.position, skips:qaFirst.skips,
                 shuffle:qaFirst.shuffle, repeat:qaFirst.loopState, help:root.shortcutsOpen, active:root.playerName,
                 sources:chipsRow.visible, empty:emptyState.visible, open:root.visible, art:coverArt.status})
@@ -136,6 +147,38 @@ class PlayerDeckTests(unittest.TestCase):
             self.assertEqual(s["duration"], "Duration unknown")
             self.call("sources", "0")
             display.until(self.state, lambda x: x["empty"], "disconnected card")
+
+    def test_stream_length_and_position_are_independently_optional(self):
+        with self.f.shell_session():
+            self.open(1)
+            for present, known, pos, text, duration, bar in (
+                    (True, False, 80, "1:20", "Duration unknown", False),
+                    (True, False, 83, "1:23", "Duration unknown", False),
+                    (False, True, 0, "", "Duration · 3:00", False),
+                    (False, False, 0, "", "Duration unknown", False),
+                    (True, True, 0, "0:00", "3:00", True)):
+                with self.subTest(position=present, length=known, value=pos):
+                    self.call("timeline", str(present).lower(), str(known).lower(), str(pos))
+                    s = display.until(self.state, lambda x: (x["elapsed"], x["duration"]) == (text, duration), "timeline")
+                    self.assertEqual((s["seek"], s["canSeek"]), (bar, bar))
+
+    def test_read_only_player_shows_state_but_accepts_no_writes(self):
+        with self.f.shell_session():
+            self.open(1)
+            if self.call("input") != "true":
+                self.skipTest("QtTest input unavailable")
+            self.call("control", "false")  # property support stays true
+            s = display.until(self.state, lambda x: x["writable"] == [False]*7, "read-only deck")
+            self.assertTrue(s["volume"] and s["seek"])  # readable progress, not an interactive slider
+            self.assertEqual((s["percent"], s["canSeek"]), ("73%", False))
+            for key in ("pause", "seek", "next", "shuffle", "repeat", "louder"):
+                self.call("key", key)
+            self.assertEqual(self.call("click", "mute"), "false")
+            after = self.state()
+            for field in ("status", "position", "skips", "shuffle", "repeat", "level", "percent"):
+                self.assertEqual(after[field], s[field], field)
+            self.call("control", "true")
+            display.until(self.state, lambda x: all(x["writable"]) and x["canSeek"], "controls restored")
 
     def test_pointer_shortcuts_and_source_picker(self):
         with self.f.shell_session():

@@ -25,11 +25,13 @@ BarPopupWindow {
     property string artistText: ""
     property string albumText: ""
     property string albumArt: ""
-    property real position: 0
-    property real length: 0
-    property real volume: 0
-    property bool shuffle: false
-    property int loopState: 0
+    property real position: -1
+    // QS can return position() for length() when MPRIS has no track duration.
+    readonly property real length: player && player.lengthSupported !== false
+            && Number.isFinite(player.length) && player.length > 0 ? player.length : 0
+    readonly property real volume: hasVolume ? Math.max(0, player.volume) : 0
+    readonly property bool shuffle: !!player && player.shuffleSupported !== false && player.shuffle === true
+    readonly property int loopState: player && player.loopSupported !== false ? (player.loopState || 0) : 0
     property bool shortcutsOpen: false
     property real lastAudibleVolume: 0.5
     property bool dragging: false
@@ -38,8 +40,21 @@ BarPopupWindow {
     readonly property real shownPos: dragging ? dragPos : position
     readonly property real progress: length > 0 ? Math.max(0, Math.min(1, shownPos / length)) : 0
     readonly property string playerName: player ? (player.identity || I18n.t("Плеер", "Player")) : ""
-    readonly property bool canSeekNow: player !== null && length > 0 && player.canSeek !== false
-    readonly property bool canVolume: !!player && player.volumeSupported !== false
+    readonly property bool positionKnown: !!player && player.positionSupported !== false && position >= 0
+    readonly property bool canControlPlayer: !!player && player.canControl !== false
+    readonly property bool canSeekNow: canControlPlayer && positionKnown && length > 0 && player.canSeek !== false
+    readonly property bool hasVolume: !!player && player.volumeSupported !== false && Number.isFinite(player.volume)
+    readonly property bool canVolume: canControlPlayer && hasVolume
+    readonly property bool canShuffle: canControlPlayer && player.shuffleSupported !== false
+    readonly property bool canLoop: canControlPlayer && player.loopSupported !== false
+    onCanSeekNowChanged: if (!canSeekNow) dragging = false
+
+    function readPosition() {
+        if (!player || player.positionSupported === false) return -1
+        const value = player.position
+        return Number.isFinite(value) && value >= 0 ? value : -1
+    }
+
     readonly property string loopLabel: loopState === 1 ? I18n.t("Трек", "Track") : (loopState === 2 ? I18n.t("Плейлист", "Playlist") : I18n.t("Выкл", "Off"))
 
     function isFreshPlayer(candidate) {
@@ -76,13 +91,15 @@ BarPopupWindow {
 
     function seekBy(seconds) {
         if (!canSeekNow) return
-        seekToPosition((Number.isFinite(player.position) ? player.position : position) + seconds)
+        const current = readPosition()
+        if (current >= 0) seekToPosition(current + seconds)
     }
 
     function seekToPosition(target) {
         if (!root.player || !canSeekNow) return
         target = Math.max(0, Math.min(length, target))
-        var cur = root.player.position || 0
+        const cur = readPosition()
+        if (cur < 0) return
         try {
             if (typeof root.player.seek === "function") root.player.seek(target - cur)
             else root.player.position = target
@@ -95,8 +112,6 @@ BarPopupWindow {
     function setVolume(value) {
         if (!canVolume) return
         const level = Math.max(0, Math.min(1, value))
-        root.volume = level
-        if (level > 0) lastAudibleVolume = level
         player.volume = level
     }
 
@@ -111,7 +126,7 @@ BarPopupWindow {
     }
 
     function cycleLoop() {
-        if (!root.player || root.player.loopSupported === false) return
+        if (!canLoop) return
         if (root.loopState === 0) root.player.loopState = 1
         else if (root.loopState === 1) root.player.loopState = 2
         else root.player.loopState = 0
@@ -135,11 +150,7 @@ BarPopupWindow {
             root.artistText = ""
             root.albumText = ""
             root.albumArt = ""
-            root.position = 0
-            root.length = 0
-            root.volume = 0
-            root.shuffle = false
-            root.loopState = 0
+            root.position = -1
             return
         }
 
@@ -149,11 +160,7 @@ BarPopupWindow {
         root.artistText = artist
         root.albumText = chosen.trackAlbum || ""
         root.albumArt = chosen.trackArtUrl || ""
-        root.length = chosen.length || 0
-        root.position = chosen.position || 0
-        root.volume = chosen.volume || 0
-        root.shuffle = chosen.shuffle === true
-        root.loopState = chosen.loopState !== undefined ? chosen.loopState : 0
+        root.position = readPosition()
     }
 
     Component.onCompleted: updatePlayer()
@@ -211,11 +218,8 @@ BarPopupWindow {
         function onTrackTitleChanged() { root.updatePlayer() }
         function onTrackArtistChanged() { root.updatePlayer() }
         function onTrackAlbumChanged() { root.updatePlayer() }
-        function onPositionChanged() { if (!root.dragging && root.player) root.position = root.player.position || 0 }
-        function onLengthChanged() { root.length = root.player ? (root.player.length || 0) : 0 }
-        function onVolumeChanged() { if (root.player && !volumeSlider.pressed) root.volume = root.player.volume || 0 }
-        function onShuffleChanged() { if (root.player) root.shuffle = root.player.shuffle }
-        function onLoopStateChanged() { if (root.player) root.loopState = root.player.loopState }
+        function onPositionChanged() { if (!root.dragging) root.position = root.readPosition() }
+        function onPositionSupportedChanged() { root.position = root.readPosition() }
     }
 
     Timer { id: retryTimer1; interval: 350; repeat: false; onTriggered: root.updatePlayer() }
@@ -230,12 +234,11 @@ BarPopupWindow {
 
     Timer {
         interval: 500
-        running: root.visible && root.player !== null && root.player.isPlaying
+        running: root.visible && root.player !== null && root.player.isPlaying && root.player.positionSupported !== false
         repeat: true
         onTriggered: {
             if (root.player && !root.dragging) {
-                root.position = root.player.position || 0
-                root.length = root.player.length || 0
+                root.position = root.readPosition()
             }
         }
     }
@@ -324,7 +327,7 @@ BarPopupWindow {
 
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Escape) { root.dismiss(); event.accepted = true; return }
-            if (!root.player) return
+            if (!root.canControlPlayer) return
             switch (event.key) {
             case Qt.Key_Space: case Qt.Key_K:
                 if (root.player.canTogglePlaying !== false) root.player.togglePlaying()
@@ -341,7 +344,7 @@ BarPopupWindow {
             case Qt.Key_Down: root.setVolume(root.volume - 0.05); break
             case Qt.Key_L: root.cycleLoop(); break
             case Qt.Key_S:
-                if (root.player.shuffleSupported !== false) { root.player.shuffle = !root.player.shuffle; root.shuffle = root.player.shuffle }
+                if (root.canShuffle) root.player.shuffle = !root.player.shuffle
                 break
             default: return
             }
@@ -526,11 +529,11 @@ BarPopupWindow {
                         id: seekBar
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         implicitHeight: 24
-                        visible: root.length > 0
+                        visible: root.positionKnown && root.length > 0
                         activeFocusOnTab: root.canSeekNow
-                        Accessible.role: Accessible.Slider
+                        Accessible.role: root.canSeekNow ? Accessible.Slider : Accessible.ProgressBar
                         Accessible.name: I18n.t("Позиция воспроизведения", "Playback position")
-                        Accessible.description: root.formatTime(root.shownPos) + " / " + root.formatTime(root.length)
+                        Accessible.description: visible ? root.formatTime(root.shownPos) + " / " + root.formatTime(root.length) : ""
                         Accessible.onIncreaseAction: root.seekBy(5)
                         Accessible.onDecreaseAction: root.seekBy(-5)
                         Rectangle {
@@ -569,8 +572,9 @@ BarPopupWindow {
                     RowLayout {
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         Text {
-                            visible: root.length > 0 || root.shownPos > 0
-                            text: root.formatTime(root.shownPos)
+                            id: elapsedText
+                            visible: root.positionKnown
+                            text: visible ? root.formatTime(root.shownPos) : ""
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                         }
@@ -578,7 +582,8 @@ BarPopupWindow {
                         Text {
                             id: durationText
                             Layout.minimumWidth: 0
-                            text: root.length > 0 ? root.formatTime(root.length) : I18n.t("Длительность неизвестна", "Duration unknown")
+                            text: root.length > 0 ? (root.positionKnown ? "" : I18n.t("Длительность · ", "Duration · ")) + root.formatTime(root.length)
+                                                  : I18n.t("Длительность неизвестна", "Duration unknown")
                             elide: Text.ElideRight
                             color: Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
@@ -595,14 +600,14 @@ BarPopupWindow {
                         id: shuffleBtn
                         icon: "shuffle"; label: I18n.t("Перемешивание", "Shuffle")
                         selected: root.shuffle
-                        enabled: !!root.player && root.player.shuffleSupported !== false
-                        onActivated: { root.player.shuffle = !root.player.shuffle; root.shuffle = root.player.shuffle }
+                        enabled: root.canShuffle
+                        onActivated: root.player.shuffle = !root.player.shuffle
                     }
                     Item { Layout.fillWidth: true }
                     DeckButton {
                         id: prevBtn
                         icon: "prev"; extent: 20; label: I18n.t("Предыдущий трек", "Previous track")
-                        enabled: !!root.player && root.player.canGoPrevious !== false
+                        enabled: root.canControlPlayer && root.player.canGoPrevious !== false
                         onActivated: root.player.previous()
                     }
                     DeckButton {
@@ -611,13 +616,13 @@ BarPopupWindow {
                         label: root.player?.isPlaying ? I18n.t("Пауза", "Pause") : I18n.t("Воспроизвести", "Play")
                         implicitWidth: transport.compact ? 54 : 72
                         implicitHeight: 44; extent: 22; prominent: true
-                        enabled: !!root.player && root.player.canTogglePlaying !== false
+                        enabled: root.canControlPlayer && root.player.canTogglePlaying !== false
                         onActivated: root.player.togglePlaying()
                     }
                     DeckButton {
                         id: nextBtn
                         icon: "next"; extent: 20; label: I18n.t("Следующий трек", "Next track")
-                        enabled: !!root.player && root.player.canGoNext !== false
+                        enabled: root.canControlPlayer && root.player.canGoNext !== false
                         onActivated: root.player.next()
                     }
                     Item { Layout.fillWidth: true }
@@ -626,7 +631,7 @@ BarPopupWindow {
                         icon: root.loopState === 1 ? "repeat1" : "repeat"
                         label: I18n.t("Повтор: ", "Repeat: ") + root.loopLabel
                         selected: root.loopState !== 0
-                        enabled: !!root.player && root.player.loopSupported !== false
+                        enabled: root.canLoop
                         onActivated: root.cycleLoop()
                     }
                 }
@@ -642,9 +647,10 @@ BarPopupWindow {
                         id: volumeGroup
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         spacing: 7
-                        visible: root.canVolume
+                        visible: root.hasVolume
                         DeckButton {
                             id: muteBtn
+                            enabled: root.canVolume
                             icon: root.volume > 0 ? "sound" : "muted"
                             extent: 17
                             label: root.volume > 0 ? I18n.t("Выключить звук", "Mute") : I18n.t("Включить звук", "Unmute")
@@ -660,9 +666,9 @@ BarPopupWindow {
                             id: volumeSlider
                             Layout.fillWidth: true; Layout.minimumWidth: 12
                             implicitHeight: 28
-                            readonly property bool pressed: volumeArea.pressed
-                            activeFocusOnTab: visible && root.canVolume
-                            Accessible.role: Accessible.Slider
+                            enabled: root.canVolume
+                            activeFocusOnTab: enabled
+                            Accessible.role: root.canVolume ? Accessible.Slider : Accessible.ProgressBar
                             Accessible.name: I18n.t("Громкость плеера", "Player volume")
                             Accessible.description: percentText.text
                             Accessible.onIncreaseAction: root.setVolume(root.volume + .05)
@@ -693,7 +699,7 @@ BarPopupWindow {
                             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                         }
                     }
-                    Item { Layout.fillWidth: true; visible: !root.canVolume }
+                    Item { Layout.fillWidth: true; visible: !root.hasVolume }
                     DeckButton {
                         id: shortcutsBtn
                         icon: "keys"; extent: 17
@@ -705,7 +711,8 @@ BarPopupWindow {
                 Text {
                     Layout.fillWidth: true; Layout.minimumWidth: 0
                     visible: root.shortcutsOpen
-                    text: I18n.t("Пробел/K: пауза · ←/→: 5 с · Shift+←/→: трек · ↑/↓: громкость · S: перемешать · L: повтор",
+                    text: !root.canControlPlayer ? I18n.t("Плеер доступен только для чтения. Esc: закрыть.", "This player is read-only. Esc: close.")
+                        : I18n.t("Пробел/K: пауза · ←/→: 5 с · Shift+←/→: трек · ↑/↓: громкость · S: перемешать · L: повтор",
                                   "Space/K: pause · ←/→: 5 s · Shift+←/→: track · ↑/↓: volume · S: shuffle · L: repeat")
                     color: Theme.fgMuted
                     wrapMode: Text.WordWrap
