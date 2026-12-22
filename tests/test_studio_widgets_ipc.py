@@ -1,0 +1,172 @@
+"""Exercise the actual page, shelf helper, draft, grid activation and widget disk state."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+SHELL = Path(__file__).resolve().parents[1] / "shell"
+
+
+@unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires an isolated Wayland/qs session")
+class StudiosIpcTests(unittest.TestCase):
+    def test_shelf_preview_cancel_apply_and_widget_keyboard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            shell = shutil.copytree(SHELL, home / ".config" / "quickshell")
+            env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(home / ".config"),
+                       XDG_DATA_HOME=str(home / "data"), XDG_STATE_HOME=str(home / "state"),
+                       XDG_CACHE_HOME=str(home / "cache"), FENESTRA_NIRI_GLASS="0",
+                       FENESTRA_NO_SHELL_UPDATE_CHECK="1")
+            for k in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"):
+                env.pop(k, None)
+            (shell / "shell.qml").write_text('''
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "."
+import "widgets/WidgetGeometry.js" as Geometry
+import "widgets" as Widgets
+ShellRoot {
+    id: harness
+    ControlCenter { id: cc }
+    Widgets.ClockPanel { id: clockPanel }
+    Widgets.StatsPanel { id: statsPanel }
+    function activate(n) { cc.navZone = "content"; cc.contentFocusIndex = n; cc.activateFocused() }
+    IpcHandler {
+        id: api
+        target: "studiotest"
+        function open(page: string): void { cc.openPage(page) }
+        function click(n: int): void { harness.activate(n) }
+        function showShelf(): void { harness.activate(cc.gridNavigation.count - 3) }
+        function save(name: string): void { const d = cc.activePage.recipes; d.run("save", [name, JSON.stringify(d.recipe())]) }
+        function load(path: string): void { cc.activePage.recipes.run("import", [path]) }
+        function read(name: string): void { cc.activePage.recipes.run("load", [name]) }
+        function stage(): void { cc.stageStudioPreview({style:"glass", font:"Hack Nerd Font", fontScale:1.3, presetId:"nord"}) }
+        function state(): string {
+            const p = cc.activePage
+            const d = cc.currentPage === "studio" ? p?.recipes : null
+            return JSON.stringify({ route: cc.currentPage, loaded: !!p, count: cc.gridNavigation?.count ?? 0,
+                folder: d?.folder ?? "", busy: d?.busy ?? false, shelf: d?.opened ?? false, message: d?.message ?? "", error: d?.error ?? false,
+                dirty: Theme.studioDraft !== null, style:Theme.renderStyle, font:FontConfig.family, scale:FontConfig.scale,
+                editing:WidgetConfig.editMode, clock:WidgetConfig.clockScale, stats:WidgetConfig.statsScale })
+        }
+        function panelCheck(): bool {
+            for (const p of [clockPanel, statsPanel]) {
+                if (p.surfaceWidth <= 0 || p.surfaceHeight <= 0 || p.effectiveScale <= 0) return false
+                if (p.resolveX() + p.surfaceWidth > p.width - p.rightReserve + 1
+                    || p.resolveY() + p.surfaceHeight > p.height - p.bottomReserve + 1
+                    || p.resolveX() < p.leftReserve || p.resolveY() < p.topReserve) return false
+            }
+            return true
+        }
+        function resizeClock(): void { clockPanel.beginResize("br", 100, 100); clockPanel.moveResize(125, 125); clockPanel.endResize() }
+        function dragClock(): void { clockPanel.beginDrag(100, 100); clockPanel.moveDrag(-5000, 5000); clockPanel.endDrag() }
+        function geometry(): bool {
+            for (const w of [0,1,16,220,1920]) for (const h of [0,1,120,1080]) {
+                for (const b of ["top","bottom","left","right"]) for (const d of ["top","bottom","left","right",""]) {
+                    const r = Geometry.insets(w,h,b,102,d,88)
+                    const f = Geometry.fit(w,h,364,194,r)
+                    if (!isFinite(f) || f < 0 || f*364+r.left+r.right > w+0.001 || f*194+r.top+r.bottom > h+0.001) return false
+                    if (w === 1920 && h === 1080 && r[b] !== 110 + (b === d ? 88 : 0)) return false
+                }
+            }
+            return true
+        }
+    }
+}
+''')
+            ui = json.loads((shell / "ui-style.default.json").read_text())
+            ui.update(uiStyle="classic", sheenEnabled=False)
+            (shell / "ui-style.json").write_text(json.dumps(ui))
+            (shell / "color-presets.json").write_text(json.dumps({"active":"stone-trio", "colorMode":"dark", "wallpaperMode":"dark"}))
+            for n in ("matugen-colors", "font-config", "widget-config"):
+                shutil.copyfile(shell / (n + ".default.json"), shell / (n + ".json"))
+            watch = [shell / (n + ".json") for n in ("matugen-colors", "font-config", "ui-style", "color-presets", "widget-config")]
+            snapshot = lambda: [f.read_bytes() for f in watch]
+            origin = snapshot()
+            qs = shutil.which("qs")
+            path = home / "test.log"
+            def call(*args, check=True):
+                out = subprocess.run([qs, "ipc", "call", "studiotest", *args], env=env, cwd=home, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, text=True, timeout=5)
+                if check:
+                    self.assertEqual(out.returncode, 0, out.stderr + out.stdout + path.read_text()[-4000:])
+                return out.stdout.strip()
+            def wait(**expect):
+                state = {}
+                deadline = time.monotonic() + 8
+                while process.poll() is None and time.monotonic() < deadline:
+                    raw = call("state", check=False)
+                    if raw.startswith("{"):
+                        state = json.loads(raw)
+                        if all((v(state.get(k)) if callable(v) else state.get(k) == v) for k,v in expect.items()):
+                            return state
+                    time.sleep(.075)
+                self.fail(f"Expected {expect} got {state}\n{path.read_text()[-6000:]}")
+            with path.open("w") as log:
+                process = subprocess.Popen([qs], env=env, cwd=home, stdout=log, stderr=log)
+                try:
+                    wait(loaded=True)
+                    self.assertEqual(call("geometry"), "true")  # 400 viewport/edge combinations
+                    call("open", "studio")
+                    wait(route="studio", loaded=True, style="classic", count=lambda c: c >= 20)
+                    call("stage")
+                    wait(dirty=True, style="glass", font="Hack Nerd Font", scale=1.3)
+                    call("showShelf")
+                    wait(shelf=True, busy=False, folder=bool)
+                    call("save", "День")
+                    wait(message=lambda m: m and ".fenestra-look.json" in m)
+                    saved = home / "data/fenestra/studio/День.fenestra-look.json"
+                    self.assertEqual(json.loads(saved.read_text())["palette"], "nord")
+                    self.assertEqual(snapshot(), origin)
+                    call("open", "widgets")
+                    wait(route="widgets", loaded=True, dirty=False)
+                    call("open", "studio")
+                    wait(route="studio", count=lambda c: c >= 20)
+                    call("showShelf")
+                    wait(shelf=True, busy=False, folder=bool)
+                    foreign = home / "outside.json"
+                    foreign.write_text('{"kind":"not a look"}')
+                    call("load", str(foreign))
+                    wait(error=True, dirty=False)
+                    shutil.copyfile(saved, foreign)
+                    call("load", str(foreign))
+                    state = wait(shelf=False, dirty=True, style="glass")
+                    self.assertEqual(snapshot(), origin)
+                    call("click", str(state["count"]-2))  # Cancel
+                    wait(dirty=False, style="classic")
+                    self.assertEqual(snapshot(), origin)
+                    call("showShelf")
+                    wait(shelf=True, busy=False, folder=bool, error=False)
+                    call("read", "День")
+                    state = wait(shelf=False, dirty=True)
+                    call("click", str(state["count"]-1))  # Apply
+                    wait(dirty=False, style="glass", scale=1.3)
+                    self.assertEqual(json.loads(watch[1].read_text())["family"], "Hack Nerd Font")
+                    self.assertEqual(json.loads(watch[3].read_text())["active"], "nord")
+                    call("open", "widgets")
+                    wait(route="widgets", loaded=True, clock=1, stats=1)
+                    call("click", "0")
+                    wait(editing=True)
+                    call("click", "3")  # clock +5%; leaves stats alone
+                    wait(clock=1.05, stats=1)
+                    call("click", "5")  # stats -5%
+                    wait(clock=1.05, stats=.95)
+                    self.assertEqual(json.loads(watch[4].read_text())["statsScale"], .95)
+                    call("click", "4")  # reset clock only
+                    wait(clock=1, stats=.95)
+                    self.assertFalse(json.loads(watch[4].read_text()).get("editMode"))
+                    self.assertEqual(call("panelCheck"), "true")
+                    call("resizeClock")
+                    wait(clock=lambda s: s > 1, stats=.95)
+                    call("dragClock")
+                    self.assertEqual(call("panelCheck"), "true")
+                    self.assertEqual(json.loads(watch[4].read_text())["clockPosition"], "custom")
+                    self.assertNotRegex(path.read_text(), r"(?:StudioPresetDialog|CCThemeStudioPage|CCWidgetsPage|WidgetConfig)\.qml:\d+: (?:TypeError|ReferenceError|Binding loop|Cannot assign)")
+                finally:
+                    process.terminate()
+                    process.wait(timeout=5)

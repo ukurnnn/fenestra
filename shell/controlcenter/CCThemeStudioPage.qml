@@ -13,7 +13,7 @@ Flickable {
     ]
     readonly property string paletteChoice: Theme.studioDraft?.preset?.id ?? ""
     readonly property bool dirty: Theme.studioDraft !== null
-    readonly property var actions: [cancelTile, applyTile]
+    readonly property var actions: [presetsTile, cancelTile, applyTile]
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: studio
         groups: [styleGrid, paletteGrid, fontGrid, scaleGrid, studio.actions]
@@ -31,6 +31,16 @@ Flickable {
         color: studio.cc.labelInk
         font.family: FontConfig.family
         font.pixelSize: Math.round(12 * FontConfig.scale)
+    }
+
+    readonly property var recipes: recipeLoader.item
+    function openRecipes() {
+        if (recipeLoader.item) recipeLoader.item.open()
+        else recipeLoader.setSource("StudioPresetDialog.qml", { cc: studio.cc })
+    }
+    Loader {
+        id: recipeLoader
+        onLoaded: if (studio.cc.studioEditable) item.open()
     }
 
     Column {
@@ -200,12 +210,22 @@ Flickable {
             spacing: 8
 
             CCTile {
+                id: presetsTile
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.max(42, Math.round(42 * FontConfig.scale))
+                enabled: studio.cc.studioEditable
+                keyboardFocused: studio.gridNavigation.isFocused(studio.actions, 0)
+                text: I18n.t("Мои пресеты", "My presets")
+                onClicked: studio.openRecipes()
+            }
+
+            CCTile {
                 id: cancelTile
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.max(42, Math.round(42 * FontConfig.scale))
                 enabled: studio.dirty && studio.cc.studioEditable
                 opacity: enabled ? 1 : 0.6
-                keyboardFocused: studio.gridNavigation.isFocused(studio.actions, 0)
+                keyboardFocused: studio.gridNavigation.isFocused(studio.actions, 1)
                 text: I18n.t("Отмена", "Cancel")
                 onClicked: studio.cc.discardStudioPreview()
             }
@@ -217,7 +237,7 @@ Flickable {
                 enabled: studio.dirty && studio.cc.studioEditable
                 opacity: enabled ? 1 : 0.6
                 active: enabled
-                keyboardFocused: studio.gridNavigation.isFocused(studio.actions, 1)
+                keyboardFocused: studio.gridNavigation.isFocused(studio.actions, 2)
                 text: I18n.t("Применить", "Apply")
                 onClicked: studio.cc.applyStudioPreview()
             }

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import ".."
+import "WidgetGeometry.js" as Geometry
 
 PanelWindow {
     id: root
@@ -13,11 +14,12 @@ PanelWindow {
     readonly property string dockEdge: DockConfig.enabled && DockConfig.resolvedPins.length > 0
                                        ? normalizeDockEdge(DockConfig.position) : ""
     readonly property int dockThickness: root.dockEdge !== "" ? Math.round(DockConfig.iconSize * 1.9) + 8 : 0
-    readonly property int barReserve: BarConfig.style === "full" ? 52 : 60
-    readonly property int topReserve: root.barReserve + (root.dockEdge === "top" ? root.dockThickness + 8 : 0)
-    readonly property int bottomReserve: root.dockEdge === "bottom" ? root.dockThickness + 12 : 12
-    readonly property int leftReserve: root.dockEdge === "left" ? root.dockThickness + 12 : 12
-    readonly property int rightReserve: root.dockEdge === "right" ? root.dockThickness + 12 : 12
+    readonly property var reserves: Geometry.insets(width, height, BarConfig.position ?? "top",
+        BarConfig.panelThickness ?? (BarConfig.style === "full" ? 44 : 52), dockEdge, dockThickness)
+    readonly property int topReserve: reserves.top
+    readonly property int bottomReserve: reserves.bottom
+    readonly property int leftReserve: reserves.left
+    readonly property int rightReserve: reserves.right
     readonly property real snapRadius: 12
 
     readonly property bool graphMode: WidgetConfig.statsMode === "graph"
@@ -37,9 +39,7 @@ PanelWindow {
     readonly property int gridHeight: root.minimal ? root.cardHeight : (root.column ? root.cardHeight * root.metricCount + root.gap * (root.metricCount - 1) : root.cardHeight)
     readonly property int baseSurfaceWidth: root.gridWidth + root.pad * 2
     readonly property int baseSurfaceHeight: root.gridHeight + root.pad * 2
-    readonly property real maxFitScale: root.width > 0 && root.height > 0 ? Math.min(
-        (root.width - root.leftReserve - root.rightReserve) / root.baseSurfaceWidth,
-        (root.height - root.topReserve - root.bottomReserve) / root.baseSurfaceHeight) : 1
+    readonly property real maxFitScale: Geometry.fit(width, height, baseSurfaceWidth, baseSurfaceHeight, reserves)
     readonly property real effectiveScale: Math.min(WidgetConfig.statsScale, root.maxFitScale)
     readonly property int surfaceWidth: root.baseSurfaceWidth * root.effectiveScale
     readonly property int surfaceHeight: root.baseSurfaceHeight * root.effectiveScale
@@ -88,7 +88,7 @@ PanelWindow {
         root.dragOriginY = surface.y
     }
     function moveDrag(mx, my) {
-        if (!root.dragging) return
+        if (!root.dragging || root.width <= 0 || root.height <= 0) return
         var x = root.dragOriginX + mx - root.dragMouseX
         var y = root.dragOriginY + my - root.dragMouseY
         x = root.clampTo(root.snapTo(root.snapTo(x, root.leftReserve),
@@ -108,7 +108,7 @@ PanelWindow {
     function beginResize(corner, mx, my) {
         root.resizing = true
         root.resizeCorner = corner
-        root.resizeStartScale = WidgetConfig.statsScale
+        root.resizeStartScale = root.effectiveScale
         root.resizeStartX = mx
         root.resizeStartY = my
     }
@@ -119,7 +119,7 @@ PanelWindow {
         var horizontal = root.resizeCorner.indexOf("r") !== -1 ? dx : -dx
         var vertical = root.resizeCorner.indexOf("b") !== -1 ? dy : -dy
         var change = (horizontal / root.baseSurfaceWidth + vertical / root.baseSurfaceHeight) / 2
-        var next = Math.max(0.7, Math.min(1.8, root.resizeStartScale + change))
+        var next = Math.max(0.7, Math.min(1.8, root.maxFitScale, root.resizeStartScale + change))
         WidgetConfig.previewScale("stats", next)
     }
     function endResize() {
@@ -138,7 +138,7 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-desktop-stats"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    mask: Region { item: root.minimal && minimalLoader.item ? minimalLoader.item.maskArea : surface }
+    mask: Region { item: root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface }
 
     // Фон панели — общий GlassSurface по текущему стилю темы + композитный blur.
     readonly property bool showGlass: !(root.minimal && !WidgetConfig.editMode)
@@ -263,12 +263,19 @@ PanelWindow {
         }
 
         MouseArea {
+            id: moveArea
             anchors.fill: parent
             enabled: WidgetConfig.editMode
             z: 10
             cursorShape: Qt.SizeAllCursor
-            onPressed: mouse => root.beginDrag(mouse.x, mouse.y)
-            onPositionChanged: mouse => root.moveDrag(mouse.x, mouse.y)
+            onPressed: mouse => {
+                const scene = moveArea.mapToItem(null, mouse.x, mouse.y)
+                root.beginDrag(scene.x, scene.y)
+            }
+            onPositionChanged: mouse => {
+                const scene = moveArea.mapToItem(null, mouse.x, mouse.y)
+                root.moveDrag(scene.x, scene.y)
+            }
             onReleased: root.endDrag()
             onCanceled: root.endDrag()
         }
@@ -294,8 +301,14 @@ PanelWindow {
                     anchors.fill: parent
                     cursorShape: resizeHandle.modelData === "tl" || resizeHandle.modelData === "br"
                                 ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
-                    onPressed: mouse => root.beginResize(resizeHandle.modelData, mouse.x, mouse.y)
-                    onPositionChanged: mouse => root.moveResize(mouse.x, mouse.y)
+                    onPressed: mouse => {
+                        const scene = handleMouse.mapToItem(null, mouse.x, mouse.y)
+                        root.beginResize(resizeHandle.modelData, scene.x, scene.y)
+                    }
+                    onPositionChanged: mouse => {
+                        const scene = handleMouse.mapToItem(null, mouse.x, mouse.y)
+                        root.moveResize(scene.x, scene.y)
+                    }
                     onReleased: root.endResize()
                     onCanceled: root.endResize()
                 }

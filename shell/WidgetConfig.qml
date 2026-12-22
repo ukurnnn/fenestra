@@ -21,6 +21,7 @@ Item {
 
     // Transient while editing; geometry below is persisted in normalized screen coordinates.
     property bool editMode: false
+    property bool saveFailed: false
     property real clockX: 0.8
     property real clockY: 0.06
     property real statsX: 0.03
@@ -115,7 +116,7 @@ Item {
         if (text === "") return false
         try {
             const obj = JSON.parse(text)
-            if (!obj || typeof obj !== "object") return false
+            if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false
             if (obj.configVersion !== root.configVersion) fromDefault = true
 
             // Migrate the old combined-widget schema without losing the user's choices.
@@ -157,6 +158,9 @@ Item {
 
     FileView {
         id: cfgFile
+        atomicWrites: true
+        onSaved: root.saveFailed = false
+        onSaveFailed: root.saveFailed = true
         path: root.configPath
         preload: true
         watchChanges: true
@@ -180,37 +184,23 @@ Item {
         onLoaded: root.applyConfigText(defaultCfgFile.text(), true)
     }
 
-    Process {
-        id: saveProc
-        command: ["bash", "-c", "true"]
-        running: false
-    }
-
     function save() {
-        try {
-            const obj = {
-                configVersion: root.configVersion,
-                clocksEnabled: root.clocksEnabled,
-                clockStyle: root.clockStyle,
-                clockPosition: root.clockPosition,
-                clockShowSeconds: root.clockShowSeconds,
-                statsEnabled: root.statsEnabled,
-                statsMode: root.statsMode,
-                statsOrientation: root.statsOrientation,
-                statsPosition: root.statsPosition,
-                clockX: root.clockX,
-                clockY: root.clockY,
-                statsX: root.statsX,
-                statsY: root.statsY,
-                clockScale: root.clockScale,
-                statsScale: root.statsScale
-            }
-            const json = JSON.stringify(obj).replace(/'/g, "'\\''")
-            const dir = root.configDir.replace(/'/g, "'\\''")
-            const path = root.configPath.replace(/'/g, "'\\''")
-            saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
-            saveProc.running = true
-        } catch (e) {
-        }
+        cfgFile.setText(JSON.stringify({
+            configVersion: root.configVersion,
+            clocksEnabled: root.clocksEnabled,
+            clockStyle: root.clockStyle,
+            clockPosition: root.clockPosition,
+            clockShowSeconds: root.clockShowSeconds,
+            statsEnabled: root.statsEnabled,
+            statsMode: root.statsMode,
+            statsOrientation: root.statsOrientation,
+            statsPosition: root.statsPosition,
+            clockX: root.clockX,
+            clockY: root.clockY,
+            statsX: root.statsX,
+            statsY: root.statsY,
+            clockScale: root.clockScale,
+            statsScale: root.statsScale
+        }, null, 2) + "\n")
     }
 }
