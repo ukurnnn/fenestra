@@ -81,3 +81,10 @@ and presentation samples. Do not silently use a desktop-capture loop or treat
 a wallpaper sample as a measurement of a live window. Without an explicit
 compositor-supported source for the underlying scene, no change to default
 Adaptive Glass is proposed.
+
+## Whole-shell process and lifecycle measurements
+
+See [the private offscreen Niri benchmark](PERFORMANCE.md) for a reproducible
+wide/narrow matrix with process CPU, RSS/PSS, observed page readiness and a
+separate cache-release check. Do not compare its software-rendered timings to
+the older ordinary nested-window results above.

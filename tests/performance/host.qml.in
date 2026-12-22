@@ -1,0 +1,27 @@
+// Contains no screenshot, personal application, input device or physical output.
+import QtQuick
+import QtWayland.Compositor
+import QtWayland.Compositor.XdgShell
+
+WaylandCompositor {
+    id: compositorRoot
+    socketName: "fenestra-perf-host"
+    WaylandOutput {
+        compositor: compositorRoot
+        sizeFollowsWindow: true
+        window: Window {
+            id: outputWindow
+            width: @WIDTH@
+            height: @HEIGHT@
+            visible: true
+            color: "#171d25"
+        }
+    }
+    Component { id: view; ShellSurfaceItem {} }
+    XdgShell {
+        onToplevelCreated: (toplevel, xdgSurface) => {
+            view.createObject(outputWindow.contentItem, {shellSurface: xdgSurface})
+            toplevel.sendFullscreen(Qt.size(outputWindow.width, outputWindow.height))
+        }
+    }
+}

@@ -1,0 +1,12 @@
+    IpcHandler {
+        target: "benchlife"
+        function snapshot(): string {
+            return JSON.stringify({
+                centerOpen: controlCenter.visible,
+                centerPages: Object.keys(controlCenter.loadedPages).length,
+                overviewOpen: overviewLoader.open,
+                overviewLoaded: !!overviewLoader.item,
+                fixtureWindows: NiriService.windows.filter(w => w.title === "Fenestra synthetic fixture").length
+            })
+        }
+    }

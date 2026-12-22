@@ -1,0 +1,9 @@
+import QtQuick
+
+Window {
+    title: "Fenestra synthetic fixture"
+    color: "#384858"
+    width: 320
+    height: 200
+    visible: true
+}
