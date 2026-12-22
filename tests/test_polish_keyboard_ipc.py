@@ -35,16 +35,35 @@ CENTER = """
             return JSON.stringify({ready: !!slider && keyHandler.activeFocus && root.activeLoader.reveal === 1, index: root.contentFocusIndex, keepsFocus: !!slider && slider.focusPolicy === Qt.NoFocus,
                                    scale: WidgetConfig.clockScale})
         }
-        function notificationFixture(): void { NotificationService.addNotification({appName: "Example", summary: "Fixture"}) }
+        function notificationFixture(): void {
+            NotificationService.addNotification({appName: "QA target", summary: "First"})
+            NotificationService.addNotification({appName: "QA target", summary: "Second"})
+            NotificationService.addNotification({appName: "QA control", summary: "Must remain"})
+        }
+        function noticeCounts(): string {
+            const count = (rows, app) => rows.filter(n => n.appName === app).length
+            return JSON.stringify([count(NotificationService.history, "QA target"),
+                                   count(NotificationService.history, "QA control"),
+                                   count(NotificationService.popups, "QA target")])
+        }
         function clearExample(): bool {
-            const item = root.gridNavigation?.itemAt(7)
-            if (!item || item.Accessible.role !== Accessible.Button || !item.Accessible.name.includes("Example")) return false
-            item.Accessible.pressAction()
-            return true
+            // Dependency warnings and other groups may precede the fixture.
+            // Find the actual group's clear button, not a fixed visual index.
+            const grid = root.gridNavigation
+            for (let i = 0; grid && i < grid.count; ++i) {
+                const row = grid.itemAt(i)
+                if (row?.modelData?.kind !== "header" || row.modelData.appName !== "QA target") continue
+                const item = row.clearControl
+                if (!item?.visible || item.Accessible.role !== Accessible.Button ||
+                    !item.Accessible.name.includes("QA target")) return false
+                item.Accessible.pressAction()
+                return true
+            }
+            return false
         }
         function state(): string {
             return JSON.stringify({page: root.currentPage, query: root.searchQuery,
-                search: searchInput.activeFocus, navigation: keyHandler.activeFocus, shown: root.visible, notices: NotificationService.history.length})
+                search: searchInput.activeFocus, navigation: keyHandler.activeFocus, shown: root.visible})
         }
     }
 """
@@ -150,8 +169,10 @@ class KeyboardUsabilityTests(unittest.TestCase):
             display.until(lambda: self.state("keyqa"), lambda s: not s["shown"], "Escape after using widget controls")
             shell.call("open", "notifications", target="controlcenter")
             shell.call("notificationFixture", target="keyqa")
+            counts = lambda: json.loads(shell.call("noticeCounts", target="keyqa"))
+            display.until(counts, lambda n: n[:2] == [2, 1], "both target notices and an unrelated group exist")
             display.until(lambda: shell.call("clearExample", target="keyqa"), lambda s: s == "true", "named clear action")
-            self.assertEqual(self.state("keyqa")["notices"], 0)
+            display.until(counts, lambda n: n == [0, 1, 0], "only target history and banners were cleared")
 
     def test_launcher_inert_help_and_large_text(self):
         shell = self.fixture
