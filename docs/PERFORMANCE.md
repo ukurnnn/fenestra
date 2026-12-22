@@ -5,6 +5,8 @@ opening a window on your normal desktop. It runs the complete shell and exercise
 the same Control Center IPC as a shortcut. It is not a GPU benchmark, a battery
 measurement, a physical hotplug or a claim that one theme is faster.
 
+For work specific to the media bar, see the [CAVA timer and Canvas comparison](benchmarks/cava-idle-2026-12-23.md).
+
 ## Reproduce
 
 From the checkout on Arch Linux:
