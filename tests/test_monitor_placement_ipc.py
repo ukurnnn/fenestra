@@ -269,3 +269,43 @@ class MonitorPlacementTest(unittest.TestCase):
             wait(self.state, lambda s: s["dock"] == [A, "bottom", True, 36, 0], "reset local settings")
             self.pick("dock", "target", "")
             wait(self.state, lambda s: s["preferred"][1] == "", "return to automatic placement")
+
+    def test_bar_popup_stays_on_invoking_display_and_shortcut_uses_keyboard_display(self):
+        inject(Path(self.shell), "    id: rootShell", """
+            IpcHandler {
+                target: "popupdisplayqa"
+                function click(): void { networkPopup.toggleFromBar() }
+                function state(): string {
+                    const p = networkPopup, c = p.contentItem.children.find(w => w instanceof BarPopupSurface)
+                    return JSON.stringify([p.visible, p.screen?.name ?? "", p.barEdge, p.revealProgress,
+                                           Math.round(c.x+c.width/2), Math.round(c.y+c.height/2), p.width, p.height])
+                }
+            }
+        """)
+        inject(Path(self.shell).parent / "NetworkPopup.qml", "        id: card", """
+            Rectangle { z: 1000; anchors.centerIn: parent; width: 10; height: 10; color: "#b118b6" }
+        """)
+        def state():
+            return json.loads(self.call("state", target="popupdisplayqa"))
+        def painted(output):
+            frame = subprocess.run(["grim", "-s", "1", "-t", "ppm", "-o", output, "-"], env=self.env,
+                                   check=True, capture_output=True, timeout=5)
+            return frame.stdout.count(bytes.fromhex("b118b6")) > 16
+
+        with self.shell_session():
+            self.pick("bar", "target", B)
+            self.close_settings()
+            wait(self.state, lambda s: s["bar"][:3] == [B, "top", True] and s["bar"][3] == 1280, "bar mapped on B")
+            self.call("focusOn", A)
+            self.call("click", target="popupdisplayqa")
+            wait(state, lambda s: s[:4] == [True, B, "top", 1], "click opens on the bar's output")
+            wait(lambda: [painted(A), painted(B)], lambda s: s == [False, True], "card painted only on B")
+            self.call("toggle", target="networkpopup")
+            wait(state, lambda s: not s[0], "click-opened popup dismissed")
+            self.call("toggle", target="networkpopup")
+            s = wait(state, lambda s: s[:4] == [True, A, "", 1], "shortcut opens on focused A")
+            self.assertAlmostEqual(s[4], s[6]/2, delta=1)
+            self.assertAlmostEqual(s[5], s[7]/2, delta=1, msg="no bar on this output to anchor against")
+            wait(lambda: [painted(A), painted(B)], lambda s: s == [True, False], "card painted only on A")
+            self.call("focusOn", B)
+            self.assertEqual(state()[1], A, "do not move an open popup when keyboard focus changes")

@@ -11,7 +11,7 @@ Popup {
     objectName: "notificationFocusEditor"
     parent: Overlay.overlay
     anchors.centerIn: parent
-    width: Math.max(1, Math.min(484, parent ? parent.width - 24 : 484))
+    width: Math.max(1, Math.min(484 * Theme.popupWidthScale, parent ? parent.width - 24 : 484))
     height: Math.max(1, Math.min(530, parent ? parent.height - 24 : 530))
     padding: 14
     modal: true
@@ -28,7 +28,7 @@ Popup {
     palette.highlight: Theme.accent
     palette.highlightedText: Theme.accentInk
     palette.placeholderText: Theme.fgMuted
-    background: Rectangle { radius: 14; color: Theme.bg; border.color: Theme.surface1 }
+    background: Rectangle { radius: Theme.popupRadius; color: Theme.bg; border.color: Theme.surface1 }
 
     readonly property var kinds: ["app", "workspace", "monitor", "bluetooth", "power"]
     readonly property var kindLabels: [I18n.t("Открыто приложение", "App is open"), I18n.t("Рабочее пространство в фокусе", "Workspace is focused"), I18n.t("Подключён монитор", "Display is attached"), I18n.t("Подключено Bluetooth-устройство", "Bluetooth device is connected"), I18n.t("Активен профиль питания", "Power profile is active")]
@@ -44,7 +44,7 @@ Popup {
         effect.currentIndex = rule ? actions.indexOf(rule.action) : 0
         valueField.text = rule ? rule.value : ""
         status = ""
-        if (rule) { scroll.contentItem.contentY = 0; valueField.forceActiveFocus() }
+        if (rule) { scroll.contentY = 0; valueField.forceActiveFocus() }
     }
     function submit() {
         const result = NotificationService.editRule(editing, kinds[condition.currentIndex], valueField.text,
@@ -55,7 +55,7 @@ Popup {
         else if (result === "missing") { setForm(null); status = I18n.t("Правило уже удалено.", "This rule was removed.") }
         else status = I18n.t("Нужно точное значение до 128 символов; для Bluetooth нужен MAC.", "Enter an exact value up to 128 characters; Bluetooth needs a MAC address.")
     }
-    onOpened: { setForm(null); scroll.contentItem.contentY = 0; condition.forceActiveFocus() }
+    onOpened: { setForm(null); scroll.contentY = 0; condition.forceActiveFocus() }
     onClosed: setForm(null)
 
     contentItem: ColumnLayout {
@@ -67,15 +67,14 @@ Popup {
             font.pixelSize: Math.round(16 * FontConfig.scale)
             wrapMode: Text.Wrap
         }
-        ScrollView {
+        PopupFormViewport {
             id: scroll
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            contentWidth: availableWidth
-            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            contentHeight: ruleForm.implicitHeight
             ColumnLayout {
-                width: scroll.availableWidth
+                id: ruleForm
+                width: scroll.width
                 spacing: 6
                 Label {
                     Layout.fillWidth: true
@@ -124,7 +123,9 @@ Popup {
                             wrapMode: Text.WrapAnywhere
                         }
                         Label { Layout.fillWidth: true; color: Theme.fgMuted; text: editor.actionLabels[editor.actions.indexOf(entry.modelData.action)]; wrapMode: Text.Wrap }
-                        RowLayout {
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: ruleForm.width >= 240 * FontConfig.scale ? 3 : 2
                             CheckBox {
                                 text: I18n.t("Вкл", "On")
                                 checked: entry.modelData.enabled

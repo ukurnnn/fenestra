@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "audio" as AudioWidgets
+import "menuparts" as PopupParts
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -8,35 +9,14 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "AudioGraph.js" as AudioGraph
 
-PopupWindow {
+BarPopupWindow {
     id: root
-
-    anchor.window: panelWindow
-    anchor.gravity: BarConfig.effectivePosition === "right" ? Edges.Bottom | Edges.Left
-                    : BarConfig.effectivePosition === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
-    anchor.rect.x: BarConfig.effectivePosition === "left" ? (panelWindow?.width || 0)
-                   : BarConfig.effectivePosition === "right" ? 0
-                   : (anchorItem && panelWindow
-        ? Math.max(8, Math.min(panelWindow.width - width - 8,
-            anchorItem.mapToItem(panelWindow.contentItem, 0, 0).x + anchorItem.width / 2 - width / 2))
-        : (panelWindow ? (panelWindow.width - width) / 2 : 0))
-    anchor.rect.y: BarConfig.vertical ? Math.max(0, Math.min((panelWindow?.height || 0) - height,
-        anchorItem && panelWindow ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0).y : 0))
-        : BarConfig.effectivePosition === "bottom" ? 0 : (panelWindow?.height || 48)
-    anchor.rect.width: 1
-    anchor.rect.height: 1
-
-    implicitWidth: 360
-    implicitHeight: Math.min(contentCol.implicitHeight + 28, 420)
-    visible: false
-    color: "transparent"
+    WlrLayershell.namespace: "quickshell-audiopopup"
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
     }
 
-    property var panelWindow: null
-    property var anchorItem: null
     property var osd: null
     property var sink: Pipewire.defaultAudioSink
     property var sinkAudio: sink ? sink.audio : null
@@ -53,7 +33,7 @@ PopupWindow {
 
     IpcHandler {
         target: "audiopopup"
-        function toggle(): void { root.visible = !root.visible }
+        function toggle(): void { root.togglePanel() }
     }
 
     PwObjectTracker {
@@ -174,8 +154,7 @@ PopupWindow {
     }
 
     function nodeName(node) {
-        if (!node) return "Unknown device"
-        return node.description || node.nickname || node.name || "Unknown device"
+        return node?.description || node?.nickname || node?.name || I18n.t("Неизвестное устройство", "Unknown device")
     }
 
     function outputNodes() { return AudioGraph.outputs(root.nodes) }
@@ -192,31 +171,135 @@ PopupWindow {
             Pipewire.preferredDefaultAudioSource = node
     }
 
+    component VolumeChannel: ColumnLayout {
+        id: channel
+        required property var audio
+        required property string deviceName
+        required property string section
+        required property string icon
+        required property string mutedIcon
+        required property color tint
+        spacing: 4
+
+        function setLevel(value) {
+            if (audio && Number.isFinite(value)) audio.volume = Math.max(0, Math.min(1, value))
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Item {
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+                Text {
+                    anchors.centerIn: parent
+                    text: channel.audio?.muted ? channel.mutedIcon : channel.icon
+                    color: !channel.audio ? Theme.fgMuted : channel.audio.muted ? Theme.red : channel.tint
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(16 * FontConfig.scale)
+                }
+                PopupParts.BarPopupAction {
+                    label: (channel.audio?.muted ? I18n.t("Включить звук: ", "Unmute: ")
+                                                 : I18n.t("Выключить звук: ", "Mute: ")) + channel.section
+                    enabled: !!channel.audio
+                    onTriggered: channel.audio.muted = !channel.audio.muted
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                spacing: 1
+                Text {
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                    text: channel.audio ? channel.deviceName : I18n.t("Нет устройства", "No device")
+                    color: Theme.fg
+                    elide: Text.ElideRight
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(12 * FontConfig.scale)
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: channel.section
+                    elide: Text.ElideRight
+                    color: Theme.fgMuted
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(10 * FontConfig.scale)
+                }
+            }
+
+            Text {
+                text: channel.audio ? Math.round(channel.audio.volume * 100) + "%" : "—"
+                color: Theme.fgMuted
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(12 * FontConfig.scale)
+            }
+        }
+
+        Item {
+            id: slider
+            Layout.fillWidth: true
+            implicitHeight: 26
+            enabled: !!channel.audio
+            activeFocusOnTab: enabled
+            opacity: enabled ? 1 : Theme.disabledOpacity
+            Accessible.role: Accessible.Slider
+            Accessible.name: channel.section + (channel.audio ? " · " + Math.round(channel.audio.volume * 100) + "%" : "")
+            Accessible.onIncreaseAction: channel.setLevel(channel.audio.volume + 0.05)
+            Accessible.onDecreaseAction: channel.setLevel(channel.audio.volume - 0.05)
+            Keys.onLeftPressed: channel.setLevel(channel.audio.volume - 0.05)
+            Keys.onRightPressed: channel.setLevel(channel.audio.volume + 0.05)
+            Keys.onUpPressed: channel.setLevel(channel.audio.volume + 0.05)
+            Keys.onDownPressed: channel.setLevel(channel.audio.volume - 0.05)
+            Rectangle {
+                anchors.fill: parent
+                color: "transparent"
+                radius: 5
+                border.color: parent.activeFocus ? Theme.accent : "transparent"
+            }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width; height: 6; radius: height / 2
+                color: Theme.bg
+                Rectangle {
+                    width: parent.width * Math.max(0, Math.min(1, channel.audio?.volume ?? 0))
+                    height: parent.height; radius: height / 2
+                    color: channel.audio?.muted ? Theme.fgMuted : channel.tint
+                    Behavior on width { enabled: !drag.pressed; NumberAnimation { duration: Theme.motionFeedback } }
+                }
+            }
+            MouseArea {
+                id: drag
+                anchors.fill: parent
+                preventStealing: true
+                cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => channel.setLevel(mouse.x / Math.max(1, width))
+                onPositionChanged: mouse => { if (pressed) channel.setLevel(mouse.x / Math.max(1, width)) }
+                onWheel: wheel => {
+                    if (wheel.angleDelta.y) channel.setLevel(channel.audio.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
+                }
+            }
+        }
+    }
+
     CloseHandler {
         target: root
     }
 
-    GlassSurface {
+    BarPopupSurface {
         id: card
-        anchors.fill: parent
-        radius: 20
-        base: Theme.glassPanel
-        edge: Theme.glassBorderStrong
-        borderWidth: 1
-        highlight: true
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.96
-        animateColor: true
-
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+        host: root
+        preferredWidth: 360
+        preferredHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 420 * Theme.popupWidthScale)
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         Flickable {
             id: flick
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.margins: Theme.popupInset
             clip: true
             contentWidth: width
             contentHeight: contentCol.implicitHeight
@@ -249,7 +332,7 @@ PopupWindow {
                 // Output volume
                 Rectangle {
                     width: parent.width
-                    radius: 14
+                    radius: Theme.tileRadius
                     color: Theme.chipFill
                     implicitHeight: outCol.implicitHeight + 20
 
@@ -259,98 +342,14 @@ PopupWindow {
                         anchors.margins: 10
                         spacing: 8
 
-                        Row {
+                        VolumeChannel {
                             width: parent.width
-                            spacing: 8
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.sinkAudio && root.sinkAudio.muted ? "󰝟" : "󰕾"
-                                color: root.sinkAudio && root.sinkAudio.muted ? Theme.red : Theme.accent
-                                font.family: FontConfig.family
-                                font.pixelSize: Math.round((16) * FontConfig.scale)
-                                MouseArea {
-                                    anchors.fill: parent
-                                    anchors.margins: -6
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (root.sinkAudio) root.sinkAudio.muted = !root.sinkAudio.muted
-                                    }
-                                }
-                            }
-
-                            Column {
-                                width: parent.width - 60
-                                spacing: 2
-
-                                Text {
-                                    width: parent.width
-                                    text: root.nodeName(root.sink)
-                                    color: Theme.fg
-                                    font.family: FontConfig.family
-                                    font.pixelSize: Math.round((12) * FontConfig.scale)
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    text: I18n.t("Вывод", "Output")
-                                    color: Theme.fgMuted
-                                    font.family: FontConfig.family
-                                    font.pixelSize: Math.round((10) * FontConfig.scale)}
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.sinkAudio ? Math.round(root.sinkAudio.volume * 100) + "%" : "--"
-                                color: Theme.fgMuted
-                                font.family: FontConfig.family
-                                font.pixelSize: Math.round((12) * FontConfig.scale)}
-                        }
-
-                        Item {
-                            id: outSlider
-                            width: parent.width
-                            height: 18
-                            property bool dragging: false
-
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width
-                                height: 6
-                                radius: 3
-                                color: Theme.bg
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width * Math.max(0, Math.min(1, root.sinkAudio ? root.sinkAudio.volume : 0))
-                                    height: parent.height
-                                    radius: 3
-                                    color: root.sinkAudio && root.sinkAudio.muted ? Theme.fgMuted : Theme.accent
-                                    Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -4
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onPressed: (mouse) => {
-                                    outSlider.dragging = true
-                                    if (root.sinkAudio) root.sinkAudio.volume = Math.max(0, Math.min(1, mouse.x / outSlider.width))
-                                }
-                                onPositionChanged: (mouse) => {
-                                    if (pressed && root.sinkAudio)
-                                        root.sinkAudio.volume = Math.max(0, Math.min(1, mouse.x / outSlider.width))
-                                }
-                                onReleased: outSlider.dragging = false
-                                onWheel: (wheel) => {
-                                    if (!root.sinkAudio) return
-                                    var step = 0.05
-                                    root.sinkAudio.volume = Math.max(0, Math.min(1, root.sinkAudio.volume + (wheel.angleDelta.y > 0 ? step : -step)))
-                                }
-                            }
+                            audio: root.sinkAudio
+                            deviceName: root.nodeName(root.sink)
+                            section: I18n.t("Вывод", "Output")
+                            icon: "󰕾"
+                            mutedIcon: "󰝟"
+                            tint: Theme.accent
                         }
 
                         Column {
@@ -407,13 +406,13 @@ PopupWindow {
                                     id: outTiles
                                     anchors.top: parent.top
                                     width: parent.width
-                                    readonly property int tileW: 100
-                                    readonly property int tileH: 64
+                                    readonly property int tileW: Math.max(1, Math.min(width, Math.round(100 * Theme.popupWidthScale)))
+                                    readonly property int tileH: Math.round(64 * Theme.popupWidthScale)
                                     readonly property int gap: 10
                                     readonly property int cols: Math.max(1, Math.min(outRep.count, Math.floor((width + gap) / (tileW + gap))))
                                     readonly property int tileRows: Math.ceil(outRep.count / cols)
                                     columns: cols
-                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                    columnSpacing: gap
                                     rowSpacing: gap
 
                                     Repeater {
@@ -423,10 +422,10 @@ PopupWindow {
                                         delegate: Rectangle {
                                             id: sinkTile
                                             required property var modelData
-                                            width: 100
-                                            height: 64
-                                            radius: 14
-                                            color: (root.sink && root.sink === sinkTile.modelData) ? Theme.emphasis(true, false, false) : (devMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: outTiles.tileH
+                                            radius: Theme.tileRadius
+                                            color: Theme.tileFill(root.sink === sinkTile.modelData, devMouse.containsMouse)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -434,34 +433,36 @@ PopupWindow {
 
                                             Column {
                                                 anchors.centerIn: parent
-                                                width: 88
+                                                width: Math.max(1, parent.width - 12)
                                                 spacing: 4
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: (root.sink && root.sink === sinkTile.modelData) ? "󰄬" : "󰓃"
-                                                    color: ((root.sink && root.sink === sinkTile.modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                                    color: Theme.tileInk(root.sink === sinkTile.modelData, devMouse.containsMouse, true, sinkTile.color)
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    width: 88
+                                                    width: parent.width
                                                     horizontalAlignment: Text.AlignHCenter
+                                                    textFormat: Text.PlainText
                                                     text: root.nodeName(sinkTile.modelData)
-                                                    color: ((root.sink && root.sink === sinkTile.modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fg
+                                                    color: Theme.tileInk(root.sink === sinkTile.modelData, devMouse.containsMouse, false, sinkTile.color)
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                             }
 
-                                            MouseArea {
+                                            PopupParts.BarPopupAction {
+                                                label: root.nodeName(sinkTile.modelData)
                                                 id: devMouse
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.setDefaultSink(sinkTile.modelData)
+                                                onTriggered: root.setDefaultSink(sinkTile.modelData)
                                             }
                                         }
                                     }
@@ -474,7 +475,7 @@ PopupWindow {
                 // Input / mic
                 Rectangle {
                     width: parent.width
-                    radius: 14
+                    radius: Theme.tileRadius
                     color: Theme.chipFill
                     implicitHeight: inCol.implicitHeight + 20
 
@@ -484,97 +485,14 @@ PopupWindow {
                         anchors.margins: 10
                         spacing: 8
 
-                        Row {
+                        VolumeChannel {
                             width: parent.width
-                            spacing: 8
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.sourceAudio && root.sourceAudio.muted ? "󰍭" : "󰍬"
-                                color: root.sourceAudio && root.sourceAudio.muted ? Theme.red : Theme.accent
-                                font.family: FontConfig.family
-                                font.pixelSize: Math.round((16) * FontConfig.scale)
-                                MouseArea {
-                                    anchors.fill: parent
-                                    anchors.margins: -6
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (root.sourceAudio) {
-                                            root.sourceAudio.muted = !root.sourceAudio.muted
-                                        }
-                                    }
-                                }
-                            }
-
-                            Column {
-                                width: parent.width - 60
-                                spacing: 2
-
-                                Text {
-                                    width: parent.width
-                                    text: root.nodeName(root.source)
-                                    color: Theme.fg
-                                    font.family: FontConfig.family
-                                    font.pixelSize: Math.round((12) * FontConfig.scale)
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    text: I18n.t("Микрофон", "Microphone")
-                                    color: Theme.fgMuted
-                                    font.family: FontConfig.family
-                                    font.pixelSize: Math.round((10) * FontConfig.scale)}
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.sourceAudio ? Math.round(root.sourceAudio.volume * 100) + "%" : "--"
-                                color: Theme.fgMuted
-                                font.family: FontConfig.family
-                                font.pixelSize: Math.round((12) * FontConfig.scale)}
-                        }
-
-                        Item {
-                            id: inSlider
-                            width: parent.width
-                            height: 18
-
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width
-                                height: 6
-                                radius: 3
-                                color: Theme.bg
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width * Math.max(0, Math.min(1, root.sourceAudio ? root.sourceAudio.volume : 0))
-                                    height: parent.height
-                                    radius: 3
-                                    color: root.sourceAudio && root.sourceAudio.muted ? Theme.fgMuted : Theme.green
-                                    Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                anchors.margins: -4
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onPressed: (mouse) => {
-                                    if (root.sourceAudio) root.sourceAudio.volume = Math.max(0, Math.min(1, mouse.x / inSlider.width))
-                                }
-                                onPositionChanged: (mouse) => {
-                                    if (pressed && root.sourceAudio)
-                                        root.sourceAudio.volume = Math.max(0, Math.min(1, mouse.x / inSlider.width))
-                                }
-                                onWheel: (wheel) => {
-                                    if (!root.sourceAudio) return
-                                    var step = 0.05
-                                    root.sourceAudio.volume = Math.max(0, Math.min(1, root.sourceAudio.volume + (wheel.angleDelta.y > 0 ? step : -step)))
-                                }
-                            }
+                            audio: root.sourceAudio
+                            deviceName: root.nodeName(root.source)
+                            section: I18n.t("Микрофон", "Microphone")
+                            icon: "󰍬"
+                            mutedIcon: "󰍭"
+                            tint: Theme.green
                         }
 
                         Column {
@@ -590,13 +508,13 @@ PopupWindow {
                                     id: inTiles
                                     anchors.top: parent.top
                                     width: parent.width
-                                    readonly property int tileW: 100
-                                    readonly property int tileH: 64
+                                    readonly property int tileW: Math.max(1, Math.min(width, Math.round(100 * Theme.popupWidthScale)))
+                                    readonly property int tileH: Math.round(64 * Theme.popupWidthScale)
                                     readonly property int gap: 10
                                     readonly property int cols: Math.max(1, Math.min(inRep.count, Math.floor((width + gap) / (tileW + gap))))
                                     readonly property int tileRows: Math.ceil(inRep.count / cols)
                                     columns: cols
-                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                    columnSpacing: gap
                                     rowSpacing: gap
 
                                     Repeater {
@@ -606,10 +524,10 @@ PopupWindow {
                                         delegate: Rectangle {
                                             id: sourceTile
                                             required property var modelData
-                                            width: 100
-                                            height: 64
-                                            radius: 14
-                                            color: (root.source && root.source === sourceTile.modelData) ? Theme.emphasis(true, false, false) : (inDevMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: inTiles.tileH
+                                            radius: Theme.tileRadius
+                                            color: Theme.tileFill(root.source === sourceTile.modelData, inDevMouse.containsMouse)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
                                             Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -617,34 +535,36 @@ PopupWindow {
 
                                             Column {
                                                 anchors.centerIn: parent
-                                                width: 88
+                                                width: Math.max(1, parent.width - 12)
                                                 spacing: 4
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: (root.source && root.source === sourceTile.modelData) ? "󰄬" : "󰍬"
-                                                    color: ((root.source && root.source === sourceTile.modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                                    color: Theme.tileInk(root.source === sourceTile.modelData, inDevMouse.containsMouse, true, sourceTile.color)
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    width: 88
+                                                    width: parent.width
                                                     horizontalAlignment: Text.AlignHCenter
+                                                    textFormat: Text.PlainText
                                                     text: root.nodeName(sourceTile.modelData)
-                                                    color: ((root.source && root.source === sourceTile.modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fg
+                                                    color: Theme.tileInk(root.source === sourceTile.modelData, inDevMouse.containsMouse, false, sourceTile.color)
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
                                                 }
                                             }
 
-                                            MouseArea {
+                                            PopupParts.BarPopupAction {
+                                                label: root.nodeName(sourceTile.modelData)
                                                 id: inDevMouse
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.setDefaultSource(sourceTile.modelData)
+                                                onTriggered: root.setDefaultSource(sourceTile.modelData)
                                             }
                                         }
                                     }
@@ -657,7 +577,7 @@ PopupWindow {
 
                 Rectangle {
                     width: parent.width
-                    radius: 14
+                    radius: Theme.tileRadius
                     color: Theme.chipFill
                     implicitHeight: appCol.implicitHeight + 20
 

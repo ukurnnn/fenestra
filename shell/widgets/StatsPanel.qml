@@ -26,13 +26,46 @@ PanelWindow {
         return p === "top-right" || p === "bottom-right"
     }
     readonly property bool column: WidgetConfig.statsOrientation === "column"
-    readonly property int metricCount: 2
-    readonly property int cardWidth: root.minimal ? (root.column ? 180 : 360) : (root.graphMode ? 160 : 116)
-    readonly property int cardHeight: root.minimal ? (root.column ? 200 : 110) : 116
-    readonly property int gap: 12
-    readonly property int pad: 12
-    readonly property int gridWidth: root.minimal ? root.cardWidth : (root.column ? root.cardWidth : root.cardWidth * root.metricCount + root.gap * (root.metricCount - 1))
-    readonly property int gridHeight: root.minimal ? root.cardHeight : (root.column ? root.cardHeight * root.metricCount + root.gap * (root.metricCount - 1) : root.cardHeight)
+    readonly property string cpuName: I18n.t("Процессор", "Processor")
+    readonly property string ramName: I18n.t("Память", "Memory")
+    // The first /proc/stat reading establishes a baseline, not a usage sample.
+    // Never draw the sampler's initial zero as a measured idle/spike transition.
+    readonly property var cpuTrace: {
+        const history = SystemStats.cpuHistory
+        return history.length < SystemStats.historyLimit || SystemStats.sampleCount <= SystemStats.historyLimit
+            ? history.slice(1) : history
+    }
+    readonly property real cpuReading: cpuTrace.length ? SystemStats.cpuUsage : -1
+    readonly property real ramReading: SystemStats.ramTotalMb > 0 ? SystemStats.ramUsage : -1
+    readonly property string cpuDetail: {
+        if (cpuReading < 0) return ""
+        const recent = cpuTrace.slice(-30)
+        const average = Math.round(recent.reduce((sum, n) => sum + n, 0) / recent.length)
+        return I18n.t("Сред. ", "Avg. ") + average + " %"
+    }
+    // /proc/meminfo is reported in KiB; SystemStats exposes it divided by 1024 (MiB).
+    function capacityText(usedMiB, totalMiB) {
+        if (totalMiB <= 0) return ""
+        const locale = Qt.locale(I18n.english ? "en_US" : "ru_RU")
+        const gib = mib => (mib / 1024).toLocaleString(locale, "f", 1)
+        return gib(usedMiB) + " / " + gib(totalMiB) + I18n.t(" ГиБ", " GiB")
+    }
+    readonly property string ramDetail: capacityText(SystemStats.ramUsedMb, SystemStats.ramTotalMb)
+
+    FontMetrics { id: smallType; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale) }
+    FontMetrics { id: labelType; font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale); font.weight: Font.Medium }
+    FontMetrics { id: numberType; font.family: FontConfig.family; font.pixelSize: Math.round(36 * FontConfig.scale); font.weight: Font.DemiBold }
+    // Fit the selected typeface and its largest capacity string, not today's
+    // usage. A changing number must not shift a right-anchored desktop widget.
+    readonly property int cardWidth: Math.ceil(Math.max((minimal ? 132 : graphMode ? 158 : 148) * FontConfig.scale,
+        smallType.advanceWidth(capacityText(SystemStats.ramTotalMb, SystemStats.ramTotalMb)) + 2,
+        labelType.advanceWidth(cpuName), labelType.advanceWidth(ramName)))
+    readonly property int cardHeight: Math.ceil(numberType.height + labelType.height + smallType.height
+        + (graphMode ? 48 : 7) * FontConfig.scale)
+    readonly property int gap: Math.round((column ? 20 : 28) * FontConfig.scale)
+    readonly property int pad: 16
+    readonly property int gridWidth: column ? cardWidth : 2 * cardWidth + gap
+    readonly property int gridHeight: column ? 2 * cardHeight + gap : cardHeight
     readonly property int baseSurfaceWidth: root.gridWidth + root.pad * 2
     readonly property int baseSurfaceHeight: root.gridHeight + root.pad * 2
     readonly property real maxFitScale: Geometry.fit(width, height, baseSurfaceWidth, baseSurfaceHeight, reserves)
@@ -136,7 +169,7 @@ PanelWindow {
 
     mask: Region { item: root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface }
 
-    // Фон панели — общий GlassSurface по текущему стилю темы + композитный blur.
+    // The unfurnished face has no background or compositor blur outside edit mode.
     readonly property bool showGlass: !(root.minimal && !WidgetConfig.editMode)
 
     BackgroundEffect.blurRegion: Region {
@@ -150,111 +183,70 @@ PanelWindow {
         height: root.surfaceHeight
         x: root.resolveX()
         y: root.resolveY()
-        radius: 18
-        color: "transparent"
+        radius: (Theme.materialActive ? 22 : Theme.glassEnabled ? 20 : 12) * root.effectiveScale
+        color: !root.showGlass ? "transparent" : Theme.glassEnabled
+            ? Theme.glassTint(Theme.bg, 0.78 + 0.12 * Theme.glassDensity)
+            : Theme.materialActive ? Theme.solidSurface : Theme.bg
+        border.width: WidgetConfig.editMode ? 2 : !root.showGlass || Theme.materialActive ? 0 : 1
+        border.color: WidgetConfig.editMode ? Theme.accent : Theme.glassEnabled
+            ? Theme.glassTint(Theme.fg, 0.16) : Theme.surface1
 
-        GlassSurface {
-            anchors.fill: parent
-            visible: root.showGlass
-            radius: surface.radius
-            base: Theme.glassPanel
-            edge: WidgetConfig.editMode ? Theme.accent : Theme.glassEdge
-            borderWidth: WidgetConfig.editMode ? 2 : 1
-        }
-
-        Component {
-            id: cpuRing
-            MetricRingWidget {
-                width: root.cardWidth
-                height: root.cardHeight
-                glyph: "󰍛"
-                detail: "CPU"
-                value: SystemStats.cpuUsage
-                animationsEnabled: WidgetConfig.statsEnabled
+        component MetricCell: Loader {
+            id: cell
+            required property bool memory
+            width: root.cardWidth; height: root.cardHeight
+            active: !root.minimal
+            sourceComponent: root.graphMode ? graph : dial
+            readonly property string name: memory ? root.ramName : root.cpuName
+            readonly property string description: memory ? root.ramDetail : root.cpuDetail
+            readonly property real reading: memory ? root.ramReading : root.cpuReading
+            readonly property color ink: memory ? Theme.accent2 : Theme.accent
+            Component {
+                id: dial
+                MetricRingWidget {
+                    label: cell.name; detail: cell.description; value: cell.reading; accent: cell.ink
+                    animationsEnabled: WidgetConfig.statsEnabled
+                }
+            }
+            Component {
+                id: graph
+                MetricGraphWidget {
+                    label: cell.name; detail: cell.description; value: cell.reading; accent: cell.ink
+                    history: cell.memory ? SystemStats.ramHistory : root.cpuTrace
+                }
             }
         }
-
-        Component {
-            id: cpuGraph
-            MetricGraphWidget {
-                width: root.cardWidth
-                height: root.cardHeight
-                glyph: "󰍛"
-                detail: "CPU"
-                value: SystemStats.cpuUsage
-                history: SystemStats.cpuHistory
-            }
-        }
-
-        Component {
-            id: ramRing
-            MetricRingWidget {
-                width: root.cardWidth
-                height: root.cardHeight
-                glyph: "󰘚"
-                detail: SystemStats.ramUsedMb + "/" + SystemStats.ramTotalMb + " MB"
-                value: SystemStats.ramUsage
-                animationsEnabled: WidgetConfig.statsEnabled
-            }
-        }
-
-        Component {
-            id: ramGraph
-            MetricGraphWidget {
-                width: root.cardWidth
-                height: root.cardHeight
-                glyph: "󰘚"
-                detail: SystemStats.ramUsedMb + "/" + SystemStats.ramTotalMb + " MB"
-                value: SystemStats.ramUsage
-                history: SystemStats.ramHistory
-            }
-        }
-
         Item {
             visible: !root.minimal
-            width: root.baseSurfaceWidth
-            height: root.baseSurfaceHeight
+            width: root.baseSurfaceWidth; height: root.baseSurfaceHeight
             scale: root.effectiveScale
             transformOrigin: Item.TopLeft
-
-            Flow {
-                anchors.centerIn: parent
-                width: root.gridWidth
-                height: root.gridHeight
-                spacing: root.gap
-                flow: root.column ? Flow.TopToBottom : Flow.LeftToRight
-
-                Loader {
-                    width: root.cardWidth
-                    height: root.cardHeight
-                    sourceComponent: root.graphMode ? cpuGraph : cpuRing
-                }
-
-                Loader {
-                    width: root.cardWidth
-                    height: root.cardHeight
-                    sourceComponent: root.graphMode ? ramGraph : ramRing
-                }
+            MetricCell { x: root.pad; y: root.pad; memory: false }
+            MetricCell {
+                memory: true
+                x: root.pad + (root.column ? 0 : root.cardWidth + root.gap)
+                y: root.pad + (root.column ? root.cardHeight + root.gap : 0)
+            }
+            Rectangle {
+                x: root.column ? root.pad : Math.floor(root.gridWidth / 2) + root.pad
+                y: root.column ? Math.floor(root.gridHeight / 2) + root.pad : root.pad + 3
+                width: root.column ? root.cardWidth : 1
+                height: root.column ? 1 : root.cardHeight - 6
+                color: Theme.glassTint(Theme.fg, 0.14)
             }
         }
-
-        // Минимальная статистика — без масштабируемой обёртки (Region маски
-        // не угнаться за трансформом): масштаб запечён в размеры шрифта.
         Loader {
             id: minimalLoader
             active: root.minimal
-            visible: root.minimal
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.right: parent.right
-            sourceComponent: root.minimal ? minimalStats : null
-        }
-
-        Component {
-            id: minimalStats
-            MinimalStatsWidget {
+            anchors.fill: parent
+            anchors.margins: root.pad * root.effectiveScale
+            sourceComponent: MinimalStatsWidget {
                 alignRight: root.minimalRight
                 uiScale: root.effectiveScale
+                cellWidth: root.cardWidth; cellHeight: root.cardHeight; gap: root.gap
+                cpuLabel: root.cpuName; ramLabel: root.ramName
+                cpuValue: root.cpuReading; ramValue: root.ramReading
+                cpuDetail: root.cpuDetail; ramDetail: root.ramDetail
             }
         }
 

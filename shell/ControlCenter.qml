@@ -21,6 +21,57 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    component DialogBody: PopupFormViewport {
+        id: viewport
+        default property alias fields: form.data
+        anchors.fill: parent
+        anchors.margins: Theme.popupInset
+        contentHeight: form.implicitHeight
+        signal dismissRequested()
+        Keys.onEscapePressed: event => { dismissRequested(); event.accepted = true }
+
+        Column {
+            id: form
+            width: viewport.width
+            spacing: 10
+        }
+    }
+
+    component DialogAction: Button {
+        id: action
+        property bool primary: false
+        property bool danger: false
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: implicitWidth
+        Layout.preferredHeight: Math.max(34, implicitHeight)
+        horizontalPadding: 14
+        verticalPadding: 7
+        hoverEnabled: true
+        focusPolicy: Qt.StrongFocus
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(11 * FontConfig.scale)
+        font.bold: primary
+        // Enter and Space activate the focused button, never a global default.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) clicked(); event.accepted = true }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) clicked(); event.accepted = true }
+        contentItem: Text {
+            text: action.text
+            font: action.font
+            textFormat: Text.PlainText
+            color: action.enabled && action.primary ? Theme.accentInk : Theme.fgMuted
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            radius: 10
+            color: !action.enabled ? Theme.chipFillHover : action.danger ? Theme.dangerButton(action.hovered || action.down)
+                 : action.primary ? Theme.accentButton(action.hovered || action.down) : action.hovered || action.down ? Theme.chipFillHover : Theme.chipFill
+            border.width: action.activeFocus ? 2 : 1
+            border.color: action.activeFocus ? (action.primary ? Theme.fg : Theme.accent) : action.primary ? "transparent" : Theme.chipFillHover
+        }
+    }
+
     // Refraction follows the geometry of the layer, not its blur region.
     // Keep input, dialogs and the outside click target on the original overlay.
     readonly property bool useGlassLayer: Theme.controlCenterRefraction
@@ -198,6 +249,7 @@ PanelWindow {
 
     // Открывает ЦУ с уже введённым поисковым запросом (IPC `search`).
     function openSearch(query) {
+        if (inlineDialogOpen) return
         root.visible = true
         searchInput.text = query
         root.searchQuery = query
@@ -246,6 +298,13 @@ PanelWindow {
     property string netPendingAction: ""
     property string netPendingSsid: ""
     property string netActionError: ""
+    readonly property bool inlineDialogOpen: wifiDialogOpen || settingsDialogMode !== "" || notifScheduleDialogOpen
+    function dismissTopLayer() {
+        if (wifiDialogOpen) closeWifiDialog()
+        else if (settingsDialogMode !== "") closeSettingsDialog()
+        else if (notifScheduleDialogOpen) closeNotifScheduleDialog()
+        else root.visible = false
+    }
     property bool wifiDialogOpen: false
     property string wifiDialogMode: "password"
     property string wifiDialogSsid: ""
@@ -450,6 +509,7 @@ PanelWindow {
     }
 
     function openPage(id) {
+        if (inlineDialogOpen) return false
         for (let i = 0; i < pages.length; i++) {
             if (pages[i].id === id) {
                 selectPage(id)
@@ -461,7 +521,8 @@ PanelWindow {
     }
 
     function openAndClose(target) {
-        if (target) target.visible = true
+        if (target instanceof BarPopupWindow) target.openOn(root.screen)
+        else if (target) target.visible = true
         root.visible = false
     }
 
@@ -627,6 +688,7 @@ PanelWindow {
         return sec === "" || sec === "--" || sec === "none"
     }
     function openWifiDialog(mode, ssid) {
+        if (root.inlineDialogOpen) return
         root.wifiDialogMode = mode
         root.wifiDialogSsid = mode === "hidden" ? "" : (ssid || "")
         root.wifiDialogPassword = ""
@@ -712,7 +774,7 @@ PanelWindow {
         settingsProc.running = true
     }
     function openSettingsDialog(mode) {
-        if (root.settingsBusy || root.wifiDialogOpen || root.studioPending) return
+        if (root.settingsBusy || root.inlineDialogOpen || root.studioPending) return
         root.themeTransfer = mode === "import-theme"
         root.settingsDialogMode = mode === "reset" ? "reset" : "import"
         root.settingsDialogError = ""
@@ -753,7 +815,7 @@ PanelWindow {
         return I18n.t("Не удалось выполнить операцию", "Operation failed")
     }
     function openNotifScheduleDialog() {
-        if (root.notifScheduleDialogOpen) return
+        if (root.inlineDialogOpen) return
         root.notifScheduleStartEdit = NotificationService.scheduleStart
         root.notifScheduleEndEdit = NotificationService.scheduleEnd
         root.notifScheduleError = ""
@@ -1260,7 +1322,7 @@ PanelWindow {
                     Qt.callLater(function() {
                         if (root.settingsDialogMode === "" || root.settingsBusy) return
                         if (root.settingsDialogMode === "import") importPathField.forceActiveFocus()
-                        else { keyHandler.focus = true; keyHandler.forceActiveFocus() }
+                        else cancelSettingsBtn.forceActiveFocus()
                     })
                 }
             }
@@ -1649,7 +1711,7 @@ PanelWindow {
     property real panelOffsetX: 0
     property real panelOffsetY: 0
 
-    MouseArea { anchors.fill: parent; onClicked: root.visible = false }
+    MouseArea { anchors.fill: parent; onClicked: root.dismissTopLayer() }
 
     GlassSurface {
         id: panel
@@ -1660,7 +1722,7 @@ PanelWindow {
         width: Math.min(860, parent.width - 40)
         height: Math.min(640, parent.height - 40,
                          Math.max(contentRow.implicitHeight, root.sidebarMinHeight - 24) + 24)
-        radius: 20
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
@@ -1679,6 +1741,7 @@ PanelWindow {
 
         MouseArea {
             id: panelDragArea
+            enabled: !root.inlineDialogOpen
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
@@ -1702,6 +1765,7 @@ PanelWindow {
 
         RowLayout {
             id: contentRow
+            enabled: !root.inlineDialogOpen
             // z is scoped to siblings. Place the whole content above the
             // drag strip: a high z on a nested header cannot beat its sibling.
             // Non-interactive title/padding still lets the drag area receive input.
@@ -2248,6 +2312,15 @@ PanelWindow {
             }
         }
 
+        // Keep the dialog separate from busy page content, including in Glass.
+        Rectangle {
+            anchors.fill: parent
+            z: 9
+            radius: panel.radius
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.62)
+            visible: root.inlineDialogOpen
+        }
+
         Item {
             id: wifiDialogOverlay
             anchors.fill: parent
@@ -2277,9 +2350,9 @@ PanelWindow {
             GlassSurface {
                 id: wifiDialogCard
                 anchors.centerIn: parent
-                width: Math.min(420, parent.width - 48)
-                height: dialogCol.implicitHeight + 32
-                radius: 16
+                width: Math.max(1, Math.min(420 * Theme.popupWidthScale, parent.width - 48))
+                height: Math.max(1, Math.min(parent.height - 24, dialogCol.contentHeight + 2 * Theme.popupInset))
+                radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
@@ -2287,13 +2360,9 @@ PanelWindow {
 
                 MouseArea { anchors.fill: parent; onClicked: {} }
 
-                Column {
+                DialogBody {
                     id: dialogCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 16
-                    spacing: 10
+                    onDismissRequested: root.closeWifiDialog()
 
                     RowLayout {
                         width: parent.width
@@ -2305,6 +2374,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: root.wifiDialogMode === "hidden" ? I18n.t("Скрытая сеть", "Hidden network") : I18n.t("Подключение к сети", "Join network")
+                            wrapMode: Text.Wrap
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
@@ -2338,6 +2408,8 @@ PanelWindow {
 
                             TextField {
                                 id: hiddenSsidField
+                                KeyNavigation.tab: passwordField
+                                KeyNavigation.backtab: submitNetBtn
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
                                 anchors.rightMargin: 10
@@ -2375,6 +2447,8 @@ PanelWindow {
 
                             TextField {
                                 id: passwordField
+                                KeyNavigation.tab: cancelNetBtn
+                                KeyNavigation.backtab: root.wifiDialogMode === "hidden" ? hiddenSsidField : submitNetBtn
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
                                 anchors.rightMargin: 10
@@ -2407,55 +2481,25 @@ PanelWindow {
                     RowLayout {
                         width: parent.width
                         spacing: 8
-                        Text {
-                            Layout.fillWidth: true
-                            visible: root.wifiDialogBusy
-                            text: I18n.t("󰑓 Подключение…", "󰑓 Connecting…")
-                            color: Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
-                        Rectangle {
+                        Item { Layout.fillWidth: true }
+                        DialogAction {
                             id: cancelNetBtn
-                            Layout.preferredWidth: 86
-                            Layout.preferredHeight: 34
-                            radius: 10
-                            color: (cancelNetMouse.containsMouse && !root.wifiDialogBusy) ? Theme.chipFillHover : Theme.chipFill
-                            border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                            Text {
-                                anchors.centerIn: parent
-                                text: I18n.t("Отмена", "Cancel")
-                                color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
-                            MouseArea {
-                                id: cancelNetMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: !root.wifiDialogBusy
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: root.closeWifiDialog()
-                            }
+                            objectName: "wifiCancel"
+                            enabled: !root.wifiDialogBusy
+                            text: I18n.t("Отмена", "Cancel")
+                            KeyNavigation.tab: submitNetBtn
+                            KeyNavigation.backtab: passwordField
+                            onClicked: root.closeWifiDialog()
                         }
-                        Rectangle {
+                        DialogAction {
                             id: submitNetBtn
-                            Layout.preferredWidth: 112
-                            Layout.preferredHeight: 34
-                            radius: 10
-                            color: root.wifiDialogBusy ? Theme.chipFillHover : Theme.accentButton(submitNetMouse.containsMouse)
-                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.wifiDialogBusy ? I18n.t("Подключение…", "Connecting…") : I18n.t("Подключиться", "Connect")
-                                color: root.wifiDialogBusy ? Theme.fgMuted : Theme.accentInk
-                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
-                            }
-                            MouseArea {
-                                id: submitNetMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: !root.wifiDialogBusy
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: root.submitWifiDialog()
-                            }
+                            objectName: "wifiConnect"
+                            primary: true
+                            enabled: !root.wifiDialogBusy
+                            text: root.wifiDialogBusy ? I18n.t("Подключение…", "Connecting…") : I18n.t("Подключиться", "Connect")
+                            KeyNavigation.tab: root.wifiDialogMode === "hidden" ? hiddenSsidField : passwordField
+                            KeyNavigation.backtab: cancelNetBtn
+                            onClicked: root.submitWifiDialog()
                         }
                     }
                 }
@@ -2477,8 +2521,8 @@ PanelWindow {
                         importPathField.selectAll()
                     })
                 } else {
-                    keyHandler.focus = true
-                    keyHandler.forceActiveFocus()
+                    // Destructive reset must be an explicit selection, not the first Enter.
+                    Qt.callLater(() => { if (root.settingsDialogMode === "reset" && !root.settingsBusy) cancelSettingsBtn.forceActiveFocus() })
                 }
             }
 
@@ -2490,9 +2534,9 @@ PanelWindow {
             GlassSurface {
                 id: settingsDialogCard
                 anchors.centerIn: parent
-                width: Math.min(460, parent.width - 48)
-                height: settingsDialogCol.implicitHeight + 32
-                radius: 16
+                width: Math.max(1, Math.min(460 * Theme.popupWidthScale, parent.width - 48))
+                height: Math.max(1, Math.min(parent.height - 24, settingsDialogCol.contentHeight + 2 * Theme.popupInset))
+                radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
@@ -2500,13 +2544,9 @@ PanelWindow {
 
                 MouseArea { anchors.fill: parent; onClicked: {} }
 
-                Column {
+                DialogBody {
                     id: settingsDialogCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 16
-                    spacing: 10
+                    onDismissRequested: root.closeSettingsDialog()
 
                     RowLayout {
                         width: parent.width
@@ -2518,6 +2558,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: root.settingsDialogMode === "reset" ? I18n.t("Сброс настроек", "Reset settings") : (root.themeTransfer ? I18n.t("Импорт темы", "Import theme") : I18n.t("Импорт настроек", "Import settings"))
+                            wrapMode: Text.Wrap
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
@@ -2552,6 +2593,8 @@ PanelWindow {
 
                             TextField {
                                 id: importPathField
+                                KeyNavigation.tab: cancelSettingsBtn
+                                KeyNavigation.backtab: confirmSettingsBtn
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
                                 anchors.rightMargin: 10
@@ -2591,65 +2634,28 @@ PanelWindow {
                     RowLayout {
                         width: parent.width
                         spacing: 8
-
-                        Text {
-                            Layout.fillWidth: true
-                            visible: root.settingsBusy
-                            text: root.settingsDialogMode === "reset" ? I18n.t("󰑓 Сброс…", "󰑓 Resetting…") : I18n.t("󰑓 Импорт…", "󰑓 Importing…")
-                            color: Theme.accent
-                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
-
-                        Rectangle {
-                            Layout.preferredWidth: 86
-                            Layout.preferredHeight: 34
-                            radius: 10
-                            color: (cancelSettingsMouse.containsMouse && !root.settingsBusy) ? Theme.chipFillHover : Theme.chipFill
-                            border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: I18n.t("Отмена", "Cancel")
-                                color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
-                            MouseArea {
-                                id: cancelSettingsMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: !root.settingsBusy
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: root.closeSettingsDialog()
-                            }
+                        Item { Layout.fillWidth: true }
+                        DialogAction {
+                            id: cancelSettingsBtn
+                            objectName: "settingsCancel"
+                            enabled: !root.settingsBusy
+                            text: I18n.t("Отмена", "Cancel")
+                            KeyNavigation.tab: confirmSettingsBtn
+                            KeyNavigation.backtab: root.settingsDialogMode === "reset" ? confirmSettingsBtn : importPathField
+                            onClicked: root.closeSettingsDialog()
                         }
-
-                        Rectangle {
-                            Layout.preferredWidth: 128
-                            Layout.preferredHeight: 34
-                            radius: 10
-                            color: {
-                                if (root.settingsBusy) return Theme.chipFillHover
-                                if (root.settingsDialogMode === "reset")
-                                    return Theme.dangerButton(confirmSettingsMouse.containsMouse)
-                                return Theme.accentButton(confirmSettingsMouse.containsMouse)
-                            }
-                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.settingsDialogMode === "reset"
-                                    ? (root.settingsBusy ? I18n.t("Сброс…", "Resetting…") : I18n.t("Сбросить", "Reset"))
-                                    : (root.settingsBusy ? I18n.t("Импорт…", "Importing…") : I18n.t("Импортировать", "Import"))
-                                color: root.settingsBusy ? Theme.fgMuted : Theme.accentInk
-                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
-                            }
-                            MouseArea {
-                                id: confirmSettingsMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: !root.settingsBusy
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: root.confirmSettingsDialog()
-                            }
+                        DialogAction {
+                            id: confirmSettingsBtn
+                            objectName: "settingsConfirm"
+                            primary: true
+                            danger: root.settingsDialogMode === "reset"
+                            enabled: !root.settingsBusy
+                            text: root.settingsDialogMode === "reset"
+                                ? (root.settingsBusy ? I18n.t("Сброс…", "Resetting…") : I18n.t("Сбросить", "Reset"))
+                                : (root.settingsBusy ? I18n.t("Импорт…", "Importing…") : I18n.t("Импортировать", "Import"))
+                            KeyNavigation.tab: root.settingsDialogMode === "reset" ? cancelSettingsBtn : importPathField
+                            KeyNavigation.backtab: cancelSettingsBtn
+                            onClicked: root.confirmSettingsDialog()
                         }
                     }
                 }
@@ -2681,9 +2687,9 @@ PanelWindow {
             GlassSurface {
                 id: notifScheduleDialogCard
                 anchors.centerIn: parent
-                width: Math.min(420, parent.width - 48)
-                height: notifSchedCol.implicitHeight + 32
-                radius: 16
+                width: Math.max(1, Math.min(420 * Theme.popupWidthScale, parent.width - 48))
+                height: Math.max(1, Math.min(parent.height - 24, notifSchedCol.contentHeight + 2 * Theme.popupInset))
+                radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
@@ -2691,13 +2697,9 @@ PanelWindow {
 
                 MouseArea { anchors.fill: parent; onClicked: {} }
 
-                Column {
+                DialogBody {
                     id: notifSchedCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 16
-                    spacing: 10
+                    onDismissRequested: root.closeNotifScheduleDialog()
 
                     RowLayout {
                         width: parent.width
@@ -2709,6 +2711,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: I18n.t("Расписание DND", "DND schedule")
+                            wrapMode: Text.Wrap
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
@@ -2744,6 +2747,8 @@ PanelWindow {
 
                                 TextField {
                                     id: notifStartField
+                                    KeyNavigation.tab: notifEndField
+                                    KeyNavigation.backtab: saveNotifSchedBtn
                                     anchors.fill: parent
                                     anchors.leftMargin: 10
                                     anchors.rightMargin: 10
@@ -2757,7 +2762,6 @@ PanelWindow {
                                     onAccepted: root.confirmNotifScheduleDialog()
                                     Keys.onPressed: (event) => {
                                         if (event.key === Qt.Key_Escape) { root.closeNotifScheduleDialog(); event.accepted = true }
-                                        else if (event.key === Qt.Key_Tab) { notifEndField.forceActiveFocus(); notifEndField.selectAll(); event.accepted = true }
                                     }
                                 }
                             }
@@ -2781,6 +2785,8 @@ PanelWindow {
 
                                 TextField {
                                     id: notifEndField
+                                    KeyNavigation.tab: cancelNotifSchedBtn
+                                    KeyNavigation.backtab: notifStartField
                                     anchors.fill: parent
                                     anchors.leftMargin: 10
                                     anchors.rightMargin: 10
@@ -2794,9 +2800,6 @@ PanelWindow {
                                     onAccepted: root.confirmNotifScheduleDialog()
                                     Keys.onPressed: (event) => {
                                         if (event.key === Qt.Key_Escape) { root.closeNotifScheduleDialog(); event.accepted = true }
-                                        else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                                            notifStartField.forceActiveFocus(); notifStartField.selectAll(); event.accepted = true
-                                        }
                                     }
                                 }
                             }
@@ -2815,50 +2818,23 @@ PanelWindow {
                     RowLayout {
                         width: parent.width
                         spacing: 8
-                        Item { Layout.fillWidth: true; implicitHeight: 1 }
-
-                        Rectangle {
-                            Layout.preferredWidth: 86
-                            Layout.preferredHeight: 34
-                            radius: 10
-                            color: cancelNotifSchedMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                            border.color: Theme.chipFillHover; border.width: 1
-                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: I18n.t("Отмена", "Cancel")
-                                color: Theme.fgMuted
-                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
-                            MouseArea {
-                                id: cancelNotifSchedMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.closeNotifScheduleDialog()
-                            }
+                        Item { Layout.fillWidth: true }
+                        DialogAction {
+                            id: cancelNotifSchedBtn
+                            objectName: "scheduleCancel"
+                            text: I18n.t("Отмена", "Cancel")
+                            KeyNavigation.tab: saveNotifSchedBtn
+                            KeyNavigation.backtab: notifEndField
+                            onClicked: root.closeNotifScheduleDialog()
                         }
-
-                        Rectangle {
-                            Layout.preferredWidth: 104
-                            Layout.preferredHeight: 34
-                            radius: 10
-                            color: Theme.accentButton(saveNotifSchedMouse.containsMouse)
-                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: I18n.t("Сохранить", "Save")
-                                color: Theme.accentInk
-                                font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true
-                            }
-                            MouseArea {
-                                id: saveNotifSchedMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.confirmNotifScheduleDialog()
-                            }
+                        DialogAction {
+                            id: saveNotifSchedBtn
+                            objectName: "scheduleSave"
+                            primary: true
+                            text: I18n.t("Сохранить", "Save")
+                            KeyNavigation.tab: notifStartField
+                            KeyNavigation.backtab: cancelNotifSchedBtn
+                            onClicked: root.confirmNotifScheduleDialog()
                         }
                     }
                 }

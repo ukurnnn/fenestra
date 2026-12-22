@@ -1,45 +1,23 @@
 import QtQuick
-import Quickshell
 
+// Secondary double-click remains an optional dismissal gesture. Observe the
+// existing target passively: an opaque, fullscreen MouseArea used to swallow
+// every first secondary click on the backdrop and compete with text focus.
 Item {
     id: root
-    anchors.fill: parent
-
     property var target: null
-    property int clickCount: 0
 
-    Timer {
-        id: resetTimer
-        interval: 300
-        repeat: false
-        onTriggered: root.clickCount = 0
+    function dismiss() {
+        if (!target) return
+        if (target instanceof PopupPanel) target.dismiss()
+        else target.visible = false
     }
 
-    MouseArea {
-        anchors.fill: parent
+    TapHandler {
+        parent: root.target?.contentItem ?? root.parent
+        enabled: !!root.target && root.target.visible
         acceptedButtons: Qt.RightButton
-
-        onClicked: {
-            root.clickCount++
-            if (root.clickCount >= 2) {
-                root.clickCount = 0
-                resetTimer.stop()
-                if (root.target) root.target.visible = false
-            } else {
-                resetTimer.restart()
-            }
-        }
-    }
-
-    // Esc тоже закрывает
-    Item {
-        anchors.fill: parent
-        focus: true
-        Keys.onPressed: (event) => {
-            if (event.key === Qt.Key_Escape) {
-                if (root.target) root.target.visible = false
-                event.accepted = true
-            }
-        }
+        gesturePolicy: TapHandler.DragThreshold
+        onDoubleTapped: root.dismiss()
     }
 }

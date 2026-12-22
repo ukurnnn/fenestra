@@ -166,8 +166,13 @@ PanelWindow {
         }
     }
 
+    PopupReveal { id: reveal; shown: root.visible }
+
     Item {
         anchors.fill: parent
+        // The footer and Close button can also own focus after keyboard traversal.
+        // Escape must work there just as it does from search and the results list.
+        Keys.onEscapePressed: event => { root.dismiss(); event.accepted = true }
 
         MouseArea {
             anchors.fill: parent
@@ -179,7 +184,9 @@ PanelWindow {
             anchors.centerIn: parent
             width: Math.min(parent.width - 24, 880)
             height: Math.min(parent.height - 24, 620)
-            radius: Theme.materialActive ? 28 : 18
+            radius: Theme.materialActive ? 28 : Theme.popupRadius
+            opacity: reveal.progress
+            scale: 1 - (1 - reveal.progress) * (Theme.materialActive ? 0.045 : 0.015)
             color: Theme.bg
             border.width: 1
             border.color: Theme.glassBorder

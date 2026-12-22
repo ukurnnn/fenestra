@@ -1,39 +1,19 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "menuparts" as PopupParts
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PopupWindow {
+BarPopupWindow {
     id: root
-
-    anchor.window: panelWindow
-    anchor.gravity: BarConfig.effectivePosition === "right" ? Edges.Bottom | Edges.Left
-                    : BarConfig.effectivePosition === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
-    anchor.rect.x: BarConfig.effectivePosition === "left" ? (panelWindow?.width || 0)
-                   : BarConfig.effectivePosition === "right" ? 0
-                   : (anchorItem && panelWindow
-        ? Math.max(8, Math.min(panelWindow.width - width - 8,
-            anchorItem.mapToItem(panelWindow.contentItem, 0, 0).x + anchorItem.width / 2 - width / 2))
-        : (panelWindow ? (panelWindow.width - width) / 2 : 0))
-    anchor.rect.y: BarConfig.vertical ? Math.max(0, Math.min((panelWindow?.height || 0) - height,
-        anchorItem && panelWindow ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0).y : 0))
-        : BarConfig.effectivePosition === "bottom" ? 0 : (panelWindow?.height || 48)
-    anchor.rect.width: 1
-    anchor.rect.height: 1
-
-    implicitWidth: 360
-    implicitHeight: Math.min(contentCol.implicitHeight + 28, 460)
-    visible: false
-    color: "transparent"
+    WlrLayershell.namespace: "quickshell-networkpopup"
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
     }
 
-    property var panelWindow: null
-    property var anchorItem: null
     property string connType: "none"
     property string ssid: ""
     property int signal: -1
@@ -74,7 +54,7 @@ PopupWindow {
 
     IpcHandler {
         target: "networkpopup"
-        function toggle(): void { root.visible = !root.visible }
+        function toggle(): void { root.togglePanel() }
     }
 
     function signalIcon(sig) {
@@ -85,7 +65,52 @@ PopupWindow {
         return "󰤯"
     }
 
+    // nmcli -t escapes colons and backslashes in connection names and SSIDs.
+    function fields(line) {
+        const out = []
+        let word = "", escaped = false
+        for (const ch of line) {
+            if (escaped) { word += ch; escaped = false }
+            else if (ch === "\\") escaped = true
+            else if (ch === ":") { out.push(word); word = "" }
+            else word += ch
+        }
+        if (escaped) word += "\\"
+        out.push(word)
+        return out
+    }
+
+    property string sampledDevice: ""
+    property double sampledAt: 0
+
+    function sampleTraffic(dev, rx, tx, now) {
+        const seconds = (now - sampledAt) / 1000
+        if (sampledDevice === dev && sampledAt > 0 && seconds > 0 && rx >= rxBytes && tx >= txBytes) {
+            rxSpeed = (rx - rxBytes) / seconds
+            txSpeed = (tx - txBytes) / seconds
+        } else {
+            rxSpeed = 0
+            txSpeed = 0
+        }
+        pushSpeedSample(rxSpeed, txSpeed)
+        sampledAt = now
+        sampledDevice = dev
+        rxBytes = rx
+        txBytes = tx
+    }
+
+    property bool refreshQueued: false
+    function flushRefresh() {
+        if (refreshQueued && !statusProc.running && !scanProc.running) refresh()
+    }
+
     function refresh() {
+        if (!root.visible || root.closing) return
+        if (scanProc.running || statusProc.running) {
+            refreshQueued = true
+            return
+        }
+        refreshQueued = false
         if (!root.toolAvailable) { root.scanning = false; return }
         statusProc.running = true
         scanProc.running = true
@@ -100,78 +125,67 @@ PopupWindow {
                 refresh()
                 speedProc.running = true
             }
+        } else {
+            refreshQueued = false
+            sampledDevice = ""
+            sampledAt = 0
         }
     }
 
     Process {
         id: statusProc
+        onExited: Qt.callLater(root.flushRefresh)
+        environment: ({ LC_ALL: "C" })
         command: ["bash", "-c",
-            "nmcli -t -f TYPE,DEVICE,CONNECTION,STATE dev status | awk -F: '$4==\"connected\"{print $1\":\"$2\":\"$3; exit}'; " +
-            "echo '---'; " +
-            "nmcli -t -f IN-USE,SIGNAL dev wifi list --rescan no 2>/dev/null | awk -F: '$1==\"*\"{print $2; exit}'; " +
-            "echo '---'; " +
-            "ip -4 -o addr show scope global 2>/dev/null | awk '{print $4; exit}'; " +
-            "echo '---'; " +
-            "nmcli -t -f WIFI g 2>/dev/null | head -n 1"]
+            "nmcli -t -f TYPE,STATE,DEVICE,CONNECTION dev status 2>/dev/null; echo '---'; " +
+            "nmcli -t -f IN-USE,SIGNAL dev wifi list --rescan no 2>/dev/null; echo '---'; " +
+            "ip -4 -o addr show scope global 2>/dev/null; echo '---'; " +
+            "nmcli -t -f WIFI g 2>/dev/null"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                var parts = this.text.split("---")
-                var line = ((parts[0] || "").trim().split("\n")[0] || "").trim()
-                var sigLine = ((parts[1] || "").trim().split("\n")[0] || "").trim()
-                root.ipAddr = ((parts[2] || "").trim().split("\n")[0] || "").trim()
-                var wifiState = ((parts[3] || "").trim().split("\n")[0] || "").toLowerCase()
-                if (wifiState.indexOf("disabled") !== -1 || wifiState === "off") root.wifiEnabled = false
-                else if (wifiState.indexOf("enabled") !== -1 || wifiState === "on") root.wifiEnabled = true
-                root.signal = (sigLine !== "" && !isNaN(parseInt(sigLine))) ? parseInt(sigLine) : -1
-
-                if (line === "") {
-                    root.connType = "none"
-                    root.device = ""
-                    root.ssid = ""
-                    return
-                }
-                var p = line.split(":")
-                var type = p[0] || ""
-                root.device = p[1] || ""
-                if (type.indexOf("wifi") !== -1) {
-                    root.connType = "wifi"
-                    root.ssid = p[2] || ""
-                } else if (type.indexOf("ethernet") !== -1) {
-                    root.connType = "ethernet"
-                    root.ssid = ""
-                } else {
-                    root.connType = "other"
-                    root.ssid = p[2] || ""
-                }
+                const parts = this.text.split(/^---$/m)
+                const rows = (parts[0] || "").trim().split("\n").map(root.fields)
+                const active = rows.find(row => (row[0] === "wifi" || row[0] === "ethernet")
+                    && (row[1] === "connected" || row[1] === "connected (externally)"))
+                const sig = /^\*:(\d{1,3})$/m.exec(parts[1] || "")
+                const addresses = (parts[2] || "").trim().split("\n").map(line => line.trim().split(/\s+/))
+                const wifiState = (parts[3] || "").trim().toLowerCase()
+                if (wifiState) root.wifiEnabled = wifiState === "on" || wifiState === "enabled"
+                root.connType = active?.[0] || "none"
+                root.device = active?.[2] || ""
+                root.ssid = root.connType === "wifi" ? active[3] || "" : ""
+                root.signal = root.connType === "wifi" && sig ? Math.min(100, Number(sig[1])) : -1
+                const ip = addresses.find(row => (row[1] || "").split("@")[0] === root.device && row[2] === "inet")
+                root.ipAddr = ip?.[3] || ""
             }
         }
     }
 
     Process {
         id: scanProc
-        command: ["bash", "-c",
-            "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan auto 2>/dev/null | head -n 12"]
+        onExited: Qt.callLater(root.flushRefresh)
+        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "auto"]
+        environment: ({ LC_ALL: "C" })
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
                 root.scanning = false
                 var lines = this.text.split("\n")
-                var seen = {}
+                const seen = new Set()
                 var out = []
-                for (let i = 0; i < lines.length; i++) {
-                    let line = (lines[i] || "").trim()
+                for (let i = 0; i < lines.length && out.length < 12; i++) {
+                    let line = lines[i]
                     if (line === "") continue
-                    let parts = line.split(":")
+                    let parts = root.fields(line)
                     let inUse = parts[0] === "*"
                     let ssid = parts[1] || ""
                     let sig = parseInt(parts[2] || "0")
                     if (isNaN(sig)) sig = 0
                     let sec = parts.slice(3).join(":") || ""
-                    if (ssid === "") ssid = "Hidden network"
-                    let key = ssid + "|" + sig + "|" + sec
-                    if (seen[key]) continue
-                    seen[key] = true
+                    const key = JSON.stringify([ssid, sig, sec, inUse])
+                    if (seen.has(key)) continue
+                    seen.add(key)
                     out.push({ inUse: inUse, ssid: ssid, signal: sig, security: sec })
                 }
                 out.sort(function(a, b) {
@@ -185,20 +199,21 @@ PopupWindow {
 
     Process {
         id: actionProc
-        command: ["bash", "-c", "true"]
-        running: false
-        onExited: root.refresh()
+        property bool connecting: false
+        onExited: (code, status) => {
+            if (connecting && (code !== 0 || status !== 0)) Quickshell.execDetached(["nm-connection-editor"])
+            root.refresh()
+        }
     }
 
     Process {
         id: wifiToggleProc
-        command: ["bash", "-lc", "nmcli radio wifi on"]
-        running: false
         onExited: root.refresh()
     }
 
     Process {
         id: speedProc
+        environment: ({ LC_ALL: "C" })
         command: ["bash", "-c",
             "dev=$(nmcli -t -f DEVICE,TYPE,STATE dev status 2>/dev/null | awk -F: '$3==\"connected\"{print $1; exit}'); " +
             "if [ -z \"$dev\" ]; then dev=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i==\"dev\"){print $(i+1); exit}}'); fi; " +
@@ -210,8 +225,10 @@ PopupWindow {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
+                if (!root.visible || root.closing) return
                 var txt = (this.text || "").trim()
                 if (txt === "") {
+                    root.sampledDevice = ""
                     root.rxSpeed = 0; root.txSpeed = 0
                     root.pushSpeedSample(0, 0)
                     return
@@ -220,24 +237,15 @@ PopupWindow {
                 var dev = p[0] || ""
                 var rx = parseFloat(p[1] || "-1")
                 var tx = parseFloat(p[2] || "-1")
-                if (dev !== "") root.device = dev
-                if (isNaN(rx) || isNaN(tx)) return
-                if (root.rxBytes >= 0 && root.txBytes >= 0) {
-                    root.rxSpeed = Math.max(0, rx - root.rxBytes)
-                    root.txSpeed = Math.max(0, tx - root.txBytes)
-                    root.pushSpeedSample(root.rxSpeed, root.txSpeed)
-                } else {
-                    root.pushSpeedSample(0, 0)
-                }
-                root.rxBytes = rx
-                root.txBytes = tx
+                if (!dev || !Number.isFinite(rx) || !Number.isFinite(tx) || rx < 0 || tx < 0) return
+                root.sampleTraffic(dev, rx, tx, Date.now())
             }
         }
     }
 
     Timer {
         interval: 1500
-        running: root.visible && root.toolAvailable
+        running: root.visible && !root.closing && root.toolAvailable
         repeat: true
         onTriggered: speedProc.running = true
     }
@@ -246,27 +254,18 @@ PopupWindow {
         target: root
     }
 
-    GlassSurface {
+    BarPopupSurface {
         id: card
-        anchors.fill: parent
-        radius: 20
-        base: Theme.glassPanel
-        edge: Theme.glassBorderStrong
-        borderWidth: 1
-        highlight: true
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.96
-        animateColor: true
-
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+        host: root
+        preferredWidth: 360
+        preferredHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 460 * Theme.popupWidthScale)
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         Flickable {
             id: flick
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.margins: Theme.popupInset
             clip: true
             contentWidth: width
             contentHeight: contentCol.implicitHeight
@@ -282,13 +281,14 @@ PopupWindow {
                     spacing: 8
 
                     Text {
+                        id: networkIcon
                         text: "󰖩"
                         color: Theme.accent
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((16) * FontConfig.scale)}
 
                     Text {
-                        width: parent.width - 70
+                        width: Math.max(0, parent.width - networkIcon.implicitWidth - refreshArea.parent.width - 2 * parent.spacing)
                         text: I18n.t("Сеть", "Network")
                         color: Theme.fg
                         font.family: FontConfig.family
@@ -296,19 +296,20 @@ PopupWindow {
                         font.bold: true
                     }
 
-                    Text {
-                        text: root.scanning ? "󰑓" : "󰑐"
-                        color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
-                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                        font.family: FontConfig.family
-                        font.pixelSize: Math.round((14) * FontConfig.scale)
-                        MouseArea {
+                    Item {
+                        width: 32; height: 32
+                        visible: root.toolAvailable
+                        Text {
+                            anchors.centerIn: parent
+                            text: root.scanning ? "󰑓" : "󰑐"
+                            color: refreshArea.containsMouse ? Theme.accent : Theme.fgMuted
+                            font.family: FontConfig.family
+                            font.pixelSize: Math.round(14 * FontConfig.scale)
+                        }
+                        PopupParts.BarPopupAction {
                             id: refreshArea
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.refresh()
+                            label: I18n.t("Обновить сети", "Refresh networks")
+                            onTriggered: root.refresh()
                         }
                     }
                 }
@@ -325,7 +326,7 @@ PopupWindow {
                 Rectangle {
                     width: parent.width
                     visible: root.toolAvailable
-                    radius: 14
+                    radius: Theme.tileRadius
                     color: Theme.chipFill
                     implicitHeight: statusCol.implicitHeight + 20
 
@@ -340,6 +341,7 @@ PopupWindow {
                             spacing: 10
 
                             Text {
+                                id: connectionIcon
                                 text: {
                                     if (root.connType === "none") return "󰖪"
                                     if (root.connType === "ethernet") return "󰈀"
@@ -350,11 +352,12 @@ PopupWindow {
                                 font.pixelSize: Math.round((22) * FontConfig.scale)}
 
                             Column {
-                                width: parent.width - 40
+                                width: Math.max(0, parent.width - connectionIcon.implicitWidth - parent.spacing)
                                 spacing: 2
 
                                 Text {
                                     width: parent.width
+                                    textFormat: Text.PlainText
                                     text: {
                                         if (root.connType === "none") return I18n.t("Нет подключения", "Offline")
                                         if (root.connType === "ethernet") return "Ethernet"
@@ -528,13 +531,13 @@ PopupWindow {
                             id: tiles
                             anchors.top: parent.top
                             width: parent.width
-                            readonly property int tileW: 150
-                            readonly property int tileH: 80
+                            readonly property int tileW: Math.max(1, Math.min(width, Math.round(150 * Theme.popupWidthScale)))
+                            readonly property int tileH: Math.round(80 * Theme.popupWidthScale)
                             readonly property int gap: 10
                             readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
                             readonly property int tileRows: Math.ceil(rep.count / cols)
                             columns: cols
-                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                            columnSpacing: gap
                             rowSpacing: gap
 
                             Repeater {
@@ -544,10 +547,10 @@ PopupWindow {
                                 delegate: Rectangle {
                                     id: networkTile
                                     required property var modelData
-                                    width: 150
-                                    height: 80
-                                    radius: 14
-                                    color: modelData.inUse ? Theme.emphasis(true, false, false) : (netMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: tiles.tileH
+                                    radius: Theme.tileRadius
+                                    color: Theme.tileFill(modelData.inUse, netMouse.containsMouse)
                                     border.color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.chipFillHover
                                     border.width: 1
                                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -555,22 +558,23 @@ PopupWindow {
 
                                     Column {
                                         anchors.centerIn: parent
-                                        width: 134
+                                        width: Math.max(1, parent.width - 16)
                                         spacing: 2
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: root.signalIcon(networkTile.modelData.signal)
-                                            color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.green
+                                            color: Theme.tileInk(networkTile.modelData.inUse, netMouse.containsMouse, true, networkTile.color)
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((14) * FontConfig.scale)}
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 134
+                                            width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
-                                            text: networkTile.modelData.ssid
-                                            color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fg
+                                            textFormat: Text.PlainText
+                                            text: networkTile.modelData.ssid || I18n.t("Скрытая сеть", "Hidden network")
+                                            color: Theme.tileInk(networkTile.modelData.inUse, netMouse.containsMouse, false, networkTile.color)
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((11) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -578,10 +582,10 @@ PopupWindow {
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 134
+                                            width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             text: networkTile.modelData.security && networkTile.modelData.security !== "--" ? networkTile.modelData.security : I18n.openNetwork
-                                            color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                            color: Theme.tileInk(networkTile.modelData.inUse, netMouse.containsMouse, true, networkTile.color)
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
@@ -589,28 +593,30 @@ PopupWindow {
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 134
+                                            width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             text: networkTile.modelData.inUse ? I18n.t("Подключено", "Connected") : networkTile.modelData.signal + "%"
-                                            color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
+                                            color: Theme.tileInk(networkTile.modelData.inUse, netMouse.containsMouse, true, networkTile.color)
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((10) * FontConfig.scale)
                                             elide: Text.ElideRight
                                         }
                                     }
 
-                                    MouseArea {
+                                    PopupParts.BarPopupAction {
                                         id: netMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (networkTile.modelData.inUse) {
-                                                actionProc.command = ["bash", "-lc", "nmcli device disconnect " + (root.device || "wlan0")]
-                                            } else {
-                                                let ssid = (networkTile.modelData.ssid || "").replace(/'/g, "'\\''")
-                                                actionProc.command = ["bash", "-lc", "nmcli dev wifi connect '" + ssid + "' || nm-connection-editor >/dev/null 2>&1 &"]
+                                        label: networkTile.modelData.ssid || I18n.t("Скрытая сеть", "Hidden network")
+                                        enabled: !actionProc.running && !wifiToggleProc.running
+                                        onTriggered: {
+                                            const network = networkTile.modelData
+                                            if (!network.inUse && !network.ssid) {
+                                                Quickshell.execDetached(["nm-connection-editor"])
+                                                return
                                             }
+                                            if (network.inUse && !root.device) return
+                                            actionProc.connecting = !network.inUse
+                                            actionProc.command = network.inUse ? ["nmcli", "device", "disconnect", root.device]
+                                                                                : ["nmcli", "dev", "wifi", "connect", network.ssid]
                                             actionProc.running = true
                                         }
                                     }
@@ -631,9 +637,9 @@ PopupWindow {
                 Rectangle {
                     width: parent.width
                     visible: root.toolAvailable
-                    height: 34
-                    radius: 10
-                    color: settingsMouse.containsMouse ? Theme.hoverButton() : Theme.chipFill
+                    height: Math.round(36 * Theme.popupWidthScale)
+                    radius: Theme.tileRadius
+                    color: Theme.tileFill(false, settingsMouse.containsMouse)
                     border.color: Theme.chipFillHover
                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -644,24 +650,26 @@ PopupWindow {
 
                         Text {
                             text: root.wifiEnabled ? "󰖩" : "󰖪"
-                            color: settingsMouse.containsMouse ? Theme.accentInk : Theme.fg
+                            color: Theme.tileInk(false, settingsMouse.containsMouse, false, settingsMouse.parent.color)
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((13) * FontConfig.scale)}
 
                         Text {
                             text: root.wifiEnabled ? I18n.t("Выключить Wi-Fi", "Disable Wi-Fi") : I18n.t("Включить Wi-Fi", "Enable Wi-Fi")
-                            color: settingsMouse.containsMouse ? Theme.accentInk : Theme.fg
+                            color: Theme.tileInk(false, settingsMouse.containsMouse, false, settingsMouse.parent.color)
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((12) * FontConfig.scale)}
                     }
 
-                    MouseArea {
+                    PopupParts.BarPopupAction {
+                        label: root.wifiEnabled ? I18n.t("Выключить Wi-Fi", "Disable Wi-Fi") : I18n.t("Включить Wi-Fi", "Enable Wi-Fi")
                         id: settingsMouse
+                        enabled: !wifiToggleProc.running && !actionProc.running
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            wifiToggleProc.command = ["bash", "-lc", "nmcli radio wifi " + (root.wifiEnabled ? "off" : "on")]
+                        onTriggered: {
+                            wifiToggleProc.command = ["nmcli", "radio", "wifi", root.wifiEnabled ? "off" : "on"]
                             wifiToggleProc.running = true
                         }
                     }

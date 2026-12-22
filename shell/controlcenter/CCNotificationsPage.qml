@@ -6,6 +6,8 @@ import ".."
 
 Flickable {
     id: pageNotif
+    readonly property bool showingPage: !!cc && cc.visible && cc.currentPage === "notifications"
+    onShowingPageChanged: if (!showingPage && focusDialog.item) focusDialog.item.close()
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageNotif
@@ -179,8 +181,11 @@ Flickable {
             id: focusDialog
             active: false
             source: "CCNotificationFocusDialog.qml"
-            function show() { if (item) item.open(); else active = true }
-            onLoaded: item.open()
+            function show() {
+                if (!pageNotif.showingPage) return
+                if (item) item.open(); else active = true
+            }
+            onLoaded: if (pageNotif.showingPage) item.open()
         }
 
         Text {

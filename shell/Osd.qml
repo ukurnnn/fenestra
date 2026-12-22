@@ -53,9 +53,9 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 30 + 30 * reveal.progress
-        width: Math.max(240, osdContent.implicitWidth + 32)
+        width: Math.min(Math.max(1, root.width - 16), Math.max(240, osdContent.implicitWidth + 32))
         height: osdContent.implicitHeight + 20
-        radius: 16
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
@@ -67,7 +67,7 @@ PanelWindow {
         ColumnLayout {
             id: osdContent
             anchors.centerIn: parent
-            width: Math.max(200, implicitWidth)
+            width: Math.max(1, parent.width - 32)
             spacing: 8
 
             RowLayout {
@@ -81,20 +81,21 @@ PanelWindow {
                     font.pixelSize: Math.round((18) * FontConfig.scale)}
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.label
                     color: Theme.fg
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((13) * FontConfig.scale)
                     font.bold: true
                     elide: Text.ElideRight
-                    Layout.maximumWidth: 260
+                    Layout.maximumWidth: Math.max(1, Math.min(260, root.width - 100))
                 }
             }
 
             Rectangle {
                 visible: root.value >= 0
                 Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: 220
+                Layout.preferredWidth: Math.max(1, Math.min(220, root.width - 48))
                 Layout.preferredHeight: 6
                 radius: 3
                 color: Theme.chipFillHover

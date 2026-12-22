@@ -34,64 +34,52 @@
 
 The 0.2.0 release incorporates the completed Fenestra 2.0 roadmap milestone; the release number follows the existing 0.1.0 tag.
 
-| Glass | Material UI | Classic |
-| --- | --- | --- |
-| [![Glass Layout Studio](docs/screenshots/glass.png)](docs/screenshots/glass.png) | [![Material UI Layout Studio](docs/screenshots/material.png)](docs/screenshots/material.png) | [![Classic Layout Studio](docs/screenshots/classic.png)](docs/screenshots/classic.png) |
-
-Full displays from a separate Niri-glass session with Kitty running Git, Layout Studio open and a live countdown. The older showcase below includes sample content.
-
 ## 📸 Gallery
 
-[![Fenestra desktop with workspace bar, top dock, clock and resource-monitor widgets](docs/screenshots/showcase/fenestra-desktop.webp)](docs/screenshots/showcase/fenestra-desktop.webp)
+[![Material desktop with the Low Tide media bar, CPU and memory meters, minute clock and dock](docs/screenshots/showcase/fenestra-desktop.webp)](docs/screenshots/showcase/fenestra-desktop.webp)
 
-*Desktop overview · workspaces, dock and desktop widgets*
-
-### Everyday tools
-
-[![Keyboard-first launcher with sample apps and search shortcuts](docs/screenshots/showcase/fenestra-launcher.webp)](docs/screenshots/showcase/fenestra-launcher.webp)
-
-*Launcher · search apps, windows and more from the keyboard*
-
-<table>
-<tr><th width="50%">Calendar</th><th width="50%">Notifications</th></tr>
-<tr>
-<td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-calendar.webp"><img src="docs/screenshots/showcase/fenestra-calendar.webp" alt="Calendar popup with month navigation and demo forecast" width="100%"></a></td>
-<td align="center" valign="middle"><a href="docs/screenshots/showcase/fenestra-notifications.webp"><img src="docs/screenshots/showcase/fenestra-notifications.webp" alt="Notification center with grouped demo notifications" width="100%"></a></td>
-</tr>
-</table>
-
-| Bar layout | Fonts |
-| :---: | :---: |
-| [![Control Center page for configuring bar layout and modules](docs/screenshots/showcase/fenestra-bar.webp)](docs/screenshots/showcase/fenestra-bar.webp) | [![Control Center font and interface scaling settings](docs/screenshots/showcase/fenestra-fonts.webp)](docs/screenshots/showcase/fenestra-fonts.webp) |
-
-### Four-edge bar placement
-
-| Left Dynamic Island · Bead workspaces | Bottom Dynamic Island · Tab workspaces |
-| :---: | :---: |
-| [![Vertical status bar at the left edge](docs/screenshots/showcase/fenestra-bar-left.webp)](docs/screenshots/showcase/fenestra-bar-left.webp) | [![Bottom status bar and desktop layout diagram](docs/screenshots/showcase/fenestra-bar-bottom.webp)](docs/screenshots/showcase/fenestra-bar-bottom.webp) |
-
-Full-display captures (1920 × 1080) from an isolated virtual Niri session with demo background and system data. Dynamic Island attaches to any edge; workspace indicators offer Pills, Beads and Tabs.
-
-### Automation, extensions and monitor placement
-
-| Automation rules | Declarative widgets | Monitor profiles |
-| :---: | :---: | :---: |
-| [![Automation rule editor with active DND](docs/screenshots/showcase/fenestra-automation.webp)](docs/screenshots/showcase/fenestra-automation.webp) | [![Extension cards in Control Center and on the desktop](docs/screenshots/showcase/fenestra-extension-widgets.webp)](docs/screenshots/showcase/fenestra-extension-widgets.webp) | [![Per-output bar settings on the selected monitor](docs/screenshots/showcase/fenestra-monitor-profiles.webp)](docs/screenshots/showcase/fenestra-monitor-profiles.webp) |
-
-Uncropped 1920 × 1080 captures from a private Niri display with synthetic data. Independent mixed-scale output assignment and unplug/return were also tested with two headless Sway outputs.
+*Material desktop · minute clock, live media controls and resource meters.* Select any frame to open the full 1920 × 1080 screenshot.
 
 ### Three interface styles
 
 | Glass | Material UI | Classic |
 | :---: | :---: | :---: |
-| [![Control Center in Glass style](docs/screenshots/showcase/fenestra-glass.webp)](docs/screenshots/showcase/fenestra-glass.webp) | [![Control Center in Material UI style](docs/screenshots/showcase/fenestra-material.webp)](docs/screenshots/showcase/fenestra-material.webp) | [![Control Center in Classic style](docs/screenshots/showcase/fenestra-classic.webp)](docs/screenshots/showcase/fenestra-classic.webp) |
-| Translucent panels with adjustable highlights | Palette-aware tonal cards and pill controls | Solid, compact surfaces |
+| [![Translucent Colors page with the dark lake palette](docs/screenshots/showcase/fenestra-glass.webp)](docs/screenshots/showcase/fenestra-glass.webp) | [![Colors page with tonal surfaces and rounded controls](docs/screenshots/showcase/fenestra-material.webp)](docs/screenshots/showcase/fenestra-material.webp) | [![Compact Colors page in the same dark palette](docs/screenshots/showcase/fenestra-classic.webp)](docs/screenshots/showcase/fenestra-classic.webp) |
 
-Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set <style>` with `glass`, `material`, or `classic`.
+Glass, Material UI and Classic share the same controls. Switch under **Control Center → Theme → Colors**, or use `qs ipc call style set <style>` (`glass`, `material`, `classic`). A patched compositor is not required. [Optional live-window refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is separate from the Glass style shown here.
 
-[Glass](docs/CONFIGURATION.md#liquid-glass), Material UI and Classic do not require a patched compositor. Blur depends on compositor support and layer rules. Bending live windows behind Control Center is a separate, [Niri-only refraction experiment](docs/CONFIGURATION.md#optional-control-center-refraction).
+### Everyday tools
 
-<sub>Captured at 1920 × 1080 from a full-screen, isolated Niri 26.04 session running Quickshell 0.3.2. These are whole-display screenshots, not cropped UI mockups. App entries, notifications and weather are demo data. The optional Niri-glass patch is not used. Click a screenshot to view it full-size.</sub>
+| Launcher | Now playing |
+| :---: | :---: |
+| [![Keyboard launcher with six example app entries](docs/screenshots/showcase/fenestra-launcher.webp)](docs/screenshots/showcase/fenestra-launcher.webp) | [![Expanded player showing Low Tide, artwork and playback controls](docs/screenshots/showcase/fenestra-player.webp)](docs/screenshots/showcase/fenestra-player.webp) |
+
+| Calendar | Notifications |
+| :---: | :---: |
+| [![Calendar popup over a winter landscape](docs/screenshots/showcase/fenestra-calendar.webp)](docs/screenshots/showcase/fenestra-calendar.webp) | [![Notification history with example notes and calendar messages](docs/screenshots/showcase/fenestra-notifications.webp)](docs/screenshots/showcase/fenestra-notifications.webp) |
+
+### Make the desktop yours
+
+| Widgets | Typography | Bar layout |
+| :---: | :---: | :---: |
+| [![Analog clock and CPU and memory graphs with their settings](docs/screenshots/showcase/fenestra-widgets.webp)](docs/screenshots/showcase/fenestra-widgets.webp) | [![Font preview and family selection in the light palette](docs/screenshots/showcase/fenestra-fonts.webp)](docs/screenshots/showcase/fenestra-fonts.webp) | [![Bar styles, positions and workspace indicator settings](docs/screenshots/showcase/fenestra-bar.webp)](docs/screenshots/showcase/fenestra-bar.webp) |
+
+The status bar can attach to any edge. The desktop above uses the top edge; here are the other three:
+
+| Left · Beads | Bottom · Tabs | Right · Beads |
+| :---: | :---: | :---: |
+| [![Glass rail on the left with workspace beads](docs/screenshots/showcase/fenestra-bar-left.webp)](docs/screenshots/showcase/fenestra-bar-left.webp) | [![Bottom rail and Layout Studio with minimal desktop widgets](docs/screenshots/showcase/fenestra-bar-bottom.webp)](docs/screenshots/showcase/fenestra-bar-bottom.webp) | [![Right rail, compact telemetry graphs and an analog clock](docs/screenshots/showcase/fenestra-bar-right.webp)](docs/screenshots/showcase/fenestra-bar-right.webp) |
+
+<details>
+<summary>Automation, extensions and per-monitor placement</summary>
+
+| Automation | Extension widgets | Monitor placement |
+| :---: | :---: | :---: |
+| [![Two example workspace and time-based rules](docs/screenshots/showcase/fenestra-automation.webp)](docs/screenshots/showcase/fenestra-automation.webp) | [![Enabled clock, memory and focus cards](docs/screenshots/showcase/fenestra-extension-widgets.webp)](docs/screenshots/showcase/fenestra-extension-widgets.webp) | [![Per-output bar placement and module ordering](docs/screenshots/showcase/fenestra-monitor-profiles.webp)](docs/screenshots/showcase/fenestra-monitor-profiles.webp) |
+
+</details>
+
+[Hyprland gallery](docs/COMPOSITOR-VALIDATION.md#hyprland-1920--1080) · [Capture notes and artwork credits](docs/screenshots/README.md)
 
 [Roadmap checkpoint and known limits](docs/ROADMAP-STATUS.md) · [Studio presets](docs/STUDIO-PRESETS.md)
 

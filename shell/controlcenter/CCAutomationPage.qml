@@ -143,7 +143,7 @@ Flickable {
         objectName: "automationEditor"
         parent: QQC.Overlay.overlay
         anchors.centerIn: parent
-        width: Math.max(1, Math.min(484, parent ? parent.width - 24 : 484))
+        width: Math.max(1, Math.min(484 * Theme.popupWidthScale, parent ? parent.width - 24 : 484))
         height: Math.max(1, Math.min(Math.round(530 * Math.min(1.3, FontConfig.scale)), parent ? parent.height - 24 : 530))
         modal: true
         focus: true
@@ -160,7 +160,7 @@ Flickable {
         palette.highlight: Theme.accent
         palette.highlightedText: Theme.accentInk
         palette.placeholderText: Theme.fgMuted
-        background: Rectangle { radius: 14; color: Theme.bg; border.color: Theme.surface1 }
+        background: Rectangle { radius: Theme.popupRadius; color: Theme.bg; border.color: Theme.surface1 }
 
         property var original: null
         property bool removeConfirm: false
@@ -194,7 +194,7 @@ Flickable {
                 ? I18n.t("Условие совпало. Если сценарии включены, это правило победит по приоритету.", "Condition matches. This rule would win its priority group when scenarios are enabled.")
                 : I18n.t("Условие совпало, но выше есть правило для того же эффекта.", "Condition matches but an earlier rule wins for this effect.")
         }
-        onOpened: { scroll.contentItem.contentY = 0; kind.forceActiveFocus() }
+        onOpened: { scroll.contentY = 0; kind.forceActiveFocus() }
         contentItem: ColumnLayout {
             spacing: 8
             QQC.Label {
@@ -202,14 +202,14 @@ Flickable {
                 font.bold: true; wrapMode: Text.Wrap
                 text: editor.original ? I18n.t("Редактор правила", "Edit rule") : I18n.t("Новое правило", "New rule")
             }
-            QQC.ScrollView {
+            PopupFormViewport {
                 id: scroll
-                Layout.fillWidth: true; Layout.fillHeight: true
-                contentWidth: availableWidth
-                clip: true
-                QQC.ScrollBar.horizontal.policy: QQC.ScrollBar.AlwaysOff
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentHeight: ruleForm.implicitHeight
                 ColumnLayout {
-                    width: scroll.availableWidth
+                    id: ruleForm
+                    width: scroll.width
                     spacing: 5
                     QQC.Label { text: I18n.t("Когда", "When"); font.bold: true }
                     QQC.ComboBox { id: kind; objectName: "scenarioTrigger"; Layout.fillWidth: true; model: automationPage.labels; Accessible.name: I18n.t("Условие", "Condition") }

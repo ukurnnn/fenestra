@@ -56,6 +56,7 @@ NetworkPopup 1.0 NetworkPopup.qml
 ControlCenter 1.0 ControlCenter.qml
 Osd 1.0 Osd.qml
 PopupReveal 1.0 PopupReveal.qml
+PopupFormViewport 1.0 PopupFormViewport.qml
 GlassSurface 1.0 GlassSurface.qml
 EdgeNotchSurface 1.0 EdgeNotchSurface.qml
 MiniRing 1.0 MiniRing.qml
@@ -74,3 +75,7 @@ ExtensionWidgetPanel 1.0 ExtensionWidgetPanel.qml
 singleton ExtensionService 1.0 ExtensionService.qml
 singleton AutomationService 1.0 AutomationService.qml
 ProfileDockRules 1.0 ProfileDockRules.qml
+
+PopupPanel 1.0 PopupPanel.qml
+BarPopupSurface 1.0 BarPopupSurface.qml
+BarPopupWindow 1.0 BarPopupWindow.qml

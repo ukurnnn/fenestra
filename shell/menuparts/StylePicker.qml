@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import ".."
 
 GlassSurface {
@@ -8,7 +9,7 @@ GlassSurface {
     signal dismissed()
     implicitWidth: 450
     implicitHeight: menuContent.implicitHeight + 40
-    radius: Theme.materialActive ? 24 : Theme.glassEnabled ? 18 : 8
+    radius: Theme.popupRadius
     base: Theme.glassPanelStrong
     edge: Theme.glassBorderStrong
     readingSurface: true
@@ -29,9 +30,18 @@ GlassSurface {
         picker.dismissed()
     }
     function step(delta) { focusIndex = (focusIndex + delta + choices.length) % choices.length }
+    function revealChoice() {
+        const tile = choicesRep.itemAt(focusIndex)
+        if (!tile) return
+        const y = tile.mapToItem(menuContent, 0, 0).y
+        scroll.contentY = Math.max(0, Math.min(scroll.contentHeight - scroll.height,
+            Math.min(y, Math.max(scroll.contentY, y + tile.height - scroll.height))))
+    }
+    onFocusIndexChanged: Qt.callLater(revealChoice)
     function openPicker() {
         focusIndex = Math.max(0, choices.findIndex(choice => choice.key === Theme.uiStyle))
         forceActiveFocus()
+        Qt.callLater(revealChoice)
     }
 
     Keys.onPressed: event => {
@@ -47,49 +57,59 @@ GlassSurface {
         event.accepted = true
     }
     MouseArea { anchors.fill: parent }
-    ColumnLayout {
-        id: menuContent
+    Flickable {
+        id: scroll
         anchors.fill: parent
         anchors.margins: 20
-        spacing: 14
-        RowLayout {
-            Layout.fillWidth: true
-            Text {
+        clip: true
+        contentWidth: width
+        contentHeight: menuContent.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        Controls.ScrollBar.vertical: Controls.ScrollBar { policy: Controls.ScrollBar.AsNeeded }
+        ColumnLayout {
+            id: menuContent
+            width: scroll.width
+            spacing: 14
+            RowLayout {
                 Layout.fillWidth: true
-                text: I18n.t("Стиль интерфейса", "Interface style")
-                color: Theme.fg
-                font.family: FontConfig.family
-                font.pixelSize: Math.round(16 * FontConfig.scale)
-                font.bold: true
-                wrapMode: Text.Wrap
-            }
-            Rectangle {
-                implicitWidth: 32; implicitHeight: 32; radius: 8
-                color: closeArea.containsMouse ? Theme.chipFillHover : "transparent"
-                Accessible.role: Accessible.Button
-                Accessible.name: I18n.t("Закрыть", "Close")
-                Accessible.onPressAction: picker.dismissed()
-                Text { anchors.centerIn: parent; text: "×"; color: Theme.fg; font.pixelSize: 22 }
-                MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.dismissed() }
-            }
-        }
-        GridLayout {
-            Layout.fillWidth: true
-            columns: picker.width >= 330 ? 3 : 1
-            rowSpacing: 6; columnSpacing: 8
-            Repeater {
-                model: picker.choices
-                CCTile {
-                    required property int index
-                    required property var modelData
+                Text {
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: Math.round((picker.width >= 330 ? 78 : 56) * FontConfig.scale)
-                    text: modelData.title
-                    icon: modelData.icon
-                    active: Theme.uiStyle === modelData.key
-                    keyboardFocused: picker.focusIndex === index
-                    onClicked: picker.choose(index)
+                    text: I18n.t("Стиль интерфейса", "Interface style")
+                    color: Theme.fg
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(16 * FontConfig.scale)
+                    font.bold: true
+                    wrapMode: Text.Wrap
+                }
+                Rectangle {
+                    implicitWidth: 32; implicitHeight: 32; radius: 8
+                    color: closeArea.containsMouse ? Theme.chipFillHover : "transparent"
+                    Accessible.role: Accessible.Button
+                    Accessible.name: I18n.t("Закрыть", "Close")
+                    Accessible.onPressAction: picker.dismissed()
+                    Text { anchors.centerIn: parent; text: "×"; color: Theme.fg; font.pixelSize: 22 }
+                    MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: picker.dismissed() }
+                }
+            }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: picker.width >= 330 * Theme.popupWidthScale ? 3 : 1
+                rowSpacing: 6; columnSpacing: 8
+                Repeater {
+                    id: choicesRep
+                    model: picker.choices
+                    CCTile {
+                        required property int index
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.preferredHeight: Math.round((picker.width >= 330 * Theme.popupWidthScale ? 78 : 56) * FontConfig.scale)
+                        text: modelData.title
+                        icon: modelData.icon
+                        active: Theme.uiStyle === modelData.key
+                        keyboardFocused: picker.focusIndex === index
+                        onClicked: picker.choose(index)
+                    }
                 }
             }
         }

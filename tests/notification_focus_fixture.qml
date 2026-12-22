@@ -23,6 +23,7 @@ ShellRoot {
     }
     QtObject {
         id: controller
+        readonly property bool visible: window.visible
         property string currentPage: "notifications"
         property string navZone: "content"
         property int contentFocusIndex: 5

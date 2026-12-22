@@ -1,36 +1,59 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import ".."
 
 Item {
     id: root
-    implicitWidth: 176
-    implicitHeight: 112
+    implicitWidth: 220 * FontConfig.scale
+    implicitHeight: 84 * FontConfig.scale
     property bool showSeconds: true
+    property color readingFill: Theme.bg
 
     SystemClock {
         id: clock
-        precision: SystemClock.Seconds
+        precision: root.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
     Column {
-        anchors.centerIn: parent
-        spacing: 5
+        id: stack
+        width: parent.width
+        anchors.verticalCenter: parent.verticalCenter
 
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatDateTime(clock.date, root.showSeconds ? "HH:mm:ss" : "HH:mm")
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((22) * FontConfig.scale)
-            font.bold: true
+        Item {
+            width: stack.width
+            height: timeText.implicitHeight
+
+            Text {
+                id: timeText
+                text: I18n.time(clock.date)
+                color: Theme.readableInk(Theme.fg, root.readingFill)
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(54 * FontConfig.scale)
+                font.weight: Font.DemiBold
+                font.letterSpacing: -2 * FontConfig.scale
+                font.features: ({ "tnum": 1 })
+            }
+            Text {
+                anchors.left: timeText.right
+                anchors.leftMargin: 3 * FontConfig.scale
+                anchors.baseline: timeText.baseline
+                visible: root.showSeconds
+                text: ":" + I18n.pad2(clock.date.getSeconds())
+                color: Theme.readableInk(Theme.accent, root.readingFill)
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(20 * FontConfig.scale)
+                font.weight: Font.Medium
+                font.features: ({ "tnum": 1 })
+            }
         }
 
         Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: I18n.dateShort(clock.date)
-            color: Theme.fgMuted
+            text: I18n.dateFull(clock.date)
+            color: Theme.readableInk(Theme.fgMuted, root.readingFill)
             font.family: FontConfig.family
-            font.pixelSize: Math.round((11) * FontConfig.scale)}
+            font.pixelSize: Math.round(14 * FontConfig.scale)
+            font.weight: Font.Medium
+        }
     }
 }

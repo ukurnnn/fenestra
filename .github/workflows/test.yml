@@ -32,7 +32,7 @@ jobs:
           apt-get install -y -t trixie-backports --no-install-recommends quickshell sway dbus-daemon wtype grim \
             python3 fonts-dejavu-core qt6-wayland qml6-module-qtquick-shapes qml6-module-qtquick-effects \
             qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript \
-            qml6-module-qtqml-models qml6-module-qtqml
+            qml6-module-qtqml-models qml6-module-qtqml qml6-module-qttest
       - name: Exercise shell overlays and Dynamic Island over qs ipc
         run: |
           useradd --create-home tester
