@@ -15,12 +15,13 @@ qs ipc call <target> <function> [args...]
 qs -p /path/to/quickshell ipc call <target> <function> [args...]
 ```
 
-The launcher and Control Center share exclusive keyboard focus. Opening one closes the other. To check a shortcut, run `qs ipc call launcher isOpen` or `qs ipc call controlcenter isOpen` before and after toggling. Both commands return `true` or `false`. If a target is missing, use `qs list` to check that the running configuration is the main `shell/shell.qml` and that the shortcut selects the same instance.
+The launcher, Control Center and Workspace Overview share exclusive keyboard focus. Opening one closes the others. To check a shortcut, run `qs ipc call launcher isOpen` or `qs ipc call controlcenter isOpen` before and after toggling. Both commands return `true` or `false`. If a target is missing, use `qs list` to check that the running configuration is the main `shell/shell.qml` and that the shortcut selects the same instance.
 
 | Target | Functions | Examples |
 |---|---|---|
 | `controlcenter` | `toggle()`, `isOpen()`, `current()` (selected page id), `open(page)`, `search(query)` where page is a Control Center page id (`network`, `bluetooth`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `studio`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
 | `launcher` | `toggle()`, `isOpen()` | `qs ipc call launcher toggle` |
+| `workspaceoverview` | `toggle()`, `isOpen()` | `qs ipc call workspaceoverview toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
 | `style` | `set(glass\|classic\|material)`, `cycle()`, `current()` (committed style), `effective()` (displayed style, including a Theme Studio preview) | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
@@ -48,6 +49,18 @@ Control Center's aliases. Results only navigate: they do not change a setting,
 start an update, or perform a power action. The existing `=`, `>`, `?`, and
 `/` modes are unchanged.
 
+## Workspace overview
+
+Run `qs ipc call workspaceoverview toggle` to open an icon-and-title view of
+Niri's workspaces and windows. It uses the running shell's Niri IPC stream
+only; it does not capture window pixels. Select a workspace to filter the
+window list, search app IDs or titles, and use ↑/↓ then Enter to focus a window.
+Ctrl+Tab cycles workspace filters. To move a window, select it, choose
+**Move…** (or Ctrl+M), then pick a destination and explicitly confirm with
+**Move** or Enter. Esc cancels the destination picker before it closes the
+overview. Move targets are stable Niri workspace IDs, not monitor-relative
+indices, and the focus does not follow a moved window.
+
 ## Niri keybinds (example)
 
 Replace `qs` with an absolute path if needed. If the shell is not the default Quickshell configuration, pass `-p /path/to/quickshell` before `ipc` in every binding.
@@ -57,6 +70,7 @@ binds {
     Mod+A { spawn "qs" "ipc" "call" "controlcenter" "toggle"; }
     Mod+Shift+A { spawn "qs" "ipc" "call" "controlcenter" "open" "general"; }
     Mod+Space { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+Tab { spawn "qs" "ipc" "call" "workspaceoverview" "toggle"; }
     Mod+V { spawn "qs" "ipc" "call" "clipboard" "toggle"; }
     Mod+Shift+N { spawn "qs" "ipc" "call" "notifications" "open"; }
     Mod+Shift+D { spawn "qs" "ipc" "call" "dnd" "toggle"; }

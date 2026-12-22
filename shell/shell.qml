@@ -44,6 +44,12 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "workspaceoverview"
+        function toggle(): void { workspaceOverview.visible = !workspaceOverview.visible }
+        function isOpen(): bool { return workspaceOverview.visible }
+    }
+
+    IpcHandler {
         target: "lock"
         function lock(): void { rootShell.lockNow() }
     }
@@ -965,7 +971,18 @@ ShellRoot {
         settingsPages: controlCenter.pages
         settingsIndex: controlCenter.searchIndex
         onSettingsRequested: page => controlCenter.openPage(page)
-        onVisibleChanged: if (visible && controlCenter.visible) controlCenter.visible = false
+        onVisibleChanged: if (visible) {
+            controlCenter.visible = false
+            workspaceOverview.visible = false
+        }
+    }
+
+    WorkspaceOverview {
+        id: workspaceOverview
+        onVisibleChanged: if (visible) {
+            appLauncher.visible = false
+            controlCenter.visible = false
+        }
     }
 
     Dock { id: dock }
@@ -1027,7 +1044,10 @@ ShellRoot {
 
     ControlCenter {
         id: controlCenter
-        onVisibleChanged: if (visible && appLauncher.visible) appLauncher.visible = false
+        onVisibleChanged: if (visible) {
+            appLauncher.visible = false
+            workspaceOverview.visible = false
+        }
         panelWindow: mainPanel
         appLauncher: appLauncher
         clipboardMenu: clipboardMenu
