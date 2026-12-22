@@ -1,4 +1,5 @@
 import QtQuick
+import "audio" as AudioWidgets
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -24,12 +25,25 @@ PanelWindow {
     property bool showing: false
     property string icon: ""
     property string label: ""
+    property string kind: ""
+    readonly property bool levelFeedback: kind === "volume" || kind === "brightness" || kind === "microphone"
+    readonly property bool hasLevel: Number.isFinite(value) && value >= 0 && maxValue > 0
+    readonly property real fraction: hasLevel ? Math.max(0, Math.min(1, value / maxValue)) : 0
+    readonly property string title: {
+        if (kind === "volume") return muted ? I18n.t("Звук выключен", "Sound muted") : I18n.t("Громкость", "Volume")
+        if (kind === "microphone") return muted ? I18n.t("Микрофон выключен", "Mic muted") : I18n.t("Микрофон", "Microphone")
+        if (kind === "brightness") return I18n.t("Яркость", "Brightness")
+        return label
+    }
+    readonly property color tint: muted ? Theme.red : kind === "brightness" ? Theme.yellow
+                                      : kind === "microphone" ? Theme.accent2 : Theme.accent
     property real value: -1
     property real maxValue: 100
     property bool muted: false
 
     function showOsd(opts) {
         if (!opts) return
+        root.kind = opts.kind || ""
         root.icon = opts.icon || ""
         root.label = opts.label || ""
         root.value = (opts.value !== undefined) ? Number(opts.value) : -1
@@ -53,9 +67,9 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 30 + 30 * reveal.progress
-        width: Math.min(Math.max(1, root.width - 16), Math.max(240, osdContent.implicitWidth + 32))
-        height: osdContent.implicitHeight + 20
-        radius: Theme.popupRadius
+        width: Math.min(Math.max(1, root.width - 16), 300 * Theme.popupWidthScale)
+        height: Math.ceil(Math.max(iconTile.implicitHeight, feedbackContent.implicitHeight)) + 24
+        radius: Math.min(height / 2, Theme.popupRadius)
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
@@ -63,52 +77,76 @@ PanelWindow {
         animateColor: true
         opacity: reveal.progress
         scale: 0.96 + 0.04 * reveal.progress
+        Accessible.role: Accessible.StaticText
+        Accessible.name: root.label || root.title
 
-        ColumnLayout {
-            id: osdContent
-            anchors.centerIn: parent
-            width: Math.max(1, parent.width - 32)
-            spacing: 8
+        Rectangle {
+            visible: Theme.glassEnabled
+            anchors.fill: parent; anchors.margins: 1
+            radius: Math.max(0, pill.radius - 1)
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .84)
+        }
 
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 10
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 14; anchors.rightMargin: 16
+            anchors.topMargin: 12; anchors.bottomMargin: 12
+            spacing: 12
 
+            Rectangle {
+                id: iconTile
+                implicitWidth: Math.round(36 * Theme.popupWidthScale)
+                implicitHeight: implicitWidth
+                radius: height / 2
+                color: Qt.tint(Theme.bg, Qt.rgba(root.tint.r, root.tint.g, root.tint.b, .17))
+                AudioWidgets.SoundGlyph {
+                    anchors.centerIn: parent
+                    visible: root.levelFeedback || root.kind === "layout"
+                    kind: root.kind; muted: root.muted
+                    width: Math.round(21 * Theme.popupWidthScale); height: width
+                    ink: Theme.readableInk(root.tint, iconTile.color)
+                }
                 Text {
-                    text: root.icon
-                    color: root.muted ? Theme.red : (Theme.mediaAccentActive ? Theme.mediaAccent : Theme.accent)
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((18) * FontConfig.scale)}
-
-                Text {
-                    textFormat: Text.PlainText
-                    text: root.label
-                    color: Theme.fg
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((13) * FontConfig.scale)
-                    font.bold: true
-                    elide: Text.ElideRight
-                    Layout.maximumWidth: Math.max(1, Math.min(260, root.width - 100))
+                    anchors.centerIn: parent
+                    visible: !root.levelFeedback && root.kind !== "layout"
+                    text: root.icon; font.family: FontConfig.family
+                    font.pixelSize: Math.round(18 * FontConfig.scale)
+                    color: Theme.readableInk(root.tint, iconTile.color)
                 }
             }
 
-            Rectangle {
-                visible: root.value >= 0
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Math.max(1, Math.min(220, root.width - 48))
-                Layout.preferredHeight: 6
-                radius: 3
-                color: Theme.chipFillHover
-
+            ColumnLayout {
+                id: feedbackContent
+                Layout.fillWidth: true; Layout.minimumWidth: 0
+                spacing: 6
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 6
+                    Text {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        text: root.title; textFormat: Text.PlainText
+                        font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale)
+                        font.weight: Font.DemiBold; color: Theme.fg
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        maximumLineCount: 2; elide: Text.ElideRight
+                    }
+                    Text {
+                        visible: root.levelFeedback && root.hasLevel
+                        text: Math.round(root.value) + (root.maxValue === 100 ? "%" : "")
+                        color: Theme.readableInk(root.tint, Theme.bg)
+                        font.family: FontConfig.family; font.pixelSize: Math.round(16 * FontConfig.scale)
+                        font.weight: Font.DemiBold
+                    }
+                }
                 Rectangle {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: parent.height
-                    radius: 3
-                    width: parent.width * Math.max(0, Math.min(1, root.maxValue > 0 ? root.value / root.maxValue : 0))
-                    color: root.muted ? Theme.red : (Theme.mediaAccentActive ? Theme.mediaAccent : Theme.accent)
-                    Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
-                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                    visible: root.hasLevel
+                    Layout.fillWidth: true; implicitHeight: 5; radius: height / 2
+                    color: Qt.tint(Theme.bg, Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, .2))
+                    Rectangle {
+                        width: parent.width * root.fraction
+                        height: parent.height; radius: height / 2
+                        color: Theme.readableInk(root.tint, Theme.bg)
+                        Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
+                    }
                 }
             }
         }

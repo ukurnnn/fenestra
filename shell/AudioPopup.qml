@@ -45,21 +45,6 @@ BarPopupWindow {
         }
     }
 
-    function batteryIcon(percent) {
-        var p = Math.max(0, Math.min(100, percent))
-        if (p >= 95) return "󰥈"
-        if (p >= 85) return "󰥆"
-        if (p >= 75) return "󰥅"
-        if (p >= 65) return "󰥄"
-        if (p >= 55) return "󰥃"
-        if (p >= 45) return "󰥂"
-        if (p >= 35) return "󰥁"
-        if (p >= 25) return "󰥀"
-        if (p >= 15) return "󰤿"
-        if (p >= 5)  return "󰤾"
-        return "󰥇"
-    }
-
     function batteryColor(percent) {
         if (percent <= 15) return Theme.red
         if (percent <= 30) return Theme.orange
@@ -143,7 +128,10 @@ BarPopupWindow {
     }
 
     onVisibleChanged: {
-        if (visible) refreshBatteries()
+        if (visible) {
+            selectPage("mixer")
+            refreshBatteries()
+        }
     }
 
     Timer {
@@ -171,453 +159,236 @@ BarPopupWindow {
             Pipewire.preferredDefaultAudioSource = node
     }
 
-    component VolumeChannel: ColumnLayout {
-        id: channel
-        required property var audio
-        required property string deviceName
-        required property string section
-        required property string icon
-        required property string mutedIcon
-        required property color tint
-        spacing: 4
+    property string page: "mixer"
+    readonly property var outputs: outputNodes()
+    readonly property var inputs: inputNodes()
+    readonly property var streams: streamNodes()
+    readonly property bool hasRoutes: !!sink || !!source || outputs.length > 0 || inputs.length > 0
 
-        function setLevel(value) {
-            if (audio && Number.isFinite(value)) audio.volume = Math.max(0, Math.min(1, value))
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            Item {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                Text {
-                    anchors.centerIn: parent
-                    text: channel.audio?.muted ? channel.mutedIcon : channel.icon
-                    color: !channel.audio ? Theme.fgMuted : channel.audio.muted ? Theme.red : channel.tint
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round(16 * FontConfig.scale)
-                }
-                PopupParts.BarPopupAction {
-                    label: (channel.audio?.muted ? I18n.t("Включить звук: ", "Unmute: ")
-                                                 : I18n.t("Выключить звук: ", "Mute: ")) + channel.section
-                    enabled: !!channel.audio
-                    onTriggered: channel.audio.muted = !channel.audio.muted
-                }
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                spacing: 1
-                Text {
-                    Layout.fillWidth: true
-                    textFormat: Text.PlainText
-                    text: channel.audio ? channel.deviceName : I18n.t("Нет устройства", "No device")
-                    color: Theme.fg
-                    elide: Text.ElideRight
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round(12 * FontConfig.scale)
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: channel.section
-                    elide: Text.ElideRight
-                    color: Theme.fgMuted
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round(10 * FontConfig.scale)
-                }
-            }
-
-            Text {
-                text: channel.audio ? Math.round(channel.audio.volume * 100) + "%" : "—"
-                color: Theme.fgMuted
-                font.family: FontConfig.family
-                font.pixelSize: Math.round(12 * FontConfig.scale)
-            }
-        }
-
-        Item {
-            id: slider
-            Layout.fillWidth: true
-            implicitHeight: 26
-            enabled: !!channel.audio
-            activeFocusOnTab: enabled
-            opacity: enabled ? 1 : Theme.disabledOpacity
-            Accessible.role: Accessible.Slider
-            Accessible.name: channel.section + (channel.audio ? " · " + Math.round(channel.audio.volume * 100) + "%" : "")
-            Accessible.onIncreaseAction: channel.setLevel(channel.audio.volume + 0.05)
-            Accessible.onDecreaseAction: channel.setLevel(channel.audio.volume - 0.05)
-            Keys.onLeftPressed: channel.setLevel(channel.audio.volume - 0.05)
-            Keys.onRightPressed: channel.setLevel(channel.audio.volume + 0.05)
-            Keys.onUpPressed: channel.setLevel(channel.audio.volume + 0.05)
-            Keys.onDownPressed: channel.setLevel(channel.audio.volume - 0.05)
-            Rectangle {
-                anchors.fill: parent
-                color: "transparent"
-                radius: 5
-                border.color: parent.activeFocus ? Theme.accent : "transparent"
-            }
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width; height: 6; radius: height / 2
-                color: Theme.bg
-                Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, channel.audio?.volume ?? 0))
-                    height: parent.height; radius: height / 2
-                    color: channel.audio?.muted ? Theme.fgMuted : channel.tint
-                    Behavior on width { enabled: !drag.pressed; NumberAnimation { duration: Theme.motionFeedback } }
-                }
-            }
-            MouseArea {
-                id: drag
-                anchors.fill: parent
-                preventStealing: true
-                cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => channel.setLevel(mouse.x / Math.max(1, width))
-                onPositionChanged: mouse => { if (pressed) channel.setLevel(mouse.x / Math.max(1, width)) }
-                onWheel: wheel => {
-                    if (wheel.angleDelta.y) channel.setLevel(channel.audio.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
-                }
-            }
-        }
+    function selectPage(next) {
+        page = next
+        flick.contentY = 0
     }
 
-    CloseHandler {
-        target: root
-    }
+    CloseHandler { target: root }
 
     BarPopupSurface {
         id: card
         host: root
-        preferredWidth: 360
-        preferredHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 420 * Theme.popupWidthScale)
+        preferredWidth: 392
+        preferredHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 548 * Theme.popupWidthScale)
 
-        MouseArea { anchors.fill: parent; onClicked: {} }
+        // Local tint keeps small labels readable over bright or patterned windows.
+        Rectangle {
+            visible: Theme.glassEnabled
+            anchors.fill: parent; anchors.margins: 1
+            radius: Math.max(0, card.radius - 1)
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .73)
+        }
 
         Flickable {
             id: flick
-            anchors.fill: parent
-            anchors.margins: Theme.popupInset
+            anchors.fill: parent; anchors.margins: Theme.popupInset
+            contentWidth: width; contentHeight: contentCol.implicitHeight
             clip: true
-            contentWidth: width
-            contentHeight: contentCol.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
 
             Column {
                 id: contentCol
-                width: flick.width
-                spacing: 14
+                width: flick.width; spacing: 12
 
-                Row {
-                    width: parent.width
-                    spacing: 8
-
+                RowLayout {
+                    width: parent.width; spacing: 10
                     Text {
-                        text: "󰕾"
-                        color: Theme.accent
-                        font.family: FontConfig.family
-                        font.pixelSize: Math.round((16) * FontConfig.scale)}
-
-                    Text {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
                         text: I18n.t("Звук", "Sound")
                         color: Theme.fg
-                        font.family: FontConfig.family
-                        font.pixelSize: Math.round((15) * FontConfig.scale)
-                        font.bold: true
+                        font.family: FontConfig.family; font.pixelSize: Math.round(21 * FontConfig.scale)
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                        radius: height / 2
+                        color: closeAction.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                        AudioWidgets.SoundGlyph {
+                            anchors.centerIn: parent
+                            width: 15; height: 15; kind: "close"; ink: Theme.fg
+                        }
+                        PopupParts.BarPopupAction {
+                            id: closeAction
+                            label: I18n.t("Закрыть настройки звука", "Close sound controls")
+                            onTriggered: root.dismiss()
+                        }
                     }
                 }
 
-                AudioWidgets.AudioAvailability {
-                    width: parent.width
-                    hasEndpoints: !!root.sink || !!root.source || root.outputNodes().length > 0 || root.inputNodes().length > 0
-                }
-
-                // Output volume
-                Rectangle {
-                    width: parent.width
-                    radius: Theme.tileRadius
-                    color: Theme.chipFill
-                    implicitHeight: outCol.implicitHeight + 20
-
-                    Column {
-                        id: outCol
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
-
-                        VolumeChannel {
-                            width: parent.width
-                            audio: root.sinkAudio
-                            deviceName: root.nodeName(root.sink)
-                            section: I18n.t("Вывод", "Output")
-                            icon: "󰕾"
-                            mutedIcon: "󰝟"
-                            tint: Theme.accent
-                        }
-
-                        Column {
-                            width: parent.width
-                            spacing: 4
-                            visible: root.headphoneBatteries.length > 0
-
-                            Repeater {
-                                model: root.headphoneBatteries
-
-                                delegate: Row {
-                                    id: batteryRow
-                                    required property var modelData
-                                    width: outCol.width
-                                    spacing: 8
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: root.batteryIcon(batteryRow.modelData.percent)
-                                        color: root.batteryColor(batteryRow.modelData.percent)
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((14) * FontConfig.scale)}
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - 90
-                                        text: batteryRow.modelData.name
-                                        color: Theme.fg
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((11) * FontConfig.scale)
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: batteryRow.modelData.percent + "%"
-                                        color: Theme.fgMuted
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((11) * FontConfig.scale)}
+                RowLayout {
+                    width: parent.width; spacing: 5
+                    Repeater {
+                        model: ["mixer", "devices"]
+                        delegate: Rectangle {
+                            id: tab
+                            required property string modelData
+                            readonly property bool selected: root.page === modelData
+                            readonly property string title: modelData === "mixer" ? I18n.t("Микшер", "Mixer") : I18n.t("Устройства", "Devices")
+                            Layout.fillWidth: true; Layout.preferredWidth: 1
+                            implicitHeight: Math.max(33, tabContent.implicitHeight + 13)
+                            radius: Math.min(height / 2, Theme.tileRadius)
+                            color: Theme.tileFill(selected, tabAction.containsMouse)
+                            RowLayout {
+                                id: tabContent
+                                anchors.centerIn: parent
+                                spacing: 7
+                                AudioWidgets.SoundGlyph {
+                                    Layout.preferredWidth: 16; Layout.preferredHeight: 16
+                                    kind: tab.modelData === "mixer" ? "mixer" : "route"
+                                    ink: Theme.tileInk(tab.selected, tabAction.containsMouse, false, tab.color)
+                                }
+                                Text {
+                                    text: tab.title
+                                    font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
+                                    font.weight: tab.selected ? Font.DemiBold : Font.Normal
+                                    color: Theme.tileInk(tab.selected, tabAction.containsMouse, false, tab.color)
                                 }
                             }
-                        }
-
-                        Column {
-                            width: parent.width
-                            spacing: 10
-                            visible: root.outputNodes().length > 0
-
-                            Item {
-                                width: parent.width
-                                height: outTiles.tileRows * outTiles.tileH + Math.max(0, outTiles.tileRows - 1) * 10
-
-                                GridLayout {
-                                    id: outTiles
-                                    anchors.top: parent.top
-                                    width: parent.width
-                                    readonly property int tileW: Math.max(1, Math.min(width, Math.round(100 * Theme.popupWidthScale)))
-                                    readonly property int tileH: Math.round(64 * Theme.popupWidthScale)
-                                    readonly property int gap: 10
-                                    readonly property int cols: Math.max(1, Math.min(outRep.count, Math.floor((width + gap) / (tileW + gap))))
-                                    readonly property int tileRows: Math.ceil(outRep.count / cols)
-                                    columns: cols
-                                    columnSpacing: gap
-                                    rowSpacing: gap
-
-                                    Repeater {
-                                        id: outRep
-                                        model: root.outputNodes()
-
-                                        delegate: Rectangle {
-                                            id: sinkTile
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: outTiles.tileH
-                                            radius: Theme.tileRadius
-                                            color: Theme.tileFill(root.sink === sinkTile.modelData, devMouse.containsMouse)
-                                            border.color: Theme.chipFillHover
-                                            border.width: 1
-                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                                            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                                            Column {
-                                                anchors.centerIn: parent
-                                                width: Math.max(1, parent.width - 12)
-                                                spacing: 4
-
-                                                Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: (root.sink && root.sink === sinkTile.modelData) ? "󰄬" : "󰓃"
-                                                    color: Theme.tileInk(root.sink === sinkTile.modelData, devMouse.containsMouse, true, sinkTile.color)
-                                                    font.family: FontConfig.family
-                                                    font.pixelSize: Math.round((14) * FontConfig.scale)}
-
-                                                Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    width: parent.width
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                    textFormat: Text.PlainText
-                                                    text: root.nodeName(sinkTile.modelData)
-                                                    color: Theme.tileInk(root.sink === sinkTile.modelData, devMouse.containsMouse, false, sinkTile.color)
-                                                    font.family: FontConfig.family
-                                                    font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-
-                                            PopupParts.BarPopupAction {
-                                                label: root.nodeName(sinkTile.modelData)
-                                                id: devMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onTriggered: root.setDefaultSink(sinkTile.modelData)
-                                            }
-                                        }
-                                    }
-                                }
+                            PopupParts.BarPopupAction {
+                                id: tabAction
+                                objectName: "sound-tab-" + tab.modelData
+                                label: tab.title
+                                Accessible.role: Accessible.PageTab
+                                Accessible.selected: tab.selected
+                                onTriggered: root.selectPage(tab.modelData)
                             }
                         }
                     }
                 }
 
-                // Input / mic
                 Rectangle {
-                    width: parent.width
+                    id: unavailable
+                    width: parent.width; visible: !root.hasRoutes
+                    implicitHeight: missingRow.implicitHeight + 24
                     radius: Theme.tileRadius
-                    color: Theme.chipFill
-                    implicitHeight: inCol.implicitHeight + 20
-
-                    Column {
-                        id: inCol
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
-
-                        VolumeChannel {
-                            width: parent.width
-                            audio: root.sourceAudio
-                            deviceName: root.nodeName(root.source)
-                            section: I18n.t("Микрофон", "Microphone")
-                            icon: "󰍬"
-                            mutedIcon: "󰍭"
-                            tint: Theme.green
+                    color: Qt.tint(Theme.bg, Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, .06))
+                    RowLayout {
+                        id: missingRow
+                        x: 12; y: 12; width: Math.max(1, unavailable.width - 24)
+                        spacing: 10
+                        AudioWidgets.SoundGlyph {
+                            Layout.alignment: Qt.AlignTop
+                            Layout.preferredWidth: 24; Layout.preferredHeight: 24
+                            kind: "headphones"; ink: Theme.fgMuted
                         }
-
-                        Column {
-                            width: parent.width
-                            spacing: 10
-                            visible: root.inputNodes().length > 0
-
-                            Item {
-                                width: parent.width
-                                height: inTiles.tileRows * inTiles.tileH + Math.max(0, inTiles.tileRows - 1) * 10
-
-                                GridLayout {
-                                    id: inTiles
-                                    anchors.top: parent.top
-                                    width: parent.width
-                                    readonly property int tileW: Math.max(1, Math.min(width, Math.round(100 * Theme.popupWidthScale)))
-                                    readonly property int tileH: Math.round(64 * Theme.popupWidthScale)
-                                    readonly property int gap: 10
-                                    readonly property int cols: Math.max(1, Math.min(inRep.count, Math.floor((width + gap) / (tileW + gap))))
-                                    readonly property int tileRows: Math.ceil(inRep.count / cols)
-                                    columns: cols
-                                    columnSpacing: gap
-                                    rowSpacing: gap
-
-                                    Repeater {
-                                        id: inRep
-                                        model: root.inputNodes()
-
-                                        delegate: Rectangle {
-                                            id: sourceTile
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: inTiles.tileH
-                                            radius: Theme.tileRadius
-                                            color: Theme.tileFill(root.source === sourceTile.modelData, inDevMouse.containsMouse)
-                                            border.color: Theme.chipFillHover
-                                            border.width: 1
-                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                                            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                                            Column {
-                                                anchors.centerIn: parent
-                                                width: Math.max(1, parent.width - 12)
-                                                spacing: 4
-
-                                                Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: (root.source && root.source === sourceTile.modelData) ? "󰄬" : "󰍬"
-                                                    color: Theme.tileInk(root.source === sourceTile.modelData, inDevMouse.containsMouse, true, sourceTile.color)
-                                                    font.family: FontConfig.family
-                                                    font.pixelSize: Math.round((14) * FontConfig.scale)}
-
-                                                Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    width: parent.width
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                    textFormat: Text.PlainText
-                                                    text: root.nodeName(sourceTile.modelData)
-                                                    color: Theme.tileInk(root.source === sourceTile.modelData, inDevMouse.containsMouse, false, sourceTile.color)
-                                                    font.family: FontConfig.family
-                                                    font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-
-                                            PopupParts.BarPopupAction {
-                                                label: root.nodeName(sourceTile.modelData)
-                                                id: inDevMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onTriggered: root.setDefaultSource(sourceTile.modelData)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                        AudioWidgets.AudioAvailability {
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            hasEndpoints: root.hasRoutes
+                            title: I18n.t("Нет аудиоустройств", "No audio devices")
+                            compact: false
                         }
                     }
-
                 }
 
-                Rectangle {
-                    width: parent.width
-                    radius: Theme.tileRadius
-                    color: Theme.chipFill
-                    implicitHeight: appCol.implicitHeight + 20
+                Column {
+                    id: mixer
+                    visible: root.page === "mixer" && (root.hasRoutes || root.streams.length)
+                    width: parent.width; spacing: 8
 
-                    Column {
-                        id: appCol
-                        anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 8
+                    AudioWidgets.EndpointCard {
+                        objectName: "sound-output-card"
+                        width: parent.width; visible: !!root.sinkAudio || root.outputs.length > 0
+                        audio: root.sinkAudio; deviceName: root.nodeName(root.sink)
+                        section: I18n.t("Выход звука", "Audio output"); kind: "volume"
+                        accent: Theme.accent
+                    }
+                    AudioWidgets.EndpointCard {
+                        objectName: "sound-input-card"
+                        width: parent.width; visible: !!root.sourceAudio || root.inputs.length > 0
+                        audio: root.sourceAudio; deviceName: root.nodeName(root.source)
+                        section: I18n.t("Вход звука", "Microphone input"); kind: "microphone"
+                        accent: Theme.accent2
+                    }
 
+                    RowLayout {
+                        width: parent.width
+                        height: Math.max(25, implicitHeight)
                         Text {
+                            Layout.fillWidth: true
                             text: I18n.t("Приложения", "Applications")
                             color: Theme.fg
-                            font.family: FontConfig.family
-                            font.pixelSize: Math.round((12) * FontConfig.scale)
-                            font.bold: true
+                            font.family: FontConfig.family; font.pixelSize: Math.round(13 * FontConfig.scale)
+                            font.weight: Font.DemiBold
                         }
-
-                        StatusMessage {
-                            width: parent.width
-                            visible: root.streamNodes().length === 0
-                            compact: true
-                            centered: false
-                            title: I18n.t("Нет активных потоков", "No active streams")
+                        Text {
+                            text: String(root.streams.length)
+                            color: Theme.fgMuted; font.family: FontConfig.family
+                            font.pixelSize: Math.round(12 * FontConfig.scale)
                         }
+                    }
+                    Text {
+                        width: parent.width; visible: !root.streams.length
+                        text: I18n.t("Нет активных аудиопотоков", "No active audio streams")
+                        color: Theme.fgMuted; font.family: FontConfig.family
+                        font.pixelSize: Math.round(12 * FontConfig.scale); wrapMode: Text.Wrap
+                    }
+                    Repeater {
+                        model: mixer.visible ? root.streams : []
+                        delegate: AudioWidgets.StreamControl {
+                            required property var modelData
+                            required property int index
+                            objectName: "sound-stream-" + index
+                            width: mixer.width; height: implicitHeight
+                            node: modelData; label: root.streamLabel(modelData)
+                        }
+                    }
+                }
 
-                        Repeater {
-                            model: root.streamNodes()
+                Column {
+                    width: parent.width; spacing: 12
+                    visible: root.page === "devices" && root.hasRoutes
+                    AudioWidgets.RouteList {
+                        width: parent.width
+                        heading: I18n.t("Устройства вывода", "Output devices"); kind: "volume"
+                        devices: root.outputs; currentNode: root.sink; labelFor: root.nodeName
+                        onChoose: node => root.setDefaultSink(node)
+                    }
+                    AudioWidgets.RouteList {
+                        width: parent.width
+                        heading: I18n.t("Устройства ввода", "Input devices"); kind: "microphone"
+                        devices: root.inputs; currentNode: root.source; labelFor: root.nodeName
+                        onChoose: node => root.setDefaultSource(node)
+                    }
+                }
 
-                            delegate: AudioWidgets.StreamControl {
-                                required property var modelData
-                                required property int index
-                                width: appCol.width
-                                height: implicitHeight
-                                node: modelData
-                                label: root.streamLabel(modelData)
+                Column {
+                    id: batteries
+                    width: parent.width; spacing: 5
+                    visible: root.headphoneBatteries.length > 0
+                    Text {
+                        width: parent.width
+                        text: I18n.t("Заряд наушников", "Headset battery")
+                        color: Theme.fg; font.family: FontConfig.family
+                        font.pixelSize: Math.round(12 * FontConfig.scale); font.weight: Font.DemiBold
+                    }
+                    Repeater {
+                        model: root.headphoneBatteries
+                        delegate: RowLayout {
+                            id: batteryRow
+                            required property var modelData
+                            width: batteries.width; spacing: 8
+                            AudioWidgets.SoundGlyph {
+                                Layout.preferredWidth: 16; Layout.preferredHeight: 16
+                                kind: "headphones"; ink: Theme.readableInk(root.batteryColor(batteryRow.modelData.percent), Theme.bg)
+                            }
+                            Text {
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                text: batteryRow.modelData.name; textFormat: Text.PlainText
+                                elide: Text.ElideRight; color: Theme.fg
+                                font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
+                            }
+                            Text {
+                                text: batteryRow.modelData.percent + "%"
+                                color: Theme.fgMuted; font.family: FontConfig.family
+                                font.pixelSize: Math.round(12 * FontConfig.scale)
                             }
                         }
                     }
