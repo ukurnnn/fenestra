@@ -61,7 +61,9 @@ SOURCE = """
             Theme.setUiStyle(style); FontConfig.setScale(scale); playerCard.preferredWidth = width
         }
         function input(): bool {
-            try { root.qaEvent = Qt.createQmlObject("import QtTest; TestEvent {}", root) } catch (e) {}
+            // On a headless seat QtTest has no global focusWindow; give its
+            // native key events the mapped QQuickItem's window as fallback.
+            try { root.qaEvent = Qt.createQmlObject("import QtTest; TestEvent {}", playerCard) } catch (e) {}
             return !!root.qaEvent
         }
         function key(name: string): bool {
@@ -172,7 +174,7 @@ class PlayerDeckTests(unittest.TestCase):
             self.assertTrue(s["volume"] and s["seek"])  # readable progress, not an interactive slider
             self.assertEqual((s["percent"], s["canSeek"]), ("73%", False))
             for key in ("pause", "seek", "next", "shuffle", "repeat", "louder"):
-                self.call("key", key)
+                self.assertEqual(self.call("key", key), "true", key)
             self.assertEqual(self.call("click", "mute"), "false")
             after = self.state()
             for field in ("status", "position", "skips", "shuffle", "repeat", "level", "percent"):
