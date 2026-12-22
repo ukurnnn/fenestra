@@ -82,7 +82,11 @@ PanelWindow {
 
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Bottom
+    // A lower layer cannot hold a continuous pointer stream across a
+    // top-layer dock/bar on all Wayland compositors (notably Hyprland).
+    // Only the accepted gesture is elevated, never the resting desktop.
+    WlrLayershell.layer: (placement.dragging || placement.resizing) && CompositorService.compositorId === "hyprland"
+                         ? WlrLayer.Overlay : WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop-clock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -111,13 +115,12 @@ PanelWindow {
               && root.shown ? surface : null
     }
 
-    // Embedded under the plate; the original window input mask is unchanged.
-    Loader {
+    // Keep guides on the desktop even when Hyprland lifts a captured plate.
+    LazyLoader {
         id: editGrid
         active: root.gridActive
-        x: root.safeRect.x; y: root.safeRect.y
-        width: root.safeRect.width; height: root.safeRect.height
-        sourceComponent: WidgetEditGrid {
+        WidgetEditGrid {
+            screen: root.screen
             safeRect: root.safeRect
             ownRect: root.widgetRect
             peerRect: root.peerWidgetRect
