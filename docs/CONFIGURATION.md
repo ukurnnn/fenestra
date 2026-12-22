@@ -94,7 +94,7 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/dock-config.json` (defaults:
 | `position` | string | Dock edge: `bottom`, `left`, `right`, or `top` (default `bottom`). |
 | `pinnedApps` | array | Pinned application ids (`.desktop` names). |
 
-Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working.
+Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working. If the pinned icons do not fit, scroll over the dock to reach them. The dock respects the bar’s reserved edge and keeps the configured icon size; drag a visible icon to reorder it.
 
 ## `font-config.json`
 

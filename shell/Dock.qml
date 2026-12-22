@@ -30,11 +30,12 @@ PanelWindow {
     readonly property int dockPadding: Math.round(iconCellSize * 0.22)
     readonly property int dockRadius: Math.round(iconCellSize * 0.3)
     readonly property int hiddenDirection: root.revealed ? 0 : (root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1)
-    readonly property int dockW: root.vertical ? root.iconCellSize + root.dockPadding * 2 : dockRow.implicitWidth + root.dockPadding * 2
-    readonly property int dockH: root.vertical ? dockRow.implicitHeight + root.dockPadding * 2 : root.iconCellSize + root.dockPadding * 2
-    // Center the vertical dock in the area below the bar; if it is taller than
-    // that area, pin it to the top of the usable region instead of clipping it
-    // under the bar.
+    // Bound the long axis to this output's usable extent, not the number of pins.
+    // The short dock retains its original icon size and centered footprint.
+    readonly property int dockW: root.vertical ? root.iconCellSize + root.dockPadding * 2
+        : Math.min(Math.max(0, width - leftReserve - rightReserve), dockRow.implicitWidth + root.dockPadding * 2)
+    readonly property int dockH: !root.vertical ? root.iconCellSize + root.dockPadding * 2
+        : Math.min(Math.max(0, height - topReserve - bottomReserve), dockRow.implicitHeight + root.dockPadding * 2)
     readonly property real verticalDockY: root.topReserve + Math.max(0, (root.height - root.topReserve - root.bottomReserve - root.dockH) / 2)
     readonly property real horizontalDockX: root.leftReserve + Math.max(0, (root.width - root.leftReserve - root.rightReserve - root.dockW) / 2)
 
@@ -156,12 +157,6 @@ PanelWindow {
         enabled: root.revealed
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
-        cursorShape: {
-            if (!containsMouse) return Qt.ArrowCursor
-            var p = dockRow.mapFromItem(dockMouse, mouseX, mouseY)
-            return (p.x >= 0 && p.x < dockRow.width && p.y >= 0 && p.y < dockRow.height)
-                ? Qt.PointingHandCursor : Qt.ArrowCursor
-        }
         onEntered: Qt.callLater(root.syncHover)
         onExited: Qt.callLater(root.syncHover)
     }
@@ -206,8 +201,40 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
         Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
+        Flickable {
+            id: pinsView
+            anchors.fill: parent
+            anchors.margins: root.dockPadding
+            contentWidth: Math.max(width, dockRow.implicitWidth)
+            contentHeight: Math.max(height, dockRow.implicitHeight)
+            readonly property bool crowded: root.vertical ? contentHeight > height : contentWidth > width
+            interactive: crowded
+            clip: crowded
+            flickableDirection: root.vertical ? Flickable.VerticalFlick : Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+        }
+
+        // Ordinary mouse wheels only produce vertical deltas, even over a
+        // horizontal dock. Touchpads can provide pixel deltas in either axis.
+        MouseArea {
+            anchors.fill: pinsView
+            enabled: pinsView.crowded
+            acceptedButtons: Qt.NoButton
+            onWheel: wheel => {
+                const axis = p => root.vertical ? (p.y || p.x) : (p.x || p.y)
+                const delta = axis(wheel.pixelDelta) || axis(wheel.angleDelta) / 120 * (root.iconCellSize + root.iconGap)
+                if (!delta) { wheel.accepted = false; return }
+                pinsView.cancelFlick()
+                if (root.vertical) {
+                    pinsView.contentY = Math.max(0, Math.min(pinsView.contentHeight - pinsView.height, pinsView.contentY - delta))
+                } else {
+                    pinsView.contentX = Math.max(0, Math.min(pinsView.contentWidth - pinsView.width, pinsView.contentX - delta))
+                }
+            }
+        }
         GridLayout {
             id: dockRow
+            parent: pinsView.contentItem
             anchors.centerIn: parent
             columns: root.vertical ? 1 : Math.max(1, dockIcons.count)
             rows: root.vertical ? Math.max(1, dockIcons.count) : 1
@@ -225,11 +252,7 @@ PanelWindow {
                     required property int index
                     property var entry: modelData
                     property bool dragged: false
-                    property bool hovered: {
-                        if (!dockMouse.containsMouse) return false
-                        var p = iconDelegate.mapFromItem(dockMouse, dockMouse.mouseX, dockMouse.mouseY)
-                        return p.x >= 0 && p.x < iconDelegate.width && p.y >= 0 && p.y < iconDelegate.height
-                    }
+                    readonly property bool hovered: iconMouse.containsMouse
                     z: iconMouse.drag.active ? 2 : 0
                     opacity: iconMouse.drag.active ? 0.8 : 1
                     property string iconName: String(entry.icon || "")
@@ -311,8 +334,11 @@ PanelWindow {
                     MouseArea {
                         id: iconMouse
                         anchors.fill: parent
-                        hoverEnabled: false
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        // A pin drag reorders it; viewport motion must not steal it.
+                        preventStealing: !root.launcherOnly
                         drag.target: root.launcherOnly ? null : iconDelegate
                         drag.axis: root.vertical ? Drag.YAxis : Drag.XAxis
                         drag.threshold: 8
