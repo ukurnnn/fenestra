@@ -26,3 +26,15 @@ The ordinary unit suite does not enable this capture. CI-style headless Sway
 checks are complementary: run the existing `test_*ipc.py` suite on its dedicated
 display. These checks do **not** establish physical GPU/scanout performance,
 hardware brightness behavior, or patched-compositor background refraction.
+
+## Integrated release check
+
+On the integrated shell at `9d59275`, all 48 cases passed on a private 1920×1080
+nested Niri output using Mesa llvmpipe (software). Each font-scale pair was checked
+for an actual change in the rendered Control Center, in addition to the QML state.
+Representative full-resolution captures, without crops or personal desktop content:
+
+- [Classic, dark, top, 100%](screenshots/polish/dark-classic-top-100.webp)
+- [Glass, dark, left, 100%](screenshots/polish/dark-glass-left-100.webp)
+- [Material, light, bottom, 150%](screenshots/polish/light-material-bottom-150.webp)
+- [Glass, light, right, 150%](screenshots/polish/light-glass-right-150.webp)
