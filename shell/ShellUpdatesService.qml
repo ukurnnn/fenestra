@@ -11,6 +11,7 @@ QtObject {
     property bool checking: false
     property double lastCheck: 0    // last successful response, in milliseconds
     property double lastAttempt: 0
+    property bool refreshWhenIdle: false
     property var snapshot: ({})
     property string errorCode: ""
     property var updateInfo: ({})
@@ -109,8 +110,18 @@ QtObject {
         if (!lastAttempt || Date.now() - lastAttempt >= (errorCode ? 60000 : 15 * 60000)) refresh()
     }
 
+    // A replacement process has no pendingOperation of its own. If the worker
+    // reopens this page before releasing its lock, replay its read-only check.
+    function resumeDeferredCheck() {
+        if (refreshWhenIdle && !updating && !checking && !probe.running) refresh()
+    }
+    onUpdatingChanged: if (!updating && refreshWhenIdle) Qt.callLater(root.resumeDeferredCheck)
+
     function refresh() {
-        if (disabled || checking || updating || probe.running) return
+        if (disabled) return
+        if (updating) { refreshWhenIdle = true; return }
+        if (checking || probe.running) return
+        refreshWhenIdle = false
         checking = true
         lastAttempt = Date.now()
         probe.running = true
@@ -192,6 +203,7 @@ QtObject {
                 root.errorCode = "helper"
             } finally {
                 root.checking = false
+                if (root.refreshWhenIdle) Qt.callLater(root.resumeDeferredCheck)
             }
         }
     }

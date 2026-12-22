@@ -15,7 +15,8 @@ HOOK = """
         const a = p.anchorSafeRect
         return {rect:[p.resolveX(), p.resolveY(), p.surfaceWidth, p.surfaceHeight],
                 safe:[a.x, a.y, a.x+a.width, a.y+a.height],
-                size:[p.width,p.height], dragging: p.gridTestPressed, grid: p.gridInstantiated ?? false}
+                size:[p.width,p.height], dragging: p.gridTestPressed,
+                resizing: p.gridTestResizing, grid: p.gridInstantiated ?? false}
     }
     IpcHandler {
         target: "widgetgridqa"
@@ -53,8 +54,9 @@ HOOK = """
             return JSON.stringify({edit:WidgetConfig.editMode, visible:WidgetConfig.gridVisible, snap:WidgetConfig.gridSnap,
                 step:WidgetConfig.gridSize, edge:BarConfig.position, dockEdge:DockConfig.effectivePosition, scale:FontConfig.scale,
                 savedPlacement: {clockPosition: WidgetConfig.clockPosition, clockX: WidgetConfig.clockX,
-                    clockY: WidgetConfig.clockY, statsPosition: WidgetConfig.statsPosition,
-                    statsX: WidgetConfig.statsX, statsY: WidgetConfig.statsY},
+                    clockY: WidgetConfig.clockY, clockScale: WidgetConfig.clockScale,
+                    statsPosition: WidgetConfig.statsPosition, statsX: WidgetConfig.statsX,
+                    statsY: WidgetConfig.statsY, statsScale: WidgetConfig.statsScale},
                 clock:rootShell.gridTestRead(clockPanel), stats:rootShell.gridTestRead(statsPanel)})
         }
     }
@@ -71,7 +73,9 @@ class WidgetGridInputTests(unittest.TestCase):
         display.inject(Path(fixture.shell), "    id: rootShell\n", HOOK)
         for name in ("ClockPanel", "StatsPanel"):
             path = Path(fixture.shell).parent / "widgets" / (name+".qml")
-            display.inject(path, "    id: root\n", "    readonly property bool gridTestPressed: placement.dragging\n")
+            display.inject(path, "    id: root\n",
+                           "    readonly property bool gridTestPressed: placement.dragging\n"
+                           "    readonly property bool gridTestResizing: placement.resizing\n")
         self.file = Path(fixture.shell).with_name("widget-config.json")
         self.file.write_bytes(self.file.with_suffix(".default.json").read_bytes())
 
@@ -146,6 +150,64 @@ class WidgetGridInputTests(unittest.TestCase):
                       "grid preferences flushed")
         return self.wait(lambda s: (s.get("visible"), s.get("snap"), s.get("step")) == desired,
                          "grid preferences applied")
+
+    def test_free_resize_keeps_the_opposite_corner_and_persists(self):
+        # Exercise the actual corner handles: on a manually placed plate, its
+        # opposite corner should stay put while dragging, and after reload.
+        def opposite(rect, corner):
+            x, y, w, h = rect
+            return [x + w if "l" in corner else x, y + h if "t" in corner else y]
+
+        with self.live.shell_session():
+            self.start()
+            self.qa("edit", "true")
+            for name in ("clock", "stats"):
+                for corner in ("tl", "tr", "bl", "br"):
+                    p = self.state()[name]
+                    x, y, w, h = p["rect"]
+                    left, top = "l" in corner, "t" in corner
+                    grip = (x + (9 if left else w - 9), y + (9 if top else h - 9))
+                    # Alternate growing/shrinking so every handle has room.
+                    d = 0.13 if corner in ("tl", "bl") else -0.13
+                    dest = (grip[0] + (-1 if left else 1) * w * d,
+                            grip[1] + (-1 if top else 1) * h * d)
+                    fixed = opposite(p["rect"], corner)
+                    before = self.persisted(self.state())
+                    self.event(name, "down", *grip)
+                    try:
+                        self.wait(lambda s: s[name]["resizing"], f"{name} {corner}: handle grabbed")
+                        self.event(name, "move", *dest)
+                        s = self.wait(lambda s: s[name]["rect"][2] != w, f"{name} {corner}: preview changed")
+                        rect = s[name]["rect"]
+                        self.assertTrue(self.near(opposite(rect, corner), fixed),
+                                        (name, corner, p["rect"], rect, fixed))
+                        self.assertEqual(self.file.read_bytes(), before, "resize previews are not saved")
+                    finally:
+                        self.event(name, "up", *dest)
+                    self.wait(lambda s: not s[name]["resizing"] and self.near(s[name]["rect"], rect),
+                              f"{name} {corner}: saved release position")
+            # A very wide card hits the left edge before its pointer reaches
+            # the top. Do not slide the stationary corner just to keep growing.
+            self.settings(False, False, 32)
+            self.drag("clock", (10, 15), (10, 15))
+            p = self.state()["clock"]["rect"]
+            fixed = opposite(p, "tl")
+            self.event("clock", "down", p[0] + 9, p[1] + 9)
+            try:
+                self.wait(lambda s: s["clock"]["resizing"], "edge: handle grabbed")
+                self.event("clock", "move", 1, 2)
+                state = self.wait(lambda s: s["clock"]["rect"][2] > p[2], "edge: resized")
+                after = state["clock"]["rect"]
+                self.assertLessEqual(abs(after[0]), 1, after)
+                self.assertTrue(self.near(opposite(after, "tl"), fixed), (after, fixed))
+            finally:
+                self.event("clock", "up", 1, 2)
+            self.wait(lambda s: not s["clock"]["resizing"], "edge: released")
+            wanted = {name: self.state()[name]["rect"] for name in ("clock", "stats")}
+            self.persisted(self.state())
+        with self.live.shell_session():
+            self.wait(lambda s: all(all(abs(a-b) <= 1 for a,b in zip(s[name]["rect"], wanted[name]))
+                                    for name in wanted), "resized placements survived restart")
 
     def test_drag_spacing_free_mode_edges_and_persistence(self):
         steps = (16, 24, 32, 48, 64)

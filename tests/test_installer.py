@@ -75,7 +75,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(list(self.home.iterdir()), [])
         self.assertIn('No unambiguous supported session detected', output)
         (self.bin / 'qs').unlink()
-        self.assertIn('missing qs|quickshell', self.install('--plain', '--check', succeeds=False))
+        self.assertIn('missing qs', self.install('--plain', '--check', succeeds=False))
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_check_uses_only_the_selected_session_and_never_opens_ipc(self):
@@ -126,6 +126,67 @@ class InstallerTests(unittest.TestCase):
             with self.subTest(package=package):
                 self.assertIn(package, output)
         self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_check_matches_actual_runtime_and_optional_inputs(self):
+        # A long-name-only install cannot service the shell's internal qs calls.
+        (self.bin / 'qs').rename(self.bin / 'quickshell')
+        self.assertIn('Only the long quickshell command', self.install('--check', succeeds=False))
+        (self.bin / 'quickshell').rename(self.bin / 'qs')
+        (self.bin / 'sudo').unlink()
+        for name in ('kitty', 'waypaper'):
+            self.stub(name, 'echo unexpected >> "$CALL_LOG"; exit 97')
+        out = self.install('--check')
+        self.assertIn('No readable Waypaper config.ini', out)
+        self.assertIn('missing sudo', out)
+        self.assertIn('missing curl', out)
+        self.assertIn('Session lock:', out)
+        self.assertEqual(list(self.home.iterdir()), [])
+        # The real backend reads saved config even without the GUI installed.
+        conf = self.target.parent / 'waypaper/config.ini'
+        conf.parent.mkdir(parents=True)
+        conf.write_text('[Settings]\nwallpaper=/private/example.png\n')
+        (self.bin / 'waypaper').unlink()
+        out = self.install('--check')
+        self.assertIn('config.ini is readable', out)
+        self.assertNotIn('/private/', out)
+
+    def test_unused_clis_and_greeter_are_not_dependencies_of_desktop_install(self):
+        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) exit 0;; *) exit 97;; esac')
+        out = self.install('--deps', '--dry-run', '--no-aur')
+        cmd, = [shlex.split(line.split('[dry]', 1)[1]) for line in out.splitlines() if '[dry]' in line]
+        self.assertTrue({'qt6-5compat', 'playerctl', 'waypaper', 'greetd'}.isdisjoint(cmd))
+        self.assertIn('curl', cmd)
+        self.assertIn('matugen', cmd)
+        self.assertIn('[GREETER] greetd', self.install('--print-deps'))
+
+    def test_existing_terminal_gets_a_selector_not_another_emulator(self):
+        self.stub('pacman', 'case "$1" in -Si) exit 0;; *) exit 97;; esac')
+        for name in ('ghostty', 'thunar', 'swayimg'):
+            self.stub(name, 'echo launched >> "$CALL_LOG"; exit 97')
+        out = self.install('--apps', '--dry-run')
+        self.assertIn('[dry] sudo pacman -S --needed xdg-terminal-exec', out)
+        self.assertNotIn('--needed kitty', out)
+        self.stub('xdg-terminal-exec', 'echo launched >> "$CALL_LOG"; exit 97')
+        self.assertNotIn('[dry] sudo', self.install('--apps', '--dry-run'))
+
+    def test_unavailable_sync_databases_are_not_treated_as_aur_packages(self):
+        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) echo "repository unavailable" >&2; exit 1;; *) echo bad >> "$CALL_LOG"; exit 97;; esac')
+        self.stub('yay', 'echo bad >> "$CALL_LOG"; exit 97')
+        out = self.install('--deps', '--copy', '--yes', succeeds=False)
+        self.assertIn('not falling back to the AUR', out)
+        self.assertIn('repository unavailable', out)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_healthy_repo_queries_keep_real_aur_only_tools_separate(self):
+        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) [ "$2" != headsetcontrol ];; *) exit 97;; esac')
+        self.stub('yay', 'echo bad >> "$CALL_LOG"; exit 97')
+        out = self.install('--deps', '--dry-run', '--yes')
+        commands = [shlex.split(line.split('[dry]', 1)[1]) for line in out.splitlines() if '[dry]' in line]
+        aur, = [args for args in commands if args[0] == 'yay']
+        self.assertEqual(aur, ['yay', '-S', '--needed', 'headsetcontrol'])
+        repo, = [args for args in commands if 'pacman' in args]
+        self.assertIn('qt6-base', repo)
+        self.assertNotIn('headsetcontrol', repo)
 
     def test_batch_requires_an_action_and_rejects_bad_arguments(self):
         for args in ((), ('--yes',), ('--copy', '--link'), ('--copy', '--update'),

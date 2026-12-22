@@ -28,11 +28,11 @@
 
 ---
 
-## Fenestra 0.2.0
+## Fenestra 0.3.0
 
 [Latest release](https://github.com/ukurnnn/fenestra/releases/latest) · [Changelog](CHANGELOG.md) · [Update and rollback, keyboard commands, audit and roadmap](docs/FENESTRA-2.md)
 
-The 0.2.0 release incorporates the completed Fenestra 2.0 roadmap milestone; the release number follows the existing 0.1.0 tag.
+Arrange the desktop clock and resource widget on an optional snap grid, even along the bar and dock edges. Layout Studio now shows placement on the selected monitor. Capture Hub keeps the last successful result when you cancel a selection.
 
 ## 📸 Gallery
 
@@ -158,7 +158,7 @@ Already installed? For a copied default configuration, open **Control Center →
 On Arch, Bluetooth needs both `bluez-utils` (the `bluetoothctl` client) and `bluez` (the daemon).
 Fenestra does not enable Bluetooth or switch audio servers. The native mixer uses PipeWire audio devices; missing `wpctl` (WirePlumber) or `pactl` (libpulse) is a separate issue. The installer preserves an existing PulseAudio server or PipeWire session manager.
 
-For a fresh desktop, `./install.sh --apps --dry-run` previews **kitty** (terminal), **Thunar** (files) and **swayimg** (images). Run `./install.sh --apps` to install only roles without an existing app; no browser is added or desktop defaults set. This bundle is separate from `--deps`, `--all`, and shell updates. See the [dependency and service checklist](docs/DIAGNOSTICS.md#desktop-dependencies).
+For a fresh desktop, `./install.sh --apps --dry-run` previews **kitty** (terminal), **Thunar** (files) and **swayimg** (images). Run `./install.sh --apps` to fill missing roles. For an existing terminal without a direct Pacman-updater launcher, it offers `xdg-terminal-exec` instead of installing another emulator. No browser is added or desktop defaults set. This bundle is separate from `--deps`, `--all`, and shell updates. See the [dependency and service checklist](docs/DIAGNOSTICS.md#desktop-dependencies).
 
 </details>
 

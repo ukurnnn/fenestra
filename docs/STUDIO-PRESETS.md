@@ -10,4 +10,4 @@ Version 1 recipes store a style (Glass, Classic, Material UI), a supported UI fo
 
 **Widgets** has independent clock and statistics size controls. Use the slider, the **− / +** buttons in 5-point steps, or **100%** to reset just that widget. **Edit widgets** enables dragging, snapping and corner resizing on the desktop, including in the minimal styles. **Reset positions** moves the widgets without changing their scales.
 
-The requested size is saved independently of the size that fits each output. Clock and statistics avoid the selected bar edge and any enabled dock; on small outputs they shrink to available space. Moving or resizing in a preview does not rewrite the widget file at every pointer motion.
+Corner presets keep the widget clear of the bar and dock. Manually placed widgets can use the whole output: drag a resize handle to change its size while the opposite corner stays put, even at the screen edge. Placement and size are saved together on release. On a smaller output, the displayed size is limited to the available space without changing the saved preference.

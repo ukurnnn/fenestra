@@ -103,7 +103,7 @@ Item {
     }
     readonly property bool dnd: manualDnd || scheduleActive || focusReason !== "" || AutomationService.quiet
 
-    readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
+    readonly property string repoDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, ""))
     readonly property string configHome: {
         var xdg = Quickshell.env("XDG_CONFIG_HOME")
         return (xdg && xdg !== "") ? xdg : (Quickshell.env("HOME") + "/.config")

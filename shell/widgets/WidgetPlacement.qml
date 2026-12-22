@@ -37,9 +37,12 @@ QtObject {
     property point press: Qt.point(0, 0)
     property point origin: Qt.point(0, 0)
     property point preview: Qt.point(0, 0)
+    readonly property bool freeResize: resizing && anchor === "custom"
     readonly property real x: Geometry.clamp(dragging && moved ? preview.x
+        : freeResize ? fixedCorner.x - (corner.includes("l") ? surfaceWidth : 0)
         : anchor === "custom" ? normX * outputWidth : anchor.endsWith("left") ? bounds.x : maxX, bounds.x, maxX)
     readonly property real y: Geometry.clamp(dragging && moved ? preview.y
+        : freeResize ? fixedCorner.y - (corner.includes("t") ? surfaceHeight : 0)
         : anchor === "custom" ? normY * outputHeight : anchor.startsWith("top") ? bounds.y : maxY, bounds.y, maxY)
 
     function beginDrag(mx, my) {
@@ -72,9 +75,12 @@ QtObject {
     property real resizePreview: 1
     property real resizeStartScale: 1
     property string corner: ""
+    property point fixedCorner: Qt.point(0, 0)
     function beginResize(handle, mx, my) {
         if (dragging) return
         corner = handle
+        fixedCorner = Qt.point(x + (handle.includes("l") ? surfaceWidth : 0),
+                               y + (handle.includes("t") ? surfaceHeight : 0))
         press = Qt.point(mx, my)
         resizeStartScale = effectiveScale
         resizePreview = requestedScale
@@ -87,12 +93,28 @@ QtObject {
         const horizontal = corner.includes("r") ? dx : -dx
         const vertical = corner.includes("b") ? dy : -dy
         const change = (horizontal / baseWidth + vertical / baseHeight) / 2
-        resizePreview = Math.max(0.7, Math.min(1.8, fitScale, resizeStartScale + change))
+        // An anchored preset keeps its configured corner. For a manually
+        // placed card the opposite handle stays fixed, even at output edges.
+        let limit = fitScale
+        if (freeResize) {
+            const roomX = corner.includes("l") ? fixedCorner.x - bounds.x : bounds.x + bounds.width - fixedCorner.x
+            const roomY = corner.includes("t") ? fixedCorner.y - bounds.y : bounds.y + bounds.height - fixedCorner.y
+            // Integer-rounded surface dimensions must not shrink a card just
+            // because its existing scale is a fraction wider than room/base.
+            limit = Math.max(resizeStartScale, Math.min(limit, roomX / baseWidth, roomY / baseHeight))
+        }
+        resizePreview = Math.max(0.7, Math.min(1.8, limit, resizeStartScale + change))
     }
     function endResize() {
         if (!resizing) return
         if (resizePreview !== requestedScale) {
-            if (clock) WidgetConfig.setClockScale(resizePreview)
+            if (freeResize && outputWidth > 0 && outputHeight > 0) {
+                // Commit scale and origin in one write; a cancelled gesture
+                // leaves both in-memory preferences and the disk untouched.
+                const nx = x / outputWidth, ny = y / outputHeight
+                WidgetConfig.previewScale(kind, resizePreview)
+                WidgetConfig.setCustomPosition(kind, nx, ny)
+            } else if (clock) WidgetConfig.setClockScale(resizePreview)
             else WidgetConfig.setStatsScale(resizePreview)
         }
         resizing = false

@@ -1,4 +1,5 @@
 import os
+import fcntl
 import hashlib
 import io
 import shutil
@@ -145,6 +146,48 @@ UI_HOOK = '''
 
 @unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires isolated Wayland and qs")
 class UpdateUiTests(unittest.TestCase):
+    def test_reopened_page_checks_once_after_old_workers_lock_clears(self):
+        shell = display.BarEdgesTests("runTest")
+        self.addCleanup(shell.doCleanups)
+        shell.setUp()
+        shell.env.pop("FENESTRA_NO_SHELL_UPDATE_CHECK", None)
+        target = Path(shell.shell).parent
+        revision = "a" * 40
+        (target / ".fenestra-revision").write_text(revision + "\n")
+        checks = Path(shell.env["HOME"]) / "checks"
+        snapshot = {"status": "current", "installed": revision, "remote": revision,
+                    "installed_release": "v0.2.0", "remote_release": "v0.2.0"}
+        # Keep the checker's module definitions: the real updater imports its
+        # revision parser. Replace only the command-line network probe.
+        checker = target / "tools/shell_updates.py"
+        entry = 'if __name__ == "__main__":'
+        self.assertIn(entry, checker.read_text())
+        checker.write_text(checker.read_text().split(entry)[0] + entry + "\n" +
+            "    with Path(" + repr(str(checks)) + ").open('a') as trace: trace.write('check' + chr(10))\n" +
+            "    print(json.dumps(" + repr(snapshot) + "))\n")
+        display.inject(Path(shell.shell), "    id: rootShell\n", UI_HOOK)
+        def state(): return json.loads(shell.call("state", target="updateqa"))
+        record = Path(shell.env["XDG_STATE_HOME"]) / "fenestra/shell-update.json"
+        record.parent.mkdir(parents=True, exist_ok=True)
+        operation = {"phase": "starting", "operation": "1234567890123", "error": ""}
+        up.write_record(record, operation)
+        # Match the real worker: it still owns the config lock when the new
+        # Quickshell starts. Only the transport of the read-only check is stubbed.
+        with up.lock_path(target).open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            with shell.shell_session():
+                shell.call("open", "power", target="controlcenter")
+                display.until(state, lambda s: s["updating"], "old worker lock observed")
+                shell.call("open", "shellupdates", target="controlcenter")
+                display.until(state, lambda s: s["page"] == "shellupdates" and
+                              bool(s["header"]), "update view mounted while worker is busy")
+                self.assertFalse(checks.exists())
+                up.write_record(record, dict(operation, phase="done"))
+                fcntl.flock(lock, fcntl.LOCK_UN)
+                display.until(state, lambda s: s["phase"] == "done" and not s["updating"] and
+                              "v0.2.0" in s["header"], "automatic post-restart revision check")
+                self.assertEqual(checks.read_text().splitlines(), ["check"])
+
     def test_confirmation_and_detached_worker_arguments(self):
         shell = display.BarEdgesTests("runTest")
         self.addCleanup(shell.doCleanups)

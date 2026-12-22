@@ -6,6 +6,10 @@ The original Fenestra 2.0 preview was based on `codex/fenestra-next` at `d181c55
 
 The Fenestra updates page has separate Check, Update and Roll back actions. A confirmed update of a copied default config downloads the reviewed master commit, checks the local code, stages it, preserves current settings and restarts Quickshell. It tests the new shell through IPC and restores the previous copy if startup fails. This does not update the compositor or system packages. The UI disables self-update for linked/custom configs, unknown revisions or unsupported atomic exchange tools.
 
+The version beside **Fenestra** names the exact release when its tag can be matched to the installed commit. A label such as `v0.3.0 · build` is the bundled base version, not an exact match; this is also the fallback when the tag cannot be checked offline. Only commit comparison can mark an update as available, never the version label.
+
+**One-time recovery for early post-v0.2.0 copies.** Builds from `d066540` through `178154c` could treat the shipped `release-version.json` as a user setting, or omit it during a fresh copy. A stock copy may report a settings conflict or a modified code file and keep showing the same update. Do not delete the file or your profiles. Stop the installed Fenestra instance (finish any active capture first), run `./install.sh --update` from a clean, up-to-date checkout as described below, and restart Fenestra. This preserves settings and creates a recovery directory. The old updater cannot patch itself before staging; this terminal step is only needed for affected copies. Linked installations update in their source checkout with Git.
+
 If a failed or interrupted update leaves the shell unavailable, use a separate checkout with `shell/tools/maintenance.py`. The recovery directory is recorded in `${XDG_STATE_HOME:-$HOME/.local/state}/fenestra/shell-update.json` (the `recovery.name` field), and displayed in the updates page. Stop only the Fenestra instance and use the recorded name in the rollback command below. Do not delete the recovery directory until the new shell works.
 
 

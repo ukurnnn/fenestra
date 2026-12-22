@@ -31,10 +31,14 @@ class LauncherRoadmapTest(unittest.TestCase):
             (bindir / "sh").write_text(
                 "#!/bin/sh\ncase \"$4\" in old-query) /bin/sleep .45; printf '/fixture/old result\\0';; "
                 "new-query) printf '/fixture/new result\\0';; *) exit 1;; esac\n")
+            # Start with a genuinely empty, watched application directory, not host .desktop files.
+            (home / "data/applications").mkdir(parents=True)
+            (home / "empty-share").mkdir()
             display = str(Path(os.environ["XDG_RUNTIME_DIR"]) / os.environ["WAYLAND_DISPLAY"])
             env = dict(HOME=tmp, PATH=str(bindir), LANG="C.UTF-8", XDG_CONFIG_HOME=str(home / "config"),
                        XDG_CACHE_HOME=str(home / "cache"), XDG_STATE_HOME=str(home / "state"),
-                       XDG_DATA_HOME=str(home / "data"), XDG_RUNTIME_DIR=tmp, QT_QPA_PLATFORM="wayland", QT_QUICK_BACKEND="software",
+                       XDG_DATA_HOME=str(home / "data"), XDG_DATA_DIRS=str(home / "empty-share"),
+                       XDG_RUNTIME_DIR=tmp, QT_QPA_PLATFORM="wayland", QT_QUICK_BACKEND="software",
                        XDG_CURRENT_DESKTOP="niri", WAYLAND_DISPLAY=display, NIRI_SOCKET=tmp+"/absent",
                        DBUS_SESSION_BUS_ADDRESS="unix:path="+tmp+"/absent", NO_COLOR="1")
             result = subprocess.run([shutil.which("qs"), "-p", str(script)], env=env, cwd=home, stdout=subprocess.PIPE,
@@ -42,7 +46,7 @@ class LauncherRoadmapTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertNotIn("LAUNCHER_CHECK_FAILED", result.stdout)
             self.assertNotIn("TypeError", result.stdout)
-            self.assertIn("LAUNCHER_CHECKS 18", result.stdout)
+            self.assertIn("LAUNCHER_CHECKS 20", result.stdout)
 
 
 if __name__ == "__main__":

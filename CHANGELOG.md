@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+- [Layout Studio](docs/FENESTRA-NEXT.md#whats-included) shows the selected output and lets you arrange the desktop clock and resource widget across its full area, including bar and dock zones. Grid guides and snapping can be enabled separately; changing the grid does not move existing widgets. ([#34](https://github.com/ukurnnn/fenestra/pull/34))
+
+### Changed
+- Bar popups follow their invoking output and edge; the side rails respect module order. Desktop clocks and resource meters have clearer faces and readouts. ([#33](https://github.com/ukurnnn/fenestra/pull/33))
+- [Capture Hub](docs/CAPTURE-AUDIO.md#capture) keeps the last successful screenshot or recording when a selection is canceled or a capture fails. Bluetooth and audio diagnostics distinguish missing tools from unavailable services or devices. The installer offers optional starter apps for missing desktop roles via `--apps`. ([#34](https://github.com/ukurnnn/fenestra/pull/34))
+- The README now shows real desktop captures in its gallery and banner. ([#33](https://github.com/ukurnnn/fenestra/pull/33), [#36](https://github.com/ukurnnn/fenestra/pull/36))
+
+### Fixed
+- Updating a copied installation no longer treats bundled release metadata as a settings conflict. The Updates page displays release names when known; actual updates still compare installed and upstream commits. ([#33](https://github.com/ukurnnn/fenestra/pull/33), [#35](https://github.com/ukurnnn/fenestra/pull/35))
+- Resize handles on manually positioned widgets now keep the opposite corner fixed and preserve placement on restart.
+- Exporting settings and themes, launching helpers and loading packaged defaults now work from checkout paths containing spaces, `%` or `#`.
+- A revision check requested while an update finishes is replayed automatically after its lock is released.
+- Arch dependency resolution stops safely if repository metadata cannot resolve core packages, instead of treating them as AUR candidates; diagnostic and starter-app checks also distinguish runtime requirements from optional tools.
+- Stop polling an empty desktop application catalog after the bounded startup retry budget, while still accepting applications added later.
+
 ## [0.2.0] - 2026-12-22
 
 ### Highlights
@@ -53,6 +71,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unit tests for `shell/tools/settings-backup.py` (`python3 -m unittest discover -s tests -v`), run in CI.
 - Issue and pull request templates, `SECURITY.md`, this changelog.
 
-[Unreleased]: https://github.com/ukurnnn/fenestra/compare/v0.2.0...master
+[Unreleased]: https://github.com/ukurnnn/fenestra/compare/v0.3.0...master
+[0.3.0]: https://github.com/ukurnnn/fenestra/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ukurnnn/fenestra/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ukurnnn/fenestra/releases/tag/v0.1.0
