@@ -14,7 +14,7 @@
 
 - Do not modify `AppLauncher.qml`, `usage.default.json`, `usage.json`, `bar-config.json`, `ui-style.json`, `dock-config.json`, `dock-config.default.json`, any backup file, niri config, or `CCDockPage.qml`.
 - Keep `DockConfig` schema version 1 and the `enabled` compatibility field; keep `qmldir` registrations unchanged.
-- Local delivery only via `git merge --ff-only` into `/home/zrtt/.config/quickshell`; **no push**.
+- Local delivery only via `git merge --ff-only` into `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`; **no push**.
 - Verification baseline: full-tree `qmllint` exit 0, 0 errors, ≤957 warnings.
 
 ## Review Focus
@@ -79,7 +79,7 @@ git commit -m "fix(dock): filter helper apps from the pin list"
 
 **Interfaces:**
 - Consumes: Task 1 commit on `feature/obsidian-glass-refine`.
-- Produces: live `/home/zrtt/.config/quickshell` fast-forwarded to that commit, no push.
+- Produces: live `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell` fast-forwarded to that commit, no push.
 
 - [ ] **Step 1: Record runtime state**
 
@@ -88,7 +88,7 @@ Expected: hashes stay unchanged across delivery.
 
 - [ ] **Step 2: Fast-forward live checkout**
 
-Run: `git -C /home/zrtt/.config/quickshell merge --ff-only feature/obsidian-glass-refine`
+Run: `git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" merge --ff-only feature/obsidian-glass-refine`
 Expected: fast-forward to Task 1 HEAD; no push.
 
 - [ ] **Step 3: Verify parity and safety**

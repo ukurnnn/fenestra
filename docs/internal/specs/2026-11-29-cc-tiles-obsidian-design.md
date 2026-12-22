@@ -33,4 +33,4 @@ Rebuild the Control Center tile system from a clean revert of `681a262`, then ad
 
 ## Verification standard
 
-After every commit: run the relevant structural/behavioral test, `qmllint` touched QML, restart `qs -p /home/zrtt/.config/quickshell`, open the affected page/element, check `qs log` for new binding-loop/anchor/implicitWidth errors, and take `grim` screenshots where a visual change is involved. If a commit breaks the shell, revert that commit and redo it cleanly.
+After every commit: run the relevant structural/behavioral test, `qmllint` touched QML, restart `qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"`, open the affected page/element, check `qs log` for new binding-loop/anchor/implicitWidth errors, and take `grim` screenshots where a visual change is involved. If a commit breaks the shell, revert that commit and redo it cleanly.

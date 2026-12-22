@@ -45,7 +45,7 @@
 from pathlib import Path
 import sys
 
-root = Path("/home/zrtt/.local/share/opencode/worktree/53e64a/obsidian-glass")
+root = Path.cwd()  # Run this check from the root of the worktree under test.
 g = (root / "GlassSurface.qml").read_text()
 glow = g[g.index("// 3. Soft top highlight"):g.index("// 1 px top inset rim")]
 rim = g[g.index("// 1 px top inset rim"):g.index("// 4. Clipped diagonal sheen")]
@@ -183,7 +183,7 @@ Expected: `ALIVE_BEFORE=yes ALIVE_AFTER=yes IPC_EXIT=0`, `BAR_STYLE=islands`; se
 - [ ] **Step 3: Fast-forward the live config**
 
 ```bash
-git -C /home/zrtt/.config/quickshell merge --ff-only feature/obsidian-glass-refine
+git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" merge --ff-only feature/obsidian-glass-refine
 ```
 
 Expected: fast-forward to the new branch tip, no conflicts, no push.
@@ -191,10 +191,10 @@ Expected: fast-forward to the new branch tip, no conflicts, no push.
 - [ ] **Step 4: Confirm live sync and clean tree**
 
 ```bash
-cmp -s /home/zrtt/.config/quickshell/GlassSurface.qml GlassSurface.qml && echo GLASSSURFACE_MATCH=yes
-cmp -s /home/zrtt/.config/quickshell/NotificationCenter.qml NotificationCenter.qml && echo NOTIFICATIONCENTER_MATCH=yes
-printf 'LIVE_HEAD=%s WORKTREE_HEAD=%s\n' "$(git -C /home/zrtt/.config/quickshell rev-parse --short HEAD)" "$(git rev-parse --short HEAD)"
-git -C /home/zrtt/.config/quickshell status --short
+cmp -s "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/GlassSurface.qml" GlassSurface.qml && echo GLASSSURFACE_MATCH=yes
+cmp -s "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/NotificationCenter.qml" NotificationCenter.qml && echo NOTIFICATIONCENTER_MATCH=yes
+printf 'LIVE_HEAD=%s WORKTREE_HEAD=%s\n' "$(git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" rev-parse --short HEAD)" "$(git rev-parse --short HEAD)"
+git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" status --short
 ```
 Expected: both `*_MATCH=yes`, identical short HEADs, status shows only the known untracked ui-style backups.
 

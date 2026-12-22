@@ -13,7 +13,7 @@
 ## Global Constraints
 - Do not modify `AppLauncher.qml`, `usage.default.json`, `usage.json`, `bar-config.json`, `ui-style.json`, `dock-config.default.json`, any backup file, niri config, or `qmldir`.
 - Keep dock config schema v1, the `enabled` compatibility field, and the all-apps list behavior from the previous change.
-- Local delivery only via `git merge --ff-only` into `/home/zrtt/.config/quickshell`; no push.
+- Local delivery only via `git merge --ff-only` into `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`; no push.
 - Verification baseline: `qmllint` exit 0, 0 errors, ≤957 warnings.
 
 ## Review Focus
@@ -64,6 +64,6 @@
 ### Task 4: Local delivery and final verification
 
 - [ ] **Step 1** Record hashes of `ui-style.json`, `dock-config.json`, backups, and `dock-config.default.json` in the live checkout.
-- [ ] **Step 2** Fast-forward `/home/zrtt/.config/quickshell` from the previous head; no push.
+- [ ] **Step 2** Fast-forward `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell` from the previous head; no push.
 - [ ] **Step 3** Verify byte parity of all changed QML files, unchanged runtime hashes, clean live status except pre-existing untracked runtime files.
 - [ ] **Step 4** Fresh whole-branch review; fix Critical/Important by RED→GREEN, defer minors; record evidence in the ledger.

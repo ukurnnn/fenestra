@@ -67,7 +67,7 @@ verify each item with `qmllint` and a running `qs` before committing.
 ## Verification per item
 
 Write failing assertion → run it red → minimal fix → run green →
-`qmllint` touched QML files → restart `qs -p /home/zrtt/.config/quickshell`,
+`qmllint` touched QML files → restart `qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"`,
 check `qs log` for errors and take a screenshot/pixel check → commit.
 
 ## Left to the builder

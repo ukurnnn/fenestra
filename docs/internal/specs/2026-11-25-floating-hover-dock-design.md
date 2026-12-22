@@ -29,7 +29,7 @@ The user wants the **dock window only** to become floating and to stop taking up
 - Work in the existing Quickshell config style: `PanelWindow`, `Region` mask, `MouseArea { hoverEnabled: true }`, `Timer`, and animation behaviors as used by `Osd.qml`.
 - Dock contents remain the resolved pinned applications; with no pins there is nothing to draw, and the settings page keeps an explanatory hint.
 - Control-center page `contentCount("dock")`, the `activateFocused` mapping, and `CCDockPage.qml` must stay consistent after the enable switch is removed.
-- Local delivery only via fast-forward merge into `/home/zrtt/.config/quickshell`; no push; `ui-style.json` and pre-existing `*.bak-*` files untouched.
+- Local delivery only via fast-forward merge into `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`; no push; `ui-style.json` and pre-existing `*.bak-*` files untouched.
 - The earlier spec `2026-11-25-bar-frames-and-dock-design.md` said "no autohide" — this spec supersedes that part.
 
 ## Approaches

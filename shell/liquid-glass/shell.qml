@@ -8,7 +8,7 @@ import "components"
 ShellRoot {
     id: root
 
-    // Укажите путь к вашим обоям (например "/home/user/Pictures/wall.jpg"),
+    // Укажите путь к вашим обоям (например Quickshell.env("HOME") + "/Pictures/wall.jpg"),
     // чтобы бар напрямую преломлял обои без плагинов композитора.
     // Если оставить "" — бар работает поверх системного блюра Hyprland/Niri.
     property string wallpaperPath: ""
