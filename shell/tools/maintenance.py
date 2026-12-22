@@ -159,7 +159,7 @@ def safe():
         env = dict(os.environ, XDG_CONFIG_HOME=str(root / "config"),
                    XDG_CACHE_HOME=str(root / "cache"), XDG_STATE_HOME=str(root / "state"),
                    XDG_DATA_HOME=str(root / "data"), FENESTRA_NIRI_GLASS="0",
-                   FENESTRA_NO_EXTENSIONS="1", FENESTRA_NO_SHELL_UPDATE_CHECK="1",
+                   FENESTRA_NO_EXTENSIONS="1", FENESTRA_NO_AUTOMATION="1", FENESTRA_NO_SHELL_UPDATE_CHECK="1",
                    QT_QUICK_BACKEND="software")
         return subprocess.run(["qs", "-p", shell / "shell.qml"], env=env).returncode
 

@@ -164,6 +164,7 @@ PanelWindow {
         { page: "capture", label: I18n.t("Захват", "Capture"), kw: "screenshot screen recording video скриншот запись захват предпросмотр" },
         { page: "profiles", label: I18n.t("Профили и сессии", "Profiles & sessions"), kw: "profiles session work gaming night battery profile backup restore профили сессии раскладка окна" },
         { page: "extensions", label: I18n.t("Расширения", "Extensions"), kw: "extensions add-ons manifest shortcuts расширения ярлыки манифест" },
+        { page: "automation", label: I18n.t("Автоматизация", "Automation"), kw: "automation rules scenarios triggers workflows правила сценарии автоматизация триггеры" },
         { page: "diagnostics", label: I18n.t("Диагностика", "Diagnostics"), kw: "diagnostics doctor recovery safe mode ошибки диагностика безопасный режим" },
         { page: "general", label: I18n.t("Общие настройки", "General settings"), kw: "система общие информация" },
         { page: "general", label: I18n.t("Скриншоты и запись", "Screenshots and recording"), kw: "папка скриншотов запись экрана screenshot" },
@@ -395,6 +396,7 @@ PanelWindow {
         { id: "capture", file: "CCCapturePage.qml", icon: "󰄀", label: I18n.t("Захват", "Capture"), parentId: "general" },
         { id: "profiles", file: "CCProfilesPage.qml", icon: "󰉢", label: I18n.t("Профили и сессии", "Profiles & sessions"), parentId: "general" },
         { id: "extensions", file: "CCExtensionsPage.qml", icon: "󰏗", label: I18n.t("Расширения", "Extensions"), parentId: "general" },
+        { id: "automation", file: "CCAutomationPage.qml", icon: "󰒓", label: I18n.t("Автоматизация", "Automation"), parentId: "general" },
         { id: "diagnostics", file: "CCDiagnosticsPage.qml", icon: "󰒓", label: I18n.t("Диагностика", "Diagnostics"), parentId: "general" }
     ]
 

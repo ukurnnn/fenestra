@@ -65,4 +65,5 @@ WorkspaceStyleSample 1.0 WorkspaceStyleSample.qml
 BarSideRail 1.0 BarSideRail.qml
 
 singleton ExtensionService 1.0 ExtensionService.qml
+singleton AutomationService 1.0 AutomationService.qml
 ProfileDockRules 1.0 ProfileDockRules.qml

@@ -88,7 +88,7 @@ class OverlayIpcTests(unittest.TestCase):
                     state(False, True)
                     call("launcher", "toggle")
                     state(True, False)
-                    for page in ("bluetooth", "network", "colors", "fonts", "studio", "power", "updates", "shellupdates", "capture", "profiles", "extensions", "diagnostics", "general"):
+                    for page in ("bluetooth", "network", "colors", "fonts", "studio", "power", "updates", "shellupdates", "capture", "profiles", "extensions", "automation", "diagnostics", "general"):
                         call("controlcenter", "open", page)
                         self.assertEqual(call("controlcenter", "current"), page)
                     call("controlcenter", "open", "unknown")
@@ -155,6 +155,7 @@ class OverlayIpcTests(unittest.TestCase):
                             ("material", ": dnd", "notifications"),
                             ("classic", ": updates", "updates"),
                             ("classic", ": fenestra updates", "shellupdates"),
+                            ("classic", ": automation", "automation"),
                         ):
                             call("style", "set", style_name)
                             self.assertEqual(call("style", "current"), style_name)

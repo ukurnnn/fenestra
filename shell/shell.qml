@@ -1152,6 +1152,7 @@ ShellRoot {
 
     ClockPanel { id: clockPanel }
     StatsPanel { id: statsPanel }
+    ExtensionWidgetPanel { id: extensionWidgetPanel; screen: clockPanel.screen ?? NiriService.focusedScreen }
 
     PowerMenu {
         id: powerMenu
