@@ -12,10 +12,23 @@ import test_bar_edges_ipc as display
 # documented CAVA ASCII frames to the same Process pipe that Fenestra uses.
 CAVA = '''#!/usr/bin/env python3
 from pathlib import Path
-import time
+import os, signal, time
 home = Path.home()
+pid = os.getpid()
+def stop(signum, frame):
+    if (home / "slow-exit").exists():
+        (home / f"stopping-{pid}").touch()
+        until = time.monotonic() + 8
+        while not (home / f"release-{pid}").exists() and time.monotonic() < until:
+            time.sleep(.01)
+    raise SystemExit(0)
+signal.signal(signal.SIGTERM, stop)
+with (home / "cava-starts").open("a") as started:
+    print(pid, file=started)
 i = 0
 while True:
+    if (home / "ordinary-exit").exists():
+        raise SystemExit(45)
     mode = (home / "cava-mode").read_text().strip()
     if mode == "moving":
         levels = [((i * 43 + n * 17) % 224) + 32 for n in range(9)]
@@ -49,14 +62,14 @@ COUNTERS = """
     property string qaRed: ""
     function qaCava() {
         return {ticks:qaTicks, paints:qaPaints, frames:qaFrames, reader:cavaProc.running,
-                tool:toolAvailable, red:qaRed, target:bars[0], levels:Array.from(smoothed), peaks:Array.from(peaks)}
+                tool:toolAvailable, active:active, pid:cavaProc.processId, red:qaRed, target:bars[0], levels:Array.from(smoothed), peaks:Array.from(peaks)}
     }
 """
 
 
 @unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires a private Wayland display")
 class CavaIdleTests(unittest.TestCase):
-    def test_idle_plateau_decay_music_and_resume(self):
+    def fixture(self):
         shell = display.BarEdgesTests()
         self.addCleanup(shell.doCleanups)
         shell.setUp()  # rejects a real session bus or login display
@@ -90,6 +103,11 @@ class CavaIdleTests(unittest.TestCase):
 
         def state():
             return json.loads(call("state"))
+
+        return shell, home, call, state, set_mode
+
+    def test_idle_plateau_decay_music_and_resume(self):
+        shell, home, call, state, set_mode = self.fixture()
 
         def sample(label):
             a = state()
@@ -156,3 +174,42 @@ class CavaIdleTests(unittest.TestCase):
         self.assertGreaterEqual(moving["paints"], min(moving["frames"], moving["ticks"]) * .5, samples)
         for phase in (stopped, hidden):
             self.assertEqual(phase, {"ticks": 0, "frames": 0, "paints": 0}, samples)
+
+    def test_resume_while_previous_reader_is_stopping(self):
+        shell, home, call, state, set_mode = self.fixture()
+        set_mode("192")
+        with shell.shell_session():
+            call("playback", "true")
+            display.until(state, lambda s: s["reader"] and s["frames"] > 4, "started initial reader")
+            for toggle in ("playback", "panel"):
+                before = state()
+                pid = before["pid"]
+                self.assertGreater(pid, 0)
+                # The child has received TERM but will not exit until the test
+                # explicitly releases it. There must be no second user action.
+                hold = home / "slow-exit"
+                release = home / f"release-{pid}"
+                hold.touch()
+                try:
+                    call(toggle, "false")
+                    display.until((home / f"stopping-{pid}").exists, bool, f"{toggle}: received TERM")
+                    call(toggle, "true")
+                    waiting = display.until(state, lambda s: s["active"], f"{toggle}: requested again")
+                    self.assertEqual(waiting["pid"], pid)
+                finally:
+                    release.touch()
+                    hold.unlink(missing_ok=True)
+                def recovered(s):
+                    return (s["reader"] and s["pid"] > 0 and s["pid"] != pid
+                            and s["frames"] > waiting["frames"] + 4 and s["levels"][0] > .55)
+                display.until(state, recovered, f"{toggle}: replacement reader and new frames")
+
+            # Unexpected termination (e.g. unavailable input backend) must
+            # not spin up a new CAVA process every time it exits.
+            starts = (home / "cava-starts").read_text().splitlines()
+            self.assertEqual(len(starts), 3)
+            (home / "ordinary-exit").touch()
+            display.until(state, lambda s: not s["reader"], "ordinary exit")
+            time.sleep(.4)
+            self.assertFalse(state()["reader"])
+            self.assertEqual((home / "cava-starts").read_text().splitlines(), starts)

@@ -21,6 +21,7 @@ Item {
 
     readonly property bool requested: active && toolAvailable
     property bool animating: false
+    property bool stoppingReader: false
     property string lastFrame: ""
 
     function resetEnvelope() {
@@ -36,10 +37,13 @@ Item {
     }
     function updateReader() {
         if (!requested) {
-            if (cavaProc.running) cavaProc.running = false
+            if (cavaProc.running && !stoppingReader) {
+                stoppingReader = true
+                cavaProc.running = false
+            }
             return
         }
-        if (!cavaProc.running && !writeCfg.running) writeCfg.running = true
+        if (!stoppingReader && !cavaProc.running && !writeCfg.running) writeCfg.running = true
     }
     // Moving modules between parents can toggle visibility more than once in
     // one layout pass. Only the final visible/playing state owns the reader.
@@ -113,7 +117,15 @@ Item {
         command: ["cava", "-p", "/tmp/qs-cava/cava.ini"]
         running: false
 
-        onExited: root.resetEnvelope()
+        onExited: {
+            const stoppedByUs = root.stoppingReader
+            root.stoppingReader = false
+            root.resetEnvelope()
+            // SIGTERM is asynchronous. A play/show request may already have
+            // arrived while the outgoing process still reported running.
+            // Never retry an ordinary process failure.
+            if (stoppedByUs && root.requested) Qt.callLater(root.updateReader)
+        }
         stdout: SplitParser {
             onRead: line => {
                 if (!root.requested || line === root.lastFrame) return
