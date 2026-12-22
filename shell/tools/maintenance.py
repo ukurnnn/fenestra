@@ -17,7 +17,7 @@ SOURCE = Path(__file__).resolve().parents[1]
 CHECK_SETTINGS = ("automation.json", "profile-rules.json", "bar-config.json", "color-presets.json", "dock-config.json", "font-config.json",
                   "language.json", "matugen-colors.json", "notification-config.json",
                   "screenshot-config.json", "ui-style.json", "weather.json", "widget-config.json")
-CHECK_TOOLS = ("qs", "niri", "qmllint", "cliphist", "wl-copy", "wpctl", "grim", "slurp",
+CHECK_TOOLS = ("qs", "qmllint", "cliphist", "wl-copy", "wpctl", "grim", "slurp",
                "wf-recorder", "wl-screenrec", "cava", "matugen", "checkupdates")
 MAX_SETTING_BYTES = 512 * 1024
 
@@ -46,12 +46,26 @@ def setting_state(path):
         return "unchecked"
 
 
+def session_backend():
+    # The detached updater can import this module without the compositor
+    # adapter. Only diagnostics and the installer's read-only check need it.
+    try:
+        from hypr_ipc import selected_backend
+    except ModuleNotFoundError as exc:
+        if exc.name != "hypr_ipc":
+            raise
+        raise ValueError("Missing compositor adapter; check the Fenestra installation") from None
+    return selected_backend()
+
+
 def diagnostic_report(target):
     """Fixed vocabulary, bounded local reads; do not emit paths, values or exceptions."""
     installed = (target / "shell.qml").is_file() and (target / "BarConfig.qml").is_file()
-    return {"version": 1,
+    compositor = session_backend()
+    tools = CHECK_TOOLS + (("niri",) if compositor == "niri" else ())
+    return {"version": 1, "compositor": compositor,
             "install": ("linked" if target.is_symlink() else "directory") if installed else "missing",
-            "tools": {name: shutil.which(name) is not None for name in CHECK_TOOLS},
+            "tools": {name: shutil.which(name) is not None for name in tools},
             "settings": {name: setting_state(target / name) for name in CHECK_SETTINGS}}
 
 
@@ -191,12 +205,14 @@ def doctor(target, as_json=False):
         print(json.dumps(report, separators=(",", ":")))
     else:
         print("Fenestra installation:", report["install"])
+        print("Session compositor (environment only):", report["compositor"])
         for tool, found in report["tools"].items():
             print(tool, "available" if found else "missing")
         for name, state in report["settings"].items():
             if state != "unset":
                 print(name, state)
     return int(report["install"] == "missing" or not report["tools"]["qs"]
+               or (report["compositor"] == "niri" and not report["tools"]["niri"])
                or any(state in {"invalid", "unchecked"} for state in report["settings"].values()))
 
 
@@ -219,6 +235,7 @@ def safe():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("compositor", help="print the selected session backend without contacting it")
     commands.add_parser("doctor").add_argument("--json", action="store_true",
         help="machine-readable, privacy-limited local health report")
     for action in ("safe", "update"):
@@ -227,6 +244,9 @@ def main():
     args = parser.parse_args()
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     target = base / "quickshell"
+    if args.action == "compositor":
+        print(session_backend())
+        return 0
     if args.action == "doctor":
         return doctor(target, as_json=args.json)
     if args.action == "safe":

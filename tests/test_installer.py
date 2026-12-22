@@ -42,7 +42,7 @@ class InstallerTests(unittest.TestCase):
             if path:
                 (self.bin / name).symlink_to(path)
         self.log = self.base / 'unexpected-commands'
-        for name in ('sudo', 'systemctl', 'pkexec', 'pacman', 'yay', 'paru', 'qs', 'niri'):
+        for name in ('sudo', 'systemctl', 'pkexec', 'pacman', 'yay', 'paru', 'qs', 'niri', 'hyprctl'):
             self.stub(name, 'printf "%s\\n" "$0 $*" >> "$CALL_LOG"; exit 97')
         self.env = dict(PATH=str(self.bin), HOME=str(self.home), XDG_CONFIG_HOME=str(self.home / 'config'),
                         XDG_DATA_HOME=str(self.home / 'data'), XDG_STATE_HOME=str(self.home / 'state'),
@@ -73,13 +73,55 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('matugen', output.lower())
         self.assertNotIn('\x1b', output)
         self.assertEqual(list(self.home.iterdir()), [])
+        self.assertIn('No unambiguous supported session detected', output)
+        (self.bin / 'qs').unlink()
+        self.assertIn('missing qs|quickshell', self.install('--plain', '--check', succeeds=False))
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_check_uses_only_the_selected_session_and_never_opens_ipc(self):
+        # Both CLIs are absent. Selection must agree with the shell, not PATH
+        # and not a stale socket from a nested or previously running session.
         (self.bin / 'niri').unlink()
-        self.assertIn('niri', self.install('--plain', '--check', succeeds=False).lower())
+        (self.bin / 'hyprctl').unlink()
+        niri = {'NIRI_SOCKET': str(self.base / 'not-a-socket')}
+        hypr = {'HYPRLAND_INSTANCE_SIGNATURE': 'hypr-0123_4'}
+        mixed = {**niri, **hypr}
+        saved = self.env
+        for marker, choice in [
+            ({}, 'unknown'), (niri, 'niri'), (hypr, 'hyprland'), (mixed, 'unknown'),
+            ({**mixed, 'XDG_CURRENT_DESKTOP': 'UWSM:HYPRLAND'}, 'hyprland'),
+            ({**mixed, 'XDG_CURRENT_DESKTOP': 'niri'}, 'niri'),
+            ({**mixed, 'XDG_CURRENT_DESKTOP': 'sway'}, 'unknown'),
+            ({**mixed, 'XDG_CURRENT_DESKTOP': 'niri:Hyprland'}, 'unknown'),
+            ({**niri, 'XDG_CURRENT_DESKTOP': 'Hyprland'}, 'unknown'),
+            ({'HYPRLAND_INSTANCE_SIGNATURE': '../stale'}, 'unknown'),
+        ]:
+            with self.subTest(marker=marker):
+                self.env = {**saved, **marker}
+                output = self.install('--check', succeeds=choice != 'niri')
+                self.assertEqual('Niri session (CLI for desktop actions)' in output, choice == 'niri')
+                self.assertEqual('Hyprland session selected' in output, choice == 'hyprland')
+                self.assertEqual('No unambiguous supported session detected' in output, choice == 'unknown')
+                self.assertNotIn('missing hyprctl', output)
+        self.env = saved
+        self.assertEqual(list(self.home.iterdir()), [])
+        self.assertFalse(list(self.repo.rglob('__pycache__')))
+
+    def test_partial_install_does_not_report_a_missing_adapter_as_an_unknown_session(self):
+        (self.repo / 'shell/tools/hypr_ipc.py').unlink()
+        output = self.install('--check', succeeds=False)
+        self.assertIn('Missing compositor adapter', output)
+        self.assertNotIn('Traceback', output)
+        self.assertNotIn('No unambiguous supported session detected', output)
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_runtime_packages_are_in_printed_groups(self):
         output = self.install('--print-deps')
-        for package in ('quickshell', 'niri', 'wireplumber', 'bluez-utils', 'pacman-contrib',
+        core = next(line for line in output.splitlines() if line.startswith('[CORE]')).split()
+        self.assertNotIn('niri', core)
+        self.assertNotIn('hyprland', core)
+        self.assertIn('[SESSION]', output)
+        for package in ('quickshell', 'niri', 'hyprland', 'wireplumber', 'bluez-utils', 'pacman-contrib',
                         'ffmpeg', 'xdg-utils', 'cliphist', 'matugen', 'wf-recorder', 'wl-screenrec'):
             with self.subTest(package=package):
                 self.assertIn(package, output)
@@ -291,6 +333,8 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('pacman-contrib', package_command)
         self.assertNotIn('quickshell', package_command)
         self.assertNotIn('quickshell-git', package_command)
+        self.assertNotIn('niri', package_command)
+        self.assertNotIn('hyprland', package_command)
         self.assertEqual(list(self.home.iterdir()), [])
 
 

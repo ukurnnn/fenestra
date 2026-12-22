@@ -42,11 +42,11 @@ banner() {
   if [[ -t 1 && "$PLAIN" -eq 0 && "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" =~ [Uu][Tt][Ff]-?8 && "$width" -ge 60 ]]; then
     printf '%s╭──────────────────────────────────────────────────────────╮%s\n' "$BLUE" "$RESET"
     printf '%s│%s  ▰ F E N E S T R A   %s/  QUICKSHELL SETUP%s                 %s│%s\n' "$BLUE" "$RESET" "$DIM" "$RESET" "$BLUE" "$RESET"
-    printf '%s│%s  Niri  ·  Glass  ·  Material UI  ·  Classic              %s│%s\n' "$BLUE" "$RESET" "$BLUE" "$RESET"
+    printf '%s│%s  Wayland  ·  Glass  ·  Material UI  ·  Classic           %s│%s\n' "$BLUE" "$RESET" "$BLUE" "$RESET"
     printf '%s╰──────────────────────────────────────────────────────────╯%s\n' "$BLUE" "$RESET"
   else
     printf '%sFENESTRA / QUICKSHELL SETUP%s\n' "$BOLD" "$RESET"
-    printf '%sNiri | Glass | Material UI | Classic%s\n' "$DIM" "$RESET"
+    printf '%sWayland | Glass | Material UI | Classic%s\n' "$DIM" "$RESET"
   fi
   printf '  Source  %s\n  Target  %s\n\n' "$SCRIPT_DIR/shell" "$TARGET_DIR"
 }
@@ -88,6 +88,7 @@ Examples:
 Notes:
   - Dependency auto-install currently supports Arch Linux (pacman, optional AUR helper).
     On other distros, use --print-deps and install equivalents manually.
+  - Use your existing Niri or Hyprland session. --deps never installs or switches compositors.
   - Clone the repo to a neutral directory, then use --link/--copy to install into the target config directory.
   - --greeter modifies system configuration under /etc and /var/lib/greeter.
   - --target changes the QML location only; settings still use XDG_CONFIG_HOME/quickshell.
@@ -121,7 +122,6 @@ confirm() {
 # Core runtime / shell / utilities
 DEPS_CORE=(
   "quickshell|quickshell-git"
-  niri
   qt6-base qt6-declarative qt6-wayland qt6-svg qt6-5compat
   bash coreutils grep gawk sed findutils procps-ng iproute2 util-linux
   curl git python
@@ -175,6 +175,8 @@ print_deps() {
   done
   cat <<'EOF'
 
+[SESSION] Use your own Niri (niri) or Hyprland (hyprland) session.
+Neither compositor is installed or reconfigured by --deps.
 Alternatives are separated by |. LOCK is separate (--greeter); no login manager is enabled automatically.
 Python 3.10+ and Qt/Quickshell are needed for profiles, Studio, extensions and maintenance.
 Recording is silent; ffmpeg provides video previews and ffprobe validation.
@@ -205,10 +207,21 @@ check_feature() {
 check_features() {
   CHECK_FAILED=0
   section 01 'Runtime / required'
-  check_feature 'Shell + compositor' required 'qs|quickshell' niri
+  check_feature 'Quickshell runtime' required 'qs|quickshell'
   check_feature 'Profiles, Studio, extensions, updates' required python3 git
-  if command -v python3 >/dev/null 2>&1 && ! python3 -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
-    warn 'Python 3.10+ required'; CHECK_FAILED=1
+  local session
+  if command -v python3 >/dev/null 2>&1; then
+    if ! python3 -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+      warn 'Python 3.10+ required'; CHECK_FAILED=1
+    elif ! session="$(python3 -B "$SCRIPT_DIR/shell/tools/maintenance.py" compositor)"; then
+      error 'Cannot read the Fenestra session selector; check the source tree'; CHECK_FAILED=1
+    else
+      case "$session" in
+        niri) check_feature 'Niri session (CLI for desktop actions)' required niri ;;
+        hyprland) info 'Hyprland session selected (native IPC; connection not tested)' ;;
+        *) warn 'No unambiguous supported session detected. Desktop actions need a Niri or Hyprland session.' ;;
+      esac
+    fi
   fi
   section 02 'Feature availability (commands only; not active services)'
   check_feature 'Sound mixer' optional wpctl pactl
@@ -559,12 +572,13 @@ post_install_notes() {
   section '>' 'Next steps'
   cat <<EOF
   Start: qs -p "$TARGET_DIR/shell.qml"
-  Configure: qs ipc -p "$TARGET_DIR/shell.qml" call controlcenter toggle
+  Configure: qs -p "$TARGET_DIR/shell.qml" ipc call controlcenter toggle
   Optional first-run setup (default installation): python3 -B "$TARGET_DIR/tools/first-run.py"
-  Existing wallpaper and Niri settings remain untouched. Pick automatic colors in Control Center.
+  Existing wallpaper and compositor settings remain untouched. Pick automatic colors in Control Center.
   Optional clipboard history (use one watcher only):
     wl-paste --watch python3 "$TARGET_DIR/tools/clipboard.py" store
-  See docs/FENESTRA-2.md for recovery, docs/CONFIGURATION.md for Niri integration.
+  Niri: see docs/CONFIGURATION.md. Hyprland (Lua): see integrations/hyprland/fenestra.lua.
+  Recovery: see docs/FENESTRA-2.md.
 EOF
 }
 
