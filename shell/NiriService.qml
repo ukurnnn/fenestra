@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "WorkspaceOverviewModel.js" as OverviewModel
 
 Item {
     id: root
@@ -38,64 +39,16 @@ Item {
         Quickshell.execDetached(["niri", "msg", "action", "switch-layout", "next"])
     }
 
-    // Начальное состояние
-    Process {
-        id: initialFetch
-        command: ["niri", "msg", "--json", "-j", "workspaces"]
-        running: true
+    // Niri sends the complete workspace/window/layout snapshots on every connection.
+    // Separate CLI queries can finish later and overwrite newer stream deltas.
+    readonly property string socketPath: Quickshell.env("NIRI_SOCKET") || ""
+    property bool streamConnected: false
+    property int retryDelay: 1000
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const list = JSON.parse(this.text)
-                    list.sort((a, b) => a.idx - b.idx)
-                    root.allWorkspaces = list
-                } catch (e) {
-                }
-            }
-        }
-    }
-
-    // Окна и активное окно: начальная выборка + события event-stream.
-    Process {
-        id: windowsFetch
-        command: ["niri", "msg", "--json", "windows"]
-        running: true
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const list = JSON.parse(this.text)
-                    if (Array.isArray(list)) root.setWindows(list)
-                } catch (e) {
-                }
-            }
-        }
-    }
-
-    // Одна выборка списка раскладок (имена статичны, дальше только события)
-    Process {
-        id: layoutsFetch
-        command: ["niri", "msg", "-j", "keyboard-layouts"]
-        running: true
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const layouts = JSON.parse(this.text)
-                    root.applyLayouts(layouts)
-                } catch (e) {
-                    // ignore
-                }
-            }
-        }
-    }
-
-    // Поток событий в JSON
     Process {
         id: eventStream
         command: ["niri", "msg", "--json", "event-stream"]
-        running: true
+        running: root.socketPath !== ""
 
         stdout: SplitParser {
             onRead: line => {
@@ -109,15 +62,21 @@ Item {
         }
 
         onExited: (code, status) => {
-            restartTimer.running = true
+            root.streamConnected = false
+            root.allWorkspaces = []
+            root.setWindows([])
+            if (root.socketPath) restartTimer.restart()
         }
     }
 
     Timer {
         id: restartTimer
-        interval: 1000
+        interval: root.retryDelay
         repeat: false
-        onTriggered: eventStream.running = true
+        onTriggered: {
+            root.retryDelay = Math.min(30000, root.retryDelay * 2)
+            eventStream.running = true
+        }
     }
 
     function focusedFrom(list) {
@@ -158,6 +117,10 @@ Item {
                 for (let wi = 0; wi < arr.length; wi++) {
                     if (arr[wi] && arr[wi].id === win.id) { found = wi; break }
                 }
+                if (win.is_focused) {
+                    arr = arr.map(w => w.id !== win.id && w.is_focused
+                        ? Object.assign({}, w, { is_focused: false }) : w)
+                }
                 if (found >= 0) arr[found] = win
                 else arr.push(win)
                 root.setWindows(arr)
@@ -178,8 +141,10 @@ Item {
         }
         else if (event.WorkspacesChanged) {
             const list = event.WorkspacesChanged.workspaces
-            list.sort((a, b) => a.idx - b.idx)
-            root.allWorkspaces = list
+            if (!Array.isArray(list)) return
+            root.allWorkspaces = list.slice().sort((a, b) => a.idx - b.idx)
+            root.retryDelay = 1000
+            root.streamConnected = true
         }
         else if (event.KeyboardLayoutsChanged) {
             root.applyLayouts(event.KeyboardLayoutsChanged.keyboard_layouts)
@@ -188,20 +153,16 @@ Item {
             root.keyboardLayoutIdx = event.KeyboardLayoutSwitched.idx
         }
         else if (event.WorkspaceActivated) {
-            const id = event.WorkspaceActivated.id
-            const focused = event.WorkspaceActivated.focused
-            const arr = root.allWorkspaces.map(w => {
-                const copy = Object.assign({}, w)
-                if (w.id === id) {
-                    copy.is_active = true
-                    if (focused) copy.is_focused = true
-                } else if (w.output === root.getOutputOf(id)) {
-                    copy.is_active = false
-                    copy.is_focused = false
-                }
-                return copy
+            const { id, focused } = event.WorkspaceActivated
+            const target = OverviewModel.lookup(root.allWorkspaces, id)
+            if (!target) return  // a monitor may just have disappeared
+            root.allWorkspaces = root.allWorkspaces.map(w => {
+                // Active is per output; focus is global, and changes only for focused events.
+                const nextActive = w.output === target.output ? w.id === id : w.is_active
+                const nextFocus = focused ? w.id === id : w.is_focused
+                return nextActive === w.is_active && nextFocus === w.is_focused ? w
+                    : Object.assign({}, w, { is_active: nextActive, is_focused: nextFocus })
             })
-            root.allWorkspaces = arr
         }
         else if (event.WorkspaceUrgencyChanged) {
             const id = event.WorkspaceUrgencyChanged.id
@@ -217,10 +178,34 @@ Item {
         }
     }
 
-    function getOutputOf(id) {
-        const ws = root.allWorkspaces.find(w => w.id === id)
-        return ws ? ws.output : ""
+    // Indices repeat on different outputs. The JSON protocol supports a stable Id,
+    // unlike `niri msg action focus-workspace <index>` on Niri 26.04.
+    function focusWorkspaceById(id) {
+        const request = OverviewModel.focusWorkspace(root.allWorkspaces, id)
+        if (!request || !root.socketPath || workspaceAction.payload) return
+        workspaceAction.payload = JSON.stringify(request) + "\n"
+        actionTimeout.restart()
+        workspaceAction.connected = true
     }
+
+    function finishWorkspaceAction() {
+        actionTimeout.stop()
+        workspaceAction.payload = ""
+        workspaceAction.connected = false
+    }
+
+    Socket {
+        id: workspaceAction
+        path: root.socketPath
+        property string payload: ""
+        onConnectedChanged: if (connected && payload) {
+            write(payload)
+            flush()
+        }
+        onError: _error => root.finishWorkspaceAction()
+        parser: SplitParser { onRead: _reply => root.finishWorkspaceAction() }
+    }
+    Timer { id: actionTimeout; interval: 2000; onTriggered: root.finishWorkspaceAction() }
 
     function focusWorkspace(idx) {
         Quickshell.execDetached(["niri", "msg", "action", "focus-workspace", String(idx)])

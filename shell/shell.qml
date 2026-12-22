@@ -1094,11 +1094,13 @@ ShellRoot {
 
     CalendarPopup {
         id: calendarPopup
+        screen: NiriService.focusedScreen
         weatherModule: weatherModule
     }
 
     WeatherPopup {
         id: weatherPopup
+        screen: NiriService.focusedScreen
         weatherModule: weatherModule
     }
 
@@ -1124,10 +1126,18 @@ ShellRoot {
         anchorCenterX: BarConfig.vertical ? -1 : mprisIsland.x + mprisIsland.width / 2
     }
 
-    SystemMonitorPopup {
+    // Three graphs subscribe to SystemStats every second. Keep the samples for bar
+    // and widgets, but create the popup (and its Canvas connections) only when shown.
+    LazyLoader {
         id: sysPopup
-        panelWindow: mainPanel
-        anchorItem: sideRailLoader.item?.itemFor("sysmon") ?? sysRow
+        property bool visible: false
+        active: visible
+        SystemMonitorPopup {
+            panelWindow: mainPanel
+            anchorItem: sideRailLoader.item?.itemFor("sysmon") ?? sysRow
+            visible: true
+            onVisibleChanged: if (!visible) sysPopup.visible = false
+        }
     }
 
     AudioPopup {
