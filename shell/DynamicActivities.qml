@@ -10,9 +10,30 @@ Row {
     signal stopRecordingRequested()
     readonly property bool recordingShown: active && ScreenshotService.recording
     readonly property bool updatesShown: active && !updatesModuleShown && UpdatesService.hasUpdates
+                                        && !(operationShown && operationKind === "packages")
+    readonly property int deviceCount: btWatch.item?.connectedCount ?? 0
+    readonly property bool devicesShown: active && deviceCount > 0
+    readonly property string operationKind: !active ? "" : ScreenshotService.finalizing ? "capture"
+        : ShellUpdatesService.checking ? "shellupdates" : UpdatesService.checking ? "packages" : ""
+    readonly property bool operationShown: !!operationKind && settledOperation === operationKind
+    property string settledOperation: ""
+    onOperationKindChanged: {
+        settledOperation = ""
+        if (operationKind) settle.restart()
+        else settle.stop()
+    }
+    Timer { id: settle; interval: 800; onTriggered: root.settledOperation = root.operationKind }
+    Loader {
+        id: btWatch
+        active: root.active
+        source: "activities/IslandBluetooth.qml"
+        asynchronous: true
+    }
     readonly property bool dndShown: active && NotificationService.dnd
     readonly property bool timerShown: active && countdown.status !== "idle"
-    visible: recordingShown || updatesShown || dndShown || timerShown
+    readonly property string timerText: countdown.formatted()
+    readonly property bool railTimerVisible: active && BarConfig.vertical && timerShown
+    visible: recordingShown || updatesShown || dndShown || timerShown || devicesShown || operationShown
     spacing: 4
 
     // A hidden countdown needs just one wakeup, at the deadline.
@@ -43,7 +64,7 @@ Row {
                 })
                 return
             }
-            interval = root.visible ? ((ms - 1) % 1000) + 1 : ms
+            interval = (root.visible || root.railTimerVisible) ? ((ms - 1) % 1000) + 1 : ms
             start()
         }
 
@@ -58,6 +79,7 @@ Row {
     }
 
     onVisibleChanged: if (countdown.deadline) countdown.refresh()
+    onRailTimerVisibleChanged: if (countdown.deadline) countdown.refresh()
 
     IpcHandler {
         id: timerIpc
@@ -109,6 +131,10 @@ Row {
                 timerIpc.pause()
         } else if (kind === "recording" && root.recordingShown)
             root.stopRecordingRequested()
+        else if (kind === "devices" && root.devicesShown)
+            root.openPageRequested("bluetooth")
+        else if (kind === "operation" && root.operationShown)
+            root.openPageRequested(root.operationKind === "packages" ? "updates" : root.operationKind)
         else if (kind === "updates" && root.updatesShown)
             root.openPageRequested("updates")
         else if (kind === "dnd" && root.dndShown)
@@ -127,6 +153,11 @@ Row {
         radius: 13
         color: hit.containsMouse ? Theme.chipFillHover : Theme.chipFill
         opacity: hit.pressed ? 0.8 : 1
+        activeFocusOnTab: true
+        border.color: activeFocus ? Theme.accent : "transparent"
+        border.width: activeFocus ? 1 : 0
+        Keys.onSpacePressed: root.activate(kind)
+        Keys.onReturnPressed: root.activate(kind)
         Accessible.role: Accessible.Button
         Accessible.name: actionName
         Accessible.onPressAction: root.activate(chip.kind)
@@ -187,6 +218,24 @@ Row {
         visible: root.updatesShown
         label: "↑ " + (UpdatesService.count > 99 ? "99+" : String(UpdatesService.count))
         actionName: I18n.t("Открыть обновления", "Open Updates") + ": " + UpdatesService.count
+        ink: Theme.fg
+    }
+
+    ActivityChip {
+        kind: "devices"
+        visible: root.devicesShown
+        label: "BT " + root.deviceCount
+        actionName: I18n.t("Подключённые устройства Bluetooth: ", "Connected Bluetooth devices: ") + root.deviceCount
+        ink: Theme.fg
+    }
+    ActivityChip {
+        kind: "operation"
+        visible: root.operationShown
+        label: root.operationKind === "capture" ? I18n.t("Видео…", "Video…")
+            : root.operationKind === "shellupdates" ? "Git…" : "Pkg…"
+        actionName: root.operationKind === "capture" ? I18n.t("Проверка записанного видео", "Checking recorded video")
+            : root.operationKind === "shellupdates" ? I18n.t("Проверка версии Fenestra", "Checking Fenestra revision")
+            : I18n.t("Проверка обновлений пакетов", "Checking package updates")
         ink: Theme.fg
     }
 

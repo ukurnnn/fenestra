@@ -5,11 +5,54 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 
 SOURCE = Path(__file__).resolve().parents[1]
+
+# Read only the shell's known override objects, never profiles, clipboard data, logs
+# or arbitrary JSON found next to the installation. Names below can safely enter the UI.
+CHECK_SETTINGS = ("bar-config.json", "color-presets.json", "dock-config.json", "font-config.json",
+                  "language.json", "matugen-colors.json", "notification-config.json",
+                  "screenshot-config.json", "ui-style.json", "weather.json", "widget-config.json")
+CHECK_TOOLS = ("qs", "niri", "qmllint", "cliphist", "wl-copy", "wpctl", "grim", "slurp",
+               "wf-recorder", "wl-screenrec", "cava", "matugen", "checkupdates")
+MAX_SETTING_BYTES = 512 * 1024
+
+
+def _reject_json_constant(_):
+    raise ValueError("Not JSON")
+
+
+def setting_state(path):
+    try:
+        # Never follow an individual preferences-file link or wait on a FIFO. The
+        # installation directory itself may still be linked, as with install --link.
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                return "unchecked"
+            data = stream.read(MAX_SETTING_BYTES + 1)
+        if len(data) > MAX_SETTING_BYTES:
+            return "unchecked"
+        return "ok" if isinstance(json.loads(data.decode("utf-8"), parse_constant=_reject_json_constant), dict) else "invalid"
+    except FileNotFoundError:
+        return "unset"
+    except (ValueError, RecursionError):
+        return "invalid"
+    except OSError:
+        return "unchecked"
+
+
+def diagnostic_report(target):
+    """Fixed vocabulary, bounded local reads; do not emit paths, values or exceptions."""
+    installed = (target / "shell.qml").is_file() and (target / "BarConfig.qml").is_file()
+    return {"version": 1,
+            "install": ("linked" if target.is_symlink() else "directory") if installed else "missing",
+            "tools": {name: shutil.which(name) is not None for name in CHECK_TOOLS},
+            "settings": {name: setting_state(target / name) for name in CHECK_SETTINGS}}
 
 
 def runtime_file(path):
@@ -46,39 +89,63 @@ def update(target):
         raise ValueError("Source and destination must be separate trees")
     if not (target / "shell.qml").is_file() or not (target / "BarConfig.qml").is_file():
         raise ValueError("Expected an existing Fenestra installation")
+    old = target.lstat()  # preserve the identity of a link itself, not its destination
     slot = Path(tempfile.mkdtemp(prefix="fenestra-recovery-", dir=target.parent))
     backup = slot / "quickshell"
+    # Record the original directory-entry identity *before* the stage can look like
+    # a complete install. If killed at either side of exchange, recovery can tell
+    # a staged upgrade from the actual old installation. No path or settings inside.
+    preparing = slot / ".preparing"
+    preparing.write_text(f"{old.st_dev}:{old.st_ino}\n", encoding="ascii")
     stage(backup, target)
     exchange(target, backup)
+    preparing.unlink()
     return slot.name
 
 
 def rollback(target, name):
     if not name.startswith("fenestra-recovery-") or Path(name).name != name:
         raise ValueError("Expected a recovery directory name")
-    backup = target.parent / name / "quickshell"
-    if not (backup / "shell.qml").is_file():
+    slot = target.parent / name
+    backup = slot / "quickshell"
+    preparing = slot / ".preparing"
+    if preparing.exists():
+        # Crash before exchange: backup may be fully staged, but it is NOT the old
+        # shell. Crash after exchange: the original entry now resides at backup.
+        try:
+            entry = backup.lstat()
+            expected = f"{entry.st_dev}:{entry.st_ino}\n".encode("ascii")
+            flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+            with os.fdopen(os.open(preparing, flags), "rb") as marker:
+                matched = stat.S_ISREG(os.fstat(marker.fileno()).st_mode) and marker.read(96) == expected
+        except OSError:
+            matched = False
+        if not matched:
+            raise ValueError("Incomplete staging directory; no previous installation to restore")
+    # A relative symlink stored one level deeper in the recovery directory may
+    # appear broken there. Check it at its *restored* location and preserve its text.
+    restored = target.parent / os.readlink(backup) if backup.is_symlink() else backup
+    if not (restored / "shell.qml").is_file():
         raise ValueError("Missing recovery copy")
+    # The old install is verified. From here on either side of a second atomic
+    # exchange can be valid, just like a completed snapshot (legacy copies too).
+    preparing.unlink(missing_ok=True)
     exchange(target, backup)
 
 
-def doctor(target):
-    ok = True
-    for tool in ("qs", "niri", "qmllint", "cliphist", "wl-copy", "wpctl", "grim", "slurp",
-                 "wf-recorder", "wl-screenrec", "cava"):
-        print(tool, shutil.which(tool) or "missing")
-        if tool == "qs" and not shutil.which(tool):
-            ok = False
-    for path in sorted(target.glob("*.json")):
-        try:
-            json.loads(path.read_text())
-        except (ValueError, OSError) as exc:
-            print(path.name, exc)
-            ok = False
-    if not (target / "shell.qml").is_file():
-        print("Missing shell.qml in", target)
-        ok = False
-    return 0 if ok else 1
+def doctor(target, as_json=False):
+    report = diagnostic_report(target)
+    if as_json:
+        print(json.dumps(report, separators=(",", ":")))
+    else:
+        print("Fenestra installation:", report["install"])
+        for tool, found in report["tools"].items():
+            print(tool, "available" if found else "missing")
+        for name, state in report["settings"].items():
+            if state != "unset":
+                print(name, state)
+    return int(report["install"] == "missing" or not report["tools"]["qs"]
+               or any(state in {"invalid", "unchecked"} for state in report["settings"].values()))
 
 
 def safe():
@@ -92,6 +159,7 @@ def safe():
         env = dict(os.environ, XDG_CONFIG_HOME=str(root / "config"),
                    XDG_CACHE_HOME=str(root / "cache"), XDG_STATE_HOME=str(root / "state"),
                    XDG_DATA_HOME=str(root / "data"), FENESTRA_NIRI_GLASS="0",
+                   FENESTRA_NO_EXTENSIONS="1", FENESTRA_NO_SHELL_UPDATE_CHECK="1",
                    QT_QUICK_BACKEND="software")
         return subprocess.run(["qs", "-p", shell / "shell.qml"], env=env).returncode
 
@@ -99,14 +167,16 @@ def safe():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    for action in ("doctor", "safe", "update"):
+    commands.add_parser("doctor").add_argument("--json", action="store_true",
+        help="machine-readable, privacy-limited local health report")
+    for action in ("safe", "update"):
         commands.add_parser(action)
     commands.add_parser("rollback").add_argument("snapshot")
     args = parser.parse_args()
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     target = base / "quickshell"
     if args.action == "doctor":
-        return doctor(target)
+        return doctor(target, as_json=args.json)
     if args.action == "safe":
         return safe()
     with (base / ".fenestra-update.lock").open("a") as lock:

@@ -14,7 +14,7 @@ PanelWindow {
     }
     color: "transparent"
     visible: false
-    exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-weather"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -64,7 +64,7 @@ PanelWindow {
 
     GlassSurface {
         id: popupBox
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: BarConfig.position === "left" ? BarConfig.panelThickness + 8 : BarConfig.position === "right" ? parent.width - width - BarConfig.panelThickness - 8 : (parent.width - width) / 2
         width: 360
         radius: 16
         base: Theme.glassPanel
@@ -77,7 +77,7 @@ PanelWindow {
         animateColor: true
         implicitHeight: contentCol.implicitHeight + 32
 
-        y: root.visible ? 38 : -implicitHeight - 20
+        y: BarConfig.vertical ? Math.max(8, (parent.height - height) / 2) : BarConfig.position === "bottom" ? (root.visible ? parent.height - height - BarConfig.panelThickness - 8 : parent.height + 20) : (root.visible ? BarConfig.panelThickness + 4 : -height - 20)
 
         Behavior on y { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }

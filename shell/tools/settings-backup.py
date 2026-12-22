@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import copy
+import importlib.util
 import fcntl
 from pathlib import Path
 import shutil
@@ -18,16 +19,25 @@ FILES = THEME_FILES + [
     "bar-config.json",
     "notification-config.json",
     "screenshot-config.json",
+    "profile-rules.json",
 ]
 # Schema versions written on import. Must match the defaults files and
 # Theme.qml (uiStyleVersion) / BarConfig.qml (configVersion); tests check the defaults.
 UI_STYLE_VERSION = 6
-BAR_CONFIG_VERSION = 4
+BAR_CONFIG_VERSION = 5
 # Backups written before the rename carry "zabava"; keep accepting them on import.
 APP_ID = "fenestra"
 LEGACY_APP_IDS = ("zabava",)
 # Must match BarConfig.qml moduleMeta (tests/test_settings_backup.py checks this).
 MODULES = ["workspaces", "window", "mpris", "clock", "volume", "sysmon", "updates", "layout", "network", "tray", "power"]
+
+
+def sanitize_focus_rules(raw):
+    spec = importlib.util.spec_from_file_location("fenestra_notification_focus",
+        Path(__file__).resolve().with_name("notification_focus.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.sanitize_rules(raw)
 
 
 def read_json(path):
@@ -181,6 +191,10 @@ def sanitize(name, obj, defaults):
         out["configVersion"] = BAR_CONFIG_VERSION
         if obj.get("style") in ("islands", "dynamic", "monolithic", "full"):
             out["style"] = obj["style"]
+        if obj.get("position") in ("top", "bottom", "left", "right"):
+            out["position"] = obj["position"]
+        if isinstance(obj.get("compact"), bool):
+            out["compact"] = obj["compact"]
         order = obj.get("moduleOrder")
         if isinstance(order, dict):
             merged = out.get("moduleOrder") if isinstance(out.get("moduleOrder"), dict) else {}
@@ -241,8 +255,16 @@ def sanitize(name, obj, defaults):
                 out[key] = fallback
         if isinstance(obj.get("showNotification"), bool):
             out["showNotification"] = obj["showNotification"]
+    elif name == "profile-rules.json":
+        out["version"] = 1
+        values = obj.get("hiddenDockApps", [])
+        out["hiddenDockApps"] = list(dict.fromkeys(
+            v.strip() for v in values
+            if isinstance(v, str) and 0 < len(v.strip()) <= 200 and not re.search(r"[\x00-\x1f\x7f]", v)
+        ))[:32] if isinstance(values, list) else []
     elif name == "notification-config.json":
-        out["configVersion"] = 2
+        out["configVersion"] = 3
+        out["focusRules"] = sanitize_focus_rules(obj.get("focusRules"))
         muted = obj.get("mutedApps")
         if isinstance(muted, list):
             out["mutedApps"] = list(dict.fromkeys(

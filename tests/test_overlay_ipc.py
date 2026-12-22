@@ -88,7 +88,7 @@ class OverlayIpcTests(unittest.TestCase):
                     state(False, True)
                     call("launcher", "toggle")
                     state(True, False)
-                    for page in ("bluetooth", "network", "colors", "fonts", "studio", "power", "updates", "shellupdates", "general"):
+                    for page in ("bluetooth", "network", "colors", "fonts", "studio", "power", "updates", "shellupdates", "capture", "profiles", "extensions", "diagnostics", "general"):
                         call("controlcenter", "open", page)
                         self.assertEqual(call("controlcenter", "current"), page)
                     call("controlcenter", "open", "unknown")

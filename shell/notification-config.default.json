@@ -1,9 +1,10 @@
 {
-  "configVersion": 2,
+  "configVersion": 3,
   "manualDnd": false,
   "scheduleEnabled": false,
   "scheduleStart": "22:00",
   "scheduleEnd": "08:00",
   "allowUrgent": false,
-  "mutedApps": []
+  "mutedApps": [],
+  "focusRules": []
 }

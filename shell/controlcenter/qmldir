@@ -20,3 +20,8 @@ CCGridNavigation 1.0 CCGridNavigation.qml
 CCSearchResult 1.0 CCSearchResult.qml
 CCThemeStudioPage 1.0 CCThemeStudioPage.qml
 CCLayoutStudioPage 1.0 CCLayoutStudioPage.qml
+
+CCCapturePage 1.0 CCCapturePage.qml
+CCProfilesPage 1.0 CCProfilesPage.qml
+CCExtensionsPage 1.0 CCExtensionsPage.qml
+CCDiagnosticsPage 1.0 CCDiagnosticsPage.qml

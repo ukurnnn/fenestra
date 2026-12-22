@@ -16,8 +16,13 @@ PanelWindow {
     // The bar is a normal exclusive-zone surface; the dock is an auto-hiding
     // overlay, so it keeps exclusiveZone 0 and positions itself below the bar
     // instead of reserving screen space while hidden.
-    readonly property int barReserve: BarConfig.style === "full" ? 44 : 52
-    readonly property int barOffset: topEdge ? root.barReserve : 0
+    property var statusBarPanel: null
+    readonly property int barReserve: !statusBarPanel?.screen || !root.screen || statusBarPanel.screen === root.screen ? BarConfig.panelThickness : 0
+    readonly property int barOffset: root.normalizedEdge === BarConfig.position ? root.barReserve : 0
+    readonly property int topReserve: BarConfig.position === "top" ? root.barReserve : 0
+    readonly property int bottomReserve: BarConfig.position === "bottom" ? root.barReserve : 0
+    readonly property int leftReserve: BarConfig.position === "left" ? root.barReserve : 0
+    readonly property int rightReserve: BarConfig.position === "right" ? root.barReserve : 0
     readonly property int iconCellSize: DockConfig.iconSize
     readonly property real iconFill: 0.76
     readonly property int iconGap: Math.round(iconCellSize * 0.11)
@@ -30,7 +35,8 @@ PanelWindow {
     // Center the vertical dock in the area below the bar; if it is taller than
     // that area, pin it to the top of the usable region instead of clipping it
     // under the bar.
-    readonly property real verticalDockY: root.barReserve + Math.max(0, (root.height - root.barReserve - root.dockH) / 2)
+    readonly property real verticalDockY: root.topReserve + Math.max(0, (root.height - root.topReserve - root.bottomReserve - root.dockH) / 2)
+    readonly property real horizontalDockX: root.leftReserve + Math.max(0, (root.width - root.leftReserve - root.rightReserve - root.dockW) / 2)
 
     anchors { top: true; bottom: true; left: true; right: true }
     property int stripHeight: 12
@@ -39,10 +45,11 @@ PanelWindow {
     implicitHeight: 0
     color: "transparent"
     screen: NiriService.focusedScreen
-    visible: DockConfig.enabled
+    ProfileDockRules { id: profileDockRules }
+    visible: DockConfig.enabled && !profileDockRules.suppressed
     signal launcherRequested()
     readonly property bool launcherOnly: DockConfig.resolvedPins.length === 0
-    exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -116,18 +123,18 @@ PanelWindow {
     MouseArea {
         id: stripMouse
         x: {
-            if (root.normalizedEdge === "left") return 0
-            if (root.normalizedEdge === "right") return parent.width - root.stripHeight
-            return Math.max(0, (parent.width - root.dockW) / 2 - root.stripExtra)
+            if (root.normalizedEdge === "left") return root.barOffset
+            if (root.normalizedEdge === "right") return parent.width - root.barOffset - root.stripHeight
+            return Math.max(root.leftReserve, root.horizontalDockX - root.stripExtra)
         }
         y: {
-            if (root.vertical) return Math.max(root.barReserve, root.verticalDockY - root.stripExtra)
-            return root.topEdge ? root.barOffset : parent.height - root.stripHeight
+            if (root.vertical) return Math.max(root.topReserve, root.verticalDockY - root.stripExtra)
+            return root.topEdge ? root.barOffset : parent.height - root.barOffset - root.stripHeight
         }
         width: root.vertical ? root.stripHeight
-                             : Math.min(parent.width, root.dockW + root.stripExtra * 2)
+                             : Math.min(Math.max(0, parent.width - root.leftReserve - root.rightReserve), root.dockW + root.stripExtra * 2)
         height: root.vertical
-                    ? Math.min(Math.max(0, parent.height - root.barReserve), root.dockH + root.stripExtra * 2)
+                    ? Math.min(Math.max(0, parent.height - root.topReserve - root.bottomReserve), root.dockH + root.stripExtra * 2)
                     : root.stripHeight
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
@@ -138,12 +145,12 @@ PanelWindow {
     MouseArea {
         id: dockMouse
         x: {
-            if (root.vertical) return root.normalizedEdge === "left" ? 0 : parent.width - root.dockW - root.stripHeight
-            return (parent.width - root.dockW) / 2
+            if (root.vertical) return root.normalizedEdge === "left" ? root.barOffset : parent.width - root.barOffset - root.dockW - root.stripHeight
+            return root.horizontalDockX
         }
         y: {
             if (root.vertical) return root.verticalDockY
-            return root.topEdge ? root.barOffset : parent.height - root.stripHeight - root.dockH
+            return root.topEdge ? root.barOffset : parent.height - root.barOffset - root.stripHeight - root.dockH
         }
         width: root.vertical ? root.dockW + root.stripHeight : root.dockW
         height: root.vertical ? root.dockH : root.dockH + root.stripHeight
@@ -165,14 +172,14 @@ PanelWindow {
         x: {
             if (root.vertical) {
                 let shift = root.hiddenDirection * (root.dockW + root.stripHeight + 4)
-                return root.normalizedEdge === "left" ? root.stripHeight + shift : parent.width - root.stripHeight - root.dockW + shift
+                return root.normalizedEdge === "left" ? root.barOffset + root.stripHeight + shift : parent.width - root.barOffset - root.stripHeight - root.dockW + shift
             }
-            return (parent.width - root.dockW) / 2
+            return root.horizontalDockX
         }
         y: {
             if (!root.vertical) {
                 let shift = root.hiddenDirection * (root.dockH + root.stripHeight + 4)
-                return root.topEdge ? root.barOffset + root.stripHeight + shift : parent.height - root.stripHeight - root.dockH + shift
+                return root.topEdge ? root.barOffset + root.stripHeight + shift : parent.height - root.barOffset - root.stripHeight - root.dockH + shift
             }
             return root.verticalDockY
         }

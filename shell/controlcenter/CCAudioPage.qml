@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "../audio" as AudioWidgets
 import QtQuick.Layouts
 import Quickshell
 import ".."
@@ -9,7 +10,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageAudio
-        groups: [[playerButton], [outputCard], outNodesRep, [inputCard], inNodesRep, [audioButton]]
+        groups: [[playerButton], [outputCard], outNodesRep, [inputCard], inNodesRep, streamsRep, [audioButton]]
     }
                             anchors.fill: parent
                             clip: true
@@ -275,7 +276,7 @@ Flickable {
 
                                 Rectangle {
                                     id: inputCard
-                                    function activate() { Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"]) }
+                                    function activate() { if (pageAudio.cc.sourceAudio) pageAudio.cc.sourceAudio.muted = !pageAudio.cc.sourceAudio.muted }
                                     readonly property bool focusedByKey: pageAudio.gridNavigation.focused && pageAudio.cc.contentFocusIndex === 2 + outNodesRep.count
                                     border.color: focusedByKey ? Theme.accent : "transparent"
                                     border.width: focusedByKey ? 2 : 0
@@ -387,81 +388,17 @@ Flickable {
                                         }
 
                                         Repeater {
+                                            id: streamsRep
                                             model: pageAudio.cc.streamNodes()
 
-                                            delegate: Column {
-                                                id: streamRow
+                                            delegate: AudioWidgets.StreamControl {
                                                 required property var modelData
+                                                required property int index
                                                 width: appMixCol.width
-                                                spacing: 4
-
-                                                Row {
-                                                    width: parent.width
-                                                    spacing: 8
-
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? "󰝟" : "󰎈"
-                                                        color: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? Theme.red : Theme.accent
-                                                        font.family: FontConfig.family
-                                                        font.pixelSize: Math.round((14) * FontConfig.scale)
-                                                        MouseArea {
-                                                            anchors.fill: parent; anchors.margins: -6
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: { if (streamRow.modelData.audio) streamRow.modelData.audio.muted = !streamRow.modelData.audio.muted }
-                                                        }
-                                                    }
-
-                                                    Text {
-                                                        width: parent.width - 70
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: pageAudio.cc.streamLabel(streamRow.modelData)
-                                                        color: Theme.fg
-                                                        font.family: FontConfig.family
-                                                        font.pixelSize: Math.round((11) * FontConfig.scale)
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 40
-                                                        horizontalAlignment: Text.AlignRight
-                                                        text: streamRow.modelData.audio ? Math.round(streamRow.modelData.audio.volume * 100) + "%" : "--"
-                                                        color: Theme.fgMuted
-                                                        font.family: FontConfig.family
-                                                        font.pixelSize: Math.round((11) * FontConfig.scale)}
-                                                }
-
-                                                Item {
-                                                    width: parent.width
-                                                    height: 16
-
-                                                    Rectangle {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: parent.width; height: 5; radius: 3
-                                                        color: Theme.bg
-                                                        Rectangle {
-                                                            anchors.left: parent.left
-                                                            anchors.verticalCenter: parent.verticalCenter
-                                                            width: parent.width * Math.max(0, Math.min(1.5, streamRow.modelData.audio ? streamRow.modelData.audio.volume : 0))
-                                                            height: parent.height; radius: 3
-                                                            color: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? Theme.fgMuted : Theme.accent2
-                                                            Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
-                                                        }
-                                                    }
-
-                                                    MouseArea {
-                                                        anchors.fill: parent; anchors.margins: -4
-                                                        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                        onPressed: (mouse) => { if (streamRow.modelData.audio) streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, mouse.x / width)) }
-                                                        onPositionChanged: (mouse) => { if (pressed && streamRow.modelData.audio) streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, mouse.x / width)) }
-                                                        onWheel: (wheel) => {
-                                                            if (!streamRow.modelData.audio) return
-                                                            var step = 0.05
-                                                            streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, streamRow.modelData.audio.volume + (wheel.angleDelta.y > 0 ? step : -step)))
-                                                        }
-                                                    }
-                                                }
+                                                height: implicitHeight
+                                                node: modelData
+                                                label: pageAudio.cc.streamLabel(modelData)
+                                                keyboardFocused: pageAudio.gridNavigation.isFocused(streamsRep, index)
                                             }
                                         }
                                     }

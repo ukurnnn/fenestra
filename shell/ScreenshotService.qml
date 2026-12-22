@@ -18,7 +18,15 @@ Item {
     property bool busy: false
     property bool recording: false
     property string recordingPath: ""
+    // Only the most recent successful result, in memory for this shell session.
     property string lastPath: ""
+    property string lastKind: ""
+    property string lastPreview: ""
+    property bool finalizing: false
+    property bool _forceStopped: false
+    readonly property bool stopping: root._stopRequested
+    readonly property bool copying: clipboardProc.running
+    readonly property string captureHelper: decodeURIComponent(String(Qt.resolvedUrl("tools/capture.py")).replace(/^file:\/\//, ""))
     property string message: ""
     property bool _stopRequested: false
     property bool _configSanitized: false
@@ -57,10 +65,6 @@ Item {
         return p
     }
 
-    function quote(s) {
-        return "'" + String(s).replace(/'/g, "'\\''") + "'"
-    }
-
     function pad2(n) {
         return n < 10 ? "0" + n : String(n)
     }
@@ -80,6 +84,20 @@ Item {
 
     function makePath(dir, prefix, ext) {
         return expandDirectory(dir) + "/" + prefix + "_" + stamp() + ext
+    }
+
+    function fileUrl(path) {
+        return "file://" + path.split("/").map(encodeURIComponent).join("/")
+    }
+
+    function openLast() {
+        if (root.lastPath === "") return false
+        Quickshell.execDetached(["xdg-open", root.lastPath])
+        return true
+    }
+
+    function copyLast() {
+        return copyResult(root.lastKind, root.lastPath, true)
     }
 
     function makeScreenshotPath() {
@@ -247,10 +265,11 @@ Item {
             appName: I18n.t("Скриншоты", "Screenshots"),
             summary: I18n.t("Скриншот сохранён", "Screenshot saved"),
             body: path,
-            image: path,
+            image: root.fileUrl(path),
             preview: true,
             urgency: 1,
-            actions: [openAction]
+            actions: [openAction, {identifier: "copy", text: I18n.t("Копировать", "Copy"),
+                invoke: function() { root.copyResult("image", path, true) }}]
         })
     }
 
@@ -266,7 +285,8 @@ Item {
             summary: I18n.t("Запись сохранена", "Recording saved"),
             body: path,
             urgency: 1,
-            actions: [openAction]
+            actions: [openAction, {identifier: "copy", text: I18n.t("Копировать файл", "Copy file"),
+                invoke: function() { root.copyResult("video", path, true) }}]
         })
     }
 
@@ -282,83 +302,48 @@ Item {
 
     Process {
         id: captureProc
-        command: ["bash", "-c", "true"]
-        running: false
-        property string kind: ""
         property string target: ""
-
-        onExited: (code, status) => root.onCaptureExited(code)
+        onExited: (code, status) => {
+            const path = target
+            target = ""
+            root.busy = false
+            if (code === 0 && status === 0) {
+                root.setResult("image", path, root.fileUrl(path))
+                // Niri also sets the selection itself. wl-copy remains optional.
+                if (!Dependencies.ready || Dependencies.has("wl-copy")) root.copyResult("image", path, false)
+                root.notifyShot(path)
+            } else if (!(code === 2 && status === 0)) {
+                if (code === 6) root.notifyError(I18n.t("Для снимка окна нужна активная сессия Niri.", "A window capture needs an active Niri session."))
+                else if (code === 127) root.notifyError(I18n.t("Не найдена программа для снимка. Проверьте grim, slurp и niri.", "Screenshot tool missing. Check grim, slurp and niri."))
+                else root.notifyError(I18n.t("Снимок не сохранён. Проверьте выбранный экран и папку.", "Screenshot not saved. Check the selected screen and folder."))
+            }
+        }
     }
 
-    function runCapture(kind, path, script) {
-        if (captureProc.running || root.busy) return false
+    function setResult(kind, path, preview) {
+        root.lastKind = kind
+        root.lastPath = path
+        root.lastPreview = preview
+        root.message = I18n.t("Сохранено: ", "Saved: ") + path
+    }
+
+    function runCapture(kind) {
+        if (root.busy || captureProc.running) return false
+        const path = root.makeScreenshotPath()
         root.busy = true
         root.message = ""
-        captureProc.kind = kind
+        if (kind !== "area" && Quickshell.env("NIRI_SOCKET")) {
+            root._niriExpectedPath = path
+            root._niriNotifyUntil = Date.now() + 10000
+        }
         captureProc.target = path
-        captureProc.command = ["bash", "-lc", script]
+        captureProc.command = ["python3", root.captureHelper, kind, path]
         captureProc.running = true
         return true
     }
-
-    function captureArea() {
-        if (!Dependencies.has("slurp") || !Dependencies.has("grim")) {
-            root.notifyError(I18n.t("Не найдены slurp или grim. Установите: pacman -S slurp grim", "Missing slurp or grim. Install with pacman -S slurp grim"))
-            return false
-        }
-        var path = root.makeScreenshotPath()
-        var dir = root.expandDirectory(root.directory)
-        var script = "mkdir -p " + root.quote(dir) + " || exit 4\n"
-            + "geom=$(slurp) || exit 2\n"
-            + "[ -n \"$geom\" ] || exit 3\n"
-            + "grim -g \"$geom\" " + root.quote(path) + " || exit 1\n"
-            + root.waitForFile(path)
-        return root.runCapture("area", path, script)
-    }
-
-    function waitForFile(path) {
-        var q = root.quote(path)
-        return "i=0; while [ ! -s " + q + " ] && [ $i -lt 100 ]; do sleep 0.02; i=$((i+1)); done\n"
-            + "[ -s " + q + " ] || exit 5\n"
-    }
-
-    function captureScreen() {
-        if (!Dependencies.has("grim") && !Dependencies.has("niri")) {
-            root.notifyError(I18n.t("Не найдены grim или niri. Установите: pacman -S grim niri", "Missing grim or niri. Install with pacman -S grim niri"))
-            return false
-        }
-        var path = root.makeScreenshotPath()
-        var dir = root.expandDirectory(root.directory)
-        root._niriNotifyUntil = Date.now() + 10000
-        root._niriExpectedPath = path
-        var script = "mkdir -p " + root.quote(dir) + " || exit 4\n"
-            + "if command -v niri >/dev/null 2>&1; then\n"
-            + "  niri msg action screenshot-screen --write-to-disk true --show-pointer false --path " + root.quote(path) + "\n"
-            + "else\n"
-            + "  grim " + root.quote(path) + "\n"
-            + "fi\n"
-            + root.waitForFile(path)
-        return root.runCapture("screen", path, script)
-    }
-
-    function captureWindow() {
-        if (!Dependencies.has("niri")) {
-            root.notifyError(I18n.t("Не найден niri для снимка окна. Установите: pacman -S niri", "Missing niri. Install with pacman -S niri"))
-            return false
-        }
-        var path = root.makeScreenshotPath()
-        var dir = root.expandDirectory(root.directory)
-        root._niriNotifyUntil = Date.now() + 10000
-        root._niriExpectedPath = path
-        var script = "mkdir -p " + root.quote(dir) + " || exit 4\n"
-            + "if command -v niri >/dev/null 2>&1; then\n"
-            + "  niri msg action screenshot-window --write-to-disk true --show-pointer false --path " + root.quote(path) + "\n"
-            + "else\n"
-            + "  echo 'niri not found' >&2; exit 127\n"
-            + "fi\n"
-            + root.waitForFile(path)
-        return root.runCapture("window", path, script)
-    }
+    function captureArea() { return runCapture("area") }
+    function captureScreen() { return runCapture("screen") }
+    function captureWindow() { return runCapture("window") }
 
     function shouldSuppressNiriNotification(notif) {
         if (root._niriExpectedPath === "" || Date.now() > root._niriNotifyUntil) return false
@@ -371,88 +356,88 @@ Item {
             && hay.indexOf(root._niriExpectedPath) !== -1
     }
 
-    function onCaptureExited(code) {
-        var kind = captureProc.kind
-        var path = captureProc.target
-        captureProc.kind = ""
-        captureProc.target = ""
-        root.busy = false
-
-        if (code === 0) {
-            root.lastPath = path
-            clipboardProc.copyImage(path)
-            root.notifyShot(path)
-            return
-        }
-        if (code === 2 || code === 3) return
-        if (code === 127) root.notifyError(I18n.t("Не найдены niri, grim или slurp. Установите зависимости.", "Missing niri, grim or slurp."))
-        else root.notifyError(I18n.t("Не удалось сделать скриншот.", "Screenshot failed."))
+    function copyResult(kind, path, manual) {
+        if (!path || (kind !== "image" && kind !== "video") || clipboardProc.running) return false
+        clipboardProc.manual = manual
+        clipboardProc.command = ["python3", root.captureHelper, "copy-" + kind, path]
+        clipboardProc.running = true
+        return true
     }
-
     Process {
         id: clipboardProc
-        command: ["bash", "-c", "true"]
-        running: false
-        function copyImage(path) {
-            command = ["bash", "-lc", "wl-copy --type image/png < " + root.quote(path)]
-            running = true
+        property bool manual: false
+        onExited: (code, status) => {
+            if (code !== 0 || status !== 0)
+                root.message = I18n.t("Файл сохранён, но не скопирован. Проверьте файл и wl-copy.",
+                                      "File saved but not copied. Check the file and wl-copy.")
+            else if (manual) root.message = I18n.t("Скопировано в буфер обмена", "Copied to clipboard")
         }
     }
 
     Process {
         id: recordProc
-        command: ["bash", "-c", "true"]
-        running: false
-
         onExited: (code, status) => {
-            var wasStop = root._stopRequested
-            var path = root.recordingPath
+            const wasStop = root._stopRequested
+            const forced = root._forceStopped
+            const path = root.recordingPath
             root._stopRequested = false
+            root._forceStopped = false
             root.recording = false
             root.recordingPath = ""
             stopTimer.stop()
-            if (code === 127) root.notifyError(I18n.t("Не найден wf-recorder или wl-screenrec. Установите один из них.", "Install wf-recorder or wl-screenrec."))
-            else if (code === 0 || wasStop) root.notifyRecordingSaved(path)
-            else root.notifyError(I18n.t("Запись экрана завершилась с ошибкой.", "Screen recording failed."))
+            if (code === 127) {
+                root.notifyError(I18n.t("Не найден wf-recorder или wl-screenrec.", "Install wf-recorder or wl-screenrec."))
+            } else if (!forced && ((code === 0 && status === 0) || (wasStop && (code === 2 || code === 130)))) {
+                root.finalizing = true
+                reviewProc.target = path
+                reviewProc.command = ["python3", root.captureHelper, "review-video", path]
+                reviewProc.running = true
+            } else {
+                root.notifyError(I18n.t("Запись прервана. Готовый файл не подтверждён: ", "Recording interrupted. File not confirmed: ") + path)
+            }
+        }
+    }
+    Process {
+        id: reviewProc
+        property string target: ""
+        stdout: StdioCollector { id: reviewOutput }
+        onExited: (code, status) => {
+            root.finalizing = false
+            if (code !== 0 || status !== 0) {
+                root.notifyError(I18n.t("Не найден готовый MP4-файл: ", "No finalized MP4 file found: ") + target)
+                return
+            }
+            let thumbnail = ""
+            try { thumbnail = JSON.parse(reviewOutput.text).preview || "" } catch (e) {}
+            root.setResult("video", target, thumbnail)
+            root.notifyRecordingSaved(target)
         }
     }
 
     Timer {
         id: stopTimer
-        interval: 3000
+        interval: 8000
         repeat: false
-        onTriggered: {
-            if (recordProc.running) recordProc.signal(9)
+        onTriggered: if (recordProc.running) {
+            root._forceStopped = true
+            recordProc.signal(9)
         }
     }
 
     function startRecording() {
-        if (root.recording || recordProc.running) return false
-        if (!Dependencies.available("record")) {
-            root.notifyError(I18n.t("Не найден wf-recorder или wl-screenrec. Установите один из них: pacman -S wf-recorder", "Install wf-recorder or wl-screenrec with pacman -S wf-recorder"))
-            return false
-        }
-        var path = root.makeRecordingPath()
-        var dir = root.expandDirectory(root.recordingDirectory)
-        root.recordingPath = path
+        if (root.recording || root.finalizing || recordProc.running) return false
+        root.recordingPath = root.makeRecordingPath()
         root._stopRequested = false
+        root._forceStopped = false
         root.message = ""
-        var script = "mkdir -p " + root.quote(dir) + " || exit 4\n"
-            + "if command -v wf-recorder >/dev/null 2>&1; then\n"
-            + "  exec wf-recorder -f " + root.quote(path) + "\n"
-            + "elif command -v wl-screenrec >/dev/null 2>&1; then\n"
-            + "  exec wl-screenrec -f " + root.quote(path) + "\n"
-            + "else\n"
-            + "  echo 'No screen recorder found' >&2; exit 127\n"
-            + "fi"
-        recordProc.command = ["bash", "-lc", script]
+        recordProc.command = ["python3", root.captureHelper, "record", root.recordingPath]
         root.recording = true
         recordProc.running = true
         return true
     }
 
     function stopRecording() {
-        if (!root.recording || !recordProc.running) return
+        if (!root.recording || !recordProc.running || root._stopRequested) return
         root._stopRequested = true
         recordProc.signal(2)
         stopTimer.restart()

@@ -62,6 +62,14 @@ Full displays from a separate Niri-glass session with Kitty running Git, Layout 
 | :---: | :---: |
 | [![Control Center page for configuring bar layout and modules](docs/screenshots/showcase/fenestra-bar.webp)](docs/screenshots/showcase/fenestra-bar.webp) | [![Control Center font and interface scaling settings](docs/screenshots/showcase/fenestra-fonts.webp)](docs/screenshots/showcase/fenestra-fonts.webp) |
 
+### Four-edge bar placement
+
+| Left rail · Bar settings | Bottom bar · Layout Studio |
+| :---: | :---: |
+| [![Vertical status bar at the left edge](docs/screenshots/showcase/fenestra-bar-left.webp)](docs/screenshots/showcase/fenestra-bar-left.webp) | [![Bottom status bar and desktop layout diagram](docs/screenshots/showcase/fenestra-bar-bottom.webp)](docs/screenshots/showcase/fenestra-bar-bottom.webp) |
+
+New full-display captures (1920 × 1080) from an isolated virtual Niri session with demo background and system data.
+
 ### Three interface styles
 
 | Glass | Material UI | Classic |
@@ -75,25 +83,29 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 
 <sub>Captured at 1920 × 1080 from a full-screen, isolated Niri 26.04 session running Quickshell 0.3.2. These are whole-display screenshots, not cropped UI mockups. App entries, notifications and weather are demo data. The optional Niri-glass patch is not used. Click a screenshot to view it full-size.</sub>
 
+[Roadmap checkpoint and known limits](docs/ROADMAP-STATUS.md) · [Studio presets](docs/STUDIO-PRESETS.md)
+
 ## ✨ Features
 
-- **Dynamic Island** shows an interactive countdown. Try `qs ipc call timer start 300`.
-- **Clipboard** supports pins, masked previews and confirmed cleanup. Start a launcher query with `@` to include history.
-- **Profiles and sessions** include four presets, saved configurations and a placement planner for open Niri windows.
-- **Maintenance** includes diagnostics, clean startup and reversible updates. The Python helpers require Python 3.10+ and Linux. Updates also require GNU `mv --exchange --no-copy` and filesystem support for atomic exchange.
+- **Dynamic Island** shows an interactive countdown, connected devices, and real long-running shell operations. Try `qs ipc call timer start 300`.
+- **Clipboard** supports per-record pins, masked previews, optional filtered collection and confirmed cleanup. See [launcher and clipboard](docs/LAUNCHER-CLIPBOARD.md). Start a launcher query with `@` to include history.
+- **Profiles and sessions** include four presets, saved configurations, an interactive preview/restore planner, and opt-in focus rules. See [Profiles & sessions](docs/PROFILES-SESSIONS.md).
+- **Maintenance** includes [diagnostics, clean startup and reversible updates](docs/DIAGNOSTICS.md). The Python helpers require Python 3.10+ and Linux. Updates also require GNU `mv --exchange --no-copy` and filesystem support for atomic exchange.
 
-- **🧩 Bar**: islands, dynamic island, monolithic and full-width styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
+- **🧩 Bar**: top, bottom, left or right; islands, dynamic island, monolithic and full-edge styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
 - **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Control Center settings with `:`
-- **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, updates, colors, power; settings search (`Ctrl+F`)
+- **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions and diagnostics; settings search (`Ctrl+F`)
 - **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and Niri blur), classic, Material UI; Matugen palettes, colors from your wallpaper
-- **🔊 Audio & media**: PipeWire devices, headphone battery, MPRIS popup, Cava visualizer, OSD
-- **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, optional focus rules
+- **🔊 Audio & media**: [PipeWire application playback/recording mixers and device selection](docs/CAPTURE-AUDIO.md), headphone battery, MPRIS popup, Cava visualizer, OSD
+- **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, editable focus rules and private banners
 - **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs), lock screen (`WlSessionLock` + PAM), screenshots and screen recording
 - **🌐 System**: Wi-Fi via NetworkManager, Bluetooth, brightness, power profiles, package updates, calendar, weather (wttr.in, no API key), config guard for broken JSON
+- **Extensions v1**: [explicitly enabled declarative launcher aliases](docs/EXTENSIONS.md), with no loading of untrusted QML or executable code.
+- **Capture Hub**: [screen/window/region screenshots, silent recording, preview and copy](docs/CAPTURE-AUDIO.md).
 
 ### Dock controls
 
-Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge on the focused monitor. At the top, use the strip just below the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching Niri windows. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
+Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge on the focused monitor. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching Niri windows. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
 
 ## 📦 Install
 
@@ -147,7 +159,7 @@ Missing tools are detected at runtime, and you get one notification listing what
 1. Install dependencies (`./install.sh --print-deps`).
 2. Clone anywhere, then `./install.sh --link` (or `--copy`).
 3. Make sure `NetworkManager` and the user `pipewire`, `pipewire-pulse`, `wireplumber` services run.
-4. Optional clipboard history: `wl-paste --watch cliphist store`.
+4. Optional clipboard history: use the [filtered collector](docs/LAUNCHER-CLIPBOARD.md#clipboard-manager) instead of a raw cliphist watcher if you want best-effort secret filtering.
 5. Launch with `qs`.
 
 </details>
@@ -239,9 +251,9 @@ It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the
 - **Squares instead of icons**: install JetBrainsMono Nerd Font and an emoji font, then restart Quickshell.
 - **No audio devices**: check that PipeWire/WirePlumber user services run.
 - **No network info**: check `NetworkManager` and `nmcli`.
-- **Empty clipboard history**: run `wl-paste --watch cliphist store`.
+- **Empty clipboard history**: configure a [clipboard watcher](docs/LAUNCHER-CLIPBOARD.md#clipboard-manager). The optional thumbnail feature needs python-pillow.
 - **Screenshots/recording fail**: install `grim` + `slurp`, and `wf-recorder` or `wl-screenrec`.
-- **Wallpaper colors not applied**: check `~/.config/waypaper/config.ini` and that `matugen` is installed.
+- **Wallpaper colors not applied**: check the active awww/swww state, or Waypaper if no live daemon is present, and that `matugen` is installed.
 - **Lock screen**: needs a PAM service at `/etc/pam.d/quickshell`. Keep a TTY handy while testing.
 
 ## 🗑 Uninstall

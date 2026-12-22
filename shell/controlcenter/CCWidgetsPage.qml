@@ -10,7 +10,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageWidgets
-        groups: [clockStyleGrid, statsModeGrid, clockPosGrid, statsPosGrid, orientationGrid, visibilityGrid]
+        groups: [pageWidgets.editActions, clockSize.actions, statsSize.actions, clockStyleGrid, statsModeGrid, clockPosGrid, statsPosGrid, orientationGrid, visibilityGrid]
     }
 
     anchors.fill: parent
@@ -21,6 +21,76 @@ Flickable {
 
     function isFocused(grid, idx) {
         return pageWidgets.gridNavigation.isFocused(grid, idx)
+    }
+
+    readonly property var editActions: [editTile, resetTile]
+
+    component SizeRow: Column {
+        id: sizeRow
+        required property string label
+        required property string which
+        readonly property real preferred: which === "clock" ? WidgetConfig.clockScale : WidgetConfig.statsScale
+        readonly property var actions: [smaller, larger, resetSize]
+        width: parent.width
+        spacing: 4
+        function commit(n) {
+            const value = Math.round(n * 100) / 100
+            if (which === "clock") WidgetConfig.setClockScale(value)
+            else WidgetConfig.setStatsScale(value)
+        }
+        Text {
+            width: parent.width
+            text: sizeRow.label + " · " + Math.round(100 * sizeRow.preferred) + "%"
+            color: Theme.fg
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(12 * FontConfig.scale)
+        }
+        RowLayout {
+            width: parent.width
+            spacing: 6
+            CCTile {
+                id: smaller
+                Layout.preferredWidth: 42
+                Layout.preferredHeight: 40
+                text: "−"
+                Accessible.name: sizeRow.label + I18n.t(": уменьшить", ": decrease")
+                enabled: sizeRow.preferred > 0.7001
+                keyboardFocused: pageWidgets.isFocused(sizeRow.actions, 0)
+                onClicked: sizeRow.commit(sizeRow.preferred - 0.05)
+            }
+            Slider {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                from: 0.7; to: 1.8; stepSize: 0.05
+                value: sizeRow.preferred
+                Accessible.name: sizeRow.label
+                onMoved: {
+                    if (pressed) WidgetConfig.previewScale(sizeRow.which, Math.round(value * 100) / 100)
+                    else sizeRow.commit(value)
+                }
+                onPressedChanged: if (!pressed) sizeRow.commit(value)
+            }
+            CCTile {
+                id: larger
+                Layout.preferredWidth: 42
+                Layout.preferredHeight: 40
+                text: "+"
+                Accessible.name: sizeRow.label + I18n.t(": увеличить", ": increase")
+                enabled: sizeRow.preferred < 1.7999
+                keyboardFocused: pageWidgets.isFocused(sizeRow.actions, 1)
+                onClicked: sizeRow.commit(sizeRow.preferred + 0.05)
+            }
+            CCTile {
+                id: resetSize
+                Layout.preferredWidth: Math.round(64 * FontConfig.scale)
+                Layout.preferredHeight: 40
+                text: "100%"
+                Accessible.name: sizeRow.label + I18n.t(": сбросить до 100%", ": reset to 100%")
+                enabled: Math.abs(sizeRow.preferred - 1) > 0.001
+                keyboardFocused: pageWidgets.isFocused(sizeRow.actions, 2)
+                onClicked: sizeRow.commit(1)
+            }
+        }
     }
 
     Column {
@@ -37,166 +107,38 @@ Flickable {
             font.bold: true
         }
 
-        Rectangle {
+        RowLayout {
             width: parent.width
-            height: 42
-            radius: 12
-            color: WidgetConfig.editMode ? Theme.emphasis(true, false, false) : Theme.chipFill
-            border.color: WidgetConfig.editMode ? Theme.accent : Theme.chipFillHover
-            border.width: 1
-
-            Text {
-                anchors.centerIn: parent
+            CCTile {
+                id: editTile
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.max(42, Math.round(42 * FontConfig.scale))
                 text: WidgetConfig.editMode ? I18n.t("Завершить редактирование", "Finish editing") : I18n.t("Редактировать виджеты", "Edit widgets")
-                color: WidgetConfig.editMode ? Theme.accentInk : Theme.fg
-                font.family: FontConfig.family
-                font.pixelSize: Math.round((11) * FontConfig.scale)
-                font.bold: true
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+                active: WidgetConfig.editMode
+                keyboardFocused: pageWidgets.isFocused(pageWidgets.editActions, 0)
                 onClicked: WidgetConfig.setEditMode(!WidgetConfig.editMode)
             }
-        }
-
-        Rectangle {
-            width: parent.width
-            height: 38
-            radius: 12
-            color: Theme.chipFill
-            border.color: Theme.chipFillHover
-            border.width: 1
-
-            Text {
-                anchors.centerIn: parent
-                text: I18n.t("Сбросить положение", "Reset position")
-                color: Theme.fgMuted
-                font.family: FontConfig.family
-                font.pixelSize: Math.round((11) * FontConfig.scale)}
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+            CCTile {
+                id: resetTile
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.max(42, Math.round(42 * FontConfig.scale))
+                text: I18n.t("Сбросить положение", "Reset positions")
+                keyboardFocused: pageWidgets.isFocused(pageWidgets.editActions, 1)
                 onClicked: WidgetConfig.resetPositions()
             }
         }
 
-        Rectangle {
+        SizeRow { id: clockSize; which: "clock"; label: I18n.t("Размер часов", "Clock size") }
+        SizeRow { id: statsSize; which: "stats"; label: I18n.t("Размер статистики", "Statistics size") }
+        Text {
             width: parent.width
-            height: 42
-            radius: 12
-            color: Theme.chipFill
-            border.color: Theme.chipFillHover
-            border.width: 1
-
-            Row {
-                anchors.fill: parent
-                anchors.margins: 8
-                spacing: 10
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: I18n.t("Размер часов", "Clock size")
-                    color: Theme.fgMuted
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)}
-
-                Slider {
-                    id: clockScaleSlider
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 110
-                    height: 24
-                    from: 0.7
-                    to: 1.8
-                    stepSize: 0.05
-                    value: WidgetConfig.clockScale
-                    onMoved: WidgetConfig.setClockScale(Math.round(value * 100) / 100)
-
-                    background: Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: clockScaleSlider.width
-                        height: 6
-                        radius: 3
-                        color: Theme.bg
-                        Rectangle {
-                            width: clockScaleSlider.visualPosition * parent.width
-                            height: parent.height
-                            radius: 3
-                            color: Theme.accent
-                        }
-                    }
-                    handle: Rectangle {
-                        x: clockScaleSlider.visualPosition * (clockScaleSlider.width - width)
-                        y: (clockScaleSlider.height - height) / 2
-                        width: 14
-                        height: 14
-                        radius: 7
-                        color: Theme.accent2
-                        border.color: Theme.bg
-                        border.width: 1
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            width: parent.width
-            height: 42
-            radius: 12
-            color: Theme.chipFill
-            border.color: Theme.chipFillHover
-            border.width: 1
-
-            Row {
-                anchors.fill: parent
-                anchors.margins: 8
-                spacing: 10
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: I18n.t("Размер статистики", "Statistics size")
-                    color: Theme.fgMuted
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)}
-
-                Slider {
-                    id: statsScaleSlider
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 140
-                    height: 24
-                    from: 0.7
-                    to: 1.8
-                    stepSize: 0.05
-                    value: WidgetConfig.statsScale
-                    onMoved: WidgetConfig.setStatsScale(Math.round(value * 100) / 100)
-
-                    background: Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: statsScaleSlider.width
-                        height: 6
-                        radius: 3
-                        color: Theme.bg
-                        Rectangle {
-                            width: statsScaleSlider.visualPosition * parent.width
-                            height: parent.height
-                            radius: 3
-                            color: Theme.accent
-                        }
-                    }
-                    handle: Rectangle {
-                        x: statsScaleSlider.visualPosition * (statsScaleSlider.width - width)
-                        y: (statsScaleSlider.height - height) / 2
-                        width: 14
-                        height: 14
-                        radius: 7
-                        color: Theme.accent2
-                        border.color: Theme.bg
-                        border.width: 1
-                    }
-                }
-            }
+            wrapMode: Text.Wrap
+            color: WidgetConfig.saveFailed ? Theme.red : Theme.fgMuted
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(11 * FontConfig.scale)
+            text: WidgetConfig.saveFailed ? I18n.t("Не удалось записать настройки виджетов.", "Could not save widget settings.")
+                : I18n.t("На небольшом экране виджет уменьшается до свободного места. Выбранный размер сохраняется.",
+                         "On a small display, widgets shrink to fit the free space. Your preferred size is kept.")
         }
 
         Item {

@@ -41,25 +41,78 @@ PanelWindow {
     }
     property string pending: ""
     property bool failed: false
+    property int selected: -1
+    property string hiddenId: ""
+    property string imageId: ""
+    property string previewUrl: ""
+    property bool previewFailed: false
+    readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("tools/clipboard.py")).replace(/^file:\/\//, ""))
+
+    function resetPreview() {
+        imageId = ""
+        previewUrl = ""
+        previewFailed = false
+    }
+
+    function showPreview(row) {
+        if (row.hidden || row.kind !== "image" || previewProc.running) return
+        resetPreview()
+        imageId = row.id
+        previewProc.requestId = imageId
+        previewProc.command = ["python3", helper, "thumbnail", imageId]
+        previewProc.running = true
+    }
+
+    Process {
+        id: previewProc
+        property string requestId: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!root.visible || root.imageId !== previewProc.requestId) return
+                try { root.previewUrl = JSON.parse(this.text || "null") || "" } catch (e) { root.previewUrl = "" }
+                root.previewFailed = !root.previewUrl
+            }
+        }
+    }
 
     function refresh(action = "list", id = "") {
         if (listProc.running) return
         pending = ""
         failed = false
-        const helper = String(Qt.resolvedUrl("tools/clipboard.py")).replace(/^file:\/\//, "")
+        resetPreview()
         listProc.command = ["python3", helper, action, id]
         listProc.running = true
     }
 
     function filterItems(query) {
         filteredItems = Clipboard.matches(items, query)
+        selected = filteredItems.length ? 0 : -1
         itemsList.contentY = 0
     }
 
-    function copyItem(id) {
-        const command = Clipboard.copy(id)
+    function selectItem(index) {
+        if (!filteredItems.length) return
+        if (pending) pending = ""
+        selected = Math.max(0, Math.min(filteredItems.length - 1, index))
+        const top = Math.floor(selected / itemsGrid.cols) * (itemsGrid.tileH + itemsGrid.gap)
+        itemsList.contentY = Math.max(0, Math.min(Math.max(0, itemsList.contentHeight - itemsList.height),
+            Math.min(top, Math.max(itemsList.contentY, top + itemsGrid.tileH - itemsList.height))))
+    }
+
+    function copyItem(row, confirmed) {
+        if (!row) return
+        if (row.hidden && !confirmed) {
+            hiddenId = row.id
+            pending = "copyHidden"
+            return
+        }
+        const command = Clipboard.copy(row.id, row.hidden)
         if (command) Quickshell.execDetached(command)
         root.visible = false
+    }
+    function confirmPending() {
+        if (pending === "copyHidden") copyItem(items.find(it => it.id === hiddenId && it.hidden), true)
+        else if (pending) refresh(pending)
     }
 
     Process {
@@ -67,7 +120,7 @@ PanelWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!root.visible) return
-                const data = JSON.parse(this.text || "null")
+                const data = Clipboard.parseRows(this.text)
                 root.failed = !data
                 root.items = data || []
                 root.filterItems(root.searchText)
@@ -77,6 +130,8 @@ PanelWindow {
 
     onVisibleChanged: {
         pending = ""
+        hiddenId = ""
+        resetPreview()
         searchField.text = ""
         items = []
         filteredItems = []
@@ -110,8 +165,8 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
 
-        width: 600
-        height: root.visible ? 420 : 0
+        width: Math.max(0, Math.min(600, parent.width - 16))
+        height: root.visible ? Math.min(420, parent.height - 16) : 0
 
         anchors.bottomMargin: root.visible ? 12 : -height - 20
 
@@ -179,10 +234,12 @@ PanelWindow {
 
                 ActionLabel {
                     visible: root.pending !== ""
-                    text: root.pending === "wipe" ? I18n.t("Удалить всё, включая ★?", "Delete all including ★?")
+                    text: root.pending === "forget-hidden" ? I18n.t("Удалить все скрытые записи?", "Delete all concealed entries?")
+                         : root.pending === "copyHidden" ? I18n.t("Скопировать скрытую запись?", "Copy concealed entry?")
+                         : root.pending === "wipe" ? I18n.t("Удалить всё, включая ★?", "Delete all including ★?")
                                                  : I18n.t("Удалить старые без ★?", "Delete older unpinned?")
                     color: Theme.red
-                    onTriggered: root.refresh(root.pending)
+                    onTriggered: root.confirmPending()
                 }
 
                 ActionLabel {
@@ -229,21 +286,72 @@ PanelWindow {
                     focus: true
                     selectByMouse: true
 
-                    onAccepted: if (root.filteredItems.length) root.copyItem(root.filteredItems[0].id)
+                    onAccepted: {
+                        if (root.pending) root.confirmPending()
+                        else root.copyItem(root.filteredItems[root.selected], false)
+                    }
                     onTextChanged: {
                         root.searchText = text
+                        root.pending = ""
+                        root.resetPreview()
                         root.filterItems(text)
                     }
 
                     Keys.onPressed: (event) => {
-                        if (event.key === Qt.Key_Escape) {
-                            root.visible = false
+                        if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) {
+                            const row = root.filteredItems[root.selected]
+                            if (row && row.kind === "image") root.showPreview(row)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                            root.selectItem(root.selected + (event.key === Qt.Key_Down ? 1 : -1))
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Escape) {
+                            if (root.pending) root.pending = ""
+                            else if (root.imageId) root.resetPreview()
+                            else root.visible = false
                             event.accepted = true
                         }
                     }
                 }
             }
 
+            RowLayout {
+                Layout.fillWidth: true
+                Text {
+                    Layout.fillWidth: true
+                    color: Theme.fgMuted
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(10 * FontConfig.scale)
+                    elide: Text.ElideRight
+                    text: I18n.t("↑↓ выбор · Enter копировать · Ctrl+P миниатюра", "↑↓ select · Enter copy · Ctrl+P preview")
+                }
+                ActionLabel {
+                    visible: root.pending === "" && root.items.some(it => it.hidden)
+                    text: I18n.t("Удалить скрытые…", "Forget concealed…")
+                    onTriggered: root.pending = "forget-hidden"
+                }
+            }
+            RowLayout {
+                visible: root.imageId !== ""
+                Layout.fillWidth: true
+                Layout.preferredHeight: 60
+                Image {
+                    source: root.previewUrl
+                    cache: false
+                    fillMode: Image.PreserveAspectFit
+                    Layout.preferredWidth: 120
+                    Layout.preferredHeight: 58
+                }
+                Text {
+                    Layout.fillWidth: true
+                    color: Theme.fg
+                    font.family: FontConfig.family
+                    wrapMode: Text.Wrap
+                    text: root.previewFailed ? I18n.t("Нет миниатюры (нужен Pillow; до 8 МиБ / 16 Мп).", "Preview unavailable (needs Pillow; max 8 MiB / 16 MP).")
+                        : root.previewUrl ? I18n.t("Миниатюра", "Image preview") : I18n.t("Загрузка…", "Loading…")
+                }
+                ActionLabel { text: I18n.t("Скрыть", "Hide"); onTriggered: root.resetPreview() }
+            }
             Flickable {
                 id: itemsList
                 Layout.fillWidth: true
@@ -284,7 +392,7 @@ PanelWindow {
                                 height: 82
                                 radius: 14
                                 color: Theme.emphasis(false, false, hoverArea.containsMouse)
-                                border.color: Theme.glassBorder
+                                border.color: root.selected === index ? Theme.accent : Theme.glassBorder
                                 border.width: 1
 
                                 Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -295,10 +403,21 @@ PanelWindow {
                                     anchors.left: parent.left
                                     anchors.top: parent.top
                                     anchors.margins: 7
+                                    visible: !clipTile.modelData.hidden
                                     text: clipTile.modelData.pinned ? "★" : "☆"
                                     color: clipTile.modelData.pinned ? Theme.accent : Theme.fgMuted
                                     font.pixelSize: Math.round(15 * FontConfig.scale)
                                     onTriggered: root.refresh("toggle", clipTile.modelData.id)
+                                }
+
+                                ActionLabel {
+                                    z: 2
+                                    visible: clipTile.modelData.kind === "image" && !clipTile.modelData.hidden
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 7
+                                    text: I18n.t("Миниатюра", "Preview")
+                                    onTriggered: root.showPreview(clipTile.modelData)
                                 }
 
                                 Text {
@@ -333,6 +452,7 @@ PanelWindow {
                                     textFormat: Text.PlainText
                                     text: {
                                         if (clipTile.modelData.hidden) return I18n.t("Скрыто", "Sensitive • hidden")
+                                        if (clipTile.modelData.kind === "image") return clipTile.modelData.format + " · " + clipTile.modelData.dimensions
                                         var t = clipTile.modelData.text
                                         if (t.length > 150) return t.substring(0, 150) + "..."
                                         return t
@@ -350,7 +470,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.copyItem(clipTile.modelData.id)
+                                    onClicked: root.copyItem(clipTile.modelData, false)
                                     propagateComposedEvents: true
                                 }
                             }

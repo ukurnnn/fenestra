@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "NotificationFocus.js" as Focus
 
 Item {
     id: root
@@ -29,15 +30,76 @@ Item {
     readonly property string focusMonitor: Quickshell.env("FENESTRA_FOCUS_MONITOR") || ""
     readonly property string focusDevice: Quickshell.env("FENESTRA_FOCUS_BLUETOOTH") || ""
     readonly property string focusPower: Quickshell.env("FENESTRA_FOCUS_POWER") || ""
-    readonly property string focusReason: {
+    readonly property string environmentReason: {
         if (focusApp && NiriService.windows.some(w => w.app_id === focusApp)) return focusApp
         if (focusWorkspace && NiriService.allWorkspaces.some(w => w.is_focused && w.name === focusWorkspace))
             return focusWorkspace
         if (focusMonitor && Quickshell.screens.some(s => s.name === focusMonitor)) return focusMonitor
-        if (focusDevice && BluetoothService.powered &&
-            BluetoothService.devices.some(d => d.connected && d.mac === focusDevice)) return "Bluetooth"
-        if (focusPower && PowerProfileService.current === focusPower) return focusPower
+        if (focusDevice && root.deviceConnected(focusDevice)) return "Bluetooth"
+        if (focusPower && root.currentPower() === focusPower) return focusPower
         return ""
+    }
+    // A configured rule observes an existing service. No new polling, subprocesses or context log.
+    property var focusRules: []
+    function watches(kind) { return root.focusRules.some(rule => rule.enabled && rule.kind === kind) }
+    // Observe service notifications when available, only for opted-in users. The existing
+    // backend remains the fallback for older Quickshell builds and sysfs-only machines.
+    Loader {
+        id: bluetoothObserver
+        active: root.focusDevice !== "" || root.watches("bluetooth")
+        source: "NotificationFocusBluetooth.qml"
+    }
+    Loader {
+        id: powerObserver
+        active: (root.focusPower !== "" || root.watches("power")) && PowerProfileService.available && PowerProfileService.backend === "powerprofilesctl"
+        source: "NotificationFocusPower.qml"
+    }
+    function deviceConnected(value) {
+        const address = value.toUpperCase()
+        if (bluetoothObserver.item) return bluetoothObserver.item.addresses.indexOf(address) !== -1
+        return BluetoothService.powered && BluetoothService.devices.some(
+            d => d.connected && typeof d.mac === "string" && d.mac.toUpperCase() === address)
+    }
+    function currentPower() { return powerObserver.item && powerObserver.item.received ? powerObserver.item.profileName : PowerProfileService.current }
+    function matchesRule(rule) {
+        const value = rule.value
+        switch (rule.kind) {
+        case "app": return NiriService.windows.some(w => w.app_id === value)
+        case "workspace": return NiriService.allWorkspaces.some(w => w.is_focused && w.name === value)
+        case "monitor": return Quickshell.screens.some(s => s.name === value)
+        case "bluetooth": return root.deviceConnected(value)
+        case "power": return root.currentPower() === value
+        default: return false
+        }
+    }
+    readonly property var matchingRules: focusRules.filter(rule => rule.enabled && root.matchesRule(rule))
+    readonly property string focusReason: {
+        if (root.environmentReason) return root.environmentReason
+        const r = root.matchingRules.find(it => it.action === "dnd")
+        return r ? (r.kind === "bluetooth" ? "Bluetooth" : r.value) : ""
+    }
+    readonly property bool privateBanners: matchingRules.some(rule => rule.action === "private")
+    readonly property int focusLimit: Focus.limit
+
+    // Editing a stale index must not overwrite a different rule after an external reload.
+    function editRule(original, kind, value, action, enabled) {
+        const r = Focus.rule(kind, value, action, enabled)
+        if (!r) return "invalid"
+        const list = root.focusRules.slice()
+        const index = original ? list.findIndex(it => Focus.same(it, original)) : -1
+        if (original && index < 0) return "missing"
+        if (list.some((it, i) => i !== index && Focus.same(it, r))) return "duplicate"
+        if (index >= 0) list[index] = r
+        else if (list.length < Focus.limit) list.push(r)
+        else return "limit"
+        root.focusRules = list
+        root.save()
+        return "ok"
+    }
+    function removeRule(rule) {
+        if (!rule) return
+        const list = root.focusRules.filter(it => !Focus.same(it, rule))
+        if (list.length !== root.focusRules.length) { root.focusRules = list; root.save() }
     }
     readonly property bool dnd: manualDnd || scheduleActive || focusReason !== ""
 
@@ -49,7 +111,7 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/notification-config.json"
     readonly property string defaultConfigPath: repoDir + "/notification-config.default.json"
-    readonly property int configVersion: 2
+    readonly property int configVersion: 3
     property var mutedApps: []
 
     function isMuted(appName) {
@@ -67,6 +129,12 @@ Item {
     onMutedAppsChanged: {
         root.popups = root.popups.filter(item => !root.isMuted(item.appName))
     }
+
+    function enforceDnd() {
+        if (root.dnd) root.popups = root.popups.filter(it => !root.isMuted(it.appName) && root.allowUrgent && it.urgency === 2)
+    }
+    onDndChanged: root.enforceDnd()
+    onAllowUrgentChanged: root.enforceDnd()
 
     function validTime(t) {
         return typeof t === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(t)
@@ -175,23 +243,62 @@ Item {
     function _emit() { history = history.slice(); popups = popups.slice() }
 
     function normalizeActions(actions) {
-        var out = []
-        if (!actions) return out
-        var arr = []
-        if (actions.length !== undefined) {
-            for (let k = 0; k < actions.length; k++) arr.push(actions[k])
-        } else if (actions.forEach) {
-            try { actions.forEach(function(a) { arr.push(a) }) } catch (e) {}
-        }
-        for (let i = 0; i < arr.length; i++) {
-            let a = arr[i]
-            if (!a) continue
-            let id = a.identifier !== undefined ? a.identifier : (a.id !== undefined ? a.id : "")
-            let text = a.text !== undefined ? a.text : (a.label !== undefined ? a.label : String(id))
-            if (id === "" || text === "") continue
-            out.push({ identifier: String(id), text: String(text), _obj: a })
+        const out = []
+        for (let i = 0; actions && i < actions.length; i++) {
+            const a = actions[i]
+            // NotificationAction.invoke() is the Quickshell API. Never synthesize a shell command,
+            // a default action not supplied by the app, or a button that cannot execute.
+            if (!a || typeof a.invoke !== "function" || typeof a.identifier !== "string" ||
+                    !a.identifier || out.some(it => it.identifier === a.identifier)) continue
+            const label = a.text || (a.identifier === "default" ? I18n.t("Открыть", "Open") : a.identifier)
+            out.push({ identifier: a.identifier, text: String(label), _obj: a })
         }
         return out
+    }
+
+    readonly property var updateSignals: ["actionsChanged", "appNameChanged", "summaryChanged", "bodyChanged", "urgencyChanged"]
+
+    function releaseSource(item, reason) {
+        const source = item._source
+        if (!source) return
+        const update = item._update, close = item._close
+        item._source = item._update = item._close = null
+        for (const name of root.updateSignals) {
+            if (source[name]) source[name].disconnect(update)
+        }
+        source.closed.disconnect(close)
+        if (reason === "dismiss") source.dismiss()
+        else if (reason === "expire") source.expire()
+    }
+
+    function trackSource(item, source) {
+        if (item._source === source) return
+        root.releaseSource(item, "expire")
+        if (!source || !source.closed || typeof source.closed.connect !== "function") return
+        item._source = source
+        // The FDO client can update or close an existing Notification independently of our UI.
+        const refresh = () => {
+            if (!item._source || item._source !== source) return
+            item.actions = root.normalizeActions(source.actions)
+            item.appName = String(source.appName || I18n.appFallback)
+            item.summary = String(source.summary || "")
+            item.body = String(source.body || "")
+            item.urgency = Number(source.urgency)
+            if (root.isMuted(item.appName) || (root.isDndNow() && !(root.allowUrgent && item.urgency === 2)))
+                root.dismissPopup(item.id)
+            root._emit()
+        }
+        item._update = () => Qt.callLater(refresh)
+        item._close = () => {
+            root.releaseSource(item, "")
+            item.actions = []
+            root.dismissPopup(item.id)
+            root._emit()
+        }
+        for (const name of root.updateSignals) {
+            if (source[name]) source[name].connect(item._update)
+        }
+        source.closed.connect(item._close)
     }
 
     function addNotification(notif) {
@@ -213,17 +320,22 @@ Item {
 
         for (let i = 0; i < history.length; i++) {
             let it = history[i]
-            if (it.appName === app && it.summary === summary && it.body === body) {
+            if ((it._source && it._source === notif) || (it.appName === app && it.summary === summary && it.body === body)) {
+                root.trackSource(it, notif)
+                it.appName = app
+                it.summary = summary
+                it.body = body
                 it.timestamp = new Date()
                 it.count = (it.count || 1) + 1
                 it.urgency = urgency
-                it.actions = actions.length ? actions : it.actions
-                if (image !== "") it.image = image
-                if (preview) it.preview = true
+                it.actions = actions
+                it.image = image
+                it.preview = preview
                 it.expiresAt = now + timeoutFor(urgency)
                 history.splice(i, 1)
                 history.unshift(it)
                 if (allowPopup) syncPopup(it)
+                else dismissPopup(it.id)
                 _emit()
                 return
             }
@@ -237,8 +349,9 @@ Item {
             image: image, preview: preview,
             expiresAt: now + timeoutFor(urgency)
         }
+        root.trackSource(item, notif)
         history.unshift(item)
-        while (history.length > root.maxHistory) history.pop()
+        while (history.length > root.maxHistory) root.releaseSource(history.pop(), "expire")
         if (allowPopup) {
             popups.unshift(item)
             while (popups.length > 5) popups.pop()
@@ -278,7 +391,7 @@ Item {
     function dismiss(id) {
         var idx = -1
         for (let i = 0; i < history.length; i++) if (history[i].id === id) { idx = i; break }
-        if (idx >= 0) history.splice(idx, 1)
+        if (idx >= 0) root.releaseSource(history.splice(idx, 1)[0], "dismiss")
         dismissPopup(id)
         _emit()
     }
@@ -286,7 +399,7 @@ Item {
     function dismissApp(appName) {
         var changed = false
         for (let i = history.length - 1; i >= 0; i--) {
-            if (history[i].appName === appName) { history.splice(i, 1); changed = true }
+            if (history[i].appName === appName) { root.releaseSource(history.splice(i, 1)[0], "dismiss"); changed = true }
         }
         for (let j = popups.length - 1; j >= 0; j--) {
             if (popups[j].appName === appName) { popups.splice(j, 1); changed = true }
@@ -294,25 +407,23 @@ Item {
         if (changed) _emit()
     }
 
-    function dismissAll() { history = []; popups = [] }
+    function dismissAll() {
+        for (const item of root.history) root.releaseSource(item, "dismiss")
+        history = []
+        popups = []
+    }
 
     function invokeAction(id, actionId) {
-        for (let i = 0; i < history.length; i++) {
-            let it = history[i]
-            if (it.id !== id) continue
-            let acts = it.actions || []
-            for (let j = 0; j < acts.length; j++) {
-                let a = acts[j]
-                if (String(a.identifier) !== String(actionId)) continue
-                let obj = a._obj
-                try {
-                    if (obj && obj.invoke) obj.invoke()
-                    else if (obj && obj.trigger) obj.trigger()
-                } catch (e) {}
-                dismiss(id)
-                return
-            }
-        }
+        const item = root.history.find(it => it.id === id)
+        if (!item) return false
+        // A client may replace its actions before the next queued UI update.
+        const acts = item._source ? root.normalizeActions(item._source.actions) : item.actions
+        const action = acts.find(a => a.identifier === actionId)
+        if (!action || !action._obj || typeof action._obj.invoke !== "function") return false
+        const resident = !!(item._source && item._source.resident)
+        try { action._obj.invoke() } catch (e) { return false }
+        if (!resident) root.dismiss(id)
+        return true
     }
 
     function toggleDnd() { root.setManualDnd(!root.manualDnd) }
@@ -367,6 +478,10 @@ Item {
                 }
             } else if (obj.mutedApps !== undefined) root._configSanitized = true
             root.mutedApps = muted
+            const rules = Focus.clean(obj.focusRules)
+            if (obj.focusRules !== undefined && JSON.stringify(obj.focusRules) !== JSON.stringify(rules))
+                root._configSanitized = true
+            root.focusRules = rules
 
             let st = root.scheduleStart
             let en = root.scheduleEnd
@@ -441,7 +556,8 @@ Item {
             scheduleStart: root.scheduleStart,
             scheduleEnd: root.scheduleEnd,
             allowUrgent: root.allowUrgent,
-            mutedApps: root.mutedApps
+            mutedApps: root.mutedApps,
+            focusRules: root.focusRules
         }, null, 2) + "\n")
     }
 

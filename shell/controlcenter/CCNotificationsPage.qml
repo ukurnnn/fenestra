@@ -9,7 +9,28 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageNotif
-        groups: [tilesGrid, [scheduleRow], itemsRepeater]
+        groups: {
+            const groups = [tilesGrid, [scheduleRow], [focusRow]]
+            // Describe actual rows; resolve delegates only on activation/focus, after creation.
+            const entries = NotificationService.displayItems
+            for (let i = 0; i < entries.length; i++) {
+                const entry = entries[i]
+                if (entry.kind === "header") {
+                    const count = entry.items > 0 ? 2 : 1
+                    groups.push({ count, columns: count, itemAt: j => j === 0 ? itemsRepeater.itemAt(i) : itemsRepeater.itemAt(i)?.clearControl })
+                } else {
+                    groups.push({ count: 1, itemAt: () => itemsRepeater.itemAt(i) })
+                    const n = entry.item.actions.length
+                    if (n) groups.push({ count: n, columns: Math.max(1, Math.min(n, Math.floor((pageNotif.width - 10) / 94))),
+                                         itemAt: j => itemsRepeater.itemAt(i)?.actionControls.itemAt(j) })
+                }
+            }
+            return groups
+        }
+    }
+
+    function focusedControl(control) {
+        return pageNotif.gridNavigation.focused && pageNotif.gridNavigation.itemAt(pageNotif.cc.contentFocusIndex) === control
     }
 
     function isFocused(idx) {
@@ -137,6 +158,26 @@ Flickable {
             }
         }
 
+        CCTile {
+            id: focusRow
+            width: parent.width
+            height: Math.max(52, Math.round(46 * FontConfig.scale))
+            keyboardFocused: pageNotif.isFocused(5)
+            active: NotificationService.matchingRules.length > 0
+            text: I18n.t("Правила фокуса", "Focus rules")
+            subtext: I18n.t("Сохранено: ", "Saved: ") + NotificationService.focusRules.length +
+                    I18n.t(" · действует сейчас: ", " · active now: ") + NotificationService.matchingRules.length
+            onClicked: focusDialog.show()
+        }
+
+        Loader {
+            id: focusDialog
+            active: false
+            source: "CCNotificationFocusDialog.qml"
+            function show() { if (item) item.open(); else active = true }
+            onLoaded: item.open()
+        }
+
         Text {
             visible: NotificationService.history && NotificationService.history.length > 0
             text: I18n.t("История уведомлений", "Notification history")
@@ -176,7 +217,9 @@ Flickable {
                 required property var modelData
                 required property int index
                 readonly property var notification: modelData.kind === "item" ? modelData.item : ({})
-                readonly property bool focusedRow: pageNotif.gridNavigation.isFocused(itemsRepeater, index)
+                readonly property alias clearControl: groupClear
+                readonly property alias actionControls: actionRepeater
+                readonly property bool focusedRow: pageNotif.focusedControl(rowWrap)
                 readonly property bool muted: modelData.kind === "header" && NotificationService.isMuted(modelData.appName)
 
                 width: notifCol.width
@@ -245,6 +288,9 @@ Flickable {
                             }
                         }
                         Text {
+                            id: groupClear
+                            function activate() { NotificationService.dismissApp(rowWrap.modelData.appName) }
+                            font.underline: pageNotif.focusedControl(groupClear)
                             visible: rowWrap.modelData.kind === "header" && rowWrap.modelData.items > 0
                             text: I18n.t("Очистить", "Clear")
                             color: groupClearMouse.containsMouse ? Theme.red : Theme.fgMuted
@@ -255,7 +301,7 @@ Flickable {
                                 anchors.margins: -4
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: if (rowWrap.modelData.kind === "header") NotificationService.dismissApp(rowWrap.modelData.appName)
+                                onClicked: groupClear.activate()
                             }
                         }
                     }
@@ -312,6 +358,7 @@ Flickable {
                         Text {
                             width: parent.width
                             visible: (rowWrap.notification.summary || "") !== ""
+                            textFormat: Text.PlainText
                             text: rowWrap.notification.summary || ""
                             color: Theme.fg
                             font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true
@@ -320,6 +367,7 @@ Flickable {
                         Text {
                             width: parent.width
                             visible: (rowWrap.notification.body || "") !== ""
+                            textFormat: Text.PlainText
                             text: rowWrap.notification.body || ""
                             color: Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -349,20 +397,26 @@ Flickable {
                                 rowSpacing: gap
 
                                 Repeater {
+                                    id: actionRepeater
                                     model: actionWrap.actions
                                     delegate: Rectangle {
                                         id: actionButton
                                         required property var modelData
+                                        function activate() { NotificationService.invokeAction(rowWrap.notification.id, modelData.identifier) }
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: modelData.text
+                                        Accessible.onPressAction: activate()
                                         width: 84
                                         height: 32
                                         radius: 14
                                         color: aMouse.containsMouse ? Theme.emphasis(false, false, aMouse.containsMouse) : Theme.chipFillHover
-                                        border.color: Theme.chipFillHover; border.width: 1
+                                        border.color: pageNotif.focusedControl(actionButton) ? Theme.accent : Theme.chipFillHover; border.width: pageNotif.focusedControl(actionButton) ? 2 : 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                         Text {
                                             anchors.centerIn: parent
                                             width: 72
                                             horizontalAlignment: Text.AlignHCenter
+                                            textFormat: Text.PlainText
                                             text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.t("Действие", "Action")
                                             color: aMouse.containsMouse ? Theme.accentInk : Theme.fg
                                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -373,7 +427,7 @@ Flickable {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: NotificationService.invokeAction(rowWrap.notification.id, actionButton.modelData.identifier)
+                                            onClicked: actionButton.activate()
                                         }
                                     }
                                 }

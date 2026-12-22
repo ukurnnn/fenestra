@@ -46,10 +46,10 @@ ShellRoot {
             n.addNotification({appName: "Chat"})
             console.log("MUTED", n.popups.length, n.history[0].count)
             n.dismissAll()
-            page.gridNavigation.itemAt(5).activate()
+            page.gridNavigation.itemAt(6).activate()
             n.addNotification({appName: "Chat"})
             console.log("RESTORED", n.popups.length)
-            page.gridNavigation.itemAt(5).activate()
+            page.gridNavigation.itemAt(6).activate()
             console.log("HIDDEN", n.popups.length, n.history.length)
             n.manualDnd = true
             n.allowUrgent = true
@@ -75,9 +75,13 @@ ShellRoot {
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config),
                        XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
                        XDG_DATA_HOME=str(home / ".local/share"), QT_QPA_PLATFORM="offscreen",
-                       XDG_RUNTIME_DIR=tmp, NO_COLOR="1", FENESTRA_FOCUS_APP="meeting",
+                       XDG_RUNTIME_DIR=tmp, NO_COLOR="1", NIRI_SOCKET=str(home / "absent-niri.sock"),
+                       DBUS_SESSION_BUS_ADDRESS=f"unix:path={home}/no-session-bus",
+                       DBUS_SYSTEM_BUS_ADDRESS=f"unix:path={home}/no-system-bus", FENESTRA_FOCUS_APP="meeting",
                        FENESTRA_FOCUS_WORKSPACE="work", FENESTRA_FOCUS_BLUETOOTH="",
                        FENESTRA_FOCUS_MONITOR="", FENESTRA_FOCUS_POWER="")
+            env.pop("WAYLAND_DISPLAY", None)
+            env.pop("DISPLAY", None)
             result = subprocess.run(["qs", "-p", str(script)], cwd=home, env=env,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     text=True, timeout=10)
