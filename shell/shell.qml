@@ -156,11 +156,15 @@ ShellRoot {
         color: "transparent"
         exclusiveZone: BarConfig.vertical ? BarConfig.panelThickness : (BarConfig.style === "full" ? 40 : 48)
 
+        readonly property var paintedNotch: !Theme.glassEnabled || !Theme.glassBlur ? null
+            : BarConfig.vertical ? (sideRailLoader.item?.notchItem?.visible ? sideRailLoader.item.notchItem : null)
+            : overflowBackground.visible ? overflowBackground : dynamicBar.visible ? dynamicBar : null
+
         BackgroundEffect.blurRegion: Region {
-            Region { item: Theme.glassEnabled && Theme.glassBlur && overflowBackground.visible ? overflowBackground : null; radius: overflowBackground.radius }
-            Region { item: BarConfig.vertical && Theme.glassEnabled && Theme.glassBlur ? (sideRailLoader.item?.backgroundItem?.visible ? sideRailLoader.item.backgroundItem : sideRailLoader.item) : null; radius: 16 }
+            Region { item: mainPanel.paintedNotch?.blurBody ?? null; radius: mainPanel.paintedNotch?.radius ?? 0 }
+            Region { item: mainPanel.paintedNotch?.blurBridge ?? null }
+            Region { item: BarConfig.vertical && BarConfig.style !== "dynamic" && Theme.glassEnabled && Theme.glassBlur ? (sideRailLoader.item?.backgroundItem?.visible ? sideRailLoader.item.backgroundItem : sideRailLoader.item) : null; radius: 16 }
             Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.radius }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && dynamicBar.visible ? dynamicBar : null; radius: dynamicBar.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && wsIsland.visible ? wsIsland : null; radius: wsIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && windowIsland.visible ? windowIsland : null; radius: windowIsland.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && mprisIsland.visible ? mprisIsland : null; radius: mprisIsland.radius }
@@ -420,23 +424,24 @@ ShellRoot {
             }
         }
 
-        GlassSurface {
+        EdgeNotchSurface {
             id: overflowBackground
-            anchors.fill: parent
+            attachedEdge: BarConfig.position
+            anchors.left: parent.left
+            anchors.right: parent.right
+            y: attachedEdge === "bottom" ? parent.height - height : 0
+            height: 40
             visible: mainPanel.horizontalOverflow && BarConfig.style === "dynamic"
-            radius: 20
-            base: Theme.glassIsland
-            edge: Theme.glassEdge
-            highlight: true
-            borderWidth: 1
             z: -1
         }
         Flickable {
             id: overflowFlick
             visible: mainPanel.horizontalOverflow
-            x: 18
-            width: parent.width - 36
-            height: parent.height
+            readonly property real shoulderInset: overflowBackground.visible ? overflowBackground.notchFlare : 0
+            x: 18 + shoulderInset
+            width: Math.max(0, parent.width - 2 * x)
+            height: overflowBackground.visible ? overflowBackground.height : parent.height
+            anchors.verticalCenter: overflowBackground.visible ? overflowBackground.verticalCenter : parent.verticalCenter
             contentHeight: height
             contentWidth: Math.max(width, overflowRow.implicitWidth)
             clip: true
@@ -453,8 +458,8 @@ ShellRoot {
             delegate: Rectangle {
                 required property int modelData
                 visible: mainPanel.horizontalOverflow
-                x: modelData < 0 ? 0 : mainPanel.width - width
-                anchors.verticalCenter: parent.verticalCenter
+                x: modelData < 0 ? overflowFlick.shoulderInset : mainPanel.width - width - overflowFlick.shoulderInset
+                anchors.verticalCenter: overflowFlick.verticalCenter
                 width: 18
                 height: 32
                 radius: 8
@@ -508,11 +513,8 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
         }
 
-        // Dynamic Island: капля-чёлка, вытекающая из верхней кромки по
-        // центру экрана (вогнутые верхние скругления, скруглённый низ).
-        // Появляется и уезжает сверху; секции расположены как на островках,
-        // ширина симметрично следует за заполнением в обе стороны.
-        GlassSurface {
+        // A centered notch grows inward from the selected screen edge.
+        EdgeNotchSurface {
             id: dynamicBar
             readonly property bool active: !BarConfig.vertical && !mainPanel.horizontalOverflow && BarConfig.style === "dynamic"
             readonly property real contentWidth: dynamicLeftRow.implicitWidth
@@ -526,30 +528,20 @@ ShellRoot {
             property real dropShift: active ? 0 : -(height + 12)
 
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: BarConfig.position === "bottom" ? undefined : parent.top
-            anchors.bottom: BarConfig.position === "bottom" ? parent.bottom : undefined
-            anchors.topMargin: dropShift
-            anchors.bottomMargin: dropShift
+            // Do not conditionally set opposing anchors: both may briefly
+            // bind during a side switch and stretch the explicit 40px body.
+            y: attachedEdge === "bottom" ? parent.height - height - dropShift : dropShift
             height: 40
             width: hasContent ? dynamicCenterRow.implicitWidth
                                 + 2 * (edgePad + Math.max(dynamicLeftRow.implicitWidth,
                                                           dynamicRightRow.implicitWidth))
                               : 0
-            radius: 20
-            notch: BarConfig.position === "top"
-            notchFlare: 10
-            base: Theme.glassIsland
-            edge: Theme.glassEdge
-            highlight: true
-            borderWidth: 1
-            animateColor: false
+            attachedEdge: BarConfig.position
             // Keep the Row measurable even if every optional module is hidden.
             visible: !BarConfig.vertical && !mainPanel.horizontalOverflow && (active || (hasContent && dropShift > -(height + 11)))
             z: -1
 
             Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
-            Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             Behavior on dropShift { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
             Row {
@@ -618,60 +610,14 @@ ShellRoot {
                 Repeater {
                     model: NiriService.allWorkspaces
 
-                    delegate: Rectangle {
-                        id: wsDot
+                    delegate: WorkspaceIndicator {
                         required property var modelData
-                        required property int index
-                        readonly property bool active: modelData.is_active === true
-                        readonly property bool urgent: modelData.is_urgent === true
-                        readonly property bool occupied: NiriService.workspaceOccupied(modelData.id)
-                        readonly property bool hovered: wsMouse.containsMouse
-
-                        width: active ? 36 : 26
-                        height: 26
-                        radius: 13
-                        color: active ? Theme.accent
-                               : urgent ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.18)
-                               : hovered ? Theme.chipFillHover : Theme.chipFill
-                        border.width: active ? 1 : (urgent ? 1 : 0)
-                        border.color: active ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18)
-                                    : urgent ? Theme.red : "transparent"
-                        scale: hovered ? 1.06 : 1.0
-
-                        Behavior on width { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                        Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
-                        Behavior on scale { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: wsDot.occupied ? -2 : 0
-                            text: wsDot.modelData.idx
-                            color: wsDot.active ? Theme.bg : (wsDot.urgent ? Theme.red : Theme.fg)
-                            font.family: FontConfig.family
-                            font.pixelSize: Math.round((wsDot.active ? 13 : 12) * FontConfig.scale)
-                            font.bold: wsDot.active
-                        }
-
-                        Rectangle {
-                            visible: wsDot.occupied
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 3
-                            width: 4
-                            height: 4
-                            radius: 2
-                            color: wsDot.active ? Theme.bg : (wsDot.urgent ? Theme.red : Theme.accent)
-                            opacity: wsDot.active ? 0.65 : 0.85
-                        }
-
-                        MouseArea {
-                            id: wsMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: NiriService.focusWorkspaceById(wsDot.modelData.id)
-                        }
+                        workspaceIndex: modelData.idx
+                        workspaceName: modelData.name || ""
+                        current: modelData.is_active === true
+                        occupied: NiriService.workspaceOccupied(modelData.id)
+                        urgent: modelData.is_urgent === true
+                        onActivated: NiriService.focusWorkspaceById(modelData.id)
                     }
                 }
             }
@@ -1230,7 +1176,9 @@ ShellRoot {
         id: playerPopup
         panelWindow: mainPanel
         anchorItem: sideRailLoader.item?.itemFor("mpris") ?? mprisContent
-        anchorCenterX: BarConfig.vertical ? -1 : mprisIsland.x + mprisIsland.width / 2
+        // Dynamic and overflow rows use their own coordinate system.
+        anchorCenterX: BarConfig.vertical || BarConfig.style === "dynamic" || mainPanel.horizontalOverflow
+            ? -1 : mprisIsland.x + mprisIsland.width / 2
     }
 
     // Three graphs subscribe to SystemStats every second. Keep the samples for bar

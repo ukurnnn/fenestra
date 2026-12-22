@@ -25,3 +25,5 @@ CCCapturePage 1.0 CCCapturePage.qml
 CCProfilesPage 1.0 CCProfilesPage.qml
 CCExtensionsPage 1.0 CCExtensionsPage.qml
 CCDiagnosticsPage 1.0 CCDiagnosticsPage.qml
+
+CCScreenEdgeIcon 1.0 CCScreenEdgeIcon.qml

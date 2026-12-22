@@ -9,7 +9,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageBar
-        groups: [styleGrid, positionGrid, actionsGrid]
+        groups: [styleGrid, positionGrid, workspaceGrid, actionsGrid]
     }
                             anchors.fill: parent
                             clip: true
@@ -87,13 +87,18 @@ Flickable {
                                     tileHeight: Math.round(58 * FontConfig.scale)
                                     model: BarConfig.positions
                                     tileDelegate: CCTile {
+                                        id: edgeTile
                                         required property var modelData
                                         required property int index
                                         width: positionGrid.tileWidth
                                         height: positionGrid.tileHeight
                                         Layout.preferredWidth: width
                                         Layout.preferredHeight: height
-                                        icon: modelData.icon
+                                        iconDelegate: CCScreenEdgeIcon {
+                                            edge: edgeTile.modelData.id
+                                            ink: edgeTile.ink
+                                            sizeScale: FontConfig.scale
+                                        }
                                         text: modelData.label
                                         active: BarConfig.position === modelData.id
                                         keyboardFocused: pageBar.gridNavigation.isFocused(positionGrid, index)
@@ -102,6 +107,37 @@ Flickable {
                                 }
 
                                 Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
+
+                                Text {
+                                    text: I18n.t("Индикаторы рабочих столов", "Workspace indicators")
+                                    color: Theme.fg
+                                    font.family: FontConfig.family
+                                    font.pixelSize: Math.round(14 * FontConfig.scale)
+                                    font.bold: true
+                                }
+
+                                CCTileGrid {
+                                    id: workspaceGrid
+                                    width: parent.width
+                                    minTileWidth: Math.round(112 * FontConfig.scale)
+                                    maxColumns: 3
+                                    tileHeight: Math.round(66 * FontConfig.scale)
+                                    model: BarConfig.workspaceStyles
+                                    tileDelegate: CCTile {
+                                        id: workspaceTile
+                                        required property var modelData
+                                        required property int index
+                                        Layout.preferredWidth: workspaceGrid.tileWidth
+                                        Layout.preferredHeight: workspaceGrid.tileHeight
+                                        width: workspaceGrid.tileWidth
+                                        height: workspaceGrid.tileHeight
+                                        iconDelegate: WorkspaceStyleSample { variant: workspaceTile.modelData.id }
+                                        text: modelData.label
+                                        active: BarConfig.workspaceStyle === modelData.id
+                                        keyboardFocused: pageBar.gridNavigation.isFocused(workspaceGrid, index)
+                                        onClicked: BarConfig.setWorkspaceStyle(modelData.id)
+                                    }
+                                }
 
                                 Text {
                                     text: I18n.t("Модули бара", "Bar modules")

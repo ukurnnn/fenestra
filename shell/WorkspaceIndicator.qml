@@ -1,0 +1,126 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+
+// A stable input cell around each indicator. Markers change shape, never the ID
+// targeted by a click. This component needs no polling or compositor connection.
+Item {
+    id: cell
+    required property int workspaceIndex
+    required property bool current
+    required property bool occupied
+    required property bool urgent
+    property string workspaceName: ""
+    property string variant: BarConfig.workspaceStyle
+    property string edge: BarConfig.position
+    property bool interactive: true
+    property real railWidth: 42
+    readonly property bool vertical: edge === "left" || edge === "right"
+    readonly property bool beads: variant === "beads"
+    readonly property bool tabs: variant === "tabs"
+    readonly property bool pills: !beads && !tabs
+    readonly property color stateColor: urgent ? Theme.red : Theme.accent
+    readonly property real uiScale: FontConfig.scale
+    readonly property int numberSize: Math.round((vertical ? 11 : current ? 13 : 12) * uiScale)
+    readonly property color activeInk: Theme.readableInk(Theme.accentInk, stateColor)
+    signal activated()
+
+    implicitWidth: vertical ? Math.max(12, Math.min(railWidth, Math.round(36 * uiScale)))
+        : beads ? Math.round((current ? 30 : 22) * uiScale)
+        : Math.max(current && pills ? 36 : 26, Math.ceil(numMetrics.advanceWidth) + 2)
+    implicitHeight: vertical ? Math.round((beads ? 22 : 26) * uiScale) : 26
+    width: implicitWidth
+    height: implicitHeight
+    activeFocusOnTab: interactive
+    Accessible.role: Accessible.Button
+    Accessible.ignored: !interactive
+    Accessible.name: I18n.t("Рабочий стол ", "Workspace ") + workspaceIndex + (workspaceName ? ": " + workspaceName : "")
+    Accessible.description: [current ? I18n.t("Активный", "Active") : "", urgent ? I18n.t("Требует внимания", "Urgent") : "",
+        occupied ? I18n.t("Есть окна", "Occupied") : I18n.t("Пустой", "Empty")].filter(Boolean).join(", ")
+    Accessible.onPressAction: if (interactive) activated()
+    Keys.onPressed: event => {
+        if (interactive && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+            if (!event.isAutoRepeat) activated()
+            event.accepted = true
+        }
+    }
+
+    TextMetrics {
+        id: numMetrics
+        text: String(cell.workspaceIndex)
+        font.family: FontConfig.family
+        font.pixelSize: cell.numberSize
+        font.bold: cell.current
+    }
+    Behavior on implicitWidth { enabled: Theme.motionEnabled && cell.interactive; NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: cell.pills ? height / 2 : 5
+        color: cell.pills && cell.current ? cell.stateColor
+            : hit.containsMouse ? Theme.chipFillHover : cell.pills ? Theme.chipFill : "transparent"
+        border.width: cell.activeFocus || (cell.pills && cell.urgent) ? 2 : 0
+        border.color: cell.activeFocus ? (cell.pills && cell.current ? cell.activeInk : Theme.accent) : Theme.red
+    }
+
+    // Beads: an elongated selection, a solid occupied bead, a hollow vacant bead.
+    Rectangle {
+        id: bead
+        visible: cell.beads
+        anchors.centerIn: parent
+        readonly property real diameter: Math.round(8 * cell.uiScale)
+        readonly property real length: Math.min(cell.vertical ? cell.height - 4 : cell.width - 4, Math.round(22 * cell.uiScale))
+        width: cell.current && !cell.vertical ? length : diameter
+        height: cell.current && cell.vertical ? length : diameter
+        radius: Math.min(width, height) / 2
+        color: cell.current || cell.urgent ? cell.stateColor : cell.occupied ? Theme.fg : "transparent"
+        border.width: cell.current || cell.urgent || cell.occupied ? 0 : 1
+        border.color: Theme.fgMuted
+        Rectangle {
+            anchors.centerIn: parent
+            visible: cell.current && cell.occupied
+            width: 3; height: 3; radius: 2; color: cell.activeInk
+        }
+    }
+
+    Text {
+        visible: !cell.beads
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: cell.pills && cell.occupied ? -2 : 0
+        width: parent.width - 2
+        text: numMetrics.text
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
+        font: numMetrics.font
+        color: cell.pills && cell.current ? cell.activeInk : cell.urgent ? Theme.red : Theme.fg
+    }
+    Rectangle {
+        visible: cell.pills && cell.occupied
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: cell.vertical ? 2 : 3
+        width: cell.vertical ? 3 : 4; height: width; radius: width / 2
+        color: cell.current ? cell.activeInk : cell.stateColor
+    }
+
+    // Tabs: the accent faces the desk, like a page tab on the screen edge.
+    // Occupied but inactive workspaces retain a short centered notch.
+    Rectangle {
+        visible: cell.tabs && (cell.current || cell.urgent || cell.occupied)
+        readonly property real longSide: cell.vertical ? cell.height : cell.width
+        readonly property real span: Math.min(longSide - 4, (cell.current || cell.urgent ? 21 : 6) * cell.uiScale)
+        width: cell.vertical ? 3 : span
+        height: cell.vertical ? span : 3
+        x: cell.vertical ? (cell.edge === "left" ? cell.width - width : 0) : (cell.width - width) / 2
+        y: cell.vertical ? (cell.height - height) / 2 : (cell.edge === "top" ? cell.height - height : 0)
+        radius: 1.5
+        color: cell.current || cell.urgent ? cell.stateColor : Theme.fgMuted
+    }
+    MouseArea {
+        id: hit
+        anchors.fill: parent
+        enabled: cell.interactive
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: cell.activated()
+    }
+}

@@ -24,7 +24,7 @@ FILES = THEME_FILES + [
 # Schema versions written on import. Must match the defaults files and
 # Theme.qml (uiStyleVersion) / BarConfig.qml (configVersion); tests check the defaults.
 UI_STYLE_VERSION = 6
-BAR_CONFIG_VERSION = 5
+BAR_CONFIG_VERSION = 6
 # Backups written before the rename carry "zabava"; keep accepting them on import.
 APP_ID = "fenestra"
 LEGACY_APP_IDS = ("zabava",)
@@ -189,6 +189,7 @@ def sanitize(name, obj, defaults):
             out["pinnedApps"] = pins
     elif name == "bar-config.json":
         out["configVersion"] = BAR_CONFIG_VERSION
+        out["workspaceStyle"] = obj.get("workspaceStyle") if obj.get("workspaceStyle") in ("pills", "beads", "tabs") else "pills"
         if obj.get("style") in ("islands", "dynamic", "monolithic", "full"):
             out["style"] = obj["style"]
         if obj.get("position") in ("top", "bottom", "left", "right"):

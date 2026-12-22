@@ -16,10 +16,10 @@ Item {
     readonly property int panelThickness: vertical ? Math.max(64, Math.round(68 * FontConfig.scale))
         : style === "full" ? 44 : 52
     readonly property var positions: [
-        { id: "top", label: I18n.t("Сверху", "Top"), icon: "󰋘" },
-        { id: "bottom", label: I18n.t("Снизу", "Bottom"), icon: "󰋙" },
-        { id: "left", label: I18n.t("Слева", "Left"), icon: "󰋚" },
-        { id: "right", label: I18n.t("Справа", "Right"), icon: "󰋛" }
+        { id: "top", label: I18n.t("Сверху", "Top") },
+        { id: "bottom", label: I18n.t("Снизу", "Bottom") },
+        { id: "left", label: I18n.t("Слева", "Left") },
+        { id: "right", label: I18n.t("Справа", "Right") }
     ]
     function sectionLabel(s) {
         return s === "center" ? I18n.t("Центр", "Center")
@@ -46,6 +46,18 @@ Item {
     property var hiddenModules: ([])
     // Уменьшенный стиль: каждый модуль бара — маленький кружок-спиннер.
     property bool compact: false
+    property string workspaceStyle: "pills"
+    readonly property var workspaceStyles: [
+        { id: "pills", label: I18n.t("Капсулы", "Pills") },
+        { id: "beads", label: I18n.t("Точки", "Beads") },
+        { id: "tabs", label: I18n.t("Вкладки", "Tabs") }
+    ]
+    function validWorkspaceStyle(id) { return id === "pills" || id === "beads" || id === "tabs" }
+    function setWorkspaceStyle(id) {
+        if (!validWorkspaceStyle(id) || workspaceStyle === id) return
+        workspaceStyle = id
+        save()
+    }
 
     readonly property var moduleMeta: ({
         workspaces: { name: I18n.t("Рабочие столы", "Workspaces"), icon: "󰍹" },
@@ -69,7 +81,7 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/bar-config.json"
     readonly property string defaultConfigPath: repoDir + "/bar-config.default.json"
-    readonly property int configVersion: 5
+    readonly property int configVersion: 6
 
     function cloneOrder(ord) {
         ord = ord || {}
@@ -222,6 +234,8 @@ Item {
                 root._configSanitized = true
             }
 
+            root.workspaceStyle = root.validWorkspaceStyle(obj.workspaceStyle) ? obj.workspaceStyle : "pills"
+            if (obj.workspaceStyle !== undefined && !root.validWorkspaceStyle(obj.workspaceStyle)) root._configSanitized = true
             root.position = root.validPosition(obj.position) ? obj.position : "top"
             if (obj.position !== undefined && !root.validPosition(obj.position)) root._configSanitized = true
             if (obj.style !== undefined) {
@@ -334,6 +348,7 @@ Item {
             configVersion: root.configVersion,
             style: root.style,
             position: root.position,
+            workspaceStyle: root.workspaceStyle,
             moduleOrder: root.cloneOrder(root.moduleOrder),
             hiddenModules: (root.hiddenModules || []).slice(),
             compact: root.compact === true

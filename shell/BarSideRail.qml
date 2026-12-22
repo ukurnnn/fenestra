@@ -15,7 +15,18 @@ Item {
     signal actionRequested(string module, bool alternate)
     readonly property real cellWidth: Math.max(1, width - (BarConfig.style === "full" ? 6 : 12))
     readonly property real groupGap: 8
-    readonly property real packedHeight: topGroup.implicitHeight + centerGroup.implicitHeight + endGroup.implicitHeight + 2 * groupGap + 12
+    readonly property bool dynamic: BarConfig.style === "dynamic"
+    readonly property real groupHeights: topGroup.implicitHeight + centerGroup.implicitHeight + endGroup.implicitHeight
+    readonly property real groupsHeight: groupHeights + 2 * groupGap
+    readonly property real packedHeight: groupsHeight + 12
+    property alias notchItem: sideNotch
+    property bool entered: false
+    Component.onCompleted: Qt.callLater(() => { rail.entered = true })
+    property real reveal: dynamic && entered ? 1 : 0
+    Behavior on reveal {
+        enabled: Theme.motionEnabled
+        NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic }
+    }
     property alias backgroundItem: railBackground
 
     function itemFor(id) {
@@ -124,41 +135,16 @@ Item {
             spacing: 4
             Repeater {
                 model: NiriService.allWorkspaces.filter(w => !rail.panelWindow.screen?.name || w.output === rail.panelWindow.screen.name)
-                delegate: Rectangle {
-                    id: dot
+                delegate: WorkspaceIndicator {
                     required property var modelData
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(tile.width - 8, Math.round(36 * FontConfig.scale))
-                    height: Math.round(26 * FontConfig.scale)
-                    radius: height / 2
-                    color: dot.modelData.is_active ? Theme.accent : hit.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                    border.color: dot.modelData.is_urgent ? Theme.red : "transparent"
-                    Text {
-                        anchors.centerIn: parent
-                        text: dot.modelData.idx
-                        color: dot.modelData.is_active ? Theme.accentInk : Theme.fg
-                        font.family: FontConfig.family
-                        font.pixelSize: Math.round(11 * FontConfig.scale)
-                        font.bold: dot.modelData.is_active
-                    }
-                    Rectangle {
-                        visible: NiriService.workspaceOccupied(dot.modelData.id)
-                        width: 3; height: 3; radius: 1.5
-                        color: dot.modelData.is_active ? Theme.accentInk : Theme.accent
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 2
-                        anchors.horizontalCenter: parent.horizontalCenter
-                    }
-                    MouseArea {
-                        id: hit
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (typeof NiriService.focusWorkspaceById === "function") NiriService.focusWorkspaceById(dot.modelData.id)
-                            else NiriService.focusWorkspace(dot.modelData.idx)
-                        }
-                    }
+                    railWidth: tile.width - 8
+                    workspaceIndex: modelData.idx
+                    workspaceName: modelData.name || ""
+                    current: modelData.is_active === true
+                    occupied: NiriService.workspaceOccupied(modelData.id)
+                    urgent: modelData.is_urgent === true
+                    onActivated: NiriService.focusWorkspaceById(modelData.id)
                 }
             }
         }
@@ -214,30 +200,45 @@ Item {
         }
     }
 
+    // Keep the painted notch stationary when a crowded rail is scrolled.
+    // The viewport excludes both concave caps; no text/hit area is rotated.
+    EdgeNotchSurface {
+        id: sideNotch
+        attachedEdge: BarConfig.position
+        readonly property real endInset: notchFlare + 6
+        width: Math.max(1, rail.width - 6)
+        height: Math.min(rail.height, rail.groupsHeight + 2 * endInset)
+        x: attachedEdge === "right" ? rail.width - width * rail.reveal : -width * (1 - rail.reveal)
+        y: (rail.height - height) / 2
+        visible: rail.dynamic && rail.groupHeights > 0
+    }
     Flickable {
         id: scroller
-        anchors.fill: parent
+        x: rail.dynamic ? sideNotch.x : 0
+        y: rail.dynamic ? sideNotch.y + sideNotch.endInset : 0
+        width: rail.dynamic ? sideNotch.width : rail.width
+        height: rail.dynamic ? Math.max(0, sideNotch.height - 2 * sideNotch.endInset) : rail.height
         clip: true
         contentWidth: width
-        contentHeight: Math.max(height, rail.packedHeight)
+        contentHeight: Math.max(height, rail.dynamic ? rail.groupsHeight : rail.packedHeight)
         boundsBehavior: Flickable.StopAtBounds
 
         Item {
             id: layout
             width: scroller.width
             height: scroller.contentHeight
-            readonly property bool floating: BarConfig.style === "dynamic"
-            readonly property real startY: floating ? (height - rail.packedHeight) / 2 + 6 : 6
+            readonly property bool floating: rail.dynamic
+            readonly property real startY: floating ? 0 : 6
             readonly property real endY: floating ? centerGroup.y + centerGroup.implicitHeight + rail.groupGap
                 : height - endGroup.implicitHeight - 6
             GlassSurface {
                 id: railBackground
                 x: BarConfig.style === "full" ? 0 : 4
                 width: parent.width - 2 * x
-                y: layout.floating ? Math.max(0, layout.startY - 5) : BarConfig.style === "full" ? 0 : 3
-                height: layout.floating ? rail.packedHeight - 2 : parent.height - 2 * y
+                y: BarConfig.style === "full" ? 0 : 3
+                height: parent.height - 2 * y
                 radius: BarConfig.style === "full" ? 0 : 20
-                visible: BarConfig.style !== "islands"
+                visible: !rail.dynamic && BarConfig.style !== "islands"
                 base: Theme.glassPanel
                 edge: Theme.glassBorder
                 borderWidth: BarConfig.style === "full" ? 0 : 1
