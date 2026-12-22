@@ -66,6 +66,15 @@ The booted kernel still supplies global CPU/memory counters through procfs.
   CPU/memory, first observed IPC readiness, and post-cycle process memory.
   This proves specific QML objects were released, not absence of heap leaks.
 
+## Final integration smoke
+
+After integrating the monitor, automation and extension features, `--smoke` completed on
+`be12daa` with six confirmed page transitions on 936×1000 at Glass/100%.
+[Raw final smoke](benchmarks/final-smoke-2026-12-22.jsonl). This was still llvmpipe;
+reported host load was approximately 6.96 / 7.18 / 5.71 across eight logical CPUs.
+The smoke record is a functional repeatability check, not a 24-trial matrix or a
+speed comparison against the baseline. The matrix report intentionally rejects smoke files.
+
 ## Recorded baseline
 
 This is one shared Arch host, not a controlled performance lab. Numbers from
