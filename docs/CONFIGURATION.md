@@ -10,7 +10,7 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 
 | File | Purpose | Default in repo | Runtime location |
 |---|---|---|---|
-| `bar-config.json` | Bar style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
+| `bar-config.json` | Bar edge, style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
 | `font-config.json` | UI font family | `font-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` |
 | `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` |
 | `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` |
@@ -43,13 +43,16 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 
 | Field | Type | Description |
 |---|---|---|
-| `configVersion` | number | Config schema version (current: `4`). Older versions are migrated on load; version 4 adds the `updates` module to the right section. |
+| `configVersion` | number | Config schema version (current: `5`). Older versions migrate automatically; version 5 adds the bar edge. |
 | `style` | string | Bar style: `islands`, `dynamic`, `monolithic`, or `full`. |
-| `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. |
+| `position` | string | `top`, `bottom`, `left`, or `right`; top by default. Side bars use a compact, scrollable vertical layout. |
+| `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. On a side bar these become top, center and bottom; order is preserved. |
 | `hiddenModules` | array | Module ids hidden from the bar. |
 | `compact` | bool | Reduced module style for sound (`volume`), load (`sysmon`) and Wi-Fi (`network`): those modules render as a small ring gauge with the module icon inside — the ring is bound to the real value (volume, CPU/RAM, Wi-Fi signal). Other modules are unchanged. |
 
 Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`, `volume`, `sysmon`, `updates`, `layout`, `network`, `tray`, `power`.
+
+Choose the bar edge in **Control Center → Bar → Bar edge**. The Layout Studio diagram follows the selected edge. Bottom/side popups open toward the usable display area. The Dock reveal strip moves inside the bar if they share an edge.
 
 ## Updates
 

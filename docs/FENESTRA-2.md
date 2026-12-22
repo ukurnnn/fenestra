@@ -1,6 +1,6 @@
 # Fenestra 2.0 preview
 
-Based on `codex/fenestra-next` at `d181c55`. The [existing studios and overview](FENESTRA-NEXT.md) are included. Keep your compositor and wallpaper setup. Live background refraction still depends on the [optional compositor integration](CONFIGURATION.md#optional-control-center-refraction).
+The original Fenestra 2.0 preview was based on `codex/fenestra-next` at `d181c55`. See [current roadmap status](ROADMAP-STATUS.md) for subsequent work. The [existing studios and overview](FENESTRA-NEXT.md) are included. Keep your compositor and wallpaper setup. Live background refraction still depends on the [optional compositor integration](CONFIGURATION.md#optional-control-center-refraction).
 
 ## Update and rollback
 
@@ -33,11 +33,11 @@ Switching to Classic or Glass keeps their existing movement. Turning off interfa
 ## Everyday use
 
 - Choose Dynamic Island in the bar settings. Start a 1–86400 second timer with `qs ipc call timer start 300`. Click to pause or resume. IPC also provides `pause`, `resume`, `remaining`, `status` and `cancel`. The timer lives in the running shell.
-- Mute an application in notification history to suppress its popups, including urgent ones. The reported application name is the key. History stays available.
+- Mute an application in notification history to suppress its popups, including urgent ones. The reported application name is the key. History stays available in memory. Configure reversible DND/private-banner rules on Notifications → Focus rules.
 - Set one or more environment variables before launching Quickshell for automatic DND. Matching any condition activates DND until all matches end. The manual setting survives and the urgent bypass follows the existing DND policy. An example is `FENESTRA_FOCUS_APP=org.example.Meeting qs`. Match an open app ID, focused workspace name, attached output name, connected Bluetooth MAC or current power profile with `FENESTRA_FOCUS_APP`, `FENESTRA_FOCUS_WORKSPACE`, `FENESTRA_FOCUS_MONITOR`, `FENESTRA_FOCUS_BLUETOOTH` or `FENESTRA_FOCUS_POWER`. Changes depend on service refreshes.
-- Configure cliphist collection for text and images. Search with `@words` in the launcher. Pin in the clipboard menu. Identical previews can share a pin. Image entries use cliphist's binary representation. Masking catches common secrets in previews only. Cliphist still stores the underlying data and can evict pinned records.
+- Configure cliphist collection for text and images. Search with `@words` in the launcher. Pin a specific clipboard record. Image entries can be previewed on request. The optional filtered collector provides best-effort secret filtering before storage; other watchers and previously stored content are unaffected. See [launcher and clipboard](LAUNCHER-CLIPBOARD.md).
 - Default cleanup keeps 50 recent unpinned entries plus pins. Set `FENESTRA_CLIPBOARD_DAYS=7` (1–999) to replace this option with age-based cleanup. Opening history records first observation by cliphist ID in private state. Confirm to delete eligible entries. If replacing the cliphist database externally, clear `$XDG_STATE_HOME/quickshell/clipboard-seen.json` (default state root `~/.local/state`) to prevent ID reuse. Clear all also removes pins.
-- Theme Studio previews a draft. Layout Studio applies changes immediately. Use profiles to save the settings together. Presets update selected keys and print a recovery profile. Import and reset keep previous files under `.before-import-*` and replace each file atomically.
+- Theme Studio previews a draft. Layout Studio applies changes immediately. Use [Profiles & sessions](PROFILES-SESSIONS.md) to save settings and review window placement before confirming restoration. Presets update selected keys and print a recovery profile. Import and reset keep previous files under `.before-import-*` and replace each file atomically.
 
 ```sh
 python3 -B shell/tools/profile.py save everyday
