@@ -411,7 +411,7 @@ ShellRoot {
                 onActionRequested: (module, alternate) => {
                     switch (module) {
                     case "window": overviewLoader.toggle(); break
-                    case "clock": if (alternate) weatherPopup.togglePanel()
+                    case "clock": if (alternate) weatherPopup.toggleFromBar()
                                   else calendarPopup.toggleFromBar(); break
                     case "mpris": if (alternate && mprisContent.player?.canTogglePlaying) mprisContent.player.togglePlaying()
                                   else playerPopup.visible = !playerPopup.visible; break
@@ -421,7 +421,7 @@ ShellRoot {
                     case "layout": CompositorService.nextLayout(); break
                     case "network": networkPopup.visible = !networkPopup.visible; break
                     case "power": if (alternate) powerButton.cycleProfile()
-                                  else powerMenu.togglePanel(); break
+                                  else powerMenu.toggleFromBar(); break
                     case "recording": ScreenshotService.stopRecording(); break
                     case "timer": dynamicActivities.activate("timer"); break
                     case "dnd": dynamicActivities.activate("dnd"); break
@@ -1186,7 +1186,14 @@ ShellRoot {
 
     PowerMenu {
         id: powerMenu
-        screen: CompositorService.focusedScreen
+        triggerItem: sideRailLoader.item?.itemFor("power") ?? powerButton
+        property string invokedOutput: ""
+        function toggleFromBar() {
+            if (!visible) invokedOutput = mainPanel.screen?.name ?? ""
+            togglePanel()
+        }
+        screen: rootShell.invocationScreen(invokedOutput)
+        onVisibleChanged: if (!visible) invokedOutput = ""
     }
 
     CalendarPopup {
@@ -1205,7 +1212,13 @@ ShellRoot {
     WeatherPopup {
         id: weatherPopup
         triggerItem: sideRailLoader.item?.itemFor("clock") ?? weatherModule
-        screen: mainPanel.screen ?? CompositorService.focusedScreen
+        property string invokedOutput: ""
+        function toggleFromBar() {
+            if (!visible) invokedOutput = mainPanel.screen?.name ?? ""
+            togglePanel()
+        }
+        screen: rootShell.invocationScreen(invokedOutput)
+        onVisibleChanged: if (!visible) invokedOutput = ""
         weatherModule: weatherModule
     }
 

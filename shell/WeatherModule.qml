@@ -196,7 +196,7 @@ Item {
         cursorShape: root.popup ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
             if (root.popup) {
-                if (root.popup instanceof PopupPanel) root.popup.togglePanel()
+                if (typeof root.popup.toggleFromBar === "function") root.popup.toggleFromBar()
                 else root.popup.visible = !root.popup.visible
             }
         }
