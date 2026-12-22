@@ -245,6 +245,12 @@ Item {
         return readableInk(preferred, fill)
     }
 
+    // A custom accent can match the control fill. Use its readable ink on
+    // translucent glass (actual backdrop unknown) or contrast-check the accent.
+    function controlFocusInk(fill, ink) {
+        return glassEnabled ? ink : readableInk(accent, fill)
+    }
+
     readonly property real tileRadius: materialActive ? 16 : glassEnabled ? 14 : 7
     readonly property real disabledOpacity: 0.58
     readonly property int controlInset: 12

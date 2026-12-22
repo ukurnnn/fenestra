@@ -11,7 +11,7 @@ Rectangle {
     implicitWidth: Math.round(242 * FontConfig.scale)
     implicitHeight: Math.max(34, 28 * FontConfig.scale)
     radius: height / 2
-    color: Theme.chipFill
+    color: Theme.tileFill(false, false)
     border.color: Theme.glassEnabled ? Theme.glassBorder : Theme.surface1
     readonly property real cell: Math.max(0, width - 6) / Math.max(1, tabs.length)
     readonly property int activeIndex: Math.max(0, tabs.findIndex(p => p.id === current))
@@ -32,7 +32,7 @@ Rectangle {
         width: (1 + 2 * stretch) * tabsBar.cell
         height: parent.height - 2 * y
         radius: height / 2
-        color: Theme.emphasis(true, false, false)
+        color: Theme.tileFill(true, false)
         border.color: Theme.accent
     }
 
@@ -58,7 +58,9 @@ Rectangle {
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(12 * FontConfig.scale)
                 font.bold: tab.index === tabsBar.activeIndex
-                color: tab.index === Math.round(pill.phase) ? Theme.accentInk : mouse.containsMouse ? Theme.fg : Theme.fgMuted
+                color: tab.index === Math.round(pill.phase)
+                    ? Theme.tileInk(true, false, false, pill.color)
+                    : Theme.tileInk(false, false, !mouse.containsMouse, tabsBar.color)
             }
             MouseArea {
                 id: mouse

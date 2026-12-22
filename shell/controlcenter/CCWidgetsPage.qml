@@ -230,16 +230,14 @@ Flickable {
                 id: clockPosGrid
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: 96
+                minTileWidth: Math.ceil(96 * Math.max(1, FontConfig.scale))
                 tileHeight: 82
                 model: WidgetConfig.positions
                 tileDelegate: CCCornerTile {
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: clockPosGrid.tileWidth
-                    Layout.preferredHeight: clockPosGrid.tileHeight
-                    width: clockPosGrid.tileWidth
-                    height: clockPosGrid.tileHeight
+                    Layout.preferredHeight: Math.max(clockPosGrid.tileHeight, implicitHeight)
                     corner: modelData
                     keyboardFocused: pageWidgets.isFocused(clockPosGrid, index)
                     active: WidgetConfig.clockPosition === modelData
@@ -272,16 +270,14 @@ Flickable {
                 id: statsPosGrid
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: 96
+                minTileWidth: Math.ceil(96 * Math.max(1, FontConfig.scale))
                 tileHeight: 82
                 model: WidgetConfig.positions
                 tileDelegate: CCCornerTile {
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: statsPosGrid.tileWidth
-                    Layout.preferredHeight: statsPosGrid.tileHeight
-                    width: statsPosGrid.tileWidth
-                    height: statsPosGrid.tileHeight
+                    Layout.preferredHeight: Math.max(statsPosGrid.tileHeight, implicitHeight)
                     corner: modelData
                     keyboardFocused: pageWidgets.isFocused(statsPosGrid, index)
                     active: WidgetConfig.statsPosition === modelData

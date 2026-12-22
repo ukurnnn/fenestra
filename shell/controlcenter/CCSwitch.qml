@@ -12,30 +12,42 @@ Switch {
     hoverEnabled: true
     opacity: enabled ? 1 : Theme.disabledOpacity
     padding: Theme.controlInset
-    implicitHeight: Math.max(42, label.implicitHeight + 16)
+    verticalPadding: 8
+    implicitHeight: Math.max(42, Math.max(implicitContentHeight, implicitIndicatorHeight) + topPadding + bottomPadding)
     background: Rectangle {
+        id: surface
         radius: Theme.tileRadius
-        color: control.hovered ? Theme.chipFillHover : Theme.chipFill
+        color: Theme.glassEnabled ? Theme.tileFill(false, control.hovered)
+            : control.hovered ? Theme.chipFillHover : Theme.chipFill
         border.width: control.keyboardFocused ? Theme.focusWidth : 1
-        border.color: control.keyboardFocused ? Theme.accent : Theme.glassBorder
+        border.color: control.keyboardFocused ? Theme.controlFocusInk(surface.color, label.color) : Theme.glassBorder
         Behavior on color { enabled: control.motion; ColorAnimation { duration: Theme.motionFeedback } }
     }
-    contentItem: Text {
-        id: label
-        text: control.text
-        leftPadding: control.mirrored ? control.indicator.width + 12 : 0
-        rightPadding: control.mirrored ? 0 : control.indicator.width + 12
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-        color: Theme.controlCenterRefraction ? "white" : Theme.fg
-        font.family: FontConfig.family
-        font.pixelSize: Math.round(12 * FontConfig.scale)
+    contentItem: Item {
+        // Only the wrapper is stretched by Switch. Leaving Text at its natural
+        // height avoids a width/height binding loop as long labels reflow.
+        implicitWidth: label.implicitWidth
+        implicitHeight: label.implicitHeight
+        Text {
+            id: label
+            width: parent.width
+            anchors.verticalCenter: parent.verticalCenter
+            text: control.text
+            leftPadding: control.mirrored ? control.indicator.width + Theme.controlInset : 0
+            rightPadding: control.mirrored ? 0 : control.indicator.width + Theme.controlInset
+            verticalAlignment: Text.AlignVCenter
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            color: Theme.tileInk(false, false, false, surface.color)
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(12 * FontConfig.scale)
+        }
     }
     indicator: Rectangle {
         x: control.mirrored ? control.leftPadding : control.width - control.rightPadding - width
         anchors.verticalCenter: parent.verticalCenter
         width: Math.round((Theme.materialActive ? 46 : 40) * FontConfig.scale)
-        height: Math.round((Theme.materialActive ? 26 : 22) * FontConfig.scale)
+        implicitHeight: Math.round((Theme.materialActive ? 26 : 22) * FontConfig.scale)
         radius: Theme.glassEnabled || Theme.materialActive ? height / 2 : 5
         color: control.checked ? Theme.accent : Theme.surface1
         border.color: control.checked ? Theme.accent : Theme.overlay
