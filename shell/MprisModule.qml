@@ -20,7 +20,6 @@ Item {
     property real position: 0
     property real length: 0
     property string mediaAccentHex: ""
-    property int lastFreshAt: 0
     readonly property int staleGraceMs: 2500
     property bool pendingStale: false
     property bool switchPending: false
@@ -84,12 +83,6 @@ Item {
                 (candidate.trackArtist && candidate.trackArtist !== ""))
     }
 
-    function refreshFreshTimestamp() {
-        if (root.player && playerIsListed(root.player) && isFreshPlayer(root.player)) {
-            root.lastFreshAt = Date.now()
-        }
-    }
-
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
         var pinned = (root.popup && root.popup.pinnedId) ? root.popup.pinnedId : root.localPinnedId
@@ -102,7 +95,6 @@ Item {
 
         if (chosen && playerIsListed(chosen)) {
             root.pendingStale = false
-            root.lastFreshAt = Date.now()
             root.player = chosen
             root.trackText = chosen.trackTitle || ""
             root.artistText = chosen.trackArtist || ""
@@ -118,12 +110,12 @@ Item {
             root.pendingStale = false
             return
         }
-        root.pendingStale = true
-        if (Date.now() - root.lastFreshAt >= root.staleGraceMs) {
-            clearTrack()
-            return
+        if (!root.pendingStale) {
+            // Metadata can disappear briefly between tracks. Start one grace
+            // period at that transition, not a heartbeat for every paused player.
+            root.pendingStale = true
+            retryTimer.restart()
         }
-        retryTimer.restart()
     }
 
 
@@ -207,19 +199,13 @@ Item {
     }
 
     Timer {
-        id: freshnessTimer
-        interval: 500
-        repeat: true
+        interval: root.staleGraceMs
+        repeat: false
         running: root.pendingStale
-        onTriggered: root.updatePlayer()
-    }
-
-    Timer {
-        id: freshWatchTimer
-        interval: 1000
-        repeat: true
-        running: root.player !== null && !root.pendingStale
-        onTriggered: root.refreshFreshTimestamp()
+        onTriggered: {
+            root.updatePlayer()
+            if (root.pendingStale) root.clearTrack()
+        }
     }
 
     Process {
