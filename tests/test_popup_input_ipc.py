@@ -53,6 +53,7 @@ HOOK = """
             BarConfig.compact = true
             BarConfig.setPosition(edge)
         }
+        function relocate(section: string): void { BarConfig.moveModuleToSection("network", section) }
         function clickBar(): bool {
             const button = rootShell.qaNetworkButton()
             if (!button || !button.visible || button.width < 1 || button.height < 1) return false
@@ -126,6 +127,27 @@ class PopupInputTests(unittest.TestCase):
                         self.assertEqual(y if edge == "top" else sh-h-y, s["inset"]+8)
                     self.assertEqual(self.qa("clickOutside", str(edge in ("bottom", "right")).lower()), "true")
                     display.until(self.state, lambda d: not d["open"], "click outside restores underlying surface")
+
+    def test_open_popup_follows_live_reorder_and_releases_on_edge_change(self):
+        def anchored(s, vertical):
+            x, y, w, h = s["rect"]; sw, sh = s["output"]; bx, by = s["button"]
+            wanted = max(8, min(sh-h-8, by-h/2)) if vertical else max(8, min(sw-w-8, bx-w/2))
+            return s["open"] and s["trigger"] and s["reveal"] == 1 and abs((y if vertical else x)-wanted) <= 1
+
+        with self.shell.shell_session():
+            for edge, next_edge in (("top", "left"), ("left", "bottom")):
+                vert = edge == "left"
+                self.qa("configure", edge)
+                self.qa("relocate", "right")
+                display.until(self.shell.state, lambda s: s["edge"] == edge and s["rail"] == vert, "module group mapped")
+                self.shell.call("toggle", target="networkpopup")
+                before = display.until(self.state, lambda s: anchored(s, vert), "first anchor")["button"]
+                self.qa("relocate", "left")
+                axis = 1 if vert else 0
+                display.until(self.state, lambda s: anchored(s, vert) and abs(s["button"][axis]-before[axis]) > 50,
+                              "open popup follows the relocated module")
+                self.qa("configure", next_edge)
+                display.until(self.state, lambda s: not s["open"], "old edge unmapped")
 
     def test_escape_from_focused_descendant(self):
         if self.wtype:

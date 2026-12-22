@@ -11,11 +11,20 @@ GlassSurface {
     readonly property bool vertical: side === "left" || side === "right"
     readonly property int inset: host.barInset
     readonly property var button: host.triggerItem
-    readonly property point originPoint: {
-        if (!side || !host.visible || !button || !button.visible || !button.Window.window)
-            return Qt.point(parent.width / 2, parent.height / 2)
-        return button.mapToItem(button.Window.window.contentItem, button.width / 2, button.height / 2)
+    // mapToItem() is not itself a binding on ancestor positions. A visible
+    // popup must follow the actual bar cell when its group scrolls or reparents.
+    readonly property Item anchorButton: host.visible && side && button?.visible ? button : null
+    readonly property Item anchorRoot: anchorButton?.Window.window?.contentItem ?? null
+    TransformWatcher {
+        id: triggerGeometry
+        a: surface.anchorRoot
+        b: surface.anchorButton
     }
+    function mapOrigin(_transformRevision) {
+        if (!anchorButton || !anchorRoot) return Qt.point(parent.width / 2, parent.height / 2)
+        return anchorButton.mapToItem(anchorRoot, anchorButton.width / 2, anchorButton.height / 2)
+    }
+    readonly property point originPoint: mapOrigin(triggerGeometry.transform)
     // Descendant controls still win hit-testing. Empty card space must never
     // behave like the dismissible backdrop (including secondary clicks).
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }

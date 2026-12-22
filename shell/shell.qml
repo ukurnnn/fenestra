@@ -398,10 +398,13 @@ ShellRoot {
             function onModuleOrderChanged() { mainPanel.applyBarLayout() }
             function onHiddenModulesChanged() { mainPanel.applyBarLayout() }
             function onEffectivePositionChanged() {
-                audioPopup.visible = false
-                networkPopup.visible = false
-                playerPopup.visible = false
-                sysPopup.visible = false
+                // The old edge disappears outright; do not paint a fading
+                // card on the opposite edge. A shortcut on a different screen
+                // has no relationship to this bar and can stay open.
+                for (const win of [audioPopup, networkPopup, playerPopup, sysPopup.item,
+                                   calendarPopup, weatherPopup, powerMenu]) {
+                    if (win?.visible && win.screen?.name === mainPanel.screen?.name) win.visible = false
+                }
                 mainPanel.applyBarLayout()
             }
         }
