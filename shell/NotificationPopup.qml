@@ -26,7 +26,7 @@ PanelWindow {
     readonly property string edge: BarConfig.edgeOn(screen)
     readonly property int xInset: edge === "left" || edge === "right" ? BarConfig.panelThickness : 0
     readonly property int yInset: edge === "top" || edge === "bottom" ? BarConfig.panelThickness : 0
-    implicitWidth: Math.min(390 * Theme.popupWidthScale, Math.max(1, (screen?.width ?? 390) - xInset - 16))
+    implicitWidth: Math.min(386 * Theme.popupWidthScale, Math.max(1, (screen?.width ?? 390) - xInset - 16))
     implicitHeight: Math.min(popupColumn.implicitHeight + 16, 520 * Theme.popupWidthScale, Math.max(1, (screen?.height ?? 600) - yInset - 16))
 
     Timer {
@@ -58,15 +58,31 @@ PanelWindow {
                     required property var modelData
                     property int notifId: modelData.id
                     readonly property bool redacted: NotificationService.privateBanners
+                    readonly property bool urgent: !redacted && modelData.urgency === 2
+                    readonly property string sourceLabel: redacted ? I18n.t("Приватное уведомление", "Private notification")
+                        : modelData.appName || I18n.appFallback
+                    readonly property string timeLabel: {
+                        if (redacted || !modelData.timestamp) return ""
+                        const value = new Date(modelData.timestamp)
+                        return isNaN(value.getTime()) ? "" : Qt.formatTime(value, "HH:mm")
+                    }
                     width: popupColumn.width
                     radius: Theme.popupRadius
                     base: Theme.glassPanelStrong
-                    edge: modelData.urgency === 2 ? Theme.red : Theme.glassEdge
+                    edge: urgent ? Theme.red : Theme.glassEdge
                     borderWidth: 1
                     highlight: false
                     readingSurface: true
-                    implicitHeight: contentLayout.implicitHeight + 20
+                    implicitHeight: contentLayout.implicitHeight + 2 * contentLayout.inset
 
+                    // A second popup or clock can sit directly below this transient layer.
+                    // Subdue the content area, not the themed rim or highlight.
+                    Rectangle {
+                        visible: Theme.glassEnabled; enabled: false
+                        anchors.fill: parent; anchors.margins: 1
+                        radius: Math.max(0, notifCard.effectiveRadius - 1)
+                        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .50)
+                    }
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
@@ -78,39 +94,90 @@ PanelWindow {
                     ColumnLayout {
                         id: contentLayout
                         anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 6
+                        readonly property int inset: Math.round(13 * Theme.popupWidthScale)
+                        anchors.margins: inset
+                        spacing: 5
 
                         RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
+                            Layout.fillWidth: true; spacing: 7
+                            Rectangle {
+                                implicitWidth: Math.round(27 * Theme.popupWidthScale); implicitHeight: implicitWidth
+                                radius: Math.round(width / 3)
+                                color: Qt.rgba(mark.color.r, mark.color.g, mark.color.b, .15)
+                                Text {
+                                    id: mark; anchors.centerIn: parent
+                                    text: notifCard.redacted ? "󰌾" : notifCard.urgent ? "!" : "󰂚"
+                                    color: notifCard.urgent ? Theme.red : Theme.accent
+                                    font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale)
+                                    font.weight: Font.DemiBold
+                                }
+                            }
                             Text {
-                                Layout.fillWidth: true
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
                                 textFormat: Text.PlainText
-                                text: notifCard.redacted ? I18n.t("Уведомление", "Notification") : (notifCard.modelData.appName || I18n.appFallback) + ((notifCard.modelData.count || 1) > 1 ? " • " + notifCard.modelData.count : "")
-                                color: Theme.accent
-                                font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true
+                                text: notifCard.sourceLabel
+                                color: Theme.fg
+                                font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
+                                font.weight: Font.DemiBold
                                 elide: Text.ElideRight
+                            }
+                            Text {
+                                visible: !!notifCard.timeLabel; text: notifCard.timeLabel
+                                color: Theme.fgMuted; font.family: FontConfig.family
+                                font.pixelSize: Math.round(10 * FontConfig.scale)
                             }
                             MenuParts.PopupAction {
                                 visible: !notifCard.redacted
-                                text: I18n.t("Очистить", "Clear")
-                                accessibleLabel: I18n.t("Очистить уведомления %1", "Clear notifications from %1").arg(notifCard.modelData.appName || I18n.appFallback)
-                                hoverInk: Theme.red
-                                focusPolicy: Qt.NoFocus
+                                text: "󰃢"
+                                accessibleLabel: I18n.t("Очистить уведомления %1", "Clear notifications from %1").arg(notifCard.sourceLabel)
+                                ToolTip.visible: hovered; ToolTip.text: accessibleLabel
+                                font.pixelSize: Math.round(14 * FontConfig.scale)
+                                hoverInk: Theme.red; focusPolicy: Qt.NoFocus
                                 onClicked: NotificationService.dismissApp(notifCard.modelData.appName)
                             }
                             MenuParts.PopupAction {
                                 text: "×"; accessibleLabel: I18n.t("Закрыть уведомление", "Dismiss notification")
+                                ToolTip.visible: hovered; ToolTip.text: accessibleLabel
                                 font.pixelSize: Math.round(18 * FontConfig.scale)
-                                hoverInk: Theme.red
-                                focusPolicy: Qt.NoFocus
+                                hoverInk: Theme.red; focusPolicy: Qt.NoFocus
                                 onClicked: NotificationService.dismiss(notifCard.notifId)
                             }
                         }
 
-                        Text { Layout.fillWidth: true; visible: notifCard.redacted || (notifCard.modelData.summary || "") !== ""; textFormat: Text.PlainText; text: notifCard.redacted ? I18n.t("Содержимое скрыто правилом фокуса", "Content hidden by focus rule") : (notifCard.modelData.summary || ""); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-                        Text { Layout.fillWidth: true; visible: !notifCard.redacted && (notifCard.modelData.body || "") !== ""; textFormat: Text.PlainText; text: notifCard.redacted ? "" : (notifCard.modelData.body || ""); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
+                        Text {
+                            Layout.fillWidth: true
+                            visible: notifCard.redacted || !!notifCard.modelData.summary
+                            textFormat: Text.PlainText
+                            text: notifCard.redacted ? I18n.t("Содержимое скрыто", "Content hidden") : notifCard.modelData.summary || ""
+                            color: Theme.fg; font.family: FontConfig.family
+                            font.pixelSize: Math.round(16 * FontConfig.scale); font.weight: Font.DemiBold
+                            wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            visible: notifCard.redacted || !!notifCard.modelData.body
+                            textFormat: Text.PlainText
+                            text: notifCard.redacted ? I18n.t("Действует правило фокуса.", "A focus rule is active.") : notifCard.modelData.body || ""
+                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
+                            wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            visible: !notifCard.redacted && (notifCard.urgent || (notifCard.modelData.count || 1) > 1)
+                            text: {
+                                if (notifCard.redacted) return ""
+                                const info = []
+                                if (notifCard.urgent) info.push(NotificationService.dnd && NotificationService.allowUrgent
+                                    ? I18n.t("Срочное · пропущено в режиме «Не беспокоить»", "Urgent · allowed during Do Not Disturb")
+                                    : I18n.t("Срочное", "Urgent"))
+                                if ((notifCard.modelData.count || 1) > 1)
+                                    info.push(I18n.t("Получено: %1", "Received: %1").arg(notifCard.modelData.count))
+                                return info.join("  ·  ")
+                            }
+                            color: notifCard.urgent ? Theme.red : Theme.accent; font.family: FontConfig.family
+                            font.pixelSize: Math.round(10 * FontConfig.scale)
+                            wrapMode: Text.Wrap
+                        }
 
                         Rectangle {
                             Layout.fillWidth: true
@@ -139,7 +206,7 @@ PanelWindow {
 
                         Item {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10
+                            Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * tiles.gap
                             visible: !notifCard.redacted && (notifCard.modelData.actions || []).length > 0
 
                             GridLayout {
@@ -147,8 +214,8 @@ PanelWindow {
                                 anchors.top: parent.top
                                 width: parent.width
                                 readonly property int tileW: Math.min(width, 100 * Theme.popupWidthScale)
-                                readonly property int tileH: Math.round(42 * Theme.popupWidthScale)
-                                readonly property int gap: 10
+                                readonly property int tileH: Math.round(33 * Theme.popupWidthScale)
+                                readonly property int gap: 6
                                 readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
                                 readonly property int tileRows: Math.ceil(rep.count / cols)
                                 columns: cols
@@ -168,26 +235,16 @@ PanelWindow {
                                         color: Theme.emphasis(false, false, actionArea.containsMouse)
                                         border.color: Theme.glassBorder; border.width: 1
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                                        Column {
-                                            anchors.centerIn: parent
-                                            width: Math.max(1, parent.width - 12)
-                                            spacing: 2
-                                            Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                text: "󰄬"
-                                                color: actionArea.containsMouse ? Theme.accentInk : Theme.accent
-                                                font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                            Text {
-                                                id: actionText
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                width: parent.width
-                                                horizontalAlignment: Text.AlignHCenter
-                                                textFormat: Text.PlainText
-                                                text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.actionFallback
-                                                color: actionArea.containsMouse ? Theme.accentInk : Theme.fg
-                                                font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)
-                                                elide: Text.ElideRight
-                                            }
+                                        Text {
+                                            id: actionText
+                                            anchors.fill: parent; anchors.margins: 5
+                                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                            textFormat: Text.PlainText
+                                            text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.actionFallback
+                                            color: actionArea.containsMouse ? Theme.accentInk : Theme.fg
+                                            font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
+                                            font.weight: Font.Medium
+                                            elide: Text.ElideRight
                                         }
                                         MouseArea {
                                             id: actionArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
