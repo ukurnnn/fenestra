@@ -42,13 +42,16 @@ PopupPanel {
                 Math.min(y, Math.max(scroll.contentY, y + row.height - scroll.height))))
         }
         function openPicker() {
-            focusIndex = Math.max(0, choices.findIndex(c => c.key === Theme.uiStyle))
+            const effective = choices.findIndex(c => c.key === Theme.renderStyle)
+            focusIndex = effective >= 0 ? effective : Math.max(0, choices.findIndex(c => c.key === Theme.uiStyle))
             forceActiveFocus(Qt.PopupFocusReason)
             Qt.callLater(revealChoice)
         }
         function choose(index) {
             if (!root.visible || root.closing || !choices[index]) return
-            Theme.setUiStyle(choices[index].key)
+            // Re-accepting the checked radio is a no-op, not a manual override
+            // that cancels the scenario and persists its temporary material.
+            if (choices[index].key !== Theme.renderStyle) Theme.setUiStyle(choices[index].key)
             root.dismiss()
         }
         onFocusIndexChanged: Qt.callLater(revealChoice)

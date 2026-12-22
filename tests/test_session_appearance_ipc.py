@@ -30,6 +30,10 @@ GLOBAL = """
             PowerProfileService.profiles = ["power-saver", "balanced", "performance"]
         }
         function palette(name: string): void { controlCenter.activeColorPreset = name }
+        function scenario(): void {
+            AutomationService.config = {version:1, enabled:true, rules:[
+                {id:"preview-monitor", enabled:true, trigger:"monitor", value:Quickshell.screens[0].name, action:"glass"}]}
+        }
         function off(): void {
             PowerProfileService.available = false
             PowerProfileService.current = ""; PowerProfileService.backend = ""; PowerProfileService.statusMessage = ""
@@ -68,6 +72,7 @@ THEME = """
             return JSON.stringify({visible:root.visible, ready:root.revealProgress === 1,
                 rect:[menuBox.x,menuBox.y,menuBox.width,menuBox.height], screen:[root.width,root.height],
                 pickerFocus:menuBox.activeFocus,
+                saved:Theme.uiStyle, scenario:AutomationService.style, automationReady:AutomationService.ready,
                 mode:paletteLabel.mode, name:root.paletteName, label:paletteLabel.text, index:menuBox.focusIndex,
                 current:Array.from({length:choicesRep.count}, (_,i)=>choicesRep.itemAt(i).current),
                 names:Array.from({length:choicesRep.count}, (_,i)=>choicesRep.itemAt(i).Accessible.name)})
@@ -189,3 +194,30 @@ class SessionAppearanceTests(unittest.TestCase):
             self.assertEqual(profile["chosen"], "power-saver")
             self.assertEqual(profile["writes"], 0)
             self.toggle("power", False)
+
+    def test_enter_on_effective_scenario_style_leaves_preference_and_rule_alone(self):
+        if not shutil.which("wtype", path=self.sh.env["PATH"]):
+            self.skipTest("keyboard fixture requires wtype")
+        def key(k):
+            subprocess.run(["wtype", "-s", "150", "-k", k, "-s", "100"], env=self.sh.env,
+                           check=True, timeout=5, capture_output=True)
+        with self.sh.shell_session():
+            self.sh.call("configure", "classic", "false", "1", "top", "en", target="popupdesign")
+            display.until(lambda: self.state("theme"), lambda s: s["automationReady"], "scenario service ready")
+            self.sh.call("scenario", target="popupdesign")
+            display.until(lambda: self.state("theme"), lambda s: s["scenario"] == "glass", "active monitor scenario")
+            style_file = Path(self.sh.shell).parent / "ui-style.json"
+            original = style_file.read_bytes()
+            opened = self.toggle("theme", True)
+            self.assertEqual(opened["saved"], "classic")
+            self.assertEqual(opened["current"], [True, False, False])
+            self.assertEqual(opened["index"], 0, "keyboard cursor follows the active radio")
+            key("Return")
+            after = display.until(lambda: self.state("theme"), lambda s: not s["visible"], "dismiss active choice")
+            self.assertEqual((after["saved"], after["scenario"]), ("classic", "glass"))
+            self.assertEqual(style_file.read_bytes(), original)
+            # Selecting a *different* row remains an intentional manual override.
+            self.toggle("theme", True)
+            key("Down"); key("Return")
+            chosen = display.until(lambda: self.state("theme"), lambda s: not s["visible"], "apply explicit override")
+            self.assertEqual((chosen["saved"], chosen["scenario"]), ("material", ""))
