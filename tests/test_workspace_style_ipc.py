@@ -94,7 +94,10 @@ class WorkspaceStyleTests(unittest.TestCase):
                             self.assertGreaterEqual(min(width,height), 22)
                             self.assertLessEqual(size, height)
                             self.assertFalse(truncated, "workspace index was elided")
-            display.until(lambda: json.loads(shell.config.read_text()), lambda c: c.get("workspaceStyle") == "tabs",
-                          "saved workspace style")
+            # The style is saved before the last orientation change; wait for
+            # the last atomic write as well before terminating the process.
+            display.until(lambda: json.loads(shell.config.read_text()),
+                          lambda c: c.get("workspaceStyle") == "tabs" and c.get("position") == "right",
+                          "saved workspace style and final bar edge")
         with shell.shell_session():
             display.until(state, lambda s: s["style"] == "tabs" and s["edge"] == "right", "workspace style after restart")
