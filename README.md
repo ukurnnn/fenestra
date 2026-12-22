@@ -75,6 +75,8 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 
 <sub>Captured at 1920 × 1080 from a full-screen, isolated Niri 26.04 session running Quickshell 0.3.2. These are whole-display screenshots, not cropped UI mockups. App entries, notifications and weather are demo data. The optional Niri-glass patch is not used. Click a screenshot to view it full-size.</sub>
 
+[Roadmap checkpoint and known limits](docs/ROADMAP-STATUS.md) · [Studio presets](docs/STUDIO-PRESETS.md)
+
 ## ✨ Features
 
 - **Dynamic Island** shows an interactive countdown, connected devices, and real long-running shell operations. Try `qs ipc call timer start 300`.
