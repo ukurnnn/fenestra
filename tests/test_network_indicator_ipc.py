@@ -18,6 +18,17 @@ HOOK = """
             return true
         }
         function panel(enabled: bool): void { BarConfig.setEnabled(enabled) }
+        function glyph(): string { return netRow.icon }
+        function paintedLabels(): string {
+            const values = []
+            function visit(node) {
+                if (!node || !node.visible) return
+                if (node instanceof Text) values.push(node.text)
+                else for (const child of node.children) visit(child)
+            }
+            visit(BarConfig.vertical ? sideRailLoader.item?.itemFor("network") : mainPanel.moduleItems.network)
+            return JSON.stringify(values)
+        }
         function state(): string {
             return JSON.stringify([netRow.monitoring, netRow.connType, netRow.ssid, netRow.signal,
                                    sideRailLoader.item?.itemFor("network")?.detail ?? ""])
@@ -90,9 +101,20 @@ class NetworkIndicatorTests(unittest.TestCase):
             time.sleep(3.2)  # a whole normal sampling interval while hidden
             self.assertEqual(requests.read_text(), "")
             shell.call("hideModule", "network", "false")
-            display.until(state, lambda s: s == [True, "wifi", "Coffee:North\\A", 65, "65%"],
-                          "fresh Wi-Fi signal on vertical rail")
+            display.until(state, lambda s: s == [True, "wifi", "Coffee:North\\A", 65, ""],
+                          "fresh Wi-Fi strength without a numeric rail label")
             self.assertEqual(requests.read_text().splitlines(), ["device", "wifi cached"])
+            for edge in ("left", "right", "bottom", "top"):
+                shell.call("configure", edge, "1")
+                def network_label():
+                    return json.loads(call("paintedLabels"))
+                labels = display.until(network_label, lambda x: call("glyph") in x, "painted network icon")
+                self.assertNotIn("65%", labels, edge)
+            previous = call("glyph")
+            aps.write_text("*:20\n")
+            display.until(state, lambda s: s[3] == 20, "sample weaker signal")
+            self.assertNotEqual(call("glyph"), previous, "a different strength must change the glyph")
+            self.assertNotIn("20%", network_label())
             call("panel", "false")
             display.until(state, lambda s: not s[0], "hidden bar")
             requests.write_text("")
