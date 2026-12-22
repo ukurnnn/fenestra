@@ -204,6 +204,9 @@ Flickable {
                 Layout.preferredHeight: implicitHeight
                 text: modelData === "visible" ? I18n.t("Показать сетку", "Show grid") : I18n.t("Привязка к сетке", "Snap to grid")
                 checked: modelData === "visible" ? WidgetConfig.gridVisible : WidgetConfig.gridSnap
+                Accessible.name: text
+                Accessible.checkable: true
+                Accessible.checked: checked
                 keyboardFocused: pageWidgets.isFocused(gridSwitches, index)
                 onToggled: {
                     if (modelData === "visible") WidgetConfig.setGridVisible(checked)
