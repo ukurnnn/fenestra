@@ -9,6 +9,7 @@ Baseline: master @ 8eebd88 (separate Pacman/Fenestra updates). This branch treat
 | Capture / audio / Island | Real screen/window/region PNGs, silent MP4 recording, preview/open/copy and verified finalization; graph-based PipeWire classification, input/output and per-stream control; live activities for connected devices and actual operations. | No fake recording progress or audio recording; physical hardware not tested. |
 | Profiles / sessions / automation | GUI for user profiles and reviewed workspace placement, confirmed restore with recovery snapshot, exact-app temporary dock suppression. User-authored focus rules are reversible. | General automatic execution or arbitrary profile changes are deliberately not introduced; session restore does not launch/close apps or reproduce exact window geometry. |
 | Theme Studio / widgets | Portable named appearance recipes, import preview with Apply/Cancel, keyboard-size controls and independent reset; actual edge/available display geometry. | Recipes cover the selected style/font/scale and fixed Studio palette (or keep current colors); exact color snapshot uses Colors export. |
+| Lock screen | Style-aware authentication face, accessible password contrast and privacy-preserving battery/playback indicators. | Existing authentication unchanged; no PAM or real locking exercised. |
 | Layout Studio / bar | Persisted top/bottom/left/right status bar, compact vertical rail, overflow navigation and edge-aware dock/popups/diagram. | Side bar uses compact real labels/icons rather than rotating horizontal text. One configured bar edge per shell; individual per-monitor edge profiles are not implemented. |
 | Extensions v1 | Validated local JSON manifest, versioned permission for launcher aliases to internal pages, explicit enable/disable and broker failure containment. | No third-party executable QML/native code in the shell process. Fully sandboxed out-of-process arbitrary widgets/modules remain a separate security project. |
 | Architecture / diagnostics | Shared Niri event stream, exact workspace IDs/focus, inspectable diagnostics, private safe mode and atomic recovery/rollback, lazy system monitor Canvas release. | No claim of total crash recovery or GPU/memory reduction. Physical mixed-DPI/hotplug and longer measurements remain necessary. |
@@ -22,6 +23,7 @@ Baseline: master @ 8eebd88 (separate Pacman/Fenestra updates). This branch treat
 - [Extensions](EXTENSIONS.md)
 - [Diagnostics and recovery](DIAGNOSTICS.md)
 - [Studio presets and widget sizing](STUDIO-PRESETS.md)
+- [Lock screen appearance](LOCK-APPEARANCE.md)
 - [Configuration and bar edges](CONFIGURATION.md)
 
 ## Verification

@@ -68,7 +68,8 @@ Flickable {
                 width: BarConfig.vertical ? 28 : BarConfig.style === "full" ? diagram.width
                     : BarConfig.style === "dynamic" ? diagram.width * 0.80 : diagram.width - 16
                 height: BarConfig.vertical ? (BarConfig.style === "full" ? diagram.height : BarConfig.style === "dynamic" ? diagram.height * 0.80 : diagram.height - 14) : 28
-                spacing: BarConfig.style === "islands" ? 4 : 0
+                rowSpacing: BarConfig.style === "islands" ? 4 : 0
+                columnSpacing: rowSpacing
 
                 Repeater {
                     model: studio.sides
