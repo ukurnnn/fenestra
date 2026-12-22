@@ -39,8 +39,8 @@ Flickable {
             font.pixelSize: Math.round(16 * FontConfig.scale)
         }
         Label {
-            text: I18n.t("Расширения v1 добавляют ярлыки в лаунчер. Ярлык только открывает страницу настроек. Код не загружается.",
-                         "Version 1 extensions add launcher shortcuts. A shortcut only opens a settings page. No extension code is loaded.")
+            text: I18n.t("Ярлыки открывают страницы настроек. Виджеты показывают текст или данные из перечисленных источников. Код расширений не загружается.",
+                         "Shortcuts open settings pages. Widgets display text or values from the listed sources. No extension code is loaded.")
         }
         Label {
             text: I18n.t("Папка для .json: ", "Folder for .json files: ") + ExtensionService.directoryLabel
@@ -102,17 +102,29 @@ Flickable {
                     }
                     Label {
                         visible: !card.modelData.error
-                        text: I18n.t("Разрешение: ярлыки в лаунчере", "Permission: launcher shortcuts") + " · launcher.alias"
+                        text: (card.modelData.capabilities || []).map(c => c === "widget.display"
+                              ? I18n.t("Показ виджетов", "Display widgets") + " · " + c
+                              : I18n.t("Ярлыки в лаунчере", "Launcher shortcuts") + " · " + c).join("\n")
                     }
                     Label {
-                        visible: !card.modelData.error
+                        visible: !card.modelData.error && card.modelData.aliases.length > 0
                         text: card.modelData.aliases.map(alias => alias.title + " → " + alias.page).join("\n")
                         color: extensionsPage.cc?.detailInk ?? Theme.fgMuted
                     }
                     Label {
+                        visible: !card.modelData.error && card.modelData.widgets.length > 0
+                        text: (card.modelData.widgets || []).map(w => {
+                            const where = w.placement === "desktop-left" ? I18n.t("рабочий стол слева", "desktop left")
+                                : w.placement === "desktop-right" ? I18n.t("рабочий стол справа", "desktop right")
+                                : I18n.t("Виджеты", "Widgets")
+                            return w.label + " · " + where + " · " + (w.source || w.text || w.icon)
+                        }).join("\n")
+                        color: extensionsPage.cc?.detailInk ?? Theme.fgMuted
+                    }
+                    Label {
                         visible: card.modelData.changed === true
-                        text: I18n.t("Манифест или разрешение изменились. Ярлыки отключены до подтверждения.",
-                                     "Manifest or grant changed. Shortcuts stay off until approved again.")
+                        text: I18n.t("Манифест или разрешение изменились. Расширение отключено до подтверждения.",
+                                     "Manifest or grant changed. The extension stays off until approved again.")
                     }
                     CCTile {
                         id: toggle
@@ -122,8 +134,8 @@ Flickable {
                         height: Math.round(42 * FontConfig.scale)
                         active: card.modelData.enabled === true
                         keyboardFocused: extensionsPage.gridNavigation.isFocused(cards, card.index)
-                        text: active ? I18n.t("Ярлыки включены · Отключить", "Shortcuts enabled · Disable")
-                                     : I18n.t("Разрешить эти ярлыки", "Allow these shortcuts")
+                        text: active ? I18n.t("Включено · Отключить", "Enabled · Disable")
+                                     : I18n.t("Разрешить расширение", "Allow extension")
                         onClicked: card.activate()
                     }
                 }

@@ -1,0 +1,34 @@
+{
+  "apiVersion": 2,
+  "id": "fenestra.desk",
+  "name": "Desk instruments",
+  "description": "Local time on the left, memory on the right, and focus status in Widgets.",
+  "capabilities": [
+    "widget.display"
+  ],
+  "widgets": [
+    {
+      "id": "time",
+      "kind": "value",
+      "label": "Local time",
+      "icon": "clock",
+      "source": "clock.time",
+      "placement": "desktop-left"
+    },
+    {
+      "id": "ram",
+      "kind": "progress",
+      "label": "Memory",
+      "icon": "memory",
+      "source": "system.memory",
+      "placement": "desktop-right"
+    },
+    {
+      "id": "quiet",
+      "kind": "status",
+      "label": "Do not disturb",
+      "icon": "bell",
+      "source": "notifications.dnd"
+    }
+  ]
+}

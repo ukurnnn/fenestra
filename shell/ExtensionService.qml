@@ -29,6 +29,23 @@ QtObject {
         return result
     }
 
+    readonly property var widgets: {
+        const result = []
+        for (const entry of entries) {
+            if (entry.enabled === true && !entry.error && entry.capabilities.indexOf("widget.display") !== -1)
+                for (const widget of entry.widgets) result.push(widget)
+        }
+        return result
+    }
+    readonly property var desktopLeft: widgets.filter(w => w.placement === "desktop-left")
+    readonly property var desktopRight: widgets.filter(w => w.placement === "desktop-right")
+    // One minute clock for all rendered descriptors, and none when not requested.
+    readonly property Loader clockLoader: Loader {
+        active: root.widgets.some(w => w.source === "clock.time" || w.source === "clock.date")
+        sourceComponent: SystemClock { precision: SystemClock.Minutes }
+    }
+    readonly property date clockValue: clockLoader.item?.date ?? new Date(0)
+
     // Only IDs (never executable strings or paths) may reach the caller.
     function pageForAlias(aliasId) {
         const found = launcherAliases.find(alias => alias.id === aliasId)
@@ -58,12 +75,17 @@ QtObject {
         case "size": return I18n.t("Файл слишком большой (максимум 16 КиБ).", "File exceeds the 16 KiB limit.")
         case "json": return I18n.t("Некорректный JSON или повтор ключа.", "Invalid JSON or duplicate key.")
         case "schema": return I18n.t("Неизвестные или отсутствующие поля.", "Unknown or missing fields.")
-        case "version": return I18n.t("Нужен apiVersion: 1.", "Requires apiVersion: 1.")
+        case "version": return I18n.t("Поддерживаются версии API 1 и 2.", "Supported API versions: 1 and 2.")
         case "id": return I18n.t("ID должен совпадать с именем файла.", "ID must match the filename.")
         case "namespace": return I18n.t("Префикс fenestra. зарезервирован.", "The fenestra. prefix is reserved.")
         case "capability": return I18n.t("Неподдерживаемое разрешение.", "Unsupported capability.")
         case "page": return I18n.t("Такой переход не разрешён.", "Page destination is not allowed.")
         case "aliases": return I18n.t("Некорректные или повторяющиеся ярлыки.", "Invalid or duplicate shortcuts.")
+        case "widgets": return I18n.t("Нужно от 1 до 6 виджетов с уникальными ID.", "Use 1–6 widgets with unique IDs.")
+        case "widget-kind": return I18n.t("Неизвестный вид виджета.", "Unknown widget kind.")
+        case "widget-icon": return I18n.t("Иконка не разрешена.", "Icon is not allowed.")
+        case "widget-placement": return I18n.t("Неизвестное расположение.", "Unknown widget placement.")
+        case "widget-source": return I18n.t("Этот источник не разрешён для виджета.", "Source not allowed for this widget kind.")
         case "text": return I18n.t("Проверьте длину и формат текста.", "Check text length and formatting.")
         case "changed": return I18n.t("Файл изменился. Проверьте его снова.", "File changed. Review it again.")
         case "directory-limit": return I18n.t("Папка пропущена: максимум 32 манифеста и 128 файлов.", "Folder skipped: limit of 32 manifests and 128 entries.")
