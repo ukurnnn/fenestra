@@ -125,9 +125,9 @@ confirm() {
 # Core runtime / shell / utilities
 DEPS_CORE=(
   "quickshell|quickshell-git"
-  qt6-base qt6-declarative qt6-wayland qt6-svg qt6-5compat
+  qt6-base qt6-declarative qt6-wayland qt6-svg
   bash coreutils grep gawk sed findutils procps-ng iproute2 util-linux
-  curl git python
+  git python
 )
 # Audio / media
 DEPS_AUDIO=(
@@ -152,10 +152,9 @@ DEPS_SCREENSHOT=(
 # Theming / wallpaper integration
 DEPS_THEMING=(
   "matugen|matugen-bin"
-  waypaper
 )
-# Lock screen / auth helpers
-DEPS_LOCK=(
+# System login greeter only; the session lock uses PAM, not greetd.
+DEPS_GREETER=(
   greetd
 )
 # Fonts / icons
@@ -165,7 +164,7 @@ DEPS_FONTS=(
 )
 # Optional tools used by best-effort features
 DEPS_OPTIONAL=(
-  upower headsetcontrol playerctl nm-connection-editor polkit
+  curl upower headsetcontrol nm-connection-editor polkit
   brightnessctl ddcutil lm_sensors power-profiles-daemon
   pacman-contrib fd python-pillow python-gobject pciutils
 )
@@ -173,6 +172,14 @@ DEPS_OPTIONAL=(
 # The app bundle is opt-in. Prefer existing apps (including Flatpak MIME
 # handlers); never launch an app, choose a default, or modify MIME associations.
 STARTER_APPS=(kitty thunar swayimg)
+# Direct launchers accepted by UpdatesService.qml, including the desktop selector.
+UPGRADE_TERMINALS='xdg-terminal-exec|kitty|foot|alacritty|konsole|xterm'
+upgrade_launcher_present() {
+  local choice choices=()
+  IFS='|' read -r -a choices <<<"$UPGRADE_TERMINALS"
+  for choice in "${choices[@]}"; do command -v -- "$choice" >/dev/null 2>&1 && return 0; done
+  return 1
+}
 starter_role_present() {
   local role="$1" mime="" cmd handler
   local candidates=()
@@ -195,7 +202,7 @@ starter_role_present() {
 
 print_deps() {
   local group
-  for group in CORE AUDIO NETWORK CLIPBOARD SCREENSHOT THEMING FONTS OPTIONAL LOCK; do
+  for group in CORE AUDIO NETWORK CLIPBOARD SCREENSHOT THEMING FONTS OPTIONAL GREETER; do
     local -n packages="DEPS_$group"
     printf '\n[%s] %s\n' "$group" "${packages[*]}"
   done
@@ -204,14 +211,16 @@ print_deps() {
 
 [SESSION] Use your own Niri (niri) or Hyprland (hyprland) session.
 Neither compositor is installed or reconfigured by --deps.
-Alternatives are separated by |. LOCK is separate (--greeter); no login manager is enabled automatically.
+Alternatives are separated by |. GREETER is separate (--greeter); no login manager is enabled automatically.
 Python 3.10+ and Qt/Quickshell are needed for profiles, Studio, extensions and maintenance.
 Recording is silent; ffmpeg provides video previews and ffprobe validation.
-Matugen follows the existing awww/swww wallpaper daemon, with Waypaper as fallback.
-An existing wallpaper manager is not replaced or started by this installer.
+Matugen reads the existing awww/swww daemon or the selected wallpaper from Waypaper config.ini.
+No wallpaper manager or MPRIS CLI is installed or started: native media controls use D-Bus.
+The session lock requires a usable quickshell PAM service; greetd is only for the separate login screen.
 Bluetooth uses bluez (daemon) AND bluez-utils (bluetoothctl); the installer does not start the service or power on devices.
 Native sound controls need PipeWire audio nodes, not a particular external mixer. Existing PulseAudio is not replaced. Fresh Arch audio packages may enable their own user sockets.
---apps adds kitty (terminal), thunar (files), swayimg (images) only for missing roles; no browser, MIME or terminal defaults are changed.
+--apps adds kitty (terminal), thunar (files), swayimg (images) only for missing roles.
+For other installed terminals, --apps supplies xdg-terminal-exec for the Pacman action; no defaults are changed.
 Optional: Bluetooth service, brightness/DDC hardware, active PipeWire/WirePlumber,
 checkupdates (pacman-contrib), clipboard watcher and a Nerd Font. Distro package names vary.
 EOF
@@ -237,7 +246,11 @@ check_feature() {
 check_features() {
   CHECK_FAILED=0
   section 01 'Runtime / required'
-  check_feature 'Quickshell runtime' required 'qs|quickshell'
+  # Short form is also invoked by lock, update, reload and compositor bindings.
+  check_feature 'Quickshell runtime and IPC' required qs
+  if ! command -v qs >/dev/null 2>&1 && command -v quickshell >/dev/null 2>&1; then
+    warn 'Only the long quickshell command is on PATH; Fenestra needs the qs executable for its IPC actions.'
+  fi
   check_feature 'Profiles, Studio, extensions, updates' required python3 git
   local session
   if command -v python3 >/dev/null 2>&1; then
@@ -253,7 +266,7 @@ check_features() {
       esac
     fi
   fi
-  section 02 'Feature availability (commands only; not active services)'
+  section 02 'Feature availability (local checks only; not active services)'
   check_feature 'Native sound backend (not a device check)' optional pipewire
   check_feature 'Sound diagnostics' optional wpctl
   check_feature 'Pulse-compatible headset metadata' optional pactl
@@ -274,18 +287,28 @@ check_features() {
   check_feature 'Video previews / open files' optional ffmpeg ffprobe xdg-open
   check_feature 'Wallpaper palette' optional matugen
   check_feature 'Live wallpaper query' optional 'awww|swww'
-  check_feature 'Waypaper config fallback (optional)' optional waypaper
+  # The palette backend opens this file directly. Its existence says nothing
+  # about the configured image; never parse or print private paths here.
+  local wp_config="${XDG_CONFIG_HOME:-$HOME/.config}/waypaper/config.ini"
+  if [[ -f "$wp_config" && -r "$wp_config" ]]; then ok 'Waypaper fallback: config.ini is readable (selection not tested)'
+  else info 'No readable Waypaper config.ini; not needed with a live wallpaper backend or a fixed palette.'; fi
+  check_feature 'Weather requests' optional curl
   check_feature 'Display brightness / DDC' optional 'brightnessctl|light|ddcutil'
   check_feature 'System sensors' optional sensors
   check_feature 'GPU information (Arch: pciutils)' optional lspci
   check_feature 'Advanced connection editor' optional nm-connection-editor
   check_feature 'System actions' optional systemctl
-  check_feature 'Pacman upgrade terminal' optional 'xdg-terminal-exec|kitty|foot|alacritty|konsole|xterm'
+  if command -v pacman >/dev/null 2>&1; then
+    check_feature 'Pacman full-upgrade commands (terminal selection not tested)' optional sudo "$UPGRADE_TERMINALS"
+  else info 'Pacman full-upgrade action is Arch-specific.'; fi
   check_feature 'Power profiles' optional powerprofilesctl
   check_feature 'Fresh Pacman updates' optional checkupdates
   check_feature 'Fast file search' optional fd
   if command -v python3 >/dev/null 2>&1 && python3 -B -c 'import PIL' 2>/dev/null; then ok "Image previews / album-art colors"; else warn "Image previews / album-art colors: missing Python Pillow"; fi
   check_feature 'Headset battery' optional 'headsetcontrol|upower'
+  if [[ ( -f /etc/pam.d/quickshell && -r /etc/pam.d/quickshell ) || ( -f /usr/lib/pam.d/quickshell && -r /usr/lib/pam.d/quickshell ) ]]; then
+    ok 'Session lock: quickshell PAM service file found (authentication not tested)'
+  else warn 'Session lock: no quickshell PAM service found in standard paths; verify PAM before locking. greetd is unrelated.'; fi
   info 'Optional desktop apps (terminal, files, images): preview with --apps --dry-run.'
   if [[ "$CHECK_FAILED" -eq 0 ]]; then ok 'Core command checks passed'; else error 'Core runtime incomplete'; fi
   return "$CHECK_FAILED"
@@ -356,6 +379,10 @@ detect_aur_helper() {
 pacman_install() {
   local pkgs=("$@")
   [[ ${#pkgs[@]} -eq 0 ]] && return 0
+  if [[ "$DRY_RUN" -eq 0 ]] && ! command -v sudo >/dev/null 2>&1; then
+    error "Package installation needs sudo. Install the listed packages as an administrator, then run --check and --copy/--link as your desktop user."
+    return 1
+  fi
   local cmd=(sudo pacman -S --needed)
   # --yes covers Fenestra prompts, not package replacements or conflict resolution.
   cmd+=("${pkgs[@]}")
@@ -449,6 +476,13 @@ install_deps_arch() {
   local repo_pkgs=() aur_pkgs=()
   split_repo_aur_arch repo_pkgs aur_pkgs "${all_pkgs[@]}"
 
+  # -Si also fails when the sync databases are missing or unreadable. Never
+  # hand an entire desktop stack to an AUR helper on that basis. These two
+  # dependencies normally exist in Arch's core and extra databases.
+  if [[ ${#aur_pkgs[@]} -gt 0 ]] && ! pacman -Si coreutils qt6-base >/dev/null; then
+    die 'Pacman could not resolve base packages from its configured repositories. No packages installed. Check your repository configuration and full system update before retrying; not falling back to the AUR.'
+  fi
+
   if [[ ${#repo_pkgs[@]} -gt 0 ]]; then
     info "Installing repo packages (${#repo_pkgs[@]}): ${repo_pkgs[*]}"
     pacman_install "${repo_pkgs[@]}" || die "Repository package installation failed; configuration left untouched."
@@ -470,7 +504,13 @@ install_deps_arch() {
 install_starter_apps() {
   local missing=() pkg
   for pkg in "${STARTER_APPS[@]}"; do
-    if starter_role_present "$pkg"; then info "Existing app for $pkg role kept."
+    if starter_role_present "$pkg"; then
+      info "Existing app for $pkg role kept."
+      if [[ "$pkg" == kitty ]] && command -v pacman >/dev/null 2>&1 && ! upgrade_launcher_present; then
+        # Do not install a second terminal or assume an unknown terminal supports -e.
+        info "Pacman updates can use the existing terminal via xdg-terminal-exec."
+        missing+=(xdg-terminal-exec)
+      fi
     else missing+=("$pkg"); fi
   done
   if [[ ${#missing[@]} -eq 0 ]]; then ok 'All starter roles are already covered.'; return 0; fi

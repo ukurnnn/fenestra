@@ -158,7 +158,7 @@ Already installed? For a copied default configuration, open **Control Center →
 On Arch, Bluetooth needs both `bluez-utils` (the `bluetoothctl` client) and `bluez` (the daemon).
 Fenestra does not enable Bluetooth or switch audio servers. The native mixer uses PipeWire audio devices; missing `wpctl` (WirePlumber) or `pactl` (libpulse) is a separate issue. The installer preserves an existing PulseAudio server or PipeWire session manager.
 
-For a fresh desktop, `./install.sh --apps --dry-run` previews **kitty** (terminal), **Thunar** (files) and **swayimg** (images). Run `./install.sh --apps` to install only roles without an existing app; no browser is added or desktop defaults set. This bundle is separate from `--deps`, `--all`, and shell updates. See the [dependency and service checklist](docs/DIAGNOSTICS.md#desktop-dependencies).
+For a fresh desktop, `./install.sh --apps --dry-run` previews **kitty** (terminal), **Thunar** (files) and **swayimg** (images). Run `./install.sh --apps` to fill missing roles. For an existing terminal without a direct Pacman-updater launcher, it offers `xdg-terminal-exec` instead of installing another emulator. No browser is added or desktop defaults set. This bundle is separate from `--deps`, `--all`, and shell updates. See the [dependency and service checklist](docs/DIAGNOSTICS.md#desktop-dependencies).
 
 </details>
 
