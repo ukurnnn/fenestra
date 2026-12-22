@@ -431,7 +431,7 @@ install_deps_arch() {
     local -n arr="$g"
     local resolved=()
     if [[ "$g" == DEPS_AUDIO ]] && pacman -T pulse-native-provider >/dev/null 2>&1 && ! pacman -T pipewire-pulse >/dev/null 2>&1; then
-      info 'Existing PulseAudio-compatible server kept. Fenestra’s native mixer requires a PipeWire audio session; changing audio stacks is a separate choice.'
+      info 'Existing PulseAudio-compatible server kept. The Fenestra native mixer requires a PipeWire audio session; changing audio stacks is a separate choice.'
       resolved=(libpulse cava)
     elif [[ "$g" == DEPS_AUDIO ]] && pacman -T pipewire-session-manager >/dev/null 2>&1; then
       # Real package names are not exhaustive (e.g. custom policy managers).
