@@ -291,6 +291,12 @@ class MonitorPlacementTest(unittest.TestCase):
             wait(calendar, lambda s: s == [True, B], "next explicit click uses restored monitor")
 
     def test_scale_change_cancels_inflight_widget_move_and_resize(self):
+        self.exercise_widget_scale_change(fixed_geometry=False)
+
+    def test_fractional_surface_scale_cancels_gesture_at_fixed_logical_size(self):
+        self.exercise_widget_scale_change(fixed_geometry=True)
+
+    def exercise_widget_scale_change(self, fixed_geometry):
         # Use the same TestEvent pointer path that exercises the real drag and
         # corner handle controls elsewhere. This fixture alone owns both outputs.
         from test_widget_grid_input_ipc import HOOK as GRID_HOOK
@@ -308,6 +314,17 @@ class MonitorPlacementTest(unittest.TestCase):
             value = qa("state")
             return json.loads(value) if value else {}
 
+        # These two modes have identical logical dimensions (960x720). Apply
+        # mode and scale in one output transaction, not two intermediate sizes.
+        def set_fractional_mode(output, scale):
+            modes = {1.25: "1200x900", 1.5: "1440x1080"}
+            command = f"output {output} mode --custom {modes[scale]}@60Hz scale {scale}"
+            self.assertTrue(self.run_sway(command)[0]["success"])
+
+        if fixed_geometry:
+            for output in (A, B):
+                set_fractional_mode(output, 1.25)
+
         with self.shell_session():
             if qa("input") != "true":
                 self.skipTest("Qt Quick TestEvent unavailable")
@@ -317,10 +334,16 @@ class MonitorPlacementTest(unittest.TestCase):
             wait(lambda: json.loads(f.read_text()) if f.is_file() else {},
                  lambda v: abs(v.get("clockX", 0) - .57) < .001 and abs(v.get("statsX", 0) - .09) < .001,
                  "initial widget positions persisted")
-            for name, gesture, scale in (("clock", "dragging", "1.25"), ("stats", "resizing", "1")):
+            for name, gesture in (("clock", "dragging"), ("stats", "resizing")):
                 with self.subTest(name=name):
                     st = wait(widgets, lambda s: name in s and min(s[name]["rect"][2:]) > 50, "widget configured")
-                    x, y, w, h = st[name]["rect"]
+                    old = st[name]
+                    current_scale = next(o["scale"] for o in self.run_sway("-t", "get_outputs") if o["name"] == old["screen"])
+                    if fixed_geometry:
+                        self.assertEqual(old["size"], [960, 720])
+                        if old["windowDpr"] != current_scale:
+                            self.skipTest("Backend does not expose the surface's fractional DPR")
+                    x, y, w, h = old["rect"]
                     px, py = (x + w / 2, y + h / 2) if name == "clock" else (x + w - 9, y + h - 9)
                     before = f.read_bytes()
                     pos = (str(round(px)), str(round(py)))
@@ -328,13 +351,24 @@ class MonitorPlacementTest(unittest.TestCase):
                     self.assertEqual(qa("pointer", name, "down", *pos), "true")
                     try:
                         wait(widgets, lambda s: s[name][gesture], "widget's real pointer grab")
-                        qa("pointer", name, "move", *end)
+                        self.assertEqual(qa("pointer", name, "move", *end), "true")
                         wait(widgets, lambda s: s[name]["rect"] != st[name]["rect"], "gesture preview arrived")
-                        self.assertTrue(self.run_sway("output", st[name]["screen"], "scale", scale)[0]["success"])
-                        wait(widgets, lambda s: s[name]["size"] != st[name]["size"], "new logical output geometry")
-                        wait(widgets, lambda s: not s[name][gesture], "old-coordinate gesture cancelled")
+                        if fixed_geometry:
+                            scale = 1.5 if current_scale == 1.25 else 1.25
+                            set_fractional_mode(old["screen"], scale)
+                            new = wait(widgets, lambda s: s[name]["windowDpr"] == scale, "new fractional surface DPR")[name]
+                            self.assertEqual(new["screen"], old["screen"])
+                            self.assertEqual(new["size"], old["size"])
+                            if new["screenDpr"] != old["screenDpr"]:
+                                self.skipTest("Backend updates screen DPR too; not a surface-only signal")
+                        else:
+                            scale = 1 if current_scale == 1.25 else 1.25
+                            self.assertTrue(self.run_sway("output", old["screen"], "scale", str(scale))[0]["success"])
+                            new = wait(widgets, lambda s: s[name]["size"] != old["size"], "new logical output geometry")[name]
                     finally:
                         qa("pointer", name, "up", *end)
+                    self.assertFalse(new[gesture], "old-coordinate gesture must be cancelled before release")
+                    self.assertEqual(widgets()["savedPlacement"], st["savedPlacement"])
                     self.assertEqual(f.read_bytes(), before, "late release must not persist a stale edit")
 
     def test_bar_popup_stays_on_invoking_display_and_shortcut_uses_keyboard_display(self):

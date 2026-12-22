@@ -12,7 +12,8 @@ QtObject {
     required property rect safeRect
     required property rect anchorRect
     required property var outputScreen
-    readonly property real outputScale: outputScreen?.devicePixelRatio ?? 1
+    // Wayland can change the panel's fractional DPR without changing the screen's rounded DPR.
+    required property real outputScale
     // A held pointer/resize corner is expressed in this output's logical pixels.
     // Never persist coordinates from before a hotplug or a compositor scale change.
     function cancelOutputGesture() {
