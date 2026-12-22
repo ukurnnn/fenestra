@@ -874,7 +874,7 @@ PanelWindow {
         const presetId = changes.presetId ?? draft.preset?.id
         const preset = root.studioPalettes.find(entry => entry.id === presetId) ?? null
         const nextStyle = (style === "glass" || style === "classic" || style === "material")
-            && style !== Theme.uiStyle ? style : ""
+            && (style !== Theme.uiStyle || !!AutomationService.style) ? style : ""
         // Matugen may have produced a different palette with the same preset ID.
         const nextPreset = preset && Object.keys(preset.palette)
             .some(key => String(preset.palette[key]).toLowerCase()
