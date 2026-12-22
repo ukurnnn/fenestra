@@ -8,8 +8,10 @@ import importlib.util
 import io
 import json
 import os
+from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", "shell"))  # config root that holds *.default.json
@@ -31,6 +33,33 @@ def run_quietly(fn, *args):
         except SystemExit as e:
             code = e.code if isinstance(e.code, int) else 1
     return code, out.getvalue()
+
+
+class PerUserDownloadsTests(unittest.TestCase):
+    def test_relocated_xdg_user_dirs_and_home_with_spaces(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "Test Account"
+            config = Path(tmp) / "XDG configs"
+            downloads = home / "Мои файлы"
+            downloads.mkdir(parents=True)
+            config.mkdir()
+            (config / "user-dirs.dirs").write_text('XDG_DOWNLOAD_DIR="$HOME/Мои файлы"\n', encoding="utf-8")
+            with patch.dict(os.environ, {"HOME": str(home), "XDG_CONFIG_HOME": str(config),
+                                         "XDG_DOWNLOAD_DIR": ""}):
+                self.assertEqual(sb.downloads_dir(), str(downloads))
+
+    def test_empty_or_relative_xdg_root_uses_current_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / ".config"
+            download = Path(tmp) / "Files"
+            config.mkdir()
+            download.mkdir()
+            (config / "user-dirs.dirs").write_text('XDG_DOWNLOAD_DIR="$HOME/Files"\n', encoding="utf-8")
+            for override in ("", "relative/path"):
+                with self.subTest(override=override), patch.dict(os.environ, {
+                    "HOME": tmp, "XDG_CONFIG_HOME": override, "XDG_DOWNLOAD_DIR": ""
+                }):
+                    self.assertEqual(sb.downloads_dir(), str(download))
 
 
 class SanitizeTests(unittest.TestCase):

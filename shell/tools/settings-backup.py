@@ -336,7 +336,10 @@ def downloads_dir():
     home = os.path.expanduser("~")
     env = os.environ.get("XDG_DOWNLOAD_DIR") or ""
     if not env:
-        cfg = os.path.join(home, ".config", "user-dirs.dirs")
+        config_root = os.environ.get("XDG_CONFIG_HOME") or ""
+        if not os.path.isabs(config_root):
+            config_root = os.path.join(home, ".config")
+        cfg = os.path.join(config_root, "user-dirs.dirs")
         try:
             with open(cfg, "r", encoding="utf-8") as f:
                 for line in f:
