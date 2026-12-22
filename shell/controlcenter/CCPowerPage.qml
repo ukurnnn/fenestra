@@ -9,7 +9,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pagePower
-        groups: [powerRows, [updatesCard]]
+        groups: [powerRows, [updatesCard], [shellUpdatesCard]]
     }
                             anchors.fill: parent
                             clip: true
@@ -237,7 +237,7 @@ Flickable {
                                         ColumnLayout {
                                             Layout.fillWidth: true
                                             Text {
-                                                text: I18n.t("Обновления системы", "System updates")
+                                                text: I18n.t("Пакеты Pacman", "Pacman packages")
                                                 color: Theme.fg
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(13 * FontConfig.scale)
@@ -248,7 +248,8 @@ Flickable {
                                                 text: UpdatesService.checking ? I18n.t("Идёт проверка…", "Checking…")
                                                     : UpdatesService.errorText ? I18n.t("Проверка недоступна", "Check unavailable")
                                                     : !UpdatesService.lastCheck ? I18n.t("Ещё не проверялось", "Not checked yet")
-                                                    : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count
+                                                    : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count + (UpdatesService.source === "pacman" ? I18n.t(" (локальная база)", " (local database)") : "")
+                                                    : UpdatesService.source === "pacman" ? I18n.t("В локальной базе обновлений нет", "No updates in the local database")
                                                     : I18n.t("Все пакеты актуальны", "All packages are up to date")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
@@ -269,6 +270,59 @@ Flickable {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: updatesCard.activate()
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    implicitHeight: shellSummary.implicitHeight + 28
+                                    id: shellUpdatesCard
+                                    function activate() { pagePower.cc.selectPage("shellupdates") }
+                                    radius: 14
+                                    color: shellUpdatesLink.containsMouse ? Theme.chipFillHover : Theme.chipFill
+                                    border.color: shellUpdatesLink.containsMouse || (pagePower.gridNavigation.focused && pagePower.cc.contentFocusIndex === powerRows.count + 1) ? Theme.accent : Theme.chipFillHover
+                                    RowLayout {
+                                        id: shellSummary
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 14
+                                        Text {
+                                            text: "󰚰"
+                                            color: ShellUpdatesService.errorText ? Theme.orange : Theme.accent
+                                            font.family: FontConfig.family
+                                            font.pixelSize: Math.round(24 * FontConfig.scale)
+                                        }
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: I18n.t("Обновления Fenestra", "Fenestra updates")
+                                                color: Theme.fg
+                                                font.family: FontConfig.family
+                                                font.pixelSize: Math.round(13 * FontConfig.scale)
+                                                font.bold: true
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: ShellUpdatesService.statusText
+                                                color: Theme.fgMuted
+                                                font.family: FontConfig.family
+                                                font.pixelSize: Math.round(11 * FontConfig.scale)
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+                                        Text {
+                                            text: "›"
+                                            color: Theme.accent
+                                            font.family: FontConfig.family
+                                            font.pixelSize: Math.round(20 * FontConfig.scale)
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: shellUpdatesLink
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: shellUpdatesCard.activate()
                                     }
                                 }
                             }

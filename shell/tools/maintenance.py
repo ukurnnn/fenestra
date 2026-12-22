@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -21,6 +22,8 @@ def stage(dest, previous=None):
         return [name for name in names if name in {"__pycache__", ".settings.lock"} or name.startswith(".before-import-")
                 or (Path(directory) == SOURCE and runtime_file(Path(name)))]
     shutil.copytree(SOURCE, dest, ignore=ignore)
+    subprocess.run([sys.executable, "-B", SOURCE / "tools/shell_updates.py",
+                    "--stamp-copy", dest], check=True)
     if previous:
         for path in previous.iterdir():
             if not runtime_file(path):

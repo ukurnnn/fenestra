@@ -53,7 +53,25 @@ Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`,
 
 ## Updates
 
-`UpdatesService.qml` (singleton) polls the pending package updates with `checkupdates` when available, otherwise falls back to `pacman -Qu`, and caches the result. The bar shows an `updates` island (icon `󰚰`, count when non-zero); clicking it opens Control Center → "Обновления". That page lists the pending packages and offers "Проверить" (re-run the check) and "Обновить" (opens a terminal running `sudo pacman -Syu`). `checkupdates` is the safer source — install it via `pacman -S pacman-contrib`; without it the shell uses `pacman -Qu`.
+Control Center → System → Power contains two independent update pages.
+
+### Pacman
+
+The Pacman page checks system packages with `checkupdates` when available, otherwise shows the cached local package database via `pacman -Qu`. The bar and Dynamic Island update count refers exclusively to Pacman packages. A check may synchronize a separate temporary database, never the main package database; the cached fallback is explicitly marked and may be stale. The check never installs packages; the update action opens a terminal for the user to confirm a full system upgrade (`sudo pacman -Syu`). Never synchronize and install individual packages using a partial upgrade. For a fresh check, install pacman-contrib as part of a full system upgrade.
+
+### Fenestra
+
+The Fenestra updates page independently compares the installed shell revision with the public repository's master branch, shows the available commits and status, and links to the repository. It does not update Pacman, modify your checkout, or download/install changes automatically. If the installed revision cannot be determined, it reports that rather than claiming the shell is current.
+
+For copied installations, preserve the commit revision when updating from a checkout by archiving the commit rather than its subtree (this also preserves local runtime settings in the existing configuration directory):
+
+```bash
+git pull --ff-only origin master
+git archive HEAD shell | tar --strip-components=1 -xf - -C ~/.config/quickshell
+```
+
+Run this from the master checkout; use your actual XDG config directory if customized and restart Quickshell after copying. If installed using a symlink, just update the linked checkout.
+
 
 ## `dock-config.json`
 
