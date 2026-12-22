@@ -1195,8 +1195,16 @@ ShellRoot {
         }
     }
 
-    ClockPanel { id: clockPanel }
-    StatsPanel { id: statsPanel }
+    // Share one passive guide on an output, even when both plates are shown.
+    ClockPanel {
+        id: clockPanel
+        peerWidgetRect: WidgetConfig.statsEnabled && screen === statsPanel.screen
+                        ? statsPanel.widgetRect : Qt.rect(0, 0, 0, 0)
+    }
+    StatsPanel {
+        id: statsPanel
+        gridOwner: !WidgetConfig.clocksEnabled || screen !== clockPanel.screen
+    }
     ExtensionWidgetPanel { id: extensionWidgetPanel; screen: clockPanel.screen ?? CompositorService.focusedScreen }
 
     PowerMenu {
@@ -1271,6 +1279,10 @@ ShellRoot {
         id: controlCenter
         readonly property var clockWidgetScreen: clockPanel.screen
         readonly property var statsWidgetScreen: statsPanel.screen
+        readonly property rect clockWidgetRect: clockPanel.widgetRect
+        readonly property rect statsWidgetRect: statsPanel.widgetRect
+        readonly property rect clockWidgetSafeRect: clockPanel.safeRect
+        readonly property rect statsWidgetSafeRect: statsPanel.safeRect
         property string invokedOutput: ""
         function openFrom(output, page) {
             invokedOutput = output?.name ?? ""

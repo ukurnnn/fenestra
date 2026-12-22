@@ -16,7 +16,13 @@ PanelWindow {
     readonly property int bottomReserve: reserves.bottom
     readonly property int leftReserve: reserves.left
     readonly property int rightReserve: reserves.right
-    readonly property real snapRadius: 12
+    readonly property rect safeRect: Qt.rect(leftReserve, topReserve,
+        Math.max(0, width - leftReserve - rightReserve), Math.max(0, height - topReserve - bottomReserve))
+    readonly property rect widgetRect: Qt.rect(surface.x, surface.y, surface.width, surface.height)
+    property rect peerWidgetRect: Qt.rect(0, 0, 0, 0)
+    property bool gridOwner: true
+    readonly property bool gridActive: gridOwner && WidgetConfig.clocksEnabled && WidgetConfig.editMode && WidgetConfig.gridVisible
+    readonly property bool gridInstantiated: !!editGrid.item
 
     readonly property bool minimal: WidgetConfig.clockStyle === "minimal"
     readonly property bool minimalRight: {
@@ -33,93 +39,28 @@ PanelWindow {
     readonly property int baseSurfaceWidth: root.cardWidth + root.pad * 2
     readonly property int baseSurfaceHeight: root.cardHeight + root.pad * 2
     readonly property real maxFitScale: Geometry.fit(width, height, baseSurfaceWidth, baseSurfaceHeight, reserves)
-    readonly property real effectiveScale: Math.min(WidgetConfig.clockScale, root.maxFitScale)
+    readonly property real effectiveScale: placement.effectiveScale
     readonly property int surfaceWidth: root.baseSurfaceWidth * root.effectiveScale
     readonly property int surfaceHeight: root.baseSurfaceHeight * root.effectiveScale
 
-    property bool dragging: false
-    property real dragMouseX: 0
-    property real dragMouseY: 0
-    property real dragOriginX: 0
-    property real dragOriginY: 0
-    property bool resizing: false
-    property string resizeCorner: ""
-    property real resizeStartScale: 1
-    property real resizeStartX: 0
-    property real resizeStartY: 0
-
-    function snapTo(value, target) {
-        return Math.abs(value - target) <= root.snapRadius ? target : value
+    WidgetPlacement {
+        id: placement
+        kind: "clock"
+        safeRect: root.safeRect
+        outputWidth: root.width; outputHeight: root.height
+        baseWidth: root.baseSurfaceWidth; baseHeight: root.baseSurfaceHeight
+        surfaceWidth: root.surfaceWidth; surfaceHeight: root.surfaceHeight
+        fitScale: root.maxFitScale
     }
-    function clampTo(value, min, max) {
-        return Math.max(min, Math.min(Math.max(min, max), value))
-    }
-    function resolveX() {
-        var x = WidgetConfig.clockPosition === "custom"
-            ? WidgetConfig.clockX * root.width
-            : (WidgetConfig.clockPosition === "top-left" || WidgetConfig.clockPosition === "bottom-left"
-               ? root.leftReserve : root.width - root.rightReserve - root.surfaceWidth)
-        x = root.snapTo(x, root.leftReserve)
-        x = root.snapTo(x, root.width - root.rightReserve - root.surfaceWidth)
-        return root.clampTo(x, root.leftReserve, root.width - root.rightReserve - root.surfaceWidth)
-    }
-    function resolveY() {
-        var y = WidgetConfig.clockPosition === "custom"
-            ? WidgetConfig.clockY * root.height
-            : (WidgetConfig.clockPosition === "top-left" || WidgetConfig.clockPosition === "top-right"
-               ? root.topReserve : root.height - root.bottomReserve - root.surfaceHeight)
-        y = root.snapTo(y, root.topReserve)
-        y = root.snapTo(y, root.height - root.bottomReserve - root.surfaceHeight)
-        return root.clampTo(y, root.topReserve, root.height - root.bottomReserve - root.surfaceHeight)
-    }
-
-    function beginDrag(mx, my) {
-        root.dragging = true
-        root.dragMouseX = mx
-        root.dragMouseY = my
-        root.dragOriginX = surface.x
-        root.dragOriginY = surface.y
-    }
-    function moveDrag(mx, my) {
-        if (!root.dragging || root.width <= 0 || root.height <= 0) return
-        var x = root.dragOriginX + mx - root.dragMouseX
-        var y = root.dragOriginY + my - root.dragMouseY
-        x = root.clampTo(root.snapTo(root.snapTo(x, root.leftReserve),
-                                    root.width - root.rightReserve - root.surfaceWidth),
-                         root.leftReserve, root.width - root.rightReserve - root.surfaceWidth)
-        y = root.clampTo(root.snapTo(root.snapTo(y, root.topReserve),
-                                    root.height - root.bottomReserve - root.surfaceHeight),
-                         root.topReserve, root.height - root.bottomReserve - root.surfaceHeight)
-        WidgetConfig.previewCustomPosition("clock", x / root.width, y / root.height)
-    }
-    function endDrag() {
-        if (!root.dragging) return
-        root.dragging = false
-        WidgetConfig.setCustomPosition("clock", WidgetConfig.clockX, WidgetConfig.clockY)
-    }
-
-    function beginResize(corner, mx, my) {
-        root.resizing = true
-        root.resizeCorner = corner
-        root.resizeStartScale = root.effectiveScale
-        root.resizeStartX = mx
-        root.resizeStartY = my
-    }
-    function moveResize(mx, my) {
-        if (!root.resizing) return
-        var dx = mx - root.resizeStartX
-        var dy = my - root.resizeStartY
-        var horizontal = root.resizeCorner.indexOf("r") !== -1 ? dx : -dx
-        var vertical = root.resizeCorner.indexOf("b") !== -1 ? dy : -dy
-        var change = (horizontal / root.baseSurfaceWidth + vertical / root.baseSurfaceHeight) / 2
-        var next = Math.max(0.7, Math.min(1.8, root.maxFitScale, root.resizeStartScale + change))
-        WidgetConfig.previewScale("clock", next)
-    }
-    function endResize() {
-        if (!root.resizing) return
-        root.resizing = false
-        WidgetConfig.setClockScale(WidgetConfig.clockScale)
-    }
+    // Keep the panel's placement API for the mouse handlers and shell tests.
+    function resolveX() { return placement.x }
+    function resolveY() { return placement.y }
+    function beginDrag(mx, my) { placement.beginDrag(mx, my) }
+    function moveDrag(mx, my) { placement.moveDrag(mx, my) }
+    function endDrag() { placement.endDrag() }
+    function beginResize(corner, mx, my) { placement.beginResize(corner, mx, my) }
+    function moveResize(mx, my) { placement.moveResize(mx, my) }
+    function endResize() { placement.endResize() }
 
     anchors { top: true; bottom: true; left: true; right: true }
     implicitWidth: 0
@@ -164,6 +105,20 @@ PanelWindow {
         radius: surface.radius
         item: Theme.glassEnabled && Theme.glassBlur && root.showPlate
               && root.shown ? surface : null
+    }
+
+    // Embedded under the plate; the original window input mask is unchanged.
+    Loader {
+        id: editGrid
+        active: root.gridActive
+        x: root.safeRect.x; y: root.safeRect.y
+        width: root.safeRect.width; height: root.safeRect.height
+        sourceComponent: WidgetEditGrid {
+            safeRect: root.safeRect
+            ownRect: root.widgetRect
+            peerRect: root.peerWidgetRect
+            step: WidgetConfig.gridSize
+        }
     }
 
     Rectangle {
@@ -254,7 +209,7 @@ PanelWindow {
                 root.moveDrag(scene.x, scene.y)
             }
             onReleased: root.endDrag()
-            onCanceled: root.endDrag()
+            onCanceled: placement.cancelDrag()
         }
 
         Repeater {
@@ -287,7 +242,7 @@ PanelWindow {
                         root.moveResize(scene.x, scene.y)
                     }
                     onReleased: root.endResize()
-                    onCanceled: root.endResize()
+                    onCanceled: placement.cancelResize()
                 }
             }
         }
