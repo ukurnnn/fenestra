@@ -57,6 +57,8 @@ MiniRing 1.0 MiniRing.qml
 singleton BluetoothService 1.0 BluetoothService.qml
 
 WorkspaceOverview 1.0 WorkspaceOverview.qml
+WorkspaceIndicator 1.0 WorkspaceIndicator.qml
+WorkspaceStyleSample 1.0 WorkspaceStyleSample.qml
 
 BarSideRail 1.0 BarSideRail.qml
 

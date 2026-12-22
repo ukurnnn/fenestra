@@ -1,6 +1,7 @@
 {
-  "configVersion": 5,
+  "configVersion": 6,
   "style": "islands",
+  "workspaceStyle": "pills",
   "moduleOrder": {
     "left": [
       "workspaces",

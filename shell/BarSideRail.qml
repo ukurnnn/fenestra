@@ -124,41 +124,16 @@ Item {
             spacing: 4
             Repeater {
                 model: NiriService.allWorkspaces.filter(w => !rail.panelWindow.screen?.name || w.output === rail.panelWindow.screen.name)
-                delegate: Rectangle {
-                    id: dot
+                delegate: WorkspaceIndicator {
                     required property var modelData
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Math.min(tile.width - 8, Math.round(36 * FontConfig.scale))
-                    height: Math.round(26 * FontConfig.scale)
-                    radius: height / 2
-                    color: dot.modelData.is_active ? Theme.accent : hit.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                    border.color: dot.modelData.is_urgent ? Theme.red : "transparent"
-                    Text {
-                        anchors.centerIn: parent
-                        text: dot.modelData.idx
-                        color: dot.modelData.is_active ? Theme.accentInk : Theme.fg
-                        font.family: FontConfig.family
-                        font.pixelSize: Math.round(11 * FontConfig.scale)
-                        font.bold: dot.modelData.is_active
-                    }
-                    Rectangle {
-                        visible: NiriService.workspaceOccupied(dot.modelData.id)
-                        width: 3; height: 3; radius: 1.5
-                        color: dot.modelData.is_active ? Theme.accentInk : Theme.accent
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 2
-                        anchors.horizontalCenter: parent.horizontalCenter
-                    }
-                    MouseArea {
-                        id: hit
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (typeof NiriService.focusWorkspaceById === "function") NiriService.focusWorkspaceById(dot.modelData.id)
-                            else NiriService.focusWorkspace(dot.modelData.idx)
-                        }
-                    }
+                    railWidth: tile.width - 8
+                    workspaceIndex: modelData.idx
+                    workspaceName: modelData.name || ""
+                    current: modelData.is_active === true
+                    occupied: NiriService.workspaceOccupied(modelData.id)
+                    urgent: modelData.is_urgent === true
+                    onActivated: NiriService.focusWorkspaceById(modelData.id)
                 }
             }
         }

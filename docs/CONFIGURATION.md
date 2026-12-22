@@ -225,3 +225,13 @@ Weather implementation is code-backed in `WeatherModule.qml` / `WeatherPopup.qml
 - `org.freedesktop.login1.power-off-multiple-sessions`
 
 This includes `*-multiple-sessions` actions, so greeter can reboot/power off even when other sessions are active. Review the rule before installing on multi-user or security-sensitive systems.
+
+### Workspace indicators
+
+Choose **Control Center → Bar → Workspace indicators**. The previews show one occupied,
+selected, and empty workspace. **Pills** retains the original numbered chips. **Beads**
+uses an elongated active bead, filled occupied beads and hollow empty ones. **Tabs**
+keeps the numbers and highlights the selected tab at its inside edge. All modes follow
+live Niri events and the same workspace IDs; changing appearance never moves a window.
+The selection (`workspaceStyle` in `bar-config.json`) works at all four bar edges and is
+included in settings exports and profiles. Older settings default to `pills`.

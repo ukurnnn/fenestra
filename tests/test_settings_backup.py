@@ -127,6 +127,15 @@ class ModuleListTests(unittest.TestCase):
         qml_modules = set(_re.findall(r"^\s+(\w+):\s*\{ name:", block, _re.M))
         self.assertEqual(set(sb.MODULES), qml_modules)
 
+    def test_workspace_style_round_trip_and_migration(self):
+        defaults = self.defaults_bar()
+        for value in ("pills", "beads", "tabs", None, "removed-style", 123):
+            with self.subTest(style=value):
+                result = sb.sanitize("bar-config.json", {"workspaceStyle": value, "position": "left"}, defaults)
+                self.assertEqual(result["workspaceStyle"], value if value in ("pills", "beads", "tabs") else "pills")
+                self.assertEqual(result["position"], "left")
+        self.assertEqual(sb.sanitize("bar-config.json", {"configVersion": 5}, defaults)["workspaceStyle"], "pills")
+
     def test_import_keeps_updates_module(self):
         d = self.defaults_bar()
         obj = {"moduleOrder": {"left": ["workspaces"], "center": ["clock"],
