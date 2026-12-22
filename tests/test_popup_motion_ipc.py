@@ -83,6 +83,13 @@ class PopupMotionTests(unittest.TestCase):
             calendarPopup.dismiss()
             calendarPopup.togglePanel()
         }
+        function reopenClipboard(): bool {
+            clipboardMenu.pending = "wipe"
+            clipboardMenu.dismiss()
+            clipboardMenu.togglePanel()
+            return clipboardMenu.visible && clipboardMenu.pending === ""
+        }
+        function playerOpacity(): real { return playerPopup.contentItem.children.find(c => c instanceof GlassSurface).opacity }
         function monitor(): void { sysPopup.visible = true }
     }
 """)
@@ -95,6 +102,11 @@ class PopupMotionTests(unittest.TestCase):
                                         "audiopopup", "networkpopup", "playerpopup", "launcher", "controlcenter")):
                 shell.call("toggle", target=target)
                 display.until(owners, lambda v: v == [i], target)
+                if target == "clipboard":
+                    self.assertEqual(shell.call("reopenClipboard", target="popupowners"), "true")
+                if target == "playerpopup":
+                    display.until(lambda: shell.call("playerOpacity", target="popupowners"),
+                                  lambda v: float(v) == 1, "player fully visible without playback")
             shell.call("monitor", target="popupowners")
             display.until(owners, lambda v: v == [10], "monitor")
             shell.call("toggle", target="calendar")

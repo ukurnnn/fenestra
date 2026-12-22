@@ -18,7 +18,7 @@ PopupWindow {
         ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0) : Qt.point(0, 0)
     readonly property real centerX: anchorCenterX >= 0 ? anchorCenterX
         : anchorItem ? buttonOrigin.x + anchorItem.width / 2 : (panelWindow?.width ?? 0) / 2
-    readonly property real progress: reveal.progress
+    readonly property real revealProgress: reveal.progress
     readonly property int pivot: side === "left" ? Item.Left : side === "right" ? Item.Right
         : side === "bottom" ? Item.Bottom : Item.Top
 

@@ -184,8 +184,9 @@ BarPopupWindow {
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        opacity: root.progress
-        scale: root.visible ? 1 : 0.96
+        opacity: root.revealProgress
+        scale: 1 - (1 - root.revealProgress) * (Theme.materialActive ? 0.06 : 0.025)
+        transformOrigin: root.pivot
         animateColor: true
 
 
@@ -388,13 +389,13 @@ BarPopupWindow {
                                     id: outTiles
                                     anchors.top: parent.top
                                     width: parent.width
-                                    readonly property int tileW: 100
-                                    readonly property int tileH: 64
+                                    readonly property int tileW: Math.max(1, Math.min(width, Math.round(100 * Theme.popupWidthScale)))
+                                    readonly property int tileH: Math.round(64 * Theme.popupWidthScale)
                                     readonly property int gap: 10
                                     readonly property int cols: Math.max(1, Math.min(outRep.count, Math.floor((width + gap) / (tileW + gap))))
                                     readonly property int tileRows: Math.ceil(outRep.count / cols)
                                     columns: cols
-                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                    columnSpacing: gap
                                     rowSpacing: gap
 
                                     Repeater {
@@ -404,9 +405,9 @@ BarPopupWindow {
                                         delegate: Rectangle {
                                             id: sinkTile
                                             required property var modelData
-                                            width: 100
-                                            height: 64
-                                            radius: 14
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: outTiles.tileH
+                                            radius: Theme.tileRadius
                                             color: (root.sink && root.sink === sinkTile.modelData) ? Theme.emphasis(true, false, false) : (devMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
@@ -415,7 +416,7 @@ BarPopupWindow {
 
                                             Column {
                                                 anchors.centerIn: parent
-                                                width: 88
+                                                width: Math.max(1, parent.width - 12)
                                                 spacing: 4
 
                                                 Text {
@@ -427,7 +428,7 @@ BarPopupWindow {
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    width: 88
+                                                    width: parent.width
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(sinkTile.modelData)
                                                     color: ((root.sink && root.sink === sinkTile.modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fg
@@ -517,6 +518,7 @@ BarPopupWindow {
 
                         Item {
                             id: inSlider
+                            property bool dragging: false
                             width: parent.width
                             height: 18
 
@@ -534,7 +536,7 @@ BarPopupWindow {
                                     height: parent.height
                                     radius: 3
                                     color: root.sourceAudio && root.sourceAudio.muted ? Theme.fgMuted : Theme.green
-                                    Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
+                                    Behavior on width { enabled: !inSlider.dragging; NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
                                 }
                             }
 
@@ -545,7 +547,10 @@ BarPopupWindow {
                                 preventStealing: true
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onCanceled: inSlider.dragging = false
+                                onReleased: inSlider.dragging = false
                                 onPressed: (mouse) => {
+                                    inSlider.dragging = true
                                     if (root.sourceAudio) root.sourceAudio.volume = Math.max(0, Math.min(1, mouse.x / inSlider.width))
                                 }
                                 onPositionChanged: (mouse) => {
@@ -573,13 +578,13 @@ BarPopupWindow {
                                     id: inTiles
                                     anchors.top: parent.top
                                     width: parent.width
-                                    readonly property int tileW: 100
-                                    readonly property int tileH: 64
+                                    readonly property int tileW: Math.max(1, Math.min(width, Math.round(100 * Theme.popupWidthScale)))
+                                    readonly property int tileH: Math.round(64 * Theme.popupWidthScale)
                                     readonly property int gap: 10
                                     readonly property int cols: Math.max(1, Math.min(inRep.count, Math.floor((width + gap) / (tileW + gap))))
                                     readonly property int tileRows: Math.ceil(inRep.count / cols)
                                     columns: cols
-                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                    columnSpacing: gap
                                     rowSpacing: gap
 
                                     Repeater {
@@ -589,9 +594,9 @@ BarPopupWindow {
                                         delegate: Rectangle {
                                             id: sourceTile
                                             required property var modelData
-                                            width: 100
-                                            height: 64
-                                            radius: 14
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: inTiles.tileH
+                                            radius: Theme.tileRadius
                                             color: (root.source && root.source === sourceTile.modelData) ? Theme.emphasis(true, false, false) : (inDevMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
@@ -600,7 +605,7 @@ BarPopupWindow {
 
                                             Column {
                                                 anchors.centerIn: parent
-                                                width: 88
+                                                width: Math.max(1, parent.width - 12)
                                                 spacing: 4
 
                                                 Text {
@@ -612,7 +617,7 @@ BarPopupWindow {
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    width: 88
+                                                    width: parent.width
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(sourceTile.modelData)
                                                     color: ((root.source && root.source === sourceTile.modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fg

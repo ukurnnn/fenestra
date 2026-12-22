@@ -55,8 +55,8 @@ BarPopupWindow {
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        opacity: root.progress
-        scale: 1 - (1 - root.progress) * (Theme.materialActive ? 0.06 : 0.025)
+        opacity: root.revealProgress
+        scale: 1 - (1 - root.revealProgress) * (Theme.materialActive ? 0.06 : 0.025)
         transformOrigin: root.pivot
 
 
