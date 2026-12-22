@@ -245,6 +245,12 @@ Item {
         return readableInk(preferred, fill)
     }
 
+    // A custom accent can match the control fill. Use its readable ink on
+    // translucent glass (actual backdrop unknown) or contrast-check the accent.
+    function controlFocusInk(fill, ink) {
+        return glassEnabled ? ink : readableInk(accent, fill)
+    }
+
     readonly property real tileRadius: materialActive ? 16 : glassEnabled ? 14 : 7
     readonly property real disabledOpacity: 0.58
     readonly property int controlInset: 12
@@ -345,10 +351,16 @@ Item {
         else defaultUiStyleFile.preload = true
     }
 
+    // A previous local style write can notify the watcher during the next
+    // slider's debounce. Ignore only that exact echo, never another edit.
+    property string _lastStyleWrite: ""
     FileView {
         id: uiStyleFile
         atomicWrites: true
-        onSaveFailed: error => console.warn("Cannot save ui-style.json", error)
+        onSaveFailed: error => {
+            root._lastStyleWrite = ""
+            console.warn("Cannot save ui-style.json", error)
+        }
         path: root.uiStylePath
         preload: true
         watchChanges: true
@@ -356,6 +368,8 @@ Item {
 
         onLoaded: {
             var txt = uiStyleFile.text()
+            if (sliderSave.running && txt === root._lastStyleWrite) return
+            if (txt !== root._lastStyleWrite) root._lastStyleWrite = ""
             if (!root.applyUiStyleText(txt, false)) {
                 ConfigGuard.reportBroken("ui-style.json", txt)
                 root.loadDefaultUiStyle()
@@ -404,7 +418,8 @@ Item {
 
     function saveUiStyle() {
         sliderSave.stop()
-        uiStyleFile.setText(JSON.stringify(uiStyleObject(), null, 2) + "\n")
+        root._lastStyleWrite = JSON.stringify(uiStyleObject(), null, 2) + "\n"
+        uiStyleFile.setText(root._lastStyleWrite)
     }
 
     function setUiStyle(id) {

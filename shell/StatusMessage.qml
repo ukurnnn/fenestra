@@ -18,17 +18,20 @@ Item {
         ? Theme.red
         : (kind === "info" ? Theme.accent : Theme.fgMuted)
 
-    implicitWidth: root.centered ? col.width : col.implicitWidth
+    // A wrapped label takes its actual width from the column, so the column
+    // cannot also use those actual widths to work out how wide it should be.
+    readonly property real naturalWidth: Math.max(iconLabel.implicitWidth, titleLabel.implicitWidth, hintLabel.implicitWidth)
+    implicitWidth: maxWidth > 0 ? Math.min(naturalWidth, maxWidth) : naturalWidth
     implicitHeight: col.implicitHeight
 
     Column {
         id: col
-        width: root.centered
-            ? (root.maxWidth > 0 ? Math.min(col.implicitWidth, root.maxWidth) : col.implicitWidth)
-            : root.width
+        width: root.width
         spacing: root.compact ? 2 : 6
 
         Text {
+            id: iconLabel
+            textFormat: Text.PlainText
             anchors.horizontalCenter: root.centered ? parent.horizontalCenter : undefined
             visible: root.icon !== ""
             text: root.icon
@@ -37,6 +40,8 @@ Item {
             font.pixelSize: Math.round((root.iconSize > 0 ? root.iconSize : (root.compact ? 16 : 24)) * FontConfig.scale)}
 
         Text {
+            id: titleLabel
+            textFormat: Text.PlainText
             width: parent.width
             visible: root.title !== ""
             text: root.title
@@ -49,6 +54,8 @@ Item {
         }
 
         Text {
+            id: hintLabel
+            textFormat: Text.PlainText
             width: parent.width
             visible: root.hint !== ""
             text: root.hint

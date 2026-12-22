@@ -18,11 +18,13 @@ ShellRoot {
     function verify(mode) {
         const p = Theme.matugenColors
         if (!check(Theme.nativeMaterialRoles, "native roles " + mode)) return false
-        if (!check(p.sourceColor === "#1454bf", "source seed")) return false
+        const seed = Quickshell.env("FENESTRA_TEST_SOURCE_COLOR") || "#1454bf"
+        if (!check(p.sourceColor === seed, "source seed " + p.sourceColor)) return false
         for (const style of ["glass", "classic", "material"]) {
             Theme.uiStyle = style
             if (!check(Theme.bg.toString() === p.bg, style + " bg")) return false
             if (!check(Theme.accent.toString() === p.accent, style + " accent")) return false
+            if (!check(Theme.teal.toString() === p.accent2, style + " player control ink")) return false
             if (style === "material") {
                 if (!check(Theme.primaryContainer.toString() === p.materialPrimaryContainer, "container")) return false
                 if (!check(Theme.accentInk.toString() === p.materialOnPrimary, "primary ink")) return false
@@ -43,17 +45,23 @@ ShellRoot {
                 return
             }
             if (root.step === 0 && root.waitTicks > 8) {
-                root.step = 1
                 Theme.sheenEnabled = false
-                center.wallpaperColorMode = "dark"
-                center.applyColorPreset(center.colorPresets[0])
+                center.visible = true
+                center.openPage("colors")
+                root.step = -1
+            } else if (root.step === -1 && center.gridNavigation?.count > 5 && !center.themeApplyBusy) {
+                // Use the same focus/activation path as Enter on Automatic colors.
+                center.navZone = "content"
+                center.contentFocusIndex = 5
+                center.activateFocused()
+                root.step = 1
             } else if (root.step === 1 && center.themeApplyStatus === "error") {
                 root.check(false, center.themeApplyMessage)
             } else if (root.step === 1 && center.themeApplyStatus === "ok" && Theme.nativeMaterialRoles) {
                 if (!root.verify("dark")) return
                 root.step = 2
-                center.wallpaperColorMode = "light"
-                center.applyColorPreset(center.colorPresets[0])
+                center.contentFocusIndex = 4 // universal Light/Dark switch
+                center.activateFocused()
             } else if (root.step === 2 && center.themeApplyStatus === "error") {
                 root.check(false, center.themeApplyMessage)
             } else if (root.step === 2 && center.themeApplyStatus === "ok" && Theme.materialLight) {

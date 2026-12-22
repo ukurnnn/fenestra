@@ -18,7 +18,7 @@ import tempfile
 import time
 import tarfile
 
-from maintenance import exchange, rollback, runtime_file
+from maintenance import SettingsConflict, exchange, preserve_runtime, rollback
 from shell_updates import installed, REVISION
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -234,24 +234,6 @@ def extract_snapshot(repo, revision, archive, dest):
         raise UpdateError("archive")
 
 
-def preserve_runtime(previous, dest):
-    for path in previous.iterdir():
-        if not runtime_file(path):
-            continue
-        copy = dest / path.name
-        if copy.exists() or copy.is_symlink():
-            # Never merge user data into a code-owned release item.
-            raise UpdateError("settings-conflict")
-        if path.is_symlink():
-            copy.symlink_to(os.readlink(path))
-        elif path.is_dir():
-            shutil.copytree(path, copy, symlinks=True)
-        elif path.is_file():
-            shutil.copy2(path, copy)
-        else:
-            raise UpdateError("settings-conflict")
-
-
 class Shell:
     def __init__(self, target):
         self.target = target
@@ -361,7 +343,10 @@ def apply(target, path, record, expected, requested, shell, fetcher=fetch_repo):
             if shell.instances(target / "LockScreen.qml"):
                 raise UpdateError("busy-shell")
             verify_local(repo, target, expected)
-            preserve_runtime(target, backup)
+            try:
+                preserve_runtime(target, backup)
+            except SettingsConflict as exc:
+                raise UpdateError("settings-conflict") from exc
             record["recovery"] = {"name": slot.name, "from": expected, "to": requested}
             phase("starting")
             exchange(target, backup)

@@ -94,7 +94,7 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/dock-config.json` (defaults:
 | `position` | string | Dock edge: `bottom`, `left`, `right`, or `top` (default `bottom`). |
 | `pinnedApps` | array | Pinned application ids (`.desktop` names). |
 
-Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working.
+Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working. If the pinned icons do not fit, scroll over the dock to reach them. The dock respects the bar’s reserved edge and keeps the configured icon size; drag a visible icon to reorder it.
 
 ## `font-config.json`
 
@@ -192,7 +192,7 @@ Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/co
 - `active`: stable color-scheme family selected in Control Center.
 - `colorMode`: `dark` or `light` for every color scheme; `wallpaperMode` is a compatibility mirror.
 
-Automatic colors first query the actual displayed wallpaper from the awww/swww daemon for the Control Center output (JSON when available). If neither daemon reports a live image, the Waypaper configuration under XDG_CONFIG_HOME (or ~/.config) is the fallback. They use Matugen Fidelity with Lanczos3 resampling, and map Material 3 color roles directly into the Fenestra palette. No Matugen templates, wallpaper commands or external app hooks run; if the selection is missing or generation fails, the previous palette remains. Matugen 4.x and Python 3 are recommended. The single Light/Dark switch regenerates the currently selected family, including Automatic colors. Select any other family to apply it in that same mode. Old mode-specific IDs are migrated automatically. Stone Trio and Kanagawa keep their original dark custom palettes and use their seeds through Matugen for light mode.
+Automatic colors first query the actual displayed wallpaper from the awww/swww daemon for the Control Center output (JSON when available). If neither daemon reports a live image, the Waypaper configuration under XDG_CONFIG_HOME (or ~/.config) is the fallback. Matugen Fidelity normally ranks colors from the image with Lanczos3 resampling. With Pillow or FFmpeg available, Fenestra uses a small sample of the actual image instead of hard-coded gray for Matugen's fallback. If at least 95% of the sample is close to one muted color, it uses that color as the Fidelity seed: a tiny bright object won't tint a whole snow scene. Without either decoder, Matugen still works normally. Generated Material 3 roles map directly into the Fenestra palette, including light/dark inks for player controls. No Matugen templates, wallpaper commands or external app hooks run; if the selection is missing or generation fails, the previous palette remains. Matugen 4.x and Python 3 are recommended. The single Light/Dark switch regenerates the currently selected family, including Automatic colors. Select any other family to apply it in that same mode. Old mode-specific IDs are migrated automatically. Stone Trio and Kanagawa keep their original dark custom palettes and use their seeds through Matugen for light mode.
 
 Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custom palettes like Stone Trio, and automatic color selection preset).
 

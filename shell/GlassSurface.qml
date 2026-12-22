@@ -73,7 +73,6 @@ Item {
     }
 
     // No ShaderEffectSource, hidden windows or dynamic texture loaders here.
-    // In particular, opening the launcher animates its height from zero.
     ShaderEffect {
         id: lens
         // Reserve paint space only. The panel, input mask and blur region

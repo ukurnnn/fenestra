@@ -15,36 +15,54 @@ Item {
     property int signal: -1
     readonly property bool toolAvailable: Dependencies.available("network")
 
-    // Один вызов вместо двух отдельных nmcli-процессов
+    // Terse nmcli escapes both colons and backslashes, including in interface
+    // names. Keep the connection label intact instead of splitting it on ':'.
+    function unescapeField(value) { return value.replace(/\\([\\:])/g, "$1") }
+
+    function sampleDevice(text) {
+        for (const line of text.split("\n")) {
+            const row = /^(wifi|ethernet):connected(?: \(externally\))?:((?:\\.|[^:\\])+):(.*)$/.exec(line)
+            if (!row) continue
+            if (row[1] === "wifi") {
+                wifiProc.connection = unescapeField(row[3])
+                wifiProc.command = ["nmcli", "-t", "-f", "IN-USE,SIGNAL", "device", "wifi", "list",
+                                    "ifname", unescapeField(row[2]), "--rescan", "no"]
+                wifiProc.running = true
+            } else {
+                root.connType = "ethernet"
+                root.ssid = ""
+                root.signal = -1
+            }
+            return
+        }
+        root.connType = "none"
+        root.ssid = ""
+        root.signal = -1
+    }
+
+    // One direct query per tick on Ethernet or offline. Wi-Fi alone needs a
+    // second cached query; a read-only status indicator must not trigger scans.
     Process {
         id: netProc
-        command: ["bash", "-c",
-            "nmcli -t -f TYPE,CONNECTION,STATE device | grep ':connected$' | head -1; " +
-            "nmcli -t -f IN-USE,SIGNAL dev wifi | grep '^\\*' | head -1 | cut -d: -f2"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = this.text.trim().split("\n").filter(l => l !== "")
-                var line = (lines[0] || "").trim()
-                root.signal = (lines[1] !== undefined && lines[1] !== "" && !isNaN(parseInt(lines[1]))) ? parseInt(lines[1]) : -1
+        command: ["nmcli", "-t", "-f", "TYPE,STATE,DEVICE,CONNECTION", "device", "status"]
+        environment: ({ LC_ALL: "C" })
+        stdout: StdioCollector { id: devices }
+        onExited: (code, status) => {
+            if (root.monitoring) root.sampleDevice(code === 0 && status === 0 ? devices.text : "")
+        }
+    }
 
-                if (line === "") {
-                    root.connType = "none"
-                    root.ssid = ""
-                    return
-                }
-                var parts = line.split(":")
-                var type = parts[0] || ""
-                if (type.indexOf("wifi") !== -1) {
-                    root.connType = "wifi"
-                    root.ssid = parts[1] || ""
-                } else if (type.indexOf("ethernet") !== -1) {
-                    root.connType = "ethernet"
-                    root.ssid = ""
-                } else {
-                    root.connType = "none"
-                    root.ssid = ""
-                }
-            }
+    Process {
+        id: wifiProc
+        property string connection: ""
+        environment: ({ LC_ALL: "C" })
+        stdout: StdioCollector { id: accessPoints }
+        onExited: (code, status) => {
+            if (!root.monitoring) return
+            const row = code === 0 && status === 0 ? /^\*:(\d{1,3})$/m.exec(accessPoints.text) : null
+            root.connType = "wifi"
+            root.ssid = connection
+            root.signal = row ? Math.min(100, Number(row[1])) : -1
         }
     }
 
@@ -53,7 +71,7 @@ Item {
         running: root.monitoring && root.toolAvailable
         triggeredOnStart: true
         repeat: true
-        onTriggered: if (!netProc.running) netProc.running = true
+        onTriggered: if (!netProc.running && !wifiProc.running) netProc.running = true
     }
 
     readonly property string icon: {

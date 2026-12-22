@@ -917,7 +917,7 @@ ShellRoot {
 
             NetworkModule {
                 id: netRow
-                monitoring: netIsland.visible || networkPopup.visible
+                monitoring: networkPopup.visible || (mainPanel.visible && !BarConfig.isModuleHidden("network"))
                 visible: !BarConfig.compact
                 anchors.centerIn: parent
                 popup: networkPopup
@@ -1292,7 +1292,7 @@ ShellRoot {
 
     Connections {
         target: NiriService
-        function onKeyboardLayoutIdxChanged() {
+        function onLayoutSwitched() {
             osd.showOsd({
                 icon: "󰌌",
                 label: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel,

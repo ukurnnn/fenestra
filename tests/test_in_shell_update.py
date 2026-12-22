@@ -102,6 +102,36 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual((slot / "bar-config.json").read_text(), '{"position":"right"}')
         self.assertEqual(up.read_record(self.state)["phase"], "rollback-done")
 
+    def test_apply_and_rollback_keep_runtime_links_and_configguard_recovery(self):
+        self.require_exchange()
+        dotfiles = self.target.parent / "dotfiles"
+        dotfiles.mkdir()
+        self.target.chmod(0o700)
+        (dotfiles / "lang").write_text('{"language":"ru"}')
+        (self.target / "language.json").symlink_to("../dotfiles/lang")
+        (self.target / "profiles" / "later.json").symlink_to("../../dotfiles/later")
+        (self.target / "bar-config.json.bak").write_bytes(b"saved before auto-repair")
+        _, state = self.run_update()
+        self.assertEqual(state["phase"], "done")
+        self.assertEqual(self.target.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(os.readlink(self.target / "language.json"), "../dotfiles/lang")
+        self.assertEqual((self.target / "bar-config.json.bak").read_bytes(), b"saved before auto-repair")
+        (dotfiles / "later").write_text("online")
+        self.assertEqual((self.target / "profiles/later.json").read_text(), "online")
+        up.manual_rollback(self.target, self.state, state, self.new, FakeShell())
+        self.assertEqual(up.marker(self.target), self.old)
+        self.assertEqual(os.readlink(self.target / "profiles/later.json"), "../../dotfiles/later")
+
+    def test_settings_link_to_unmigrated_local_file_keeps_original_install(self):
+        (self.target / "custom-settings").write_text("only copy")
+        link = self.target / "language.json"
+        link.symlink_to("custom-settings")
+        _, state = self.run_update()
+        self.assertEqual(state["error"], "settings-conflict")
+        self.assertEqual(state["phase"], "failed")
+        self.assertEqual(up.marker(self.target), self.old)
+        self.assertEqual(link.read_text(), "only copy")
+
     def test_failed_launch_rolls_back_automatically(self):
         self.require_exchange()
         fake, state = self.run_update(FakeShell(fail_start=True))

@@ -237,11 +237,21 @@ def sanitize(name, obj, defaults):
             for section in ("left", "center", "right"):
                 val = order.get(section)
                 if isinstance(val, list):
-                    merged[section] = [m for m in val if isinstance(m, str) and m in MODULES]
-            left = merged.get("left")
-            if isinstance(left, list) and "window" not in (left + merged.get("center", []) + merged.get("right", [])):
+                    merged[section] = list(dict.fromkeys(m for m in val if isinstance(m, str) and m in MODULES))
+            # Match BarConfig.applyConfigText: migrate legacy layouts once, but
+            # never add deliberately absent modules back into a modern profile.
+            try:
+                version = int(obj.get("configVersion", 1))
+            except (TypeError, ValueError, OverflowError):
+                version = 1
+            left, right = merged.get("left"), merged.get("right")
+            present = {m for section in ("left", "center", "right") for m in merged.get(section, [])}
+            if version < 3 and isinstance(left, list) and "window" not in present:
                 pos = left.index("workspaces") + 1 if "workspaces" in left else (left.index("mpris") if "mpris" in left else 0)
                 left.insert(pos, "window")
+            if version < 4 and isinstance(right, list) and "updates" not in present:
+                pos = right.index("sysmon") + 1 if "sysmon" in right else len(right)
+                right.insert(pos, "updates")
             out["moduleOrder"] = merged
         hidden = obj.get("hiddenModules")
         if isinstance(hidden, list):

@@ -60,7 +60,7 @@ Rectangle {
     radius: Theme.materialMotion && motion
         ? shapeRadius + (Math.min(10, height / 4) - shapeRadius) * pressure : restingRadius
     color: Theme.tileFill(tile.active, tile.hovered)
-    border.color: tile.keyboardFocused ? (tile.active ? tile.ink : Theme.accent) : (tile.active ? Theme.accent : Theme.chipFillHover)
+    border.color: tile.keyboardFocused ? Theme.controlFocusInk(tile.color, tile.ink) : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? Theme.focusWidth : (Theme.materialActive ? 0 : 1)
 
     Behavior on color { enabled: tile.motion && !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }

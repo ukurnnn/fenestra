@@ -2,6 +2,7 @@
 """Generate Fenestra-only palettes from Matugen's JSON output, without hooks."""
 import argparse
 import configparser
+from collections import Counter
 import hashlib
 import json
 import os
@@ -62,6 +63,12 @@ def convert_palette(data, mode, defaults):
                 continue
             raise ValueError(f"Matugen JSON missing valid {names[0]} role")
         result[key] = value
+    # These are decorative inks (e.g. the player's slider), not traffic-light
+    # status colors. Without explicit values the UI would use pale dark-theme
+    # fallbacks even on a light wallpaper. Old/custom palettes remain valid.
+    result["teal"] = result["accent2"]
+    result["sky"] = result["accent"]
+    result["pink"] = color_value(colors.get("tertiary"), mode) or result["accent2"]
     return result
 
 
@@ -175,8 +182,9 @@ def resolve_wallpaper(args):
 
 def wallpaper_identity(path, backend, args):
     stat = path.stat()
-    return {"version": 2, "path": str(path), "backend": backend,
-            "size": stat.st_size, "mtime_ns": stat.st_mtime_ns,
+    return {"version": 3, "path": str(path), "backend": backend,
+            "size": stat.st_size, "mtime_ns": stat.st_mtime_ns, "ctime_ns": stat.st_ctime_ns,
+            "inode": stat.st_ino, "device": stat.st_dev,
             "mode": args.mode, "scheme": args.scheme or "scheme-fidelity"}
 
 
@@ -208,16 +216,85 @@ def atomic_write(path, text):
             Path(name).unlink(missing_ok=True)
 
 
+def wallpaper_sample(path):
+    """Small area-weighted first frame; never needed by the cheap change probe."""
+    try:
+        from PIL import Image
+    except ImportError:
+        # ffmpeg is already used by Fenestra. Restrict its input to the image
+        # on stdin; no network, playlists, subprocess hooks or file outputs.
+        if not shutil.which("ffmpeg"):
+            return b""
+        try:
+            with path.open("rb") as source:
+                out = subprocess.run(
+                    ["ffmpeg", "-v", "error", "-nostdin", "-threads", "1",
+                     "-max_pixels", "50000000", "-protocol_whitelist", "pipe",
+                     "-f", "image2pipe", "-i", "pipe:0", "-frames:v", "1",
+                     "-vf", "scale=64:64:flags=area", "-threads", "1", "-f",
+                     "rawvideo", "-pix_fmt", "rgba", "pipe:1"],
+                    stdin=source, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    timeout=4, check=True)
+            return out.stdout if len(out.stdout) == 64 * 64 * 4 else b""
+        except (OSError, subprocess.SubprocessError):
+            return b""
+    try:
+        with Image.open(path) as image:
+            if image.width * image.height > 50_000_000:
+                return b""
+            image.draft("RGB", (64, 64))  # decode large JPEGs at smaller resolution
+            # Preserve alpha when thumbnailing indexed images. Resizing P/1
+            # directly uses nearest-neighbour regardless of the requested filter.
+            if image.mode in ("P", "1"):
+                image = image.convert("RGBA")
+            image.thumbnail((64, 64), Image.Resampling.BOX)
+            return image.convert("RGBA").tobytes()
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return b""
+
+
+def wallpaper_hint(path):
+    """Use a measured fallback, not gray. Only bypass candidate ranking for
+    an overwhelmingly uniform, muted field (e.g. snow with 1% neon detail).
+    Colorful and genuinely multi-color scenes keep Matugen's normal ranking.
+    """
+    raw = wallpaper_sample(path)
+    pixels = Counter((r, g, b) for r, g, b, a in zip(raw[::4], raw[1::4], raw[2::4], raw[3::4])
+                     if a >= 128)
+    total = sum(pixels.values())
+    if not total:
+        return "#808080", False
+    # Find the sampled color nearest the component medians. Unlike an average,
+    # this cannot synthesize an unrelated gray/brown between two color fields.
+    med = []
+    for channel in range(3):
+        hist = [0] * 256
+        for rgb, count in pixels.items():
+            hist[rgb[channel]] += count
+        acc = 0
+        for value, count in enumerate(hist):
+            acc += count
+            if acc * 2 >= total:
+                med.append(value)
+                break
+    seed = min(pixels, key=lambda p: sum((v - m) ** 2 for v, m in zip(p, med)))
+    near = sum(n for rgb, n in pixels.items() if max(abs(x - y) for x, y in zip(rgb, seed)) <= 24)
+    muted_field = max(seed) - min(seed) <= 24 and near >= total * 0.95
+    return "#%02x%02x%02x" % seed, muted_field
+
+
 def generate(args, defaults, wallpaper=None):
     if args.wallpaper:
         if wallpaper is None:
             wallpaper, _ = resolve_wallpaper(args)
-        source = ["image", str(wallpaper)]
+        fallback, muted_field = wallpaper_hint(wallpaper)
         scheme = args.scheme or "scheme-fidelity"
-        # Higher-quality downsampling preserves color boundaries while Matugen
-        # ranks the source colors itself. The first candidate is deterministic.
-        extra = ["--resize-filter", "lanczos3", "--source-color-index", "0",
-                 "--fallback-color", "#808080"]
+        if muted_field:
+            source, extra = ["color", "hex", fallback], []
+        else:
+            source = ["image", str(wallpaper)]
+            extra = ["--resize-filter", "lanczos3", "--source-color-index", "0",
+                     "--fallback-color", fallback]
     else:
         if not HEX.fullmatch(args.seed):
             raise ValueError("Invalid seed")
@@ -288,14 +365,15 @@ def main():
             if wallpaper_identity(current, backend, args) != identity:
                 return 7
         palette_path = args.config_dir / "matugen-colors.json"
-        atomic_write(palette_path, json.dumps(palette, indent=2, ensure_ascii=False) + "\n")
+        text = json.dumps(palette, indent=2, ensure_ascii=False) + "\n"
+        atomic_write(palette_path, text)
         # Path is only informational; palette has already been saved.
         if wallpaper is not None:
             try:
                 atomic_write(args.config_dir / ".last-wallpaper-path", str(wallpaper))
                 atomic_write(args.config_dir / ".last-wallpaper-source.json",
                              json.dumps({"source": identity,
-                                         "palette_sha256": palette_digest(palette_path)}))
+                                         "palette_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}))
             except OSError:
                 pass
     except FileNotFoundError as e:
