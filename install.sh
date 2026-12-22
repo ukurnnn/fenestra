@@ -466,6 +466,11 @@ copy_config() {
       run rm -rf -- "$dst/.git"
     fi
   fi
+  # A separate checkout is not proof of what the copied configuration contains.
+  # Preserve an expanded archive marker; stamp only a known, clean source.
+  if command -v python3 >/dev/null 2>&1; then
+    run python3 -B "$src/tools/shell_updates.py" --stamp-copy "$dst"
+  fi
   ok "Copied config to $dst"
 }
 
