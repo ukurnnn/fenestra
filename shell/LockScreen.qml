@@ -133,7 +133,7 @@ ShellRoot {
                         readonly property color inkBase: Theme.materialActive ? Theme.solidSurface : face.color
                         readingSurface: Theme.glassEnabled
                         base: Theme.glassPanelStrong
-                        edge: Theme.glassBorderStrong
+                        edge: Theme.glassEnabled && Theme.materialLight ? Theme.glassTint(Theme.fg, 0.24) : Theme.glassBorderStrong
                         borderWidth: 1
                         highlight: true
 
@@ -196,10 +196,10 @@ ShellRoot {
                                 width: parent.width
                                 height: Math.max(42, Math.round(34 * FontConfig.scale))
                                 radius: Theme.materialActive ? 12 : Theme.glassEnabled ? 10 : 4
-                                color: Qt.tint(face.color, Theme.chipFill)
+                                color: Qt.tint(face.color, Theme.glassEnabled ? Theme.glassTint(Theme.fg, 0.08) : Theme.chipFill)
                                 border.width: pwField.activeFocus ? 2 : 1
                                 border.color: root.errorText !== "" ? Theme.readableInk(Theme.red, color)
-                                    : pwField.activeFocus ? Theme.readableInk(Theme.accent, color) : Theme.chipFillHover
+                                    : pwField.activeFocus ? Theme.readableInk(Theme.accent, color) : Theme.readableInk(Theme.overlay, color)
                                 Behavior on border.color { enabled: Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
                                 TextField {
@@ -252,7 +252,8 @@ ShellRoot {
                                 height: Math.max(40, Math.round(30 * FontConfig.scale))
                                 radius: Theme.materialActive ? height / 2 : Theme.glassEnabled ? 10 : 4
                                 readonly property bool active: root.password.length > 0 && !root.authenticating && !root.unlocked
-                                color: active ? (unlockMouse.containsMouse ? Theme.accent2 : Theme.accent) : Qt.tint(face.color, Theme.chipFill)
+                                color: active ? (unlockMouse.containsMouse ? Theme.accent2 : Theme.accent)
+                                    : Qt.tint(face.color, Theme.glassEnabled ? Theme.glassTint(Theme.fg, 0.12) : Theme.chipFill)
                                 Behavior on color { enabled: Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
                                 Text {

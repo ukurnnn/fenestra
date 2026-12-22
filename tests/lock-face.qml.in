@@ -71,6 +71,7 @@ ShellRoot {
             batterySource.item.percent = small ? -1 : 38
             batterySource.item.charging = !small
             playbackSource.item.playing = !small
+            pwField.forceActiveFocus()
             ++step // settle geometry on the next event
             snapshot.start()
         }
@@ -82,6 +83,12 @@ ShellRoot {
             const small = check.step > 3
             const expected = small ? "" : "Charging 38%   ·   Media playing"
             const origin = card.mapToItem(face, 0, 0)
+            const field = pwField.parent
+            const a = Theme.luminance(field.border.color), b = Theme.luminance(field.color)
+            if ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) < 3) {
+                console.error("FAIL: field outline contrast", Theme.uiStyle, small, field.color, field.border.color)
+                Qt.quit(); return
+            }
             if (face.statusLabel !== expected || face.color.a !== 1 || pwField.echoMode !== TextInput.Password
                     || pwField.text !== "" || card.width <= 0 || origin.x < 0 || origin.x + card.width > face.width + 1
                     || card.height <= 0 || origin.y < 0 || origin.y + card.height > face.height + 1) {
