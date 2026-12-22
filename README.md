@@ -119,7 +119,7 @@ qs                      # or: qs -p ~/.config/quickshell/shell.qml
 
 The shell lives in `shell/`; `--link` and `--copy` take that folder as the Quickshell config. Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
 
-Already installed? Use `./install.sh --update` after stopping Quickshell. It preserves settings and creates an atomic recovery copy. See [update and rollback](docs/FENESTRA-2.md#update-and-rollback).
+Already installed? For a copied default configuration, open **Control Center → Fenestra updates → Update Fenestra** and confirm the displayed revision. The shell checks the new launch and keeps a recovery copy. For older or linked installations, use `./install.sh --update` after stopping Quickshell, or update your linked checkout with Git. See [update and rollback](docs/FENESTRA-2.md#update-and-rollback).
 
 <details>
 <summary><b>Installer options</b></summary>

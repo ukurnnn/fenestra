@@ -1,0 +1,154 @@
+"""Local synthetic Git histories and isolated lifecycle tests for the updater."""
+import importlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+TOOLS = Path(__file__).resolve().parents[1] / "shell" / "tools"
+sys.path.insert(0, str(TOOLS))
+up = importlib.import_module("in_shell_update")
+
+MAIN = '''import Quickshell
+ShellRoot {
+    IpcHandler { target: "controlcenter"; function isOpen(): bool { return false }; function open(page: string): void {} }
+    IpcHandler { target: "screenshot"; function status(): string { return "idle" } }
+}
+'''.replace('import Quickshell\n','import Quickshell\nimport Quickshell.Io\n').replace('false };','false }')
+
+
+class FakeShell:
+    def __init__(self, fail_start=False, busy=False):
+        self.events = []
+        self.fail_start = fail_start
+        self.busy = busy
+    def one(self): return "oldid"
+    def safe_to_stop(self, instance):
+        if self.busy: raise up.UpdateError("busy-shell")
+        self.events.append("safe")
+    def instances(self, path=None): return []
+    def stop(self, instance): self.events.append("stop")
+    def start(self):
+        self.events.append("start")
+        if self.fail_start:
+            self.fail_start = False
+            raise up.UpdateError("start")
+    def stop_new(self): self.events.append("stop-new")
+    def show_updates(self): self.events.append("show")
+
+
+class UpdaterTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="fenestra-updater-test-")
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.repo = self.base / "upstream"
+        self.repo.mkdir()
+        self.target = self.base / "config" / "quickshell"
+        self.target.parent.mkdir()
+        self.state = self.base / "state" / "update.json"
+        self.git("init", "-q", "-b", "master")
+        src = self.repo / "shell"; src.mkdir()
+        (self.repo / ".gitattributes").write_text("shell/.fenestra-revision export-subst\n")
+        (src / ".fenestra-revision").write_text("$Format:%H$\n")
+        (src / "shell.qml").write_text(MAIN + "// old\n")
+        (src / "BarConfig.qml").write_text("import QtQuick\nItem {}\n")
+        (src / "LockScreen.qml").write_text("import Quickshell\nShellRoot {}\n")
+        self.git("add", "."); self.git("commit", "-qm", "old")
+        self.old = self.git("rev-parse", "HEAD").strip()
+        up.extract_snapshot(self.repo, self.old, self.base / "old.tar", self.target)
+        (self.target / "bar-config.json").write_text('{"position":"left"}')
+        (self.target / "profiles").mkdir()
+        (self.target / "profiles" / "sample.json").write_text('{"name":"test"}')
+        (src / "shell.qml").write_text(MAIN + "// updated\n")
+        self.git("add", "."); self.git("commit", "-qm", "new")
+        self.new = self.git("rev-parse", "HEAD").strip()
+        self.git("update-ref", "refs/remotes/origin/master", self.new)
+        self.rec = {"operation":"1234567890123", "phase":"idle"}
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-C", str(self.repo), *args], text=True)
+
+    def run_update(self, shell=None):
+        shell = shell or FakeShell()
+        up.apply(self.target, self.state, self.rec, self.old, self.new, shell, lambda _: self.repo)
+        return shell, up.read_record(self.state)
+
+    def require_exchange(self):
+        flags = subprocess.check_output(["mv", "--help"], text=True)
+        if "--exchange" not in flags or "--no-copy" not in flags:
+            self.skipTest("requires GNU mv with atomic exchange")
+
+    def test_apply_and_manual_rollback_preserve_runtime_and_backup(self):
+        self.require_exchange()
+        fake, state = self.run_update()
+        self.assertEqual(state["phase"], "done")
+        self.assertEqual(up.marker(self.target), self.new)
+        self.assertEqual((self.target / "bar-config.json").read_text(), '{"position":"left"}')
+        self.assertTrue((self.target / "profiles/sample.json").is_file())
+        self.assertTrue(up.recovery_valid(self.target, state))
+        self.assertEqual(fake.events, ["safe", "safe", "stop", "start", "show"])
+        slot = self.target.parent / state["recovery"]["name"] / "quickshell"
+        self.assertEqual(up.marker(slot), self.old)
+        (self.target / "bar-config.json").write_text('{"position":"right"}')
+        up.manual_rollback(self.target, self.state, state, self.new, FakeShell())
+        self.assertEqual(up.marker(self.target), self.old)
+        self.assertEqual((self.target / "bar-config.json").read_text(), '{"position":"left"}')
+        self.assertEqual((slot / "bar-config.json").read_text(), '{"position":"right"}')
+        self.assertEqual(up.read_record(self.state)["phase"], "rollback-done")
+
+    def test_failed_launch_rolls_back_automatically(self):
+        self.require_exchange()
+        fake, state = self.run_update(FakeShell(fail_start=True))
+        self.assertEqual(state["phase"], "rolled-back")
+        self.assertEqual(up.marker(self.target), self.old)
+        self.assertEqual((self.target / "bar-config.json").read_text(), '{"position":"left"}')
+        self.assertIn("stop-new", fake.events)
+        self.assertEqual(fake.events.count("start"), 2)
+
+    def test_code_changes_refused_before_stopping(self):
+        (self.target / "shell.qml").write_text("local edit")
+        fake, state = self.run_update()
+        self.assertEqual(state["error"], "local-changes")
+        self.assertNotIn("stop", fake.events)
+        self.assertEqual((self.target / "shell.qml").read_text(), "local edit")
+
+    def test_stale_master_and_busy_capture_refused(self):
+        self.git("update-ref", "refs/remotes/origin/master", self.old)
+        fake, state = self.run_update()
+        self.assertEqual(state["error"], "stale")
+        self.assertNotIn("stop", fake.events)
+        fake, state = self.run_update(FakeShell(busy=True))
+        self.assertEqual(state["error"], "busy-shell")
+        self.assertNotIn("stop", fake.events)
+
+    def test_linked_copy_and_unknown_revision_are_unavailable(self):
+        link = self.base / "linked"; link.symlink_to(self.target, target_is_directory=True)
+        with patch.dict(os.environ, {"FENESTRA_NO_SHELL_UPDATE_CHECK":"0"}):
+            self.assertEqual(up.capability(link, self.target), "copy-only")
+            (self.target / ".fenestra-revision").unlink()
+            self.assertEqual(up.capability(self.target, self.target), "unknown")
+
+    def test_archive_path_traversal_and_symlink_are_rejected(self):
+        for path in ("../shell/foo", "shell/../escape", "/shell/escape"):
+            with self.assertRaises(up.UpdateError): up.safe_relative(path)
+        (self.repo / "shell/unsafe").symlink_to("/etc/passwd")
+        self.git("add", "."); self.git("commit", "-qm", "link")
+        revision = self.git("rev-parse", "HEAD").strip()
+        with self.assertRaises(up.UpdateError):
+            up.extract_snapshot(self.repo, revision, self.base / "bad.tar", self.base / "bad")
+
+    def test_preservation_failure_keeps_original_shell(self):
+        fake = FakeShell()
+        with patch.object(up, "preserve_runtime", side_effect=up.UpdateError("settings-conflict")):
+            _, state = self.run_update(fake)
+        self.assertEqual(state["phase"], "failed")
+        self.assertEqual(up.marker(self.target), self.old)
+        self.assertEqual(fake.events.count("start"), 1)
+
+
