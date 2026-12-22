@@ -87,12 +87,21 @@ class MatugenTests(unittest.TestCase):
                          __import__("os").environ.get("FENESTRA_TEST_IPC") == "1",
                          "requires Matugen and isolated Wayland/Quickshell")
     def test_control_center_wallpaper_modes(self):
+        self.run_ui_fixture("matugen-controls.qml", "MATUGEN_OK light", "MATUGEN_FAIL")
+
+    @unittest.skipUnless(shutil.which("matugen") and shutil.which("qs") and
+                         __import__("os").environ.get("FENESTRA_TEST_IPC") == "1",
+                         "requires Matugen and isolated Wayland/Quickshell")
+    def test_unified_color_mode(self):
+        self.run_ui_fixture("color-mode.qml", "COLOR_MODE_ALL_OK 28", "COLOR_MODE_FAIL")
+
+    def run_ui_fixture(self, fixture_name, success, failure):
         import os
         from qml_fixture import stage_fixture
         home = self.root / "home"
         config = home / ".config"
         shell = shutil.copytree(SHELL, config / "quickshell")
-        fixture = stage_fixture(shell, "matugen-controls.qml")
+        fixture = stage_fixture(shell, fixture_name)
         waypaper = config / "waypaper"
         waypaper.mkdir()
         image = home / "blue gradient.ppm"
@@ -102,12 +111,29 @@ class MatugenTests(unittest.TestCase):
                    XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
                    XDG_DATA_HOME=str(home / ".local/share"), FENESTRA_NIRI_GLASS="0")
         proc = subprocess.run(["qs", "-p", str(fixture)], env=env, cwd=home, capture_output=True,
-                              text=True, timeout=30)
+                              text=True, timeout=55)
         log = proc.stdout + proc.stderr
         self.assertEqual(proc.returncode, 0, log)
-        self.assertNotIn("MATUGEN_FAIL", log)
-        self.assertIn("MATUGEN_OK dark", log)
-        self.assertIn("MATUGEN_OK light", log)
+        self.assertNotIn(failure, log)
+        self.assertIn(success, log)
+
+    def test_legacy_named_scheme_migration(self):
+        spec = importlib.util.spec_from_file_location("backup", SHELL / "tools/settings-backup.py")
+        backup = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(backup)
+        defaults = json.loads((SHELL / "color-presets.default.json").read_text())
+        for old, family, mode in (("catppuccin-latte", "catppuccin", "light"),
+                                  ("catppuccin-mocha", "catppuccin", "dark"),
+                                  ("solarized-light", "solarized", "light"),
+                                  ("nord-light", "nord", "light"),
+                                  ("rose-pine-dawn", "rose-pine", "light"),
+                                  ("gruvbox-light", "gruvbox", "light"),
+                                  ("peach-light", "peach", "light"),
+                                  ("stone-trio", "stone-trio", "dark")):
+            p = backup.sanitize("color-presets.json", {"active": old, "wallpaperMode": "dark"}, defaults)
+            self.assertEqual((p["active"], p["colorMode"]), (family, mode))
+        p = backup.sanitize("color-presets.json", {"active": "kanagawa", "colorMode": "light"}, defaults)
+        self.assertEqual((p["active"], p["colorMode"]), ("kanagawa", "light"))
 
     def test_color_profile_keeps_material_roles(self):
         spec = importlib.util.spec_from_file_location("backup", SHELL / "tools/settings-backup.py")

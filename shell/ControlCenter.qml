@@ -289,7 +289,9 @@ PanelWindow {
     property string mediaArt: ""
     property bool mediaPlaying: false
     property string activeColorPreset: ""
-    property string wallpaperColorMode: "dark"
+    property string colorMode: "dark"
+    property alias wallpaperColorMode: root.colorMode
+    readonly property string displayColorMode: themeApplyBusy ? matugenApplyProc.pendingMode : colorMode
     property bool themeApplyBusy: false
     property string themeApplyStatus: ""
     property string themeApplyMessage: ""
@@ -310,7 +312,7 @@ PanelWindow {
     readonly property string defaultColorPresetsFile: repoDir + "/color-presets.default.json"
     readonly property string matugenColorsPath: configDir + "/matugen-colors.json"
     readonly property var stonePalette: {"bg": "#2d3033", "surface": "#36393d", "surface1": "#41454a", "overlay": "#949494", "fg": "#e8e8e6", "fgMuted": "#bdbdb8", "accent": "#6f9eb0", "accent2": "#aba884", "green": "#8faa84", "yellow": "#aba884", "orange": "#949494", "red": "#c07a7a", "mauve": "#6f9eb0"}
-    readonly property var colorPresets: [
+    readonly property var colorVariantPresets: [
         { id: "wallpaper",        name: I18n.t("Автоподбор цветов", "Automatic colors"),  mode: "dynamic", kind: "wallpaper", seed: "#7aa2f7", swatches: ["#6c7086", "#b4befe", "#89b4fa"] },
         { id: "stone-trio",       name: "Stone Trio",         mode: "dark",    kind: "custom",   seed: "#6f9eb0", palette: {"bg": "#2d3033", "surface": "#36393d", "surface1": "#41454a", "overlay": "#949494", "fg": "#e8e8e6", "fgMuted": "#bdbdb8", "accent": "#6f9eb0", "accent2": "#aba884", "green": "#8faa84", "yellow": "#aba884", "orange": "#949494", "red": "#c07a7a", "mauve": "#6f9eb0"} },
         { id: "catppuccin-mocha", name: "Catppuccin Mocha",   mode: "dark",    seed: "#89b4fa", swatches: ["#6c7086", "#cba6f7", "#89b4fa"] },
@@ -332,6 +334,38 @@ PanelWindow {
         { id: "nord-light",       name: "Nord Light",         mode: "light",   seed: "#5e81ac", swatches: ["#4c566a", "#5e81ac", "#88c0d0"] },
         { id: "peach-light",      name: "Peach Light",        mode: "light",   seed: "#fe640b", swatches: ["#8c8fa1", "#f5c2e7", "#fe640b"] }
     ]
+
+    // Stable families for the Colors page; legacy variant IDs remain valid
+    // when reading settings or selecting a fixed palette in Theme Studio.
+    readonly property var presetFamilyAliases: ({
+        "catppuccin-mocha": "catppuccin", "catppuccin-latte": "catppuccin",
+        "rose-pine-dawn": "rose-pine", "gruvbox-light": "gruvbox",
+        "solarized-dark": "solarized", "solarized-light": "solarized",
+        "nord-light": "nord", "peach-light": "peach"
+    })
+    function presetFamilyId(id) { return root.presetFamilyAliases[id] || id }
+    readonly property var colorPresets: colorVariantPresets.filter(p => p.mode !== "light")
+        .map(p => Object.assign({}, p, { id: root.presetFamilyId(p.id),
+            name: p.id === "catppuccin-mocha" ? "Catppuccin" : p.name }))
+    function colorPresetById(id) {
+        return root.colorPresets.find(p => p.id === root.presetFamilyId(id)) || null
+    }
+    function colorPresetVariant(preset, mode) {
+        if (!preset || preset.kind === "wallpaper") return preset
+        const family = root.presetFamilyId(preset.id)
+        const variant = root.colorVariantPresets.find(p => root.presetFamilyId(p.id) === family && p.mode === mode)
+        if (variant) return variant
+        // Families with only a dark fixed variant use the same seed through
+        // Matugen in light mode, rather than reapplying a dark palette.
+        const base = root.colorVariantPresets.find(p => root.presetFamilyId(p.id) === family)
+        return base ? Object.assign({}, base, { mode: mode, kind: "", palette: null }) : null
+    }
+    function setColorMode(mode) {
+        if ((mode !== "dark" && mode !== "light") || mode === root.colorMode
+                || root.themeApplyBusy || root.studioPending || root.settingsBusy) return
+        const selected = root.colorPresetById(root.activeColorPreset) || root.colorPresets[0]
+        root.applyColorPreset(selected, mode)
+    }
 
     readonly property var pages: [
         { id: "network", file: "CCNetworkPage.qml", icon: "󰖩", label: "Wi-Fi", section: I18n.t("Сеть", "Network") },
@@ -859,8 +893,8 @@ PanelWindow {
         "catppuccin-latte": {"bg":"#eff1f5","surface":"#e6e9ef","surface1":"#dce0e8","overlay":"#9ca0b0","fg":"#4c4f69","fgMuted":"#6c6f85","accent":"#1e66f5","accent2":"#8839ef","green":"#40a02b","yellow":"#df8e1d","orange":"#fe640b","red":"#d20f39","mauve":"#8839ef","pink":"#ea76cb","teal":"#179299","sky":"#04a5e5"},
         "solarized-light": {"bg":"#fdf6e3","surface":"#eee8d5","surface1":"#e7e1d1","overlay":"#93a1a1","fg":"#073642","fgMuted":"#586e75","accent":"#268bd2","accent2":"#2aa198","green":"#657b00","yellow":"#876500","orange":"#cb4b16","red":"#dc322f","mauve":"#6c71c4","pink":"#d33682","teal":"#2aa198","sky":"#268bd2"}
     })
-    readonly property var studioPalettes: colorPresets.filter(preset => preset.kind === "custom" && preset.palette)
-        .concat(colorPresets.filter(preset => root.studioPaletteVariants[preset.id])
+    readonly property var studioPalettes: colorVariantPresets.filter(preset => preset.kind === "custom" && preset.palette)
+        .concat(colorVariantPresets.filter(preset => root.studioPaletteVariants[preset.id])
             .map(preset => Object.assign({}, preset, { palette: root.studioPaletteVariants[preset.id] })))
     readonly property bool studioEditable: visible && currentPage === "studio"
         && !studioPending && !themeApplyBusy && !settingsBusy
@@ -922,7 +956,8 @@ PanelWindow {
             const draft = root.studioPending
             if (!draft) return
             Theme.loadMatugenText(JSON.stringify(draft.preset.palette), false)
-            root.activeColorPreset = draft.preset.id
+            root.activeColorPreset = root.presetFamilyId(draft.preset.id)
+            root.colorMode = draft.preset.mode === "light" ? "light" : "dark"
             root.saveColorPresets()
             root.commitStudioStyleAndFont(draft)
             Theme.reloadMatugenColors()
@@ -937,54 +972,69 @@ PanelWindow {
         }
     }
 
-    function applyColorPreset(preset) {
+    function applyColorPreset(preset, requestedMode) {
         if (!preset || root.studioPending || root.themeApplyBusy || root.settingsBusy) return
-        matugenApplyProc.pendingId = preset.id || ""
+        const mode = requestedMode === "light" || requestedMode === "dark" ? requestedMode : root.colorMode
+        const variant = root.colorPresetVariant(preset, mode)
+        if (!variant) return
+        matugenApplyProc.pendingId = root.presetFamilyId(preset.id)
+        matugenApplyProc.pendingMode = mode
         root.themeApplyName = preset.name || preset.id || ""
         root.themeApplyBusy = true
         root.themeApplyStatus = ""
         root.themeApplyMessage = I18n.t("Применение: ", "Applying: ") + root.themeApplyName + "..."
         let cmd = ["python3", root.repoDir + "/tools/matugen-palette.py",
-                   "--config-dir", root.configDir, "--mode",
-                   preset.kind === "wallpaper" ? root.wallpaperColorMode : (preset.mode || "dark")]
-        if (preset.kind === "custom" && preset.palette)
-            cmd = cmd.concat(["--custom-json", JSON.stringify(preset.palette)])
-        else if (preset.kind === "wallpaper")
+                   "--config-dir", root.configDir, "--mode", mode]
+        if (variant.kind === "custom" && variant.palette)
+            cmd = cmd.concat(["--custom-json", JSON.stringify(variant.palette)])
+        else if (variant.kind === "wallpaper")
             cmd = cmd.concat(["--wallpaper", "--waypaper-config", root.configHome + "/waypaper/config.ini"])
         else {
-            cmd = cmd.concat(["--seed", preset.seed])
-            if (preset.type) cmd = cmd.concat(["--scheme", preset.type])
+            cmd = cmd.concat(["--seed", variant.seed])
+            if (variant.type) cmd = cmd.concat(["--scheme", variant.type])
         }
         matugenApplyProc.command = cmd
         matugenApplyProc.running = true
     }
 
     function saveColorPresets() {
-        try {
-            let json = JSON.stringify({ active: root.activeColorPreset, wallpaperMode: root.wallpaperColorMode }).replace(/'/g, "'\\''")
-            let dir = root.configDir.replace(/'/g, "'\\''")
-            let path = root.colorPresetsFile.replace(/'/g, "'\\''")
-            colorPresetSaveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
-            colorPresetSaveProc.running = true
-        } catch (e) {}
+        // Keep wallpaperMode as a compatibility mirror for older exports.
+        const json = JSON.stringify({ active: root.activeColorPreset, colorMode: root.colorMode,
+                                     wallpaperMode: root.colorMode }, null, 2)
+        colorPresetWriteView.setText(json + "\n")
     }
+
+    // Precomputed using Matugen 4.2 (outline, secondary, primary); no new processes per tile.
+    readonly property var generatedSwatches: ({
+        "stone-trio": {"dark": ["#8a9296", "#b3cad4", "#88d1ec"], "light": ["#70787c", "#4c626a", "#07677f"]},
+        "catppuccin": {"dark": ["#8e9099", "#bdc7dc", "#a8c8ff"], "light": ["#757680", "#585e72", "#4a5c92"]},
+        "nord": {"dark": ["#899295", "#b2cbd2", "#85d2e7"], "light": ["#73777f", "#535f70", "#37618e"]},
+        "kanagawa": {"dark": ["#8e9099", "#bec6dc", "#acc7ff"], "light": ["#74777f", "#565e71", "#435e91"]},
+        "gruvbox": {"dark": ["#9b8f80", "#dbc3a1", "#f1be6d"], "light": ["#807567", "#6e5b40", "#7d570e"]},
+        "rose-pine": {"dark": ["#958e99", "#cfc1da", "#d8bafb"], "light": ["#7b757f", "#655a6f", "#6c538b"]},
+        "dracula": {"dark": ["#958e99", "#cec2da", "#d6bbfb"], "light": ["#7b757f", "#645a70", "#6b538c"]},
+        "tokyo-night": {"dark": ["#8e9099", "#bfc6dc", "#aec6ff"], "light": ["#757780", "#575e71", "#455e91"]},
+        "everforest": {"dark": ["#8f9285", "#c0caac", "#b4d088"], "light": ["#75786c", "#586249", "#4e662a"]},
+        "solarized": {"dark": ["#8c9198", "#b9c8da", "#9bcbfb"], "light": ["#72777f", "#51606f", "#30628c"]},
+        "peach": {"dark": ["#9f8d83", "#e5bfa9", "#ffb689"], "light": ["#85736d", "#77574b", "#8e4d30"]},
+        "red": {"dark": ["#9e8c8f", "#e3bdc5", "#ffb1c4"], "light": ["#847376", "#75565d", "#8d4a5d"]},
+        "mono": {"dark": ["#919191", "#c6c6c6", "#ffffff"], "light": ["#777777", "#5e5e5e", "#000000"]}
+    })
 
     function presetSwatches(preset) {
         if (!preset) return []
-        if (preset.palette)
-            return [preset.palette.overlay || "#6c7086", preset.palette.accent2 || "#b4befe", preset.palette.accent || "#89b4fa"]
-        if (preset.swatches && preset.swatches.length >= 3) return preset.swatches
-        return [preset.seed || "#6c7086", preset.seed || "#b4befe", preset.seed || "#89b4fa"]
+        if (root.activeColorPreset === root.presetFamilyId(preset.id) && !root.themeApplyBusy)
+            return [Theme.color("overlay"), Theme.color("accent2"), Theme.color("accent")]
+        const variant = root.colorPresetVariant(preset, root.displayColorMode)
+        if (!variant) return []
+        if (variant.palette)
+            return [variant.palette.overlay || "#6c7086", variant.palette.accent2 || "#b4befe", variant.palette.accent || "#89b4fa"]
+        const preview = root.generatedSwatches[root.presetFamilyId(preset.id)]?.[root.displayColorMode]
+        if (preview) return preview
+        if (variant.swatches && variant.swatches.length >= 3) return variant.swatches
+        return [variant.seed || "#6c7086", variant.seed || "#b4befe", variant.seed || "#89b4fa"]
     }
 
-    function colorPresetsByMode(m) {
-        var out = []
-        var list = root.colorPresets || []
-        for (let i = 0; i < list.length; i++) {
-            if ((list[i].mode || "dark") === m) out.push(list[i])
-        }
-        return out
-    }
     function updatePlayer() {
         var players = Mpris.players ? Mpris.players.values : []
         var pinned = root.playerPopup ? root.playerPopup.pinnedId : ""
@@ -1377,9 +1427,17 @@ PanelWindow {
         if (text === "") return false
         try {
             let obj = JSON.parse(text)
-            if (obj && obj.active) root.activeColorPreset = obj.active
-            if (obj && (obj.wallpaperMode === "dark" || obj.wallpaperMode === "light")) root.wallpaperColorMode = obj.wallpaperMode
-            if (fromDefault) saveColorPresets()
+            if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false
+            const oldId = typeof obj.active === "string" ? obj.active : "wallpaper"
+            const oldVariant = root.colorVariantPresets.find(p => p.id === oldId)
+            root.activeColorPreset = root.colorPresetById(oldId)?.id || "wallpaper"
+            // Legacy wallpaperMode was unrelated to named palettes: recover
+            // the selected variant's own mode first, then the wallpaper mode.
+            root.colorMode = obj.colorMode === "light" || obj.colorMode === "dark" ? obj.colorMode
+                : oldVariant && oldVariant.mode !== "dynamic" ? oldVariant.mode
+                : obj.wallpaperMode === "light" ? "light" : "dark"
+            if (fromDefault || obj.active !== root.activeColorPreset || obj.colorMode !== root.colorMode)
+                saveColorPresets()
             return true
         } catch (e) { return false }
     }
@@ -1416,14 +1474,15 @@ PanelWindow {
     Process {
         id: matugenApplyProc
         property string pendingId: ""
+        property string pendingMode: "dark"
         command: ["true"]
         running: false
         onStarted: { root.themeApplyBusy = true }
         onExited: (code, status) => {
-            root.themeApplyBusy = false
             if (code === 0) {
                 Theme.reloadMatugenColors()
                 root.activeColorPreset = matugenApplyProc.pendingId
+                root.colorMode = matugenApplyProc.pendingMode
                 root.saveColorPresets()
                 root.themeApplyStatus = "ok"
                 root.themeApplyMessage = I18n.t("Применено: ", "Applied: ") + (root.themeApplyName || I18n.t("тема", "theme"))
@@ -1437,6 +1496,7 @@ PanelWindow {
                 else msg = I18n.t("Ошибка применения (код ", "Could not apply (code ") + code + ")"
                 root.themeApplyMessage = msg
             }
+            root.themeApplyBusy = false
             themeStatusTimer.restart()
             if (root.activeColorPreset === "wallpaper")
                 themeWallpaperReadProc.running = true
@@ -1460,7 +1520,12 @@ PanelWindow {
         repeat: false
         onTriggered: { if (!root.themeApplyBusy) root.themeApplyStatus = "" }
     }
-    Process { id: colorPresetSaveProc; command: ["bash", "-c", "true"]; running: false }
+    FileView {
+        id: colorPresetWriteView
+        path: root.colorPresetsFile
+        atomicWrites: true
+        printErrors: false
+    }
 
     Timer {
         interval: 15000
