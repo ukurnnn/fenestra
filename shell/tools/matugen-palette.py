@@ -2,10 +2,12 @@
 """Generate Fenestra-only palettes from Matugen's JSON output, without hooks."""
 import argparse
 import configparser
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -88,6 +90,109 @@ def wallpaper_path(config_path, home):
     return p.resolve()
 
 
+def parse_wallpaper_query(text):
+    """awww JSON (current versions) or awww/swww's legacy text format."""
+    try:
+        data = json.loads(text)
+    except ValueError:
+        rows = []
+        # Older daemon output: ': DP-3: 1920x1080, ... currently displaying: image: /path'
+        for line in text.splitlines():
+            match = re.match(r"^\s*:?\s*([^:]+):.*?currently displaying:\s*(image|color):\s*(.*)$", line)
+            if match:
+                rows.append((match[1].strip(), match[2], match[3].strip()))
+        return rows
+    if isinstance(data, dict):
+        groups = [items for items in data.values() if isinstance(items, list)]
+    elif isinstance(data, list):
+        groups = [data]
+    else:
+        return []
+    rows = []
+    for group in groups:
+        for item in group:
+            if not isinstance(item, dict):
+                continue
+            name, display = item.get("name"), item.get("displaying")
+            if not isinstance(name, str) or not isinstance(display, dict):
+                continue
+            for kind in ("image", "color"):
+                if kind in display:
+                    rows.append((name, kind, display[kind]))
+    return rows
+
+
+def query_live_wallpaper(output):
+    """Use the actual daemon state. An authoritative non-image/missing file
+    must never be replaced with a stale Waypaper configuration path."""
+    for backend in ("awww", "swww"):
+        if not shutil.which(backend):
+            continue
+        commands = ([["query", "--json"], ["query", "--all", "--json"], ["query"]]
+                    if backend == "awww" else [["query"]])
+        rows = []
+        for flags in commands:
+            try:
+                result = subprocess.run([backend, *flags], capture_output=True, text=True,
+                                        timeout=2, stdin=subprocess.DEVNULL)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            if result.returncode == 0:
+                rows = parse_wallpaper_query(result.stdout)
+                if rows:
+                    break
+        if not rows:
+            continue
+        selected = [row for row in rows if row[0] == output] if output else rows
+        if not selected:
+            raise FileNotFoundError(f"{backend} reports no wallpaper for output {output}")
+        # Multiple namespaces may report distinct images for the same output;
+        # do not arbitrarily choose when the requested screen is ambiguous.
+        unique = {(kind, str(value)) for _, kind, value in selected}
+        if len(unique) != 1:
+            if not output:
+                # The Control Center supplies its actual screen name. For CLI
+                # users, ask for --output rather than guessing a monitor.
+                raise FileNotFoundError(f"{backend} has different wallpapers; specify --output")
+            raise FileNotFoundError(f"{backend} reports ambiguous wallpapers for {output}")
+        kind, value = next(iter(unique))
+        if kind != "image":
+            raise FileNotFoundError(f"{backend} reports a solid color instead of an image")
+        path = Path(value).expanduser()
+        if not path.is_file():
+            raise FileNotFoundError(f"{backend} reports an unavailable wallpaper image")
+        return path.resolve(), backend
+    return None
+
+
+def resolve_wallpaper(args):
+    if not args.waypaper_only:
+        live = query_live_wallpaper(args.output)
+        if live is not None:
+            return live
+    return wallpaper_path(args.waypaper_config, Path.home()), "waypaper"
+
+
+def wallpaper_identity(path, backend, args):
+    stat = path.stat()
+    return {"version": 2, "path": str(path), "backend": backend,
+            "size": stat.st_size, "mtime_ns": stat.st_mtime_ns,
+            "mode": args.mode, "scheme": args.scheme or "scheme-fidelity"}
+
+
+def palette_digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def probe_changed(args, identity):
+    try:
+        marker = json.loads((args.config_dir / ".last-wallpaper-source.json").read_text())
+        return marker.get("source") != identity or marker.get("palette_sha256") != palette_digest(
+            args.config_dir / "matugen-colors.json")
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
 def atomic_write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     name = None
@@ -103,10 +208,10 @@ def atomic_write(path, text):
             Path(name).unlink(missing_ok=True)
 
 
-def generate(args, defaults):
-    wallpaper = None
+def generate(args, defaults, wallpaper=None):
     if args.wallpaper:
-        wallpaper = wallpaper_path(args.waypaper_config, Path.home())
+        if wallpaper is None:
+            wallpaper, _ = resolve_wallpaper(args)
         source = ["image", str(wallpaper)]
         scheme = args.scheme or "scheme-fidelity"
         # Higher-quality downsampling preserves color boundaries while Matugen
@@ -139,11 +244,23 @@ def main():
     source.add_argument("--custom-json")
     parser.add_argument("--mode", choices=("dark", "light"), default="dark")
     parser.add_argument("--scheme")
+    parser.add_argument("--output", default="", help="Display whose live wallpaper to sample")
+    parser.add_argument("--waypaper-only", action="store_true", help="Explicitly use Waypaper configuration rather than querying live daemons")
+    parser.add_argument("--probe", action="store_true", help="Check if the wallpaper palette is stale (exit 10 = changed, 0 = unchanged)")
     parser.add_argument("--config-dir", type=Path, default=config_home / "quickshell")
     parser.add_argument("--waypaper-config", type=Path, default=config_home / "waypaper/config.ini")
     args = parser.parse_args()
+    if args.probe and not args.wallpaper:
+        parser.error("--probe requires --wallpaper")
     defaults = json.loads((Path(__file__).resolve().parents[1] / "matugen-colors.default.json").read_text())
+    identity = None
+    wallpaper = None
     try:
+        if args.wallpaper:
+            wallpaper, backend = resolve_wallpaper(args)
+            identity = wallpaper_identity(wallpaper, backend, args)
+            if args.probe:
+                return 10 if probe_changed(args, identity) else 0
         if args.custom_json is not None:
             palette = json.loads(args.custom_json)
             if not isinstance(palette, dict) or not all(
@@ -153,7 +270,7 @@ def main():
                 raise ValueError("Invalid custom palette")
             wallpaper = None
         else:
-            palette, wallpaper = generate(args, defaults)
+            palette, wallpaper = generate(args, defaults, wallpaper)
     except FileNotFoundError as e:
         print(str(e), file=sys.stderr)
         return 2 if args.wallpaper and not isinstance(e.filename, str) else 3
@@ -164,14 +281,26 @@ def main():
         print(f"Invalid palette: {e}", file=sys.stderr)
         return 4
     try:
-        atomic_write(args.config_dir / "matugen-colors.json",
-                     json.dumps(palette, indent=2, ensure_ascii=False) + "\n")
+        # Do not publish a palette for an image already replaced while
+        # Matugen was running. The next probe will retry the current image.
+        if identity is not None:
+            current, backend = resolve_wallpaper(args)
+            if wallpaper_identity(current, backend, args) != identity:
+                return 7
+        palette_path = args.config_dir / "matugen-colors.json"
+        atomic_write(palette_path, json.dumps(palette, indent=2, ensure_ascii=False) + "\n")
         # Path is only informational; palette has already been saved.
         if wallpaper is not None:
             try:
                 atomic_write(args.config_dir / ".last-wallpaper-path", str(wallpaper))
+                atomic_write(args.config_dir / ".last-wallpaper-source.json",
+                             json.dumps({"source": identity,
+                                         "palette_sha256": palette_digest(palette_path)}))
             except OSError:
                 pass
+    except FileNotFoundError as e:
+        print(str(e), file=sys.stderr)
+        return 2
     except OSError as e:
         print(f"Could not save palette: {e}", file=sys.stderr)
         return 5

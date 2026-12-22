@@ -297,6 +297,8 @@ PanelWindow {
     property string themeApplyMessage: ""
     property string themeApplyName: ""
     property string themeWallpaperPath: ""
+    property double wallpaperRetryAfter: 0
+    readonly property string wallpaperOutput: root.screen?.name || ""
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string configHome: {
         var xdg = Quickshell.env("XDG_CONFIG_HOME")
@@ -972,13 +974,14 @@ PanelWindow {
         }
     }
 
-    function applyColorPreset(preset, requestedMode) {
+    function applyColorPreset(preset, requestedMode, automaticRefresh) {
         if (!preset || root.studioPending || root.themeApplyBusy || root.settingsBusy) return
         const mode = requestedMode === "light" || requestedMode === "dark" ? requestedMode : root.colorMode
         const variant = root.colorPresetVariant(preset, mode)
         if (!variant) return
         matugenApplyProc.pendingId = root.presetFamilyId(preset.id)
         matugenApplyProc.pendingMode = mode
+        matugenApplyProc.automaticRefresh = automaticRefresh === true
         root.themeApplyName = preset.name || preset.id || ""
         root.themeApplyBusy = true
         root.themeApplyStatus = ""
@@ -988,7 +991,7 @@ PanelWindow {
         if (variant.kind === "custom" && variant.palette)
             cmd = cmd.concat(["--custom-json", JSON.stringify(variant.palette)])
         else if (variant.kind === "wallpaper")
-            cmd = cmd.concat(["--wallpaper", "--waypaper-config", root.configHome + "/waypaper/config.ini"])
+            cmd = cmd.concat(["--wallpaper", "--waypaper-config", root.configHome + "/waypaper/config.ini", "--output", root.wallpaperOutput])
         else {
             cmd = cmd.concat(["--seed", variant.seed])
             if (variant.type) cmd = cmd.concat(["--scheme", variant.type])
@@ -1475,12 +1478,14 @@ PanelWindow {
         id: matugenApplyProc
         property string pendingId: ""
         property string pendingMode: "dark"
+        property bool automaticRefresh: false
         command: ["true"]
         running: false
         onStarted: { root.themeApplyBusy = true }
         onExited: (code, status) => {
             if (code === 0) {
                 Theme.reloadMatugenColors()
+                root.wallpaperRetryAfter = 0
                 root.activeColorPreset = matugenApplyProc.pendingId
                 root.colorMode = matugenApplyProc.pendingMode
                 root.saveColorPresets()
@@ -1489,7 +1494,9 @@ PanelWindow {
             } else {
                 root.themeApplyStatus = "error"
                 let msg = I18n.t("Ошибка применения", "Could not apply")
-                if (code === 2) msg = I18n.t("Выбранные обои не найдены (Waypaper)", "Selected wallpaper not found (Waypaper)")
+                if (matugenApplyProc.automaticRefresh) root.wallpaperRetryAfter = Date.now() + 30000
+                if (code === 2) msg = I18n.t("Не найдены текущие обои", "Current wallpaper not found")
+                else if (code === 7) msg = I18n.t("Обои сменились, повтори автоподбор", "Wallpaper changed; retry automatic colors")
                 else if (code === 3) msg = I18n.t("Matugen не смог создать палитру", "Matugen could not generate a palette")
                 else if (code === 4) msg = I18n.t("Некорректная палитра Matugen", "Invalid Matugen palette")
                 else if (code === 5) msg = I18n.t("Не удалось сохранить палитру", "Could not save palette")
@@ -1502,6 +1509,35 @@ PanelWindow {
                 themeWallpaperReadProc.running = true
             else
                 root.themeWallpaperPath = ""
+        }
+    }
+    // Cheap identity probes only while the automatic scheme is active.
+    // Matugen is invoked only on a real image/mode/palette change, never
+    // concurrently with manual selection or Theme Studio.
+    Timer {
+        interval: 5000
+        repeat: true
+        running: root.activeColorPreset === "wallpaper"
+        onTriggered: {
+            if (root.themeApplyBusy || root.studioPending || root.settingsBusy || wallpaperProbe.running
+                    || Date.now() < root.wallpaperRetryAfter) return
+            wallpaperProbe.mode = root.colorMode
+            wallpaperProbe.output = root.wallpaperOutput
+            wallpaperProbe.running = true
+        }
+    }
+    Process {
+        id: wallpaperProbe
+        property string mode: "dark"
+        property string output: ""
+        command: ["python3", root.repoDir + "/tools/matugen-palette.py", "--wallpaper", "--probe",
+                  "--mode", mode, "--config-dir", root.configDir, "--output", output,
+                  "--waypaper-config", root.configHome + "/waypaper/config.ini"]
+        running: false
+        onExited: (code, status) => {
+            if (code === 10 && root.activeColorPreset === "wallpaper" && root.colorMode === mode
+                    && root.wallpaperOutput === output && !root.themeApplyBusy && !root.studioPending && !root.settingsBusy)
+                root.applyColorPreset(root.colorPresetById("wallpaper"), mode, true)
         }
     }
     Process {
