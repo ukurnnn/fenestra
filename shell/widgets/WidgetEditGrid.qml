@@ -13,6 +13,26 @@ Item {
     required property rect peerRect
     required property int step
     readonly property int tileSize: Math.max(1, step) * 4
+    // Rasterize directly at the selected logical pitch; shrinking a fixed
+    // SVG would blend the 1px dark/light pair into nothing on midtone photos.
+    readonly property url texture: {
+        const s = root.tileSize / 4
+        const size = root.tileSize
+        function rails(indices, offset, color, opacity) {
+            let path = ""
+            for (const i of indices) {
+                const p = i * s + offset
+                path += "M" + p + ",0v" + size + "M0," + p + "h" + size
+            }
+            return '<path d="' + path + '" stroke="' + color + '" opacity="' + opacity + '"/>'
+        }
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size
+            + '" fill="none" stroke-width="1">'
+            + rails([0], 1.5, "#142231", 0.44) + rails([0], 0.5, "#eff8ff", 0.48)
+            + rails([1, 2, 3], 1.5, "#172632", 0.28) + rails([1, 2, 3], 0.5, "#f3f8ff", 0.28)
+            + "</svg>"
+        return "data:image/svg+xml," + encodeURIComponent(svg)
+    }
     readonly property var regions: Geometry.guideRegions(safeRect, ownRect, peerRect)
 
     Repeater {
@@ -34,7 +54,7 @@ Item {
                 height: strip.height - y
                 horizontalAlignment: Image.AlignLeft
                 verticalAlignment: Image.AlignTop
-                source: "grid-guide.svg"
+                source: root.texture
                 sourceSize: Qt.size(root.tileSize, root.tileSize)
                 fillMode: Image.Tile
             }
