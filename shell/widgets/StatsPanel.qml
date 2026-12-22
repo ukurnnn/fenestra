@@ -108,7 +108,13 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-desktop-stats"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    mask: Region { item: root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface }
+    mask: Region {
+        // Moving the input region out from under a pressed pointer cancels
+        // the implicit grab on Hyprland. The stable region exists only while
+        // this window owns an actual gesture; release/cancel restores pass-through.
+        item: placement.dragging || placement.resizing ? root.contentItem
+            : root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
+    }
 
     // The unfurnished face has no background or compositor blur outside edit mode.
     readonly property bool showGlass: !(root.minimal && !WidgetConfig.editMode)
@@ -207,6 +213,7 @@ PanelWindow {
 
         MouseArea {
             id: moveArea
+            preventStealing: true
             anchors.fill: parent
             enabled: WidgetConfig.editMode
             z: 10
@@ -241,6 +248,7 @@ PanelWindow {
 
                 MouseArea {
                     id: handleMouse
+                    preventStealing: true
                     anchors.fill: parent
                     cursorShape: resizeHandle.modelData === "tl" || resizeHandle.modelData === "br"
                                 ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor

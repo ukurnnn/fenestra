@@ -88,7 +88,11 @@ PanelWindow {
 
     // В минимальном стиле ввод проходит сквозь всё, кроме самого текста.
     mask: Region {
-        item: root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
+        // Moving the input region out from under a pressed pointer cancels
+        // the implicit grab on Hyprland. The stable region exists only while
+        // this window owns an actual gesture; release/cancel restores pass-through.
+        item: placement.dragging || placement.resizing ? root.contentItem
+            : root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
     }
 
     readonly property bool showPlate: !root.minimal || WidgetConfig.editMode
@@ -196,6 +200,7 @@ PanelWindow {
 
         MouseArea {
             id: moveArea
+            preventStealing: true
             anchors.fill: parent
             enabled: WidgetConfig.editMode
             z: 10
@@ -230,6 +235,7 @@ PanelWindow {
 
                 MouseArea {
                     id: handleMouse
+                    preventStealing: true
                     anchors.fill: parent
                     cursorShape: resizeHandle.modelData === "tl" || resizeHandle.modelData === "br"
                                 ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
