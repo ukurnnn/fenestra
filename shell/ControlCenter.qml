@@ -1835,7 +1835,15 @@ PanelWindow {
                         Timer {
                             id: revealTimeout
                             interval: 250
-                            onTriggered: navFlick.revealingGroup = ""
+                            onTriggered: {
+                                const revealed = navFlick.revealingGroup
+                                navFlick.revealingGroup = ""
+                                // The expanded group can be taller than the viewport.
+                                // Once the layout settles, reveal the actual active child.
+                                // Manual scrolling clears revealingGroup and wins.
+                                if (revealed && root.sectionId === revealed && root.expanded[revealed])
+                                    navFlick.ensureActiveVisible()
+                            }
                         }
                         onContentHeightChanged: {
                             if (root.searchQuery) Qt.callLater(ensureSearchVisible)
