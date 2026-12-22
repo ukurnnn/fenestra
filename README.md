@@ -70,6 +70,14 @@ Full displays from a separate Niri-glass session with Kitty running Git, Layout 
 
 Full-display captures (1920 × 1080) from an isolated virtual Niri session with demo background and system data. Dynamic Island attaches to any edge; workspace indicators offer Pills, Beads and Tabs.
 
+### Automation, extensions and monitor placement
+
+| Automation rules | Declarative widgets | Monitor profiles |
+| :---: | :---: | :---: |
+| [![Automation rule editor with active DND](docs/screenshots/showcase/fenestra-automation.webp)](docs/screenshots/showcase/fenestra-automation.webp) | [![Extension cards in Control Center and on the desktop](docs/screenshots/showcase/fenestra-extension-widgets.webp)](docs/screenshots/showcase/fenestra-extension-widgets.webp) | [![Per-output bar settings on the selected monitor](docs/screenshots/showcase/fenestra-monitor-profiles.webp)](docs/screenshots/showcase/fenestra-monitor-profiles.webp) |
+
+Uncropped 1920 × 1080 captures from a private Niri display with synthetic data. Independent mixed-scale output assignment and unplug/return were also tested with two headless Sway outputs.
+
 ### Three interface styles
 
 | Glass | Material UI | Classic |
