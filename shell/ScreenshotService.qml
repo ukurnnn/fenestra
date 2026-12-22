@@ -22,6 +22,13 @@ Item {
     property string lastPath: ""
     property string lastKind: ""
     property string lastPreview: ""
+    property string lastMode: ""
+    property string _lastIdentity: ""
+    property int lastPixelWidth: 0
+    property int lastPixelHeight: 0
+    property bool lastAvailable: false
+    // A clipboard/viewer completing late must not replace feedback for a newer attempt.
+    property int _statusSerial: 0
     property bool finalizing: false
     property bool _forceStopped: false
     readonly property bool stopping: root._stopRequested
@@ -90,14 +97,63 @@ Item {
         return "file://" + path.split("/").map(encodeURIComponent).join("/")
     }
 
+    function resultCommand(action, kind, path, identity) {
+        const cmd = ["python3", root.captureHelper, action + "-" + kind, path]
+        if (identity) cmd.push(identity)
+        return cmd
+    }
+
     function openLast() {
-        if (root.lastPath === "") return false
-        Quickshell.execDetached(["xdg-open", root.lastPath])
+        return openResult(root.lastKind, root.lastPath, root._lastIdentity)
+    }
+
+    function openResult(kind, path, identity) {
+        if (!path || openProc.running || (kind !== "image" && kind !== "video")) return false
+        openProc.target = path
+        openProc.serial = ++root._statusSerial
+        openProc.command = root.resultCommand("open", kind, path, identity)
+        openProc.running = true
         return true
     }
 
+    function checkLast() {
+        // Only when the page is opened; no background watcher or content scan.
+        if (!root.lastPath || !root.lastAvailable || probeProc.running) return
+        probeProc.target = root.lastPath
+        probeProc.command = root.resultCommand("check", root.lastKind, root.lastPath, root._lastIdentity)
+        probeProc.running = true
+    }
+
+    Process {
+        id: probeProc
+        property string target: ""
+        onExited: (code, status) => {
+            if (code === 3 && status === 0 && target === root.lastPath) root.unavailable(target)
+        }
+    }
+
+    function unavailable(path) {
+        if (root.lastPath === path) {
+            root.lastAvailable = false
+            root.lastPreview = ""
+        }
+        root.message = I18n.t("Сохранённый файл недоступен или изменился.", "The saved file is unavailable or has changed.")
+    }
+
+    Process {
+        id: openProc
+        property int serial: 0
+        property string target: ""
+        onExited: (code, status) => {
+            if (serial !== root._statusSerial) return
+            if (code === 3 && status === 0) root.unavailable(target)
+            else if (code !== 0 || status !== 0)
+                root.message = I18n.t("Не удалось открыть файл. Проверьте приложение по умолчанию.", "Could not open the file. Check your default application.")
+        }
+    }
+
     function copyLast() {
-        return copyResult(root.lastKind, root.lastPath, true)
+        return copyResult(root.lastKind, root.lastPath, true, root._lastIdentity)
     }
 
     function makeScreenshotPath() {
@@ -254,12 +310,12 @@ Item {
         }
     }
 
-    function notifyShot(path) {
+    function notifyShot(path, identity) {
         if (!root.showNotification) return
         var openAction = {
             identifier: "open",
             text: I18n.t("Открыть", "Open"),
-            invoke: function() { Quickshell.execDetached(["xdg-open", path]) }
+            invoke: function() { root.openResult("image", path, identity) }
         }
         NotificationService.addNotification({
             appName: I18n.t("Скриншоты", "Screenshots"),
@@ -269,16 +325,16 @@ Item {
             preview: true,
             urgency: 1,
             actions: [openAction, {identifier: "copy", text: I18n.t("Копировать", "Copy"),
-                invoke: function() { root.copyResult("image", path, true) }}]
+                invoke: function() { root.copyResult("image", path, true, identity) }}]
         })
     }
 
-    function notifyRecordingSaved(path) {
+    function notifyRecordingSaved(path, identity) {
         if (!root.showNotification) return
         var openAction = {
             identifier: "open",
             text: I18n.t("Открыть", "Open"),
-            invoke: function() { Quickshell.execDetached(["xdg-open", path]) }
+            invoke: function() { root.openResult("video", path, identity) }
         }
         NotificationService.addNotification({
             appName: I18n.t("Запись экрана", "Screen recording"),
@@ -286,7 +342,7 @@ Item {
             body: path,
             urgency: 1,
             actions: [openAction, {identifier: "copy", text: I18n.t("Копировать файл", "Copy file"),
-                invoke: function() { root.copyResult("video", path, true) }}]
+                invoke: function() { root.copyResult("video", path, true, identity) }}]
         })
     }
 
@@ -304,16 +360,21 @@ Item {
         id: captureProc
         property string kind: ""
         property string target: ""
+        stdout: StdioCollector { id: captureOutput }
         onExited: (code, status) => {
             const path = target
             target = ""
             root.busy = false
             if (code === 0 && status === 0) {
-                root.setResult("image", path, root.fileUrl(path))
+                let size = {}
+                try { size = JSON.parse(captureOutput.text) } catch (e) {}
+                root.setResult("image", path, root.fileUrl(path), kind, size.width, size.height, size.identity)
                 // Niri also sets the selection itself. wl-copy remains optional.
-                if (!Dependencies.ready || Dependencies.has("wl-copy")) root.copyResult("image", path, false)
-                root.notifyShot(path)
-            } else if (!(code === 2 && status === 0)) {
+                if (!Dependencies.ready || Dependencies.has("wl-copy")) root.copyResult("image", path, false, size.identity)
+                root.notifyShot(path, size.identity)
+            } else if (code === 2 && status === 0) {
+                root.captureCancelled()
+            } else {
                 if (code === 6) root.notifyError(I18n.t("Не удалось определить окно или экран для захвата. Рабочий стол не снят.", "No capture target was available. The desktop was not captured."))
                 else if (code === 127) root.notifyError(I18n.t("Не найден инструмент захвата для этой сессии.", "A capture tool required by this session is missing."))
                 else if (captureProc.kind === "window" && CompositorService.compositorId === "hyprland")
@@ -323,11 +384,22 @@ Item {
         }
     }
 
-    function setResult(kind, path, preview) {
+    function captureCancelled() {
+        ++root._statusSerial
+        root.message = I18n.t("Захват отменён. Новый файл не создан.", "Capture cancelled. No new file was created.")
+    }
+
+    function setResult(kind, path, preview, mode, pixelWidth, pixelHeight, identity) {
+        ++root._statusSerial
+        root.lastMode = mode || ""
+        root._lastIdentity = identity || ""
+        root.lastPixelWidth = pixelWidth || 0
+        root.lastPixelHeight = pixelHeight || 0
+        root.lastAvailable = true
         root.lastKind = kind
         root.lastPath = path
         root.lastPreview = preview
-        root.message = I18n.t("Сохранено: ", "Saved: ") + path
+        root.message = kind === "video" ? I18n.t("Запись сохранена.", "Recording saved.") : I18n.t("Снимок сохранён.", "Screenshot saved.")
     }
 
     function commandFor(kind, path) {
@@ -341,6 +413,7 @@ Item {
         if (root.busy || captureProc.running) return false
         const path = root.makeScreenshotPath()
         root.busy = true
+        ++root._statusSerial
         root.message = ""
         if (kind !== "area" && CompositorService.compositorId === "niri") {
             root._niriExpectedPath = path
@@ -367,18 +440,24 @@ Item {
             && hay.indexOf(root._niriExpectedPath) !== -1
     }
 
-    function copyResult(kind, path, manual) {
+    function copyResult(kind, path, manual, identity) {
         if (!path || (kind !== "image" && kind !== "video") || clipboardProc.running) return false
         clipboardProc.manual = manual
-        clipboardProc.command = ["python3", root.captureHelper, "copy-" + kind, path]
+        clipboardProc.target = path
+        clipboardProc.serial = manual ? ++root._statusSerial : root._statusSerial
+        clipboardProc.command = root.resultCommand("copy", kind, path, identity)
         clipboardProc.running = true
         return true
     }
     Process {
         id: clipboardProc
         property bool manual: false
+        property int serial: 0
+        property string target: ""
         onExited: (code, status) => {
-            if (code !== 0 || status !== 0)
+            if (serial !== root._statusSerial) return
+            if (code === 3 && status === 0) root.unavailable(target)
+            else if (code !== 0 || status !== 0)
                 root.message = I18n.t("Файл сохранён, но не скопирован. Проверьте файл и wl-copy.",
                                       "File saved but not copied. Check the file and wl-copy.")
             else if (manual) root.message = I18n.t("Скопировано в буфер обмена", "Copied to clipboard")
@@ -420,10 +499,10 @@ Item {
                 root.notifyError(I18n.t("Не найден готовый MP4-файл: ", "No finalized MP4 file found: ") + target)
                 return
             }
-            let thumbnail = ""
-            try { thumbnail = JSON.parse(reviewOutput.text).preview || "" } catch (e) {}
-            root.setResult("video", target, thumbnail)
-            root.notifyRecordingSaved(target)
+            let result = {}
+            try { result = JSON.parse(reviewOutput.text) } catch (e) {}
+            root.setResult("video", target, result.preview || "", "record", 0, 0, result.identity)
+            root.notifyRecordingSaved(target, result.identity)
         }
     }
 
@@ -439,6 +518,7 @@ Item {
 
     function startRecording() {
         if (root.recording || root.finalizing || recordProc.running) return false
+        ++root._statusSerial
         root.recordingPath = root.makeRecordingPath()
         root._stopRequested = false
         root._forceStopped = false

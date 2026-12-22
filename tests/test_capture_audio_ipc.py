@@ -112,6 +112,8 @@ while True: signal.pause()
             s = self.state()
             self.assertFalse(s["visible"])
             self.assertEqual(s["kind"], "image")
+            self.assertEqual((s["mode"], s["width"], s["height"], s["available"]),
+                             (("screen", "window", "area")[int(index)], 1, 1, True))
             self.assertEqual(Path(s["path"]).read_bytes(), PNG)
             self.assertTrue(s["preview"].startswith("file://"))
             self.wait(lambda: self.state()["previewReady"])
@@ -123,6 +125,31 @@ while True: signal.pause()
         self.assertEqual((self.tmp/"mime").read_text(), "image/png")
         self.assertEqual(self.ipc("press","6"), "true")
         self.assertEqual(self.state()["route"], "general")
+
+    def test_cancel_reopen_and_removed_result(self):
+        self.shell()
+        self.ipc("press", "0")
+        self.wait(lambda: self.state()["available"])
+        saved = Path(self.state()["path"])
+        # A cancelled selector must leave the previous result, not label it as new.
+        (self.tmp / "bin/slurp").write_text("#!/bin/sh\nprintf 'selection cancelled\n' >&2\nexit 1\n")
+        self.ipc("press", "2")
+        self.wait(lambda: "отмен" in self.state()["message"].lower() or "cancel" in self.state()["message"].lower())
+        self.assertEqual(Path(self.state()["path"]), saved)
+        self.assertEqual(list(saved.parent.glob("*.png")), [saved])
+        # A brief re-open cancels a queued screen capture even if dismissed again.
+        self.assertEqual(self.ipc("reopenDuringCountdown"), "true")
+        time.sleep(.45)
+        self.assertEqual(list(saved.parent.glob("*.png")), [saved])
+        # On return, deleting the saved file clears the preview and disables both actions.
+        saved.unlink()
+        self.assertEqual(self.ipc("revealCapture"), "true")
+        self.assertTrue(self.state()["visible"], self.state())
+        self.assertEqual(self.state()["route"], "capture")
+        self.wait(lambda: not self.state()["available"])
+        self.assertFalse(self.state()["previewReady"])
+        self.assertEqual(self.ipc("press", "4"), "false")
+        self.assertEqual(self.ipc("press", "5"), "false")
 
     def test_island_observes_devices_and_actual_operations(self):
         # Replace only the optional BlueZ source, never connect a real device.
