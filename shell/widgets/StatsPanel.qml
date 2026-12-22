@@ -10,14 +10,21 @@ PanelWindow {
 
     readonly property string dockEdge: DockConfig.edgeOn(root.screen)
     readonly property int dockThickness: dockEdge ? Math.round(DockConfig.effectiveIconSize * 1.9) + 8 : 0
-    readonly property var reserves: Geometry.insets(width, height, BarConfig.edgeOn(root.screen),
+    readonly property var anchorReserves: Geometry.insets(width, height, BarConfig.edgeOn(root.screen),
         BarConfig.panelThickness, dockEdge, dockThickness)
+    readonly property var reserves: placement.freePlacement ? ({left:0, top:0, right:0, bottom:0}) : anchorReserves
     readonly property int topReserve: reserves.top
     readonly property int bottomReserve: reserves.bottom
     readonly property int leftReserve: reserves.left
     readonly property int rightReserve: reserves.right
-    readonly property rect safeRect: Qt.rect(leftReserve, topReserve,
-        Math.max(0, width - leftReserve - rightReserve), Math.max(0, height - topReserve - bottomReserve))
+    readonly property rect anchorSafeRect: Qt.rect(anchorReserves.left, anchorReserves.top,
+        Math.max(0, width - anchorReserves.left - anchorReserves.right),
+        Math.max(0, height - anchorReserves.top - anchorReserves.bottom))
+    readonly property rect safeRect: Qt.rect(0, 0, width, height)
+    readonly property bool manipulating: placement.dragging || placement.resizing
+    property bool peerManipulating: false
+    property bool editorCovered: false
+    onEditorCoveredChanged: if (editorCovered) { placement.cancelDrag(); placement.cancelResize() }
     readonly property rect widgetRect: Qt.rect(surface.x, surface.y, surface.width, surface.height)
     property rect peerWidgetRect: Qt.rect(0, 0, 0, 0)
     property bool gridOwner: true
@@ -83,6 +90,7 @@ PanelWindow {
         id: placement
         kind: "stats"
         safeRect: root.safeRect
+        anchorRect: root.anchorSafeRect
         outputWidth: root.width; outputHeight: root.height
         baseWidth: root.baseSurfaceWidth; baseHeight: root.baseSurfaceHeight
         surfaceWidth: root.surfaceWidth; surfaceHeight: root.surfaceHeight
@@ -104,10 +112,10 @@ PanelWindow {
     visible: WidgetConfig.statsEnabled
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    // A lower layer cannot hold a continuous pointer stream across a
-    // top-layer dock/bar on all Wayland compositors (notably Hyprland).
-    // Only the accepted gesture is elevated, never the resting desktop.
-    WlrLayershell.layer: (placement.dragging || placement.resizing) && CompositorService.compositorId === "hyprland"
+    // A manually placed plate can be entirely inside the bar/dock footprint.
+    // Expose its own hitbox during edit, including repeat grabs from the edge;
+    // ordinary desktop widgets and ones behind an open shell dialog stay low.
+    WlrLayershell.layer: WidgetConfig.editMode && !root.editorCovered && !root.peerManipulating
                          ? WlrLayer.Overlay : WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop-stats"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

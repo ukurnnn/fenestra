@@ -10,6 +10,7 @@ QtObject {
     id: root
     required property string kind
     required property rect safeRect
+    required property rect anchorRect
     required property real outputWidth
     required property real outputHeight
     required property real baseWidth
@@ -24,8 +25,12 @@ QtObject {
     readonly property real normY: clock ? WidgetConfig.clockY : WidgetConfig.statsY
     readonly property real requestedScale: clock ? WidgetConfig.clockScale : WidgetConfig.statsScale
     readonly property real effectiveScale: Math.min(fitScale, resizing ? resizePreview : requestedScale)
-    readonly property real maxX: Math.max(safeRect.x, safeRect.x + safeRect.width - surfaceWidth)
-    readonly property real maxY: Math.max(safeRect.y, safeRect.y + safeRect.height - surfaceHeight)
+    // A selected corner is panel-aware. Choosing where to put a widget by
+    // hand is explicitly full-output, including the space behind bars and docks.
+    readonly property bool freePlacement: anchor === "custom" || (dragging && moved)
+    readonly property rect bounds: freePlacement ? safeRect : anchorRect
+    readonly property real maxX: Math.max(bounds.x, bounds.x + bounds.width - surfaceWidth)
+    readonly property real maxY: Math.max(bounds.y, bounds.y + bounds.height - surfaceHeight)
 
     property bool dragging: false
     property bool moved: false
@@ -33,13 +38,14 @@ QtObject {
     property point origin: Qt.point(0, 0)
     property point preview: Qt.point(0, 0)
     readonly property real x: Geometry.clamp(dragging && moved ? preview.x
-        : anchor === "custom" ? normX * outputWidth : anchor.endsWith("left") ? safeRect.x : maxX, safeRect.x, maxX)
+        : anchor === "custom" ? normX * outputWidth : anchor.endsWith("left") ? bounds.x : maxX, bounds.x, maxX)
     readonly property real y: Geometry.clamp(dragging && moved ? preview.y
-        : anchor === "custom" ? normY * outputHeight : anchor.startsWith("top") ? safeRect.y : maxY, safeRect.y, maxY)
+        : anchor === "custom" ? normY * outputHeight : anchor.startsWith("top") ? bounds.y : maxY, bounds.y, maxY)
 
     function beginDrag(mx, my) {
         if (resizing) return
         origin = Qt.point(x, y)
+        preview = origin
         press = Qt.point(mx, my)
         moved = false
         dragging = true
@@ -48,9 +54,11 @@ QtObject {
         if (!dragging || outputWidth <= 0 || outputHeight <= 0) return
         const dx = mx - press.x, dy = my - press.y
         if (!moved && Math.max(Math.abs(dx), Math.abs(dy)) < 3) return
+        moved = true
+        // Switch to the manual fit before snapping: on a tiny output the
+        // natural card can grow once it no longer has to avoid peripheral UI.
         preview = Qt.point(Geometry.snapAxis(origin.x + dx, safeRect.x, maxX, WidgetConfig.gridSize, WidgetConfig.gridSnap),
                            Geometry.snapAxis(origin.y + dy, safeRect.y, maxY, WidgetConfig.gridSize, WidgetConfig.gridSnap))
-        moved = true
     }
     function endDrag() {
         if (!dragging) return
