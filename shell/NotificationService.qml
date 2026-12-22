@@ -31,8 +31,8 @@ Item {
     readonly property string focusDevice: Quickshell.env("FENESTRA_FOCUS_BLUETOOTH") || ""
     readonly property string focusPower: Quickshell.env("FENESTRA_FOCUS_POWER") || ""
     readonly property string environmentReason: {
-        if (focusApp && NiriService.windows.some(w => w.app_id === focusApp)) return focusApp
-        if (focusWorkspace && NiriService.allWorkspaces.some(w => w.is_focused && w.name === focusWorkspace))
+        if (focusApp && CompositorService.windows.some(w => w.app_id === focusApp)) return focusApp
+        if (focusWorkspace && CompositorService.allWorkspaces.some(w => w.is_focused && w.name === focusWorkspace))
             return focusWorkspace
         if (focusMonitor && Quickshell.screens.some(s => s.name === focusMonitor)) return focusMonitor
         if (focusDevice && root.deviceConnected(focusDevice)) return "Bluetooth"
@@ -64,8 +64,8 @@ Item {
     function matchesRule(rule) {
         const value = rule.value
         switch (rule.kind) {
-        case "app": return NiriService.windows.some(w => w.app_id === value)
-        case "workspace": return NiriService.allWorkspaces.some(w => w.is_focused && w.name === value)
+        case "app": return CompositorService.windows.some(w => w.app_id === value)
+        case "workspace": return CompositorService.allWorkspaces.some(w => w.is_focused && w.name === value)
         case "monitor": return Quickshell.screens.some(s => s.name === value)
         case "bluetooth": return root.deviceConnected(value)
         case "power": return root.currentPower() === value

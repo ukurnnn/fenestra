@@ -16,7 +16,7 @@
 - `dock-config.json` is new and user-owned; never overwrite it on load failure, and never touch `ui-style.json` or existing `.bak-*` files.
 - `configVersion: 1`; defaults `enabled: false`, `iconSize: 36`, `pinnedApps: []`; `iconSize` clamps to 24–56.
 - Dock height is `iconSize + 16`; hidden dock reserves no `exclusiveZone`.
-- No push. Delivery is a local fast-forward into `/home/zrtt/.config/quickshell` only.
+- No push. Delivery is a local fast-forward into `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell` only.
 - Full-tree `qmllint` baseline: exit 0, 0 errors, 956 warnings.
 
 ## Review Focus
@@ -212,22 +212,22 @@ git commit -m "feat(controlcenter): add dock settings page"
 
 **Interfaces:**
 - Consumes: commits from Tasks 1–4 on `feature/obsidian-glass-refine`.
-- Produces: live `/home/zrtt/.config/quickshell` at the same HEAD, no push.
+- Produces: live `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell` at the same HEAD, no push.
 
 - [ ] **Step 1: Record the runtime state**
 
 Run:
 
 ```bash
-sha256sum /home/zrtt/.config/quickshell/ui-style.json
-git -C /home/zrtt/.config/quickshell rev-parse --short HEAD
+sha256sum "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json"
+git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" rev-parse --short HEAD
 ```
 
 Expected: a recorded hash and `0cb75f8`.
 
 - [ ] **Step 2: Fast-forward the live checkout**
 
-Run: `git -C /home/zrtt/.config/quickshell merge --ff-only feature/obsidian-glass-refine`
+Run: `git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" merge --ff-only feature/obsidian-glass-refine`
 Expected: fast-forward to the Task 4 commit; no push.
 
 - [ ] **Step 3: Verify parity and runtime safety**
@@ -235,11 +235,11 @@ Expected: fast-forward to the Task 4 commit; no push.
 Run:
 
 ```bash
-cmp -s shell.qml /home/zrtt/.config/quickshell/shell.qml && echo SHELL_MATCH=yes
-cmp -s Dock.qml /home/zrtt/.config/quickshell/Dock.qml && echo DOCK_MATCH=yes
-cmp -s DockConfig.qml /home/zrtt/.config/quickshell/DockConfig.qml && echo CONFIG_MATCH=yes
-sha256sum /home/zrtt/.config/quickshell/ui-style.json
-git -C /home/zrtt/.config/quickshell status --short
+cmp -s shell.qml "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell.qml" && echo SHELL_MATCH=yes
+cmp -s Dock.qml "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Dock.qml" && echo DOCK_MATCH=yes
+cmp -s DockConfig.qml "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/DockConfig.qml" && echo CONFIG_MATCH=yes
+sha256sum "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json"
+git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" status --short
 ```
 
 Expected: all three `*_MATCH=yes`, unchanged `ui-style.json` hash, live status shows only the two known `ui-style.json.bak-*` files. The running shell still needs a manual restart to load the new code; the user decides when.

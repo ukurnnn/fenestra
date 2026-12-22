@@ -88,9 +88,10 @@ Flickable {
                 I18n.t("Найдено: ", "Found: ") + (tools.length - absent.length) + " / " + tools.length
                 + (absent.length ? "\n" + I18n.t("Не найдены: ", "Not found: ") + absent.join(", ") : ""))
         }
-        add(I18n.t("События Niri", "Niri events"), NiriService.streamConnected
+        add(CompositorService.compositorId === "unknown" ? I18n.t("События композитора", "Compositor events")
+            : I18n.t("События %1", "%1 events").arg(CompositorService.compositorName), CompositorService.streamConnected
             ? I18n.t("Снимок рабочих пространств получен", "Workspace snapshot received")
-            : (NiriService.socketPath ? I18n.t("Ожидание подключения", "Waiting for connection")
+            : (CompositorService.socketPath ? I18n.t("Ожидание подключения", "Waiting for connection")
                                       : I18n.t("Сокет не задан в этой сессии", "No socket set for this session")))
         add(I18n.t("Экраны · логический размер и масштаб Qt", "Displays · logical size and Qt scale"), screenText())
         add(I18n.t("Если оболочка не открывается", "If the shell won’t open"),

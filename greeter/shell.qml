@@ -81,21 +81,12 @@ ShellRoot {
         preload: true
         onLoaded: {
             root.savedSession = this.text().trim()
-            // гонка с sessProc: если он уже отработал до загрузки файла,
-            // savedSession никем не применён — добиваем вручную
-            if (root.savedSession !== "") {
-                for (let i = 0; i < root.sessions.length; i++)
-                    if (root.sessions[i].name === root.savedSession) {
-                        root.sessionExec = root.sessions[i].exec
-                        root.sessionName = root.sessions[i].name
-                        break
-                    }
-            }
+            if (!root.pickedByUser) root.restoreSelection()
         }
     }
     function rememberSession() {
-        if (root.sessionName === "") return
-        lastSessionFile.setText(root.sessionName) // setText сам пишет файл
+        if (!root.selectedSession) return
+        lastSessionFile.setText(root.selectedSession.id) // setText сам пишет файл
     }
 
     // ================= LAST USER (как LastUser в SDDM) =================
@@ -142,8 +133,9 @@ ShellRoot {
     property bool promptPending: false  // greetd прямо сейчас ждёт ответ на промпт
     property bool launching: false      // launch() уже вызван — защита от двойного запуска
     property string statusText: Greetd.available ? "" : "greetd недоступен (запусти через greetd)"
-    property string sessionExec: ""
-    property string sessionName: ""
+    property var selectedSession: null
+    property bool pickedByUser: false
+    property bool sessionsLoaded: false
     property string xkbLayout: "us"
     property var sessions: []
     // только русский и английский (us = EN, ru = RU) — как в niri-конфиге
@@ -216,6 +208,10 @@ ShellRoot {
         root.lastSubmit = now
         root.dbg("SUBMIT user=" + root.username + " passlen=" + root.password.length + " sessUser=" + root.sessionUser + " state=" + Greetd.state)
         if (!Greetd.available) { root.statusText = "greetd недоступен"; return }
+        if (!root.selectedSession) {
+            root.statusText = root.sessionsLoaded ? "Нет доступных Wayland-сессий" : "Поиск сессий…"
+            return
+        }
         if (root.username === "") { root.statusText = "Введите логин"; return }
         if (root.password === "") return
         // GreetdState: 0=Inactive 1=Authenticating 2=ReadyToLaunch 3=Launching 4=Launched.
@@ -251,24 +247,21 @@ ShellRoot {
             root.dbg("LAUNCH SKIP state=" + Greetd.state)
             return
         }
+        const selection = root.selectedSession
+        if (!selection || !selection.argv.length) {
+            root.statusText = "Нет доступных Wayland-сессий"
+            return
+        }
         root.launching = true
-        var desktop = root.sessionName !== "" ? root.sessionName.toLowerCase() : "niri"
-        var env = [
+        const env = [
             "XDG_SESSION_TYPE=wayland",
             "XKB_DEFAULT_LAYOUT=" + root.xkbLayout,
-            "DESKTOP_SESSION=" + root.sessionName,
-            "XDG_SESSION_DESKTOP=" + desktop,
-            "XDG_CURRENT_DESKTOP=" + desktop
+            "DESKTOP_SESSION=" + selection.id,
+            "XDG_SESSION_DESKTOP=" + selection.desktop.split(":")[0],
+            "XDG_CURRENT_DESKTOP=" + selection.desktop
         ]
-        var cmd = []
-        if (root.sessionExec !== "") {
-            cmd = root.sessionExec.split(" ")
-            for (let i = cmd.length - 1; i >= 0; i--)
-                if (cmd[i].length && cmd[i].charAt(0) === "%") cmd.splice(i, 1)
-        }
-        if (cmd.length === 0) cmd = ["/usr/bin/niri-session"]
-        root.dbg("LAUNCH cmd=" + cmd.join(" "))
-        Greetd.launch(cmd, env, true) // quit=true: greeter завершается после запуска сессии
+        root.dbg("LAUNCH session=" + selection.id)
+        Greetd.launch(selection.argv, env, true) // quit=true: greeter завершается после запуска сессии
     }
 
     Component.onCompleted: {
@@ -277,32 +270,31 @@ ShellRoot {
     }
 
     // ========================= SESSIONS =========================
+    function restoreSelection() {
+        // Older versions saved the display name. New records use the stable file id.
+        const match = root.sessions.find(s => s.id === root.savedSession)
+            || root.sessions.find(s => s.name === root.savedSession)
+        root.selectedSession = match || root.sessions[0] || null
+    }
+
     Process {
         id: sessProc
         running: true
-        command: ["bash", "-c",
-            "for f in /usr/share/wayland-sessions/*.desktop; do " +
-            "if [ -f \"$f\" ]; then n=$(grep -m1 '^Name=' \"$f\" | cut -d= -f2-); " +
-            "e=$(grep -m1 '^Exec=' \"$f\" | cut -d= -f2-); " +
-            "echo \"$n\"; echo \"$e\"; fi; done"]
+        command: ["python3", decodeURIComponent(String(Qt.resolvedUrl("sessions.py")).replace(/^file:\/\//, ""))]
         stdout: StdioCollector {
             onStreamFinished: {
-                var lines = this.text.split("\n")
-                var list = [], i = 0
-                while (i + 1 < lines.length) {
-                    let name = lines[i].trim(), exe = lines[i+1].trim()
-                    if (name !== "" && exe !== "") list.push({ name: name, exec: exe })
-                    i += 2
-                }
-                if (list.length === 0) list = [{ name: "Niri", exec: "/usr/bin/niri" }]
-                root.sessions = list
-                var pick = list[0]
-                if (root.savedSession !== "") {
-                    for (let j = 0; j < list.length; j++)
-                        if (list[j].name === root.savedSession) { pick = list[j]; break }
-                }
-                root.sessionExec = pick.exec
-                root.sessionName = pick.name
+                let list = []
+                try { list = JSON.parse(this.text) } catch (_error) {}
+                root.sessions = Array.isArray(list) ? list : []
+                root.sessionsLoaded = true
+                root.restoreSelection()
+                if (!root.selectedSession) root.statusText = "Нет доступных Wayland-сессий"
+            }
+        }
+        onExited: code => {
+            if (code !== 0) {
+                root.sessionsLoaded = true
+                root.statusText = "Не удалось получить список Wayland-сессий"
             }
         }
     }
@@ -644,7 +636,7 @@ ShellRoot {
                     readonly property int cols: Math.max(1, Math.min(5, root.sessions.length))
                     readonly property int rows: Math.ceil(root.sessions.length / cols)
                     implicitWidth: cols * 74 - 10
-                    implicitHeight: rows * 84 + (rows - 1) * 10
+                    implicitHeight: Math.max(0, rows * 84 + (rows - 1) * 10)
 
                     Flow {
                         anchors.fill: parent
@@ -656,7 +648,7 @@ ShellRoot {
                                 required property var modelData
                                 width: 64; height: 84
                                 radius: 16
-                                color: (sessionButton.modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cAccent : root.cSurface
+                                color: (sessionButton.modelData.id === root.selectedSession?.id || sessMa.containsMouse) ? root.cAccent : root.cSurface
                                 border.color: root.cSurface1
                                 border.width: 1
                                 Behavior on color { ColorAnimation { duration: 140 } }
@@ -668,14 +660,14 @@ ShellRoot {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: "󰍹"
-                                        color: (sessionButton.modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cBg : root.cFg
+                                        color: (sessionButton.modelData.id === root.selectedSession?.id || sessMa.containsMouse) ? root.cBg : root.cFg
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 22
                                     }
                                     Text {
                                         width: parent.width
                                         text: sessionButton.modelData.name
-                                        color: (sessionButton.modelData.exec === root.sessionExec || sessMa.containsMouse) ? root.cBg : root.cFgMuted
+                                        color: (sessionButton.modelData.id === root.selectedSession?.id || sessMa.containsMouse) ? root.cBg : root.cFgMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                         elide: Text.ElideRight
@@ -687,7 +679,7 @@ ShellRoot {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: { root.sessionExec = sessionButton.modelData.exec; root.sessionName = sessionButton.modelData.name }
+                                    onClicked: { root.pickedByUser = true; root.selectedSession = sessionButton.modelData }
                                 }
                             }
                         }

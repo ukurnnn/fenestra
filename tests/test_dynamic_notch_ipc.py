@@ -86,6 +86,7 @@ class DynamicNotchTests(unittest.TestCase):
         self.fixture = bar.BarEdgesTests()
         self.addCleanup(self.fixture.doCleanups)
         self.fixture.setUp()  # refuses to start on the primary login display
+        self.fixture.use_fixture_stream()
         shell = Path(self.fixture.shell).parent
         bar.inject(Path(self.fixture.shell), "    id: rootShell\n", PROBE)
         # Keep the contour compact and the private output free of other surfaces.

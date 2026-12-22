@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Work directly in `/home/zrtt/.config/quickshell` on local `master`; no branch, no push.
+- Work directly in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell` on local `master`; no branch, no push.
 - Every commit message is English. One requested point = one commit; the preparatory revert, shared components and docs are separate commits.
 - Sidebar block `ControlCenter.qml:1164-1250` stays byte-identical in every task except Task 14.
 - `minTileWidth ≈ 110`, default `spacing: 10`, `tileWidth = (width - (columns - 1) * spacing) / columns`; no `Layout.fillWidth` on tiles.
@@ -197,6 +197,6 @@
 
 - Run every test from Tasks 1-15 in one command and record all exit codes and output.
 - Run `qmllint` on all tracked QML plus new components and popups; expect zero `ERROR` lines.
-- Confirm the live `qs -p /home/zrtt/.config/quickshell` process and grep new log warnings excluding the known `AudioPopup.streamNodes` pair.
+- Confirm the live `qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"` process and grep new log warnings excluding the known `AudioPopup.streamNodes` pair.
 - `git log --oneline` shows one English commit per requested point in the required order; `git status --short` shows only the three pre-existing untracked runtime/backup files.
 - Produce the final report: done, skipped, questions; explicitly state that the AudioPopup warning was investigated and left as decided.

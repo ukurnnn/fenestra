@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 
+from qml_fixture import niri_fixture
+
 
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 
@@ -80,6 +82,7 @@ ShellRoot {
                        DBUS_SYSTEM_BUS_ADDRESS=f"unix:path={home}/no-system-bus", FENESTRA_FOCUS_APP="meeting",
                        FENESTRA_FOCUS_WORKSPACE="work", FENESTRA_FOCUS_BLUETOOTH="",
                        FENESTRA_FOCUS_MONITOR="", FENESTRA_FOCUS_POWER="")
+            niri_fixture(env, home)
             env.pop("WAYLAND_DISPLAY", None)
             env.pop("DISPLAY", None)
             result = subprocess.run(["qs", "-p", str(script)], cwd=home, env=env,

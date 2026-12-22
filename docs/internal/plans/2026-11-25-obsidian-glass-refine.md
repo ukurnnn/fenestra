@@ -230,7 +230,7 @@ git commit -m "feat(popups): add gated backdrop blur regions"
 ### Task 6: Runtime blur flag and final verification
 
 **Files:**
-- Modify (outside repo, with backup): `/home/zrtt/.config/quickshell/ui-style.json`
+- Modify (outside repo, with backup): `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json`
 
 **Interfaces:**
 - Consumes: all produced tokens and gated regions from Tasks 1-5.
@@ -239,10 +239,12 @@ git commit -m "feat(popups): add gated backdrop blur regions"
 - [ ] **Step 1: Back up and flip only `glassBlur`**
 
 ```bash
-cp /home/zrtt/.config/quickshell/ui-style.json /home/zrtt/.config/quickshell/ui-style.json.bak-refine
+cp "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json" "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json.bak-refine"
 python3 - <<'PY'
 import json
-p = "/home/zrtt/.config/quickshell/ui-style.json"
+import os
+from pathlib import Path
+p = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "quickshell" / "ui-style.json"
 with open(p) as f: d = json.load(f)
 d["glassBlur"] = True
 with open(p, "w") as f: json.dump(d, f, separators=(",", ":"))
@@ -262,7 +264,7 @@ Expected: exit 0, 0 `Error:`. Warning count must not exceed the 956 baseline; ne
 
 - [ ] **Step 3: Isolated IPC smoke**
 
-Reuse the script shape from `/home/zrtt/.local/share/opencode/shell/53e64abc64f336f9ebd250efcee46c1a08baa6ef/sh_20fbdf483001WXI4xDBAPCaJ2z.out:26-67` with targets `launcher`, `controlcenter`, `clipboard`, `thememenu`, `powermenu`. Expected for each: `QS_ALIVE_BEFORE=yes`, `QS_ALIVE_AFTER=yes`, `IPC_EXIT=0`, no new stderr lines.
+Start a separate Quickshell instance with a temporary config in an isolated Wayland session. For each of `launcher`, `controlcenter`, `clipboard`, `thememenu` and `powermenu`, call its toggle via IPC; check the process is alive before and after the call, the IPC exit status is zero and there are no new stderr lines.
 
 - [ ] **Step 4: Config-variant smoke**
 

@@ -62,17 +62,23 @@ open the detailed Bar, Dock or Widgets editor from the same page.
 ## Workspace overview
 
 Run `qs ipc call workspaceoverview toggle` to open an icon-and-title view of
-Niri's workspaces and windows. It uses the running shell's Niri IPC stream
-only; it does not capture window pixels. Select a workspace to filter the
+the active compositor's workspaces and windows. It reads compositor events,
+not window pixels. Select a workspace to filter the
 window list and search app IDs or titles. Use ↑/↓ then Enter, double-click,
 or select a row and choose **Focus window** to focus it.
 Ctrl+Tab cycles workspace filters. To move a window, select it, choose
 **Move…** (or Ctrl+M), then pick a destination and explicitly confirm with
 **Move** or Enter. Esc cancels the destination picker before it closes the
-overview. Move targets are stable Niri workspace IDs, not monitor-relative
-indices, and the focus does not follow a moved window.
+overview. Move targets are backend workspace IDs rather than displayed, monitor-relative
+indices; a move does not focus the destination. If there is no supported backend,
+window management is unavailable.
 
-## Niri keybinds (example)
+## Compositor keybinds
+
+For Hyprland, see the [Lua example](../integrations/hyprland/fenestra.lua).
+The commands above are identical on both backends; only the binding syntax differs.
+
+### Niri example
 
 Replace `qs` with an absolute path if needed. If the shell is not the default Quickshell configuration, pass `-p /path/to/quickshell` before `ipc` in every binding.
 

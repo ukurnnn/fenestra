@@ -1,6 +1,5 @@
 """No display, actual desktop, microphone or network is accessed by these tests."""
 import base64
-import importlib.util
 import io
 import os
 from pathlib import Path
@@ -12,10 +11,8 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-TOOL = Path(__file__).resolve().parents[1] / "shell" / "tools" / "capture.py"
-spec = importlib.util.spec_from_file_location("fenestra_capture", TOOL)
-capture = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(capture)
+from shell.tools import capture
+
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOoc9gAAA"
                        "KuAW/ZUcMpAAAAAElFTkSuQmCC")
 
@@ -40,14 +37,14 @@ class CaptureBackendTests(unittest.TestCase):
                 return sp.CompletedProcess(args, 0, b"4,6 100x20\n", b"")
             self.image.write_bytes(PNG)
             return sp.CompletedProcess(args, 0)
-        with mock.patch.object(capture.sp, "run", side_effect=fake), mock.patch.object(capture, "niri_session", return_value=True):
+        with mock.patch.object(capture.sp, "run", side_effect=fake), mock.patch.object(capture.hypr_ipc, "selected_backend", return_value="niri"):
             for mode in ("window", "screen", "area"):
                 self.assertEqual(capture.main([mode, str(self.image)]), 0)
                 self.image.unlink()
         self.assertIn("screenshot-window", calls[0])
         self.assertIn("screenshot-screen", calls[1])
         self.assertEqual(calls[-1], ["grim", "-g", "4,6 100x20", str(self.image)])
-        with mock.patch.object(capture, "niri_session", return_value=False), mock.patch.object(capture.sp, "run") as run:
+        with mock.patch.object(capture.hypr_ipc, "selected_backend", return_value="unknown"), mock.patch.object(capture.sp, "run") as run:
             self.assertEqual(capture.main(["window", str(self.image)]), 6)
             run.assert_not_called()
         for error, expected in ((b"", 2), (b"selection cancelled\n", 2), (b"Wayland connection failed", 1)):
@@ -100,7 +97,7 @@ class CaptureBackendTests(unittest.TestCase):
 
     def test_record_selects_real_focused_output_without_audio(self):
         path = self.root / "clip.mp4"
-        with mock.patch.object(capture, "niri_session", return_value=True), \
+        with mock.patch.object(capture.hypr_ipc, "selected_backend", return_value="niri"), \
              mock.patch.object(capture.shutil, "which", return_value="/test/wf-recorder"), \
              mock.patch.object(capture.sp, "run", return_value=sp.CompletedProcess([], 0, b'{"name":"DUMMY-7"}')), \
              mock.patch.object(os, "execv") as launch:

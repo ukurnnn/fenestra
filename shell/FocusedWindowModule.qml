@@ -5,7 +5,7 @@ import Quickshell.Widgets
 Item {
     id: root
 
-    readonly property var win: NiriService.focusedWindow
+    readonly property var win: CompositorService.focusedWindow
     readonly property string appId: win && win.app_id ? String(win.app_id) : ""
     readonly property string rawTitle: win && win.title ? String(win.title) : ""
     readonly property bool hasWindow: rawTitle !== "" || appId !== ""

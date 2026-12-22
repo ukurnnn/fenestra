@@ -26,3 +26,14 @@ class SessionTests(unittest.TestCase):
         current = dict(instance=["b", 2], windows=[dict(window, workspace=20)],
                        spaces=[dict(id=30, name="work"), dict(id=40, name="work")])
         self.assertEqual(list(plan(old, current)), [])
+
+
+    def test_hyprland_restart_never_treats_number_as_a_named_workspace(self):
+        old = dict(id="0x1", app="editor", pid=42, workspace=1, name="1", stable="old")
+        saved = dict(compositor="hyprland", instance=["before", 1], windows=[old])
+        current = dict(compositor="hyprland", instance=["after", 2], windows=[dict(old, workspace=2, stable="new")],
+                       spaces=[dict(id=1, name="1"), dict(id=2, name="2")])
+        self.assertEqual(list(plan(saved, current)), [])
+        saved["windows"][0] = dict(old, workspace="name:Inbox", name="Inbox")
+        current["spaces"].append(dict(id="name:Inbox", name="Inbox"))
+        self.assertEqual(list(plan(saved, current)), [("0x1", "name:Inbox")])

@@ -15,7 +15,7 @@ ShellRoot {
     // Mouse-invoked overlays belong to their actual layer surface, not the
     // last keyboard-focused monitor. Keyboard-only opens keep following focus.
     function invocationScreen(name) {
-        return (name ? Quickshell.screens.find(s => s.name === name) : null) ?? NiriService.focusedScreen
+        return (name ? Quickshell.screens.find(s => s.name === name) : null) ?? CompositorService.focusedScreen
     }
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
@@ -418,7 +418,7 @@ ShellRoot {
                     case "volume": audioPopup.visible = !audioPopup.visible; break
                     case "sysmon": sysPopup.visible = !sysPopup.visible; break
                     case "updates": controlCenter.openFrom(mainPanel.screen, "updates"); break
-                    case "layout": NiriService.nextLayout(); break
+                    case "layout": CompositorService.nextLayout(); break
                     case "network": networkPopup.visible = !networkPopup.visible; break
                     case "power": if (alternate) powerButton.cycleProfile()
                                   else powerMenu.visible = !powerMenu.visible; break
@@ -626,7 +626,7 @@ ShellRoot {
 
                 Repeater {
                     id: wsRepeater
-                    model: NiriService.allWorkspaces
+                    model: CompositorService.allWorkspaces
 
                     delegate: WorkspaceIndicator {
                         required property var modelData
@@ -636,9 +636,9 @@ ShellRoot {
                         flow: horizontalWorkspaceFlow
                         workspaceName: modelData.name || ""
                         current: modelData.is_active === true
-                        occupied: NiriService.workspaceOccupied(modelData.id)
+                        occupied: CompositorService.workspaceOccupied(modelData.id)
                         urgent: modelData.is_urgent === true
-                        onActivated: NiriService.focusWorkspaceById(modelData.id)
+                        onActivated: CompositorService.focusWorkspaceById(modelData.id)
                     }
                 }
             }
@@ -954,8 +954,9 @@ ShellRoot {
             }
             MouseArea {
                 anchors.fill: parent
+                enabled: CompositorService.streamConnected
                 cursorShape: Qt.PointingHandCursor
-                onClicked: NiriService.nextLayout()
+                onClicked: CompositorService.nextLayout()
             }
         }
 
@@ -1139,7 +1140,7 @@ ShellRoot {
             if (item) item.visible = !item.visible
         }
         sourceComponent: WorkspaceOverview {
-            screen: NiriService.focusedScreen
+            screen: CompositorService.focusedScreen
             onVisibleChanged: if (visible) {
                 appLauncher.visible = false
                 controlCenter.visible = false
@@ -1164,11 +1165,11 @@ ShellRoot {
 
     ClockPanel { id: clockPanel }
     StatsPanel { id: statsPanel }
-    ExtensionWidgetPanel { id: extensionWidgetPanel; screen: clockPanel.screen ?? NiriService.focusedScreen }
+    ExtensionWidgetPanel { id: extensionWidgetPanel; screen: clockPanel.screen ?? CompositorService.focusedScreen }
 
     PowerMenu {
         id: powerMenu
-        screen: NiriService.focusedScreen
+        screen: CompositorService.focusedScreen
     }
 
     CalendarPopup {
@@ -1185,23 +1186,23 @@ ShellRoot {
 
     WeatherPopup {
         id: weatherPopup
-        screen: mainPanel.screen ?? NiriService.focusedScreen
+        screen: mainPanel.screen ?? CompositorService.focusedScreen
         weatherModule: weatherModule
     }
 
     NotificationPopup {
         id: notificationPopup
-        screen: NiriService.focusedScreen
+        screen: CompositorService.focusedScreen
     }
 
     ClipboardMenu {
         id: clipboardMenu
-        screen: NiriService.focusedScreen
+        screen: CompositorService.focusedScreen
     }
 
     ThemeMenu {
         id: themeMenu
-        screen: NiriService.focusedScreen
+        screen: CompositorService.focusedScreen
     }
 
     PlayerPopup {
@@ -1271,7 +1272,7 @@ ShellRoot {
 
     Osd {
         id: osd
-        screen: NiriService.focusedScreen
+        screen: CompositorService.focusedScreen
     }
 
     Connections {
@@ -1291,11 +1292,11 @@ ShellRoot {
     }
 
     Connections {
-        target: NiriService
+        target: CompositorService
         function onLayoutSwitched() {
             osd.showOsd({
                 icon: "󰌌",
-                label: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel,
+                label: I18n.t("Раскладка: ", "Layout: ") + CompositorService.layoutLabel,
                 value: -1
             })
         }

@@ -9,6 +9,11 @@ import subprocess as sp
 import sys
 import time
 
+if __package__:
+    from . import hypr_ipc
+else:
+    import hypr_ipc
+
 PNG_HEAD = b"\x89PNG\r\n\x1a\n"
 PNG_END = b"\0\0\0\0IEND\xaeB\x60\x82"
 
@@ -26,11 +31,27 @@ def complete_png(path):
         return False
 
 
-def niri_session():
-    return bool(os.environ.get("NIRI_SOCKET") and shutil.which("niri"))
+def _output_name(value):
+    return isinstance(value, str) and 0 < len(value) < 256 and value.isprintable()
 
 
-def capture(mode, path):
+def _focused_output(backend, fallback):
+    if backend == "hyprland":
+        names = [m.get("name") for m in hypr_ipc.query("monitors")
+                 if isinstance(m, dict) and m.get("focused") is True and not m.get("disabled")]
+        name = names[0] if len(names) == 1 else None
+    elif backend == "niri":
+        output = sp.run(["niri", "msg", "-j", "focused-output"], capture_output=True, timeout=5)
+        name = (json.loads(output.stdout or "null") or {}).get("name") if not output.returncode else None
+    else:
+        # Without compositor IPC, the UI only supplies a name for a single output.
+        # Never let a focused-screen capture silently grow to the entire desktop.
+        name = fallback
+    return name if _output_name(name) else None
+
+
+def capture(mode, path, fallback_output=None):
+    backend = hypr_ipc.selected_backend()
     if mode == "area":
         selection = sp.run(["slurp"], capture_output=True)
         if selection.returncode or not selection.stdout.strip():
@@ -38,13 +59,25 @@ def capture(mode, path):
             reason = selection.stderr.strip().lower()
             return 2 if not reason or reason == b"selection cancelled" else 1
         argv = ["grim", "-g", os.fsdecode(selection.stdout.strip()), str(path)]
-    elif niri_session():
+    elif backend == "niri":
         argv = ["niri", "msg", "action", "screenshot-" + mode, "--write-to-disk", "true",
                 "--show-pointer", "false", "--path", str(path)]
     elif mode == "screen":
-        argv = ["grim", str(path)]
+        name = _focused_output(backend, fallback_output)
+        if not name:
+            return 6
+        argv = ["grim", "-o", name, str(path)]
+    elif backend == "hyprland":
+        # -T uses the compositor's toplevel capture protocol. Cropping a rectangle
+        # would also capture popups or private windows in front of this one.
+        client = hypr_ipc.query("activewindow")
+        stable_id = client.get("stableId") if isinstance(client, dict) else None
+        if not (isinstance(stable_id, str) and 0 < len(stable_id) <= 256 and stable_id.isprintable()
+                and client.get("mapped") is True):
+            return 6
+        argv = ["grim", "-T", stable_id, str(path)]
     else:
-        return 6  # Never silently replace a window capture with a desktop capture.
+        return 6
     if sp.run(argv, timeout=15).returncode:
         return 1
     # Niri replies before the PNG writer finishes; nonempty is not complete.
@@ -56,18 +89,16 @@ def capture(mode, path):
     return 0
 
 
-def record(path):
+def record(path, fallback_output=None):
     recorder = shutil.which("wf-recorder") or shutil.which("wl-screenrec")
     if not recorder:
         return 127
     args = [recorder, "-f", str(path)]
-    if niri_session():
-        # No interactive output prompt on multi-monitor Niri. Never enable audio.
-        output = sp.run(["niri", "msg", "-j", "focused-output"], capture_output=True, timeout=5)
-        name = (json.loads(output.stdout or "null") or {}).get("name")
-        if output.returncode or not isinstance(name, str) or not name:
-            return 6
-        args += ["--output", name]
+    # Resolve a single output before starting, never an interactive prompt.
+    name = _focused_output(hypr_ipc.selected_backend(), fallback_output)
+    if not name:
+        return 6
+    args += ["--output", name]
     os.execv(recorder, args)  # SIGINT from the Stop button reaches the recorder itself.
 
 
@@ -161,9 +192,12 @@ def copy_result(kind, path):
 
 
 def main(args):
-    if len(args) != 2:
+    if len(args) not in (2, 3) or (len(args) == 3 and args[0] not in ("screen", "record")):
         return 64
-    action, raw_path = args
+    action, raw_path = args[:2]
+    fallback = args[2] if len(args) == 3 else None
+    if fallback is not None and not _output_name(fallback):
+        return 64
     path = Path(raw_path)
     if not path.is_absolute():
         return 64
@@ -171,7 +205,7 @@ def main(args):
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if os.path.lexists(path):
             return 1  # Do not overwrite an existing capture or follow a destination link.
-        return record(path) if action == "record" else capture(action, path)
+        return record(path, fallback) if action == "record" else capture(action, path, fallback)
     if action == "review-video":
         return review(path)
     if action in ("copy-image", "copy-video"):
@@ -185,5 +219,5 @@ if __name__ == "__main__":
         sys.exit(main(sys.argv[1:]))
     except FileNotFoundError:
         sys.exit(127)
-    except (OSError, ValueError, sp.TimeoutExpired):
+    except (OSError, ValueError, RuntimeError, sp.TimeoutExpired):
         sys.exit(1)

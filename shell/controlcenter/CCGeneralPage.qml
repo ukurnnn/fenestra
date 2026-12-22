@@ -42,7 +42,9 @@ Flickable {
                                             id: actionTile
                                             required property var modelData
                                             required property int index
-                                            function activate() { NiriService.nextLayout() }
+                                            enabled: CompositorService.streamConnected
+                                            opacity: enabled ? 1 : 0.5
+                                            function activate() { if (enabled) CompositorService.nextLayout() }
                                             Layout.preferredWidth: actionGrid.tileWidth
                                             Layout.preferredHeight: actionGrid.tileHeight
                                             width: actionGrid.tileWidth
@@ -70,7 +72,7 @@ Flickable {
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
                                                 Text {
                                                     width: parent.width
-                                                    text: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel
+                                                    text: I18n.t("Раскладка: ", "Layout: ") + CompositorService.layoutLabel
                                                     color: actionTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                                                     elide: Text.ElideRight
@@ -93,7 +95,7 @@ Flickable {
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 36
-                                                    text: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel
+                                                    text: I18n.t("Раскладка: ", "Layout: ") + CompositorService.layoutLabel
                                                     color: actionTile.ink
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                                     elide: Text.ElideRight

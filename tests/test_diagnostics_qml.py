@@ -9,7 +9,7 @@ import tempfile
 import threading
 import unittest
 
-from qml_fixture import stage_fixture
+from qml_fixture import niri_fixture, stage_fixture
 
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 FAKE_NIRI = '''#!/usr/bin/env python3
@@ -58,6 +58,7 @@ class DiagnosticsQmlTests(unittest.TestCase):
             for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST", "QT_SCALE_FACTOR",
                         "QT_SCREEN_SCALE_FACTORS", "WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS"):
                 env.pop(key, None)
+            niri_fixture(env)
             requests = []
             with socket.socket(socket.AF_UNIX) as server:
                 server.bind(env["NIRI_SOCKET"])

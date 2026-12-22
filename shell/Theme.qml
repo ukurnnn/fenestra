@@ -174,6 +174,7 @@ Item {
     property real glassOpacity: 0.75
     readonly property bool controlCenterRefraction: glassEnabled && glassBlur
         && fg.hslLightness > 0.5 && Quickshell.env("FENESTRA_NIRI_GLASS") === "1"
+        && CompositorService.compositorId === "niri"
     property real glassHighlightStrength: 1.0
     property real glassBorderStrength: 1.0
     property bool glassBlur: true

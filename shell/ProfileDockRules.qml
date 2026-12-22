@@ -11,7 +11,7 @@ QtObject {
     readonly property string filePath: (Quickshell.env("XDG_CONFIG_HOME") ||
         (Quickshell.env("HOME") + "/.config")) + "/quickshell/profile-rules.json"
     readonly property bool suppressed: appIds.length > 0
-        && appIds.includes(NiriService.focusedWindow?.app_id ?? "")
+        && appIds.includes(CompositorService.focusedWindow?.app_id ?? "")
     function load(raw) {
         try {
             const data = JSON.parse(raw)

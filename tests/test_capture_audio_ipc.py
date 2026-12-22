@@ -31,9 +31,9 @@ class CaptureAudioIpcTests(unittest.TestCase):
         self.env = dict(os.environ, HOME=str(tmp), XDG_CONFIG_HOME=str(tmp/"config"), XDG_CACHE_HOME=str(tmp/"cache"),
                         XDG_STATE_HOME=str(tmp/"state"), XDG_DATA_HOME=str(tmp/"data"), NIRI_SOCKET=str(tmp/"fake-niri"),
                         DBUS_SYSTEM_BUS_ADDRESS="unix:path="+str(tmp/"no-system-bus"), PULSE_SERVER="unix:"+str(tmp/"no-pulse"),
-                        PIPEWIRE_RUNTIME_DIR=str(tmp/"private-pw"), PIPEWIRE_REMOTE="pipewire-0",
+                        XDG_CURRENT_DESKTOP="niri", PIPEWIRE_RUNTIME_DIR=str(tmp/"private-pw"), PIPEWIRE_REMOTE="pipewire-0",
                         PATH=str(tools)+os.pathsep+os.environ["PATH"], FENESTRA_NO_SHELL_UPDATE_CHECK="1")
-        for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"):
+        for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST", "HYPRLAND_INSTANCE_SIGNATURE"):
             self.env.pop(key, None)
         self.log = stack.enter_context((tmp/"run.log").open("w+"))
         (tmp/"fixture.png").write_bytes(PNG)

@@ -42,7 +42,7 @@
 
 ```bash
 rm -rf /tmp/opencode/qslauncherdbg
-cp -a /home/zrtt/.config/quickshell /tmp/opencode/qslauncherdbg
+cp -a "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" /tmp/opencode/qslauncherdbg
 ```
 
 Add this function to the existing `IpcHandler` in the temporary copy only:

@@ -2556,7 +2556,7 @@ PanelWindow {
                                 anchors.rightMargin: 10
                                 enabled: !root.settingsBusy
                                 text: root.settingsImportPath
-                                placeholderText: I18n.t("Например, /home/user/Загрузки/fenestra-backup.json", "e.g. /home/user/Downloads/fenestra-backup.json")
+                                placeholderText: I18n.t("Например, ~/fenestra-backup.json", "e.g. ~/fenestra-backup.json")
                                 placeholderTextColor: Theme.fgMuted
                                 color: Theme.fg
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)

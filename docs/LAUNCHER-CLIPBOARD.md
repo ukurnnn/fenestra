@@ -5,7 +5,7 @@ Open the launcher with your configured shortcut, or run `qs ipc call launcher to
 | Input | What it does |
 | --- | --- |
 | `editor` | Ranks matching apps, open windows, settings and enabled extension aliases together. An exact window/application match beats a passing mention in a title. Running apps and recent use break close app matches. |
-| `#`, `# work` | Switch windows by title, app ID or workspace name/index. Results follow Niri events; selection stays on the same window when possible. A closed window cannot be activated. |
+| `#`, `# work` | Switch windows by title, app ID or workspace name/index. Results follow events from the active [Niri or Hyprland backend](COMPOSITORS.md); selection stays on the same window when possible. A closed window cannot be activated. |
 | `>`, `> pacman` | Lists built-in actions and enabled extension aliases. Selecting the package action opens its page, not an upgrade. DND changes only when its explicit toggle action is activated. Arbitrary shell text is **not** executed; use a terminal for that. |
 | `:`, `: fonts` | Open the Control Center page. Settings search does not execute a setting. |
 | `= (2 + 3)^2`, `25% of 80`, `2 km to m` | Arithmetic/unit conversion; Enter copies the result. Exponentiation is right-associative (`2^3^2 = 512`) and binds more tightly than a leading minus (`-2^2 = -4`). Input is parsed, not executed. |

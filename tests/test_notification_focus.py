@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-from qml_fixture import stage_fixture
+from qml_fixture import niri_fixture, stage_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'shell' / 'tools'))
@@ -24,7 +24,7 @@ def isolated_env(home):
     for key in list(env):
         if key.startswith('FENESTRA_FOCUS_') or key in ('WAYLAND_DISPLAY', 'DISPLAY'):
             env.pop(key)
-    return env
+    return niri_fixture(env, home)
 
 
 class RuleSchemaTests(unittest.TestCase):

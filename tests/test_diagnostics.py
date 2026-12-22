@@ -16,6 +16,28 @@ spec.loader.exec_module(maintenance)
 
 
 class DiagnosticsTests(unittest.TestCase):
+    def setUp(self):
+        # Match the sibling imports available when invoking the real script.
+        search_path = patch.object(sys, "path", [str(SOURCE.parent), *sys.path])
+        search_path.start()
+        self.addCleanup(search_path.stop)
+
+    def test_doctor_tracks_only_commands_needed_by_the_active_compositor(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            niri = {"NIRI_SOCKET": str(Path(tmp) / "private.sock")}
+            hypr = {"XDG_RUNTIME_DIR": tmp, "HYPRLAND_INSTANCE_SIGNATURE": "private-ID"}
+            for marker, expected in [({}, "unknown"), (niri, "niri"), (hypr, "hyprland"),
+                                     ({**niri, **hypr}, "unknown"),
+                                     ({**niri, **hypr, "XDG_CURRENT_DESKTOP": "Hyprland"}, "hyprland")]:
+                with self.subTest(session=expected), patch.dict(os.environ, marker, clear=True), \
+                     patch.object(maintenance.shutil, "which", return_value=None):
+                    report = maintenance.diagnostic_report(Path(tmp))
+                    self.assertEqual(report["compositor"], expected)
+                    self.assertEqual("niri" in report["tools"], expected == "niri")
+                    self.assertNotIn("hyprctl", report["tools"])  # native IPC, not a required CLI
+                    self.assertNotIn(tmp, json.dumps(report))
+                    self.assertNotIn("private-ID", json.dumps(report))
+
     def test_safe_mode_disables_extensions_automation_and_update_checks(self):
         def stage(dest):
             dest.mkdir(parents=True)
@@ -44,6 +66,8 @@ class DiagnosticsTests(unittest.TestCase):
             os.mkfifo(config / "widget-config.json")
             (config / "screenshot-config.json").write_bytes(b"_" * (maintenance.MAX_SETTING_BYTES + 1))
             environment = dict(os.environ, XDG_CONFIG_HOME=tmp, HOME=tmp)
+            for key in ("NIRI_SOCKET", "HYPRLAND_INSTANCE_SIGNATURE", "XDG_CURRENT_DESKTOP"):
+                environment.pop(key, None)
             before = {p.name: p.lstat().st_mtime_ns for p in config.iterdir()}
             output = subprocess.run([sys.executable, "-B", SOURCE, "doctor", "--json"],
                                     env=environment, capture_output=True, text=True, timeout=3)
@@ -53,6 +77,7 @@ class DiagnosticsTests(unittest.TestCase):
             self.assertEqual(output.stderr, "")
             report = json.loads(output.stdout)
             self.assertEqual(report["install"], "directory")
+            self.assertEqual(report["compositor"], "unknown")
             self.assertEqual(set(report["tools"]), set(maintenance.CHECK_TOOLS))
             self.assertTrue(all(type(v) is bool for v in report["tools"].values()))
             self.assertEqual(set(report["settings"]), set(maintenance.CHECK_SETTINGS))

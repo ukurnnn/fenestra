@@ -104,37 +104,10 @@ def normalize_profile(data, repo):
 
 
 def normalize_session(data):
-    def ident(value):
-        return type(value) is int and 0 <= value < 2 ** 64
-
-    def label(value):
-        return isinstance(value, str) and 0 < len(value) <= 512 and value.isprintable()
-
-    def records(key, fields):
-        source = data.get(key)
-        if not isinstance(source, list) or len(source) > 2048:
-            raise Problem("format")
-        seen, result = set(), []
-        for record in source:
-            if not isinstance(record, dict) or not ident(record.get("id")) or record["id"] in seen:
-                raise Problem("format")
-            seen.add(record["id"])
-            if record.get("name") is not None and not label(record["name"]):
-                raise Problem("format")
-            if key == "windows" and (not label(record.get("app"))
-                    or not ident(record.get("workspace"))
-                    or (record.get("pid") is not None and not ident(record["pid"]))):
-                raise Problem("format")
-            result.append({k: record.get(k) for k in fields})
-        return result
-
-    if not isinstance(data, dict) or data.get("version") != 1:
-        raise Problem("format")
-    instance = data.get("instance")
-    if not isinstance(instance, list) or len(instance) != 2 or not label(instance[0]) or not ident(instance[1]):
-        raise Problem("format")
-    return dict(version=1, instance=instance, spaces=records("spaces", ("id", "name")),
-                windows=records("windows", ("id", "app", "pid", "workspace", "name")))
+    try:
+        return session.normalize(data)
+    except ValueError as exc:
+        raise Problem("format") from exc
 
 
 def capture_profile(cfg, repo):
@@ -156,12 +129,10 @@ def normalize(kind, data, repo):
 
 
 def current_session():
-    if not os.environ.get("NIRI_SOCKET"):
-        raise Problem("niri")
     try:
-        return normalize_session(session.snapshot())
-    except (OSError, KeyError, RuntimeError) as exc:
-        raise Problem("niri") from exc
+        return session.snapshot()
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+        raise Problem("compositor") from exc
 
 
 def token(value):
@@ -202,6 +173,8 @@ def session_plan(current, saved):
         live = windows[wid]
         rows.append(dict(id=wid, app=live["app"], pid=live["pid"], source=live["workspace"],
                          sourceName=names.get(live["workspace"]), dest=dest, destName=names.get(dest)))
+        if "stable" in live:
+            rows[-1]["stable"] = live["stable"]
     return rows
 
 
@@ -248,7 +221,10 @@ def run(action, kind="profile", name="", arg="", cfg=None, repo=None):
         if kind == "session":
             saved = normalize_session(parse_file(path_for(kind, cfg, name)))
             current = current_session()
-            moves = session_plan(current, saved)
+            try:
+                moves = session_plan(current, saved)
+            except session.BackendMismatch as exc:
+                raise Problem("backend") from exc
             stamp = token([kind, name, current["instance"], moves])
             if action == "preview":
                 return dict(token=stamp, moves=moves, count=len(moves))
@@ -261,8 +237,7 @@ def run(action, kind="profile", name="", arg="", cfg=None, repo=None):
             done = 0
             for move in moves:
                 try:
-                    session.request({"Action": {"MoveWindowToWorkspace": {
-                        "window_id": move["id"], "reference": {"Id": move["dest"]}, "focus": False}}})
+                    session.apply_move(current, move["id"], move["dest"])
                 except (OSError, KeyError, RuntimeError, ValueError):
                     return dict(error="partial", count=done, recovery=undo)
                 done += 1

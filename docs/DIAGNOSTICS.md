@@ -1,10 +1,11 @@
 # Shell diagnostics
 
-Open **Control Center → Diagnostics**, or use `qs ipc call controlcenter open diagnostics`. Files and executable availability are checked once on entry and when you press **Check again**. Niri connection status and logical display geometry follow local events. Display scale is the Qt device-pixel ratio, not a physical DPI measurement. Nothing is uploaded or changed by the check.
+Open **Control Center → Diagnostics**, or use `qs ipc call controlcenter open diagnostics`. Files and executable availability are checked once on entry and when you press **Check again**. Active compositor connection status and logical display geometry follow local events. Display scale is the Qt device-pixel ratio, not a physical DPI measurement. Nothing is uploaded or changed by the check.
 
 From the repository these commands provide the same file and tool checks without needing the GUI:
 
 ```sh
+python3 -B shell/tools/maintenance.py compositor  # environment selection, not a live IPC probe
 python3 -B shell/tools/maintenance.py doctor
 python3 -B shell/tools/maintenance.py doctor --json
 ```

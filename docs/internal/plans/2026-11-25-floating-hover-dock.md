@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Local delivery only via `git merge --ff-only` into `/home/zrtt/.config/quickshell`; **no push**.
+- Local delivery only via `git merge --ff-only` into `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`; **no push**.
 - Do not modify `ui-style.json`, `bar-config.json`, `dock-config.json`, or pre-existing `*.bak-*` files in the live config. `dock-config.default.json` and `DockConfig.qml` stay on schema version 1.
 - Do not modify `shell.qml`, `BarConfig.qml`, `AppLauncher.qml`, `usage.default.json`, `niri` config, any `controlcenter/*Page.qml` other than `CCDockPage.qml`, or bar geometry/module order.
 - Keep `qmldir` registrations intact: `Dock`, `DockConfig`, `CCDockPage`.
@@ -131,16 +131,16 @@ git commit -m "feat(controlcenter): make dock always on and shift settings focus
 
 **Interfaces:**
 - Consumes: commits from Tasks 1–2 on `feature/obsidian-glass-refine`.
-- Produces: live `/home/zrtt/.config/quickshell` at the task-2 HEAD, no push.
+- Produces: live `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell` at the task-2 HEAD, no push.
 
 - [ ] **Step 1: Record runtime state**
 
-Run: `sha256sum /home/zrtt/.config/quickshell/ui-style.json` and `git -C /home/zrtt/.config/quickshell rev-parse --short HEAD`.
+Run: `sha256sum "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json"` and `git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" rev-parse --short HEAD`.
 Expected: hash `aae2c3b0…` and the previous HEAD; also record `dock-config.json` content without modifying it.
 
 - [ ] **Step 2: Fast-forward live checkout**
 
-Run: `git -C /home/zrtt/.config/quickshell merge --ff-only feature/obsidian-glass-refine`
+Run: `git -C "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" merge --ff-only feature/obsidian-glass-refine`
 Expected: fast-forward to task-2 HEAD; no push.
 
 - [ ] **Step 3: Verify parity and runtime safety**

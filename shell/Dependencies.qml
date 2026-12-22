@@ -25,7 +25,7 @@ Item {
         { id: "screenshots", cmds: ["grim", "slurp"], title: I18n.t("скриншоты", "screenshots"), pkgs: ["grim", "slurp"], report: true, all: true },
         { id: "record", cmds: ["wf-recorder", "wl-screenrec"], title: I18n.t("запись экрана", "screen recording"), pkgs: ["wf-recorder"], report: true },
         { id: "cava", cmds: ["cava"], title: I18n.t("визуализатор", "visualizer"), pkgs: ["cava"], report: true },
-        { id: "niri", cmds: ["niri"], title: "Niri", pkgs: ["niri"], report: true },
+        { id: "niri", cmds: ["niri"], title: "Niri", pkgs: ["niri"], report: CompositorService.compositorId === "niri" },
         { id: "clipboard", cmds: ["wl-copy"], title: I18n.t("буфер обмена", "clipboard"), pkgs: ["wl-clipboard"], report: false },
         { id: "fd", cmds: ["fd"], title: I18n.t("быстрый поиск файлов", "fast file search"), pkgs: ["fd"], report: false },
         { id: "sensors", cmds: ["sensors"], title: I18n.t("датчики", "sensors"), pkgs: ["lm_sensors"], report: false },
@@ -90,8 +90,10 @@ Item {
 
     Process {
         id: checkProc
-        command: ["bash", "-lc",
-            "for c in nmcli bluetoothctl grim slurp wf-recorder wl-screenrec cava niri wl-copy fd sensors brightnessctl light ddcutil powerprofilesctl headsetcontrol pacman checkupdates; do " +
+        // Inspect the shell process's PATH, not a login profile from another session.
+        command: ["bash", "-c",
+            "for c in nmcli bluetoothctl grim slurp wf-recorder wl-screenrec cava wl-copy fd sensors brightnessctl light ddcutil powerprofilesctl headsetcontrol pacman checkupdates " +
+            (CompositorService.compositorId === "niri" ? "niri" : "") + "; do " +
             "command -v \"$c\" >/dev/null 2>&1 && echo \"$c\"; done; true"]
         running: true
         stdout: StdioCollector {

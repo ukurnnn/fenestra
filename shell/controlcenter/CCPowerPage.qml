@@ -124,7 +124,7 @@ Flickable {
                                             readonly property int columns: tiles.cols
                                             model: [
                                                 { icon: "󰌾", label: I18n.t("Заблокировать", "Lock"), cmd: ["qs", "ipc", "call", "lock", "lock"], danger: false },
-                                                { icon: "󰍃", label: I18n.t("Выйти из сессии", "Sign out"), cmd: ["niri", "msg", "action", "quit", "-s"], danger: true },
+                                                { icon: "󰍃", label: I18n.t("Выйти из сессии", "Sign out"), cmd: CompositorService.logoutCommand, danger: true },
                                                 { icon: "󰒲", label: I18n.t("Сон", "Sleep"), cmd: ["systemctl", "suspend"], danger: true },
                                                 { icon: "󰜉", label: I18n.t("Перезагрузка", "Restart"), cmd: ["systemctl", "reboot"], danger: true },
                                                 { icon: "󰐥", label: I18n.t("Выключение", "Shut down"), cmd: ["systemctl", "poweroff"], danger: true }
@@ -140,6 +140,8 @@ Flickable {
                                                 }
                                                 required property var modelData
                                                 required property int index
+                                                enabled: modelData.cmd.length > 0
+                                                opacity: enabled ? 1 : 0.5
                                                 Layout.preferredWidth: tiles.tileW
                                                 width: tiles.tileW
                                                 height: 80

@@ -302,6 +302,7 @@ Item {
 
     Process {
         id: captureProc
+        property string kind: ""
         property string target: ""
         onExited: (code, status) => {
             const path = target
@@ -313,8 +314,10 @@ Item {
                 if (!Dependencies.ready || Dependencies.has("wl-copy")) root.copyResult("image", path, false)
                 root.notifyShot(path)
             } else if (!(code === 2 && status === 0)) {
-                if (code === 6) root.notifyError(I18n.t("Для снимка окна нужна активная сессия Niri.", "A window capture needs an active Niri session."))
-                else if (code === 127) root.notifyError(I18n.t("Не найдена программа для снимка. Проверьте grim, slurp и niri.", "Screenshot tool missing. Check grim, slurp and niri."))
+                if (code === 6) root.notifyError(I18n.t("Не удалось определить окно или экран для захвата. Рабочий стол не снят.", "No capture target was available. The desktop was not captured."))
+                else if (code === 127) root.notifyError(I18n.t("Не найден инструмент захвата для этой сессии.", "A capture tool required by this session is missing."))
+                else if (captureProc.kind === "window" && CompositorService.compositorId === "hyprland")
+                    root.notifyError(I18n.t("Снимок окна не сохранён. Проверьте папку и поддержку grim -T.", "Window capture was not saved. Check the folder and support for grim -T."))
                 else root.notifyError(I18n.t("Снимок не сохранён. Проверьте выбранный экран и папку.", "Screenshot not saved. Check the selected screen and folder."))
             }
         }
@@ -327,17 +330,25 @@ Item {
         root.message = I18n.t("Сохранено: ", "Saved: ") + path
     }
 
+    function commandFor(kind, path) {
+        const args = ["python3", root.captureHelper, kind, path]
+        if ((kind === "screen" || kind === "record") && Quickshell.screens.length === 1 && Quickshell.screens[0]?.name)
+            args.push(Quickshell.screens[0].name)
+        return args
+    }
+
     function runCapture(kind) {
         if (root.busy || captureProc.running) return false
         const path = root.makeScreenshotPath()
         root.busy = true
         root.message = ""
-        if (kind !== "area" && Quickshell.env("NIRI_SOCKET")) {
+        if (kind !== "area" && CompositorService.compositorId === "niri") {
             root._niriExpectedPath = path
             root._niriNotifyUntil = Date.now() + 10000
         }
         captureProc.target = path
-        captureProc.command = ["python3", root.captureHelper, kind, path]
+        captureProc.kind = kind
+        captureProc.command = root.commandFor(kind, path)
         captureProc.running = true
         return true
     }
@@ -387,6 +398,8 @@ Item {
             stopTimer.stop()
             if (code === 127) {
                 root.notifyError(I18n.t("Не найден wf-recorder или wl-screenrec.", "Install wf-recorder or wl-screenrec."))
+            } else if (code === 6 && status === 0) {
+                root.notifyError(I18n.t("Не удалось определить экран для записи.", "Could not identify the output to record."))
             } else if (!forced && ((code === 0 && status === 0) || (wasStop && (code === 2 || code === 130)))) {
                 root.finalizing = true
                 reviewProc.target = path
@@ -430,7 +443,7 @@ Item {
         root._stopRequested = false
         root._forceStopped = false
         root.message = ""
-        recordProc.command = ["python3", root.captureHelper, "record", root.recordingPath]
+        recordProc.command = root.commandFor("record", root.recordingPath)
         root.recording = true
         recordProc.running = true
         return true

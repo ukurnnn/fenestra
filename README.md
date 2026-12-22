@@ -1,15 +1,15 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="Fenestra — a glassy Quickshell desktop for Niri" width="100%">
+  <img src=".github/assets/banner.svg" alt="Fenestra — a Quickshell desktop for Niri and Hyprland" width="100%">
 </p>
 
 <p align="center">
-  <b>A glassy Wayland desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a>, built on <a href="https://quickshell.outfoxxed.me/">Quickshell</a>.</b><br>
+  <b>A glassy Wayland desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a> and <a href="https://github.com/hyprwm/Hyprland">Hyprland</a>, built on <a href="https://quickshell.outfoxxed.me/">Quickshell</a>.</b><br>
   A configurable bar, keyboard-first launcher, and Control Center with three distinct styles.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Quickshell-QML-cba6f7?style=for-the-badge&logo=qt&logoColor=white&labelColor=1e1e2e" alt="Quickshell / QML">
-  <img src="https://img.shields.io/badge/compositor-Niri-89b4fa?style=for-the-badge&logo=wayland&logoColor=white&labelColor=1e1e2e" alt="Niri">
+  <img src="https://img.shields.io/badge/Wayland-Niri_%2F_Hyprland-89b4fa?style=for-the-badge&logo=wayland&logoColor=white&labelColor=1e1e2e" alt="Niri or Hyprland">
   <img src="https://img.shields.io/badge/Arch-ready-f9e2af?style=for-the-badge&logo=archlinux&logoColor=white&labelColor=1e1e2e" alt="Arch Linux">
   <a href="https://github.com/ukurnnn/fenestra/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/ukurnnn/fenestra/lint.yml?branch=master&style=for-the-badge&label=lint&labelColor=1e1e2e&color=a6e3a1" alt="Lint"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ukurnnn/fenestra?style=for-the-badge&labelColor=1e1e2e&color=f5c2e7" alt="MIT License"></a>
@@ -87,7 +87,7 @@ Uncropped 1920 × 1080 captures from a private Niri display with synthetic data.
 
 Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set <style>` with `glass`, `material`, or `classic`.
 
-[Glass and blur on stock Niri](docs/CONFIGURATION.md#liquid-glass) work without a patched compositor. [Live Control Center refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is an optional Niri-glass integration.
+[Glass](docs/CONFIGURATION.md#liquid-glass), Material UI and Classic do not require a patched compositor. Blur depends on compositor support and layer rules. Bending live windows behind Control Center is a separate, [Niri-only refraction experiment](docs/CONFIGURATION.md#optional-control-center-refraction).
 
 <sub>Captured at 1920 × 1080 from a full-screen, isolated Niri 26.04 session running Quickshell 0.3.2. These are whole-display screenshots, not cropped UI mockups. App entries, notifications and weather are demo data. The optional Niri-glass patch is not used. Click a screenshot to view it full-size.</sub>
 
@@ -106,7 +106,7 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 - **🧩 Bar**: top, bottom, left or right; islands, dynamic island, monolithic and full-edge styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
 - **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Control Center settings with `:`
 - **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions, automation and diagnostics; settings search (`Ctrl+F`)
-- **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and Niri blur), classic, Material UI; Matugen palettes, colors from your wallpaper
+- **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and optional compositor blur), classic, Material UI; Matugen palettes, colors from your wallpaper
 - **🔊 Audio & media**: [PipeWire application playback/recording mixers and device selection](docs/CAPTURE-AUDIO.md), headphone battery, MPRIS popup, Cava visualizer, OSD
 - **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, editable focus rules and private banners
 - **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs), lock screen (`WlSessionLock` + PAM), screenshots and screen recording
@@ -116,19 +116,22 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 
 ### Dock controls
 
-Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge. By default the dock follows focus; [choose separate outputs and monitor profiles for the bar and dock](docs/MONITOR-PLACEMENT.md) to pin either one. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching Niri windows. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
+Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge. By default the dock follows focus; [choose separate outputs and monitor profiles for the bar and dock](docs/MONITOR-PLACEMENT.md) to pin either one. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching windows on the active compositor. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
 
 ## 📦 Install
 
+Start from a terminal in your **Niri or Hyprland** desktop session. You need one compositor, not both. The normal install does not switch your compositor, edit its keybinds, replace a wallpaper or install a login manager.
+
 ```bash
-git clone https://github.com/ukurnnn/fenestra.git ~/src/fenestra
-cd ~/src/fenestra
+git clone https://github.com/ukurnnn/fenestra.git "$HOME/src/fenestra"
+cd "$HOME/src/fenestra"
+./install.sh --check     # check the session environment and optional dependencies
 ./install.sh             # interactive terminal setup; choose copy or link
 # or: ./install.sh --deps --copy  # recommended for an independent config
-qs                      # or: qs -p ~/.config/quickshell/shell.qml
+qs                      # launch inside that session
 ```
 
-The shell lives in `shell/`; `--link` and `--copy` take that folder as the Quickshell config. Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
+Both compositors use the same `shell/` and settings in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`. Keep the Git checkout outside that directory. For autostart, shortcuts and what changes when switching sessions, see [compositor setup](docs/COMPOSITORS.md).
 
 Already installed? For a copied default configuration, open **Control Center → Fenestra updates → Update Fenestra** and confirm the displayed revision. The shell checks the new launch and keeps a recovery copy. For older or linked installations, use `./install.sh --update` after stopping Quickshell, or update your linked checkout with Git. See [update and rollback](docs/FENESTRA-2.md#update-and-rollback).
 
@@ -177,7 +180,7 @@ Missing tools are detected at runtime, and you get one notification listing what
 
 </details>
 
-### Recommended Niri blur settings
+### Optional Niri blur settings
 
 For the `glass` style, keep layer-rule saturation at `1.0` (higher values tint the wallpaper):
 
@@ -196,7 +199,7 @@ layer-rule {
 
 ## ⌨️ Keybinds
 
-Everything runs over Quickshell IPC (`qs ipc call <target> <function>`). Example Niri `binds`:
+Use the same Quickshell IPC commands in your shortcuts on either compositor. For **Hyprland**, use the [Lua autostart and keybind example](integrations/hyprland/fenestra.lua). For **Niri**, merge the following into your `binds` block. In either case, check for conflicts with existing shortcuts.
 
 ```kdl
 binds {
@@ -217,7 +220,7 @@ binds {
 
 ## 🔧 Configuration
 
-Most settings live in the Control Center. They are stored as JSON in `~/.config/quickshell/`, with defaults in `*.default.json`. On start, `ConfigGuard` validates them: broken files are backed up as `<name>.bak` and reset.
+Most settings live in the Control Center. They are stored as JSON in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/`, with defaults in `*.default.json`. On start, `ConfigGuard` validates them: broken files are backed up as `<name>.bak` and reset.
 
 | File | Controls |
 |---|---|
@@ -250,7 +253,7 @@ Settings backups from Control Center use `tools/settings-backup.py`.
 
 ## 🔐 Greeter (optional)
 
-A Quickshell greeter for `greetd`, launched through Niri:
+The optional Fenestra greeter is a separate login screen. Keep your existing display manager if you only want the shell. The login screen can run on Niri or on Hyprland with Lua config support (0.55+); the desktop you choose at login is independent of that choice. `GREETER_COMPOSITOR=auto` (the default) uses Niri if installed, otherwise Hyprland. Set it to `niri` or `hyprland` in the greeter launch environment to choose a host explicitly.
 
 ```bash
 ./install.sh --greeter              # or: cd greeter && ./deploy.sh --install
@@ -261,6 +264,7 @@ It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the
 
 ## 🩺 Troubleshooting
 
+- **Workspaces empty but panels open**: launch Quickshell from the compositor session, then check [backend detection](docs/COMPOSITORS.md#how-the-backend-is-chosen). Installing a second compositor is not the fix.
 - **Squares instead of icons**: install JetBrainsMono Nerd Font and an emoji font, then restart Quickshell.
 - **No audio devices**: check that PipeWire/WirePlumber user services run.
 - **No network info**: check `NetworkManager` and `nmcli`.
@@ -271,10 +275,15 @@ It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the
 
 ## 🗑 Uninstall
 
+Stop your Fenestra instance and remove its autostart entry. Move the configuration out of the way first. This also works for a linked installation: it moves the link, not the checkout it points to.
+
 ```bash
-rm -rf ~/.config/quickshell ~/.local/state/quickshell ~/.cache/quickshell
-cd ~/src/fenestra/greeter && ./deploy.sh --uninstall   # if the greeter was installed
+config="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
+backup="$config.before-uninstall.$(date +%Y%m%d-%H%M%S)"
+[[ ! -e "$backup" && ! -L "$backup" ]] && mv -T -- "$config" "$backup"
 ```
+
+This preserves your state and cache. If you also installed the optional greeter, run `./greeter/deploy.sh --uninstall` from the checkout and follow its instructions for your display manager.
 
 ## 🤝 Contributing
 
@@ -284,7 +293,7 @@ Changes: [CHANGELOG.md](CHANGELOG.md) · Security reports: [SECURITY.md](SECURIT
 
 ## 💜 Credits
 
-[Quickshell](https://quickshell.outfoxxed.me/) · [Niri](https://github.com/YaLTeR/niri) · [Matugen](https://github.com/InioX/matugen) · [Catppuccin](https://github.com/catppuccin) for the palette inspiration
+[Quickshell](https://quickshell.outfoxxed.me/) · [Niri](https://github.com/YaLTeR/niri) · [Hyprland](https://github.com/hyprwm/Hyprland) · [Matugen](https://github.com/InioX/matugen) · [Catppuccin](https://github.com/catppuccin) for the palette inspiration
 
 ## 📄 License
 

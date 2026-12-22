@@ -6,7 +6,6 @@ export QT_QPA_PLATFORM=wayland
 export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export EGL_PLATFORM=gbm
 export RUST_LOG=error
-export NIRI_LOG=error
 
 # Greetd создаёт сокет вида /run/greetd-<pid>.sock (с pid-суффиксом).
 # Quickshell Greetd ищет путь в $GREETD_SOCK, иначе /run/greetd.sock.
@@ -20,10 +19,49 @@ if [ -z "${GREETD_SOCK:-}" ]; then
     done
 fi
 
-# Временный конфиг Niri, который запускает greeter и выходит после него
+# The compositor hosting this login screen is independent of the chosen login
+# session. Keep Niri on existing installations; Hyprland-only machines need no Niri.
+host=${GREETER_COMPOSITOR:-auto}
+case "$host" in
+    auto)
+        if command -v niri >/dev/null; then host=niri
+        elif command -v Hyprland >/dev/null; then host=hyprland
+        else echo "Greeter requires Niri or Hyprland." >&2; exit 1; fi ;;
+    niri|hyprland) ;;
+    *) echo "GREETER_COMPOSITOR must be auto, niri or hyprland." >&2; exit 2 ;;
+esac
+for cmd in qs python3; do
+    command -v "$cmd" >/dev/null || { echo "Missing greeter dependency: $cmd" >&2; exit 1; }
+done
+if [[ "$host" == hyprland ]]; then
+    for cmd in Hyprland hyprctl; do
+        command -v "$cmd" >/dev/null || { echo "Missing greeter host: $cmd" >&2; exit 1; }
+    done
+    # Hyprland >= 0.55 uses Lua. Read layout values as data (not Lua source).
+    # No user config or user-session integration runs in the isolated greetd seat.
+    TEMP_CONFIG="$(mktemp --suffix=.lua)"
+    trap 'rm -f -- "$TEMP_CONFIG"' EXIT
+    cat > "$TEMP_CONFIG" <<'HYPR_EOF'
+hl.config({
+    input = { kb_layout = os.getenv("GREETER_KB_LAYOUT") or "us",
+              kb_options = os.getenv("GREETER_KB_OPTIONS") or "" },
+    animations = { enabled = false },
+    xwayland = { enabled = false },
+    misc = { disable_hyprland_logo = true, disable_splash_rendering = true }
+})
+hl.on("hyprland.start", function()
+    hl.exec_cmd([[sh -c 'qs -p /etc/xdg/quickshell/greeter/shell.qml; hyprctl dispatch "hl.dsp.exit()"']])
+end)
+HYPR_EOF
+    export HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_SD_TARGET=1
+    if command -v start-hyprland >/dev/null; then start-hyprland -- -c "$TEMP_CONFIG"
+    else Hyprland -c "$TEMP_CONFIG"; fi
+    exit
+fi
+command -v niri >/dev/null || { echo "Missing greeter host: niri" >&2; exit 1; }
+export NIRI_LOG=error
 TEMP_CONFIG="$(mktemp --suffix=.kdl)"
-cleanup() { rm -f -- "$TEMP_CONFIG"; }
-trap cleanup EXIT
+trap 'rm -f -- "$TEMP_CONFIG"' EXIT
 
 # Optional greeter environment overrides:
 #   GREETER_KB_LAYOUT    - xkb layout (e.g. "us,ru")
@@ -90,4 +128,4 @@ spawn-at-startup "sh" "-c" "mkdir -p /var/lib/greeter && qs -p /etc/xdg/quickshe
 NIRI_EOF
 } >"$TEMP_CONFIG"
 
-exec niri -c "$TEMP_CONFIG"
+niri -c "$TEMP_CONFIG"

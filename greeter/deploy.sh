@@ -35,11 +35,12 @@ require_file() {
 if [[ "$mode" == "install" ]]; then
   require_file "$src/launch.sh"
   require_file "$src/shell.qml"
+  require_file "$src/sessions.py"
   require_file "$src/50-greeter.rules"
 
   sudo install -d -m 755 -o greeter -g greeter -- "$dst"
   sudo install -m 755 -o greeter -g greeter -- "$src/launch.sh" "$dst/launch.sh"
-  sudo install -m 644 -o greeter -g greeter -- "$src/shell.qml" "$dst/shell.qml"
+  sudo install -m 644 -o greeter -g greeter -- "$src/shell.qml" "$src/sessions.py" "$dst/"
   sudo install -d -m 755 -- /etc/polkit-1/rules.d
   sudo install -m 644 -o root -g root -- "$src/50-greeter.rules" "$polkit_dst"
   sudo systemctl restart polkit 2>/dev/null || true
@@ -66,7 +67,7 @@ if [[ -L "$dst" || -L "$polkit_dst" ]]; then
 fi
 
 if [[ -d "$dst" ]]; then
-  for f in "$dst/launch.sh" "$dst/shell.qml"; do
+  for f in "$dst/launch.sh" "$dst/shell.qml" "$dst/sessions.py"; do
     if [[ -e "$f" || -L "$f" ]]; then
       sudo rm -f -- "$f"
     fi

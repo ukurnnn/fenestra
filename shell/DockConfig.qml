@@ -14,7 +14,7 @@ Scope {
         defaultEdge: root.position
         defaultEnabled: root.enabled
         defaultSize: root.iconSize
-        fallbackScreen: NiriService.focusedScreen
+        fallbackScreen: CompositorService.focusedScreen
         onEdited: root.save()
     }
     readonly property ProfileDockRules presentation: ProfileDockRules {}

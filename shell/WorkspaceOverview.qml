@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import "WorkspaceOverviewModel.js" as OverviewModel
@@ -18,12 +17,12 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     Component.onCompleted: root.WlrLayershell.namespace = "quickshell-workspace-overview"
 
-    readonly property var spaces: root.visible ? OverviewModel.workspacesFor(NiriService.allWorkspaces) : []
+    readonly property var spaces: root.visible ? OverviewModel.workspacesFor(CompositorService.allWorkspaces) : []
     readonly property var matches: root.visible
-        ? OverviewModel.windowsFor(NiriService.windows, root.workspaceId, query.text) : []
+        ? OverviewModel.windowsFor(CompositorService.windows, root.workspaceId, query.text) : []
     readonly property var moveTargets: root.moveId === null ? []
         : root.spaces.filter(space => {
-            const window = OverviewModel.lookup(NiriService.windows, root.moveId)
+            const window = OverviewModel.lookup(CompositorService.windows, root.moveId)
             return window && window.workspace_id !== space.id
         })
 
@@ -31,7 +30,7 @@ PanelWindow {
     property var moveId: null
     property int row: 0
     property string errorMessage: ""
-    property bool closeAfterRequest: false
+    property int viewRevision: 0
     property bool pendingAction: false
     property var selectedTarget: null
 
@@ -64,46 +63,38 @@ PanelWindow {
     function dispatch(payload: var, closeAfter: bool): void {
         if (root.pendingAction)
             return
-        if (!payload || !action.path) {
+        if (!payload || !CompositorService.streamConnected) {
             root.errorMessage = I18n.t("Элемент больше недоступен", "This item is no longer available")
             return
         }
         root.errorMessage = ""
-        root.closeAfterRequest = closeAfter
-        action.payload = JSON.stringify(payload) + "\n"
         root.pendingAction = true
-        replyTimeout.restart()
-        action.connected = true
-    }
-
-    function finishAction(success: bool): void {
-        if (!root.pendingAction)
-            return
-        root.pendingAction = false
-        replyTimeout.stop()
-        action.connected = false
-        if (!root.visible)
-            return
-        if (!success) {
-            root.errorMessage = I18n.t("Niri не выполнил действие", "Niri did not accept the action")
-        } else if (root.closeAfterRequest) {
-            root.visible = false
-        } else {
-            root.cancelMove()
-        }
+        const revision = root.viewRevision
+        CompositorService.requestAction(payload, success => {
+            // The overlay may have closed and reopened while the compositor replied.
+            if (!root || !root.visible || root.viewRevision !== revision) return
+            root.pendingAction = false
+            if (!success) {
+                root.errorMessage = I18n.t("Композитор не выполнил действие", "The compositor did not accept the action")
+            } else if (closeAfter) {
+                root.visible = false
+            } else {
+                root.cancelMove()
+            }
+        })
     }
 
     function activate(index: int): void {
         if (root.moveId !== null) {
-            root.dispatch(OverviewModel.moveWindow(NiriService.windows,
-                NiriService.allWorkspaces, root.moveId, root.selectedTarget), false)
+            root.dispatch(OverviewModel.moveWindow(CompositorService.windows,
+                CompositorService.allWorkspaces, root.moveId, root.selectedTarget), false)
             return
         }
         const win = root.matches[index]
         if (win) {
-            root.dispatch(OverviewModel.focusWindow(NiriService.windows, win.id), true)
+            root.dispatch(OverviewModel.focusWindow(CompositorService.windows, win.id), true)
         } else if (root.workspaceId !== null && query.text.trim() === "") {
-            root.dispatch(OverviewModel.focusWorkspace(NiriService.allWorkspaces, root.workspaceId), true)
+            root.dispatch(OverviewModel.focusWorkspace(CompositorService.allWorkspaces, root.workspaceId), true)
         }
     }
 
@@ -143,6 +134,8 @@ PanelWindow {
     }
 
     onVisibleChanged: {
+        root.viewRevision++
+        root.pendingAction = false
         if (root.visible) {
             root.workspaceId = null
             root.moveId = null
@@ -152,7 +145,6 @@ PanelWindow {
             query.forceActiveFocus()
         } else {
             root.moveId = null
-            root.closeAfterRequest = false
         }
     }
     onMatchesChanged: if (root.visible && root.moveId === null) root.refreshRow()
@@ -172,32 +164,6 @@ PanelWindow {
             root.selectedTarget = null
             root.row = -1
         }
-    }
-
-    // The Niri JSON socket is available even on versions without the raw-request CLI.
-    Socket {
-        id: action
-        property string payload: ""
-        path: Quickshell.env("NIRI_SOCKET") || ""
-        onConnectedChanged: {
-            if (action.connected && root.pendingAction) {
-                action.write(action.payload)
-                action.flush()
-            }
-        }
-        onError: _error => root.finishAction(false)
-        parser: SplitParser {
-            onRead: line => {
-                try { root.finishAction(JSON.parse(line).Ok === "Handled") }
-                catch (_error) { root.finishAction(false) }
-            }
-        }
-    }
-
-    Timer {
-        id: replyTimeout
-        interval: 2000
-        onTriggered: root.finishAction(false)
     }
 
     Item {
@@ -295,7 +261,7 @@ PanelWindow {
                     visible: root.moveId !== null
                     Layout.fillWidth: true
                     text: I18n.t("Куда переместить: ", "Move to workspace: ")
-                        + root.windowLabel(OverviewModel.lookup(NiriService.windows, root.moveId))
+                        + root.windowLabel(OverviewModel.lookup(CompositorService.windows, root.moveId))
                     textFormat: Text.PlainText
                     color: Theme.fg
                     font.family: FontConfig.family
@@ -430,7 +396,7 @@ PanelWindow {
                             width: Math.max(0, choices.width - 24)
                             visible: choices.count === 0
                             text: root.moveId !== null ? I18n.t("Нет доступного назначения", "No destination available")
-                                : root.spaces.length === 0 ? I18n.t("Нет данных от Niri", "No workspace data from Niri")
+                                : root.spaces.length === 0 ? I18n.t("Нет данных о рабочих столах", "No workspace data from the compositor")
                                 : I18n.t("Окна не найдены", "No matching windows")
                             color: Theme.fgMuted
                             font.family: FontConfig.family
@@ -471,7 +437,7 @@ PanelWindow {
                         visible: root.workspaceId !== null && root.moveId === null
                         enabled: !root.pendingAction
                         text: I18n.t("Открыть пространство", "Focus workspace")
-                        onClicked: root.dispatch(OverviewModel.focusWorkspace(NiriService.allWorkspaces, root.workspaceId), true)
+                        onClicked: root.dispatch(OverviewModel.focusWorkspace(CompositorService.allWorkspaces, root.workspaceId), true)
                     }
                     Button {
                         visible: root.moveId !== null
