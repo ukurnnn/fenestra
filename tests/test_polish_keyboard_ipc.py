@@ -16,7 +16,7 @@ INPUT = """
     IpcHandler {
         target: "qaInput"
         function clickClockSlider(): bool {
-            const row = controlCenter.gridNavigation?.itemAt(2)?.parent
+            const row = controlCenter.activePage?.qaClockRow?.()
             const slider = row?.children.find(c => c instanceof Slider)
             return !!slider && qaKeys.mouseClick(slider, slider.width / 2, slider.height / 2, Qt.LeftButton, Qt.NoModifier, 0)
         }
@@ -30,9 +30,9 @@ CENTER = """
     IpcHandler {
         target: "keyqa"
         function widgetState(): string {
-            const row = root.gridNavigation?.itemAt(2)?.parent
+            const row = root.activePage?.qaClockRow?.()
             const slider = row?.children.find(c => c instanceof Slider)
-            return JSON.stringify({ready: !!slider && keyHandler.activeFocus && root.activeLoader.reveal === 1, index: root.contentFocusIndex, keepsFocus: !!slider && slider.focusPolicy === Qt.NoFocus,
+            return JSON.stringify({ready: !!slider && keyHandler.activeFocus && root.activeLoader.reveal === 1, focused: root.gridNavigation?.itemAt(root.contentFocusIndex)?.objectName ?? "", keepsFocus: !!slider && slider.focusPolicy === Qt.NoFocus,
                                    scale: WidgetConfig.clockScale})
         }
         function notificationFixture(): void {
@@ -97,6 +97,8 @@ class KeyboardUsabilityTests(unittest.TestCase):
         self.fixture.setUp()
         self.fixture.use_fixture_stream()
         config = Path(self.fixture.shell).parent
+        display.inject(config / "controlcenter/CCWidgetsPage.qml", "    id: pageWidgets\n",
+                       "    function qaClockRow() { return clockSize.actions[0].parent }\n")
         self.wtype = shutil.which("wtype") if os.getenv("FENESTRA_TEST_LAUNCHER_KEYS") == "1" else None
         if self.wtype:
             # With WLR_LIBINPUT_NO_DEVICES, an idle virtual keyboard keeps
@@ -158,9 +160,15 @@ class KeyboardUsabilityTests(unittest.TestCase):
             widget = lambda: json.loads(shell.call("widgetState", target="keyqa"))
             display.until(widget, lambda s: s["ready"] and s["keepsFocus"], "slider leaves navigation in control")
             self.key("enter")
-            self.key("down")
+            # Switch rows and spacing choices reflow at large text or a narrow width.
+            for _ in range(12):
+                if widget()["focused"] == "widget-clock-size-decrease":
+                    break
+                self.key("down")
+            self.assertEqual(widget()["focused"], "widget-clock-size-decrease")
             self.key("right")
-            display.until(widget, lambda s: s["index"] == 3, "keyboard reaches clock size increase")
+            display.until(widget, lambda s: s["focused"] == "widget-clock-size-increase",
+                          "keyboard reaches clock size increase")
             self.key("enter")
             display.until(widget, lambda s: s["scale"] == 1.05, "keyboard adjustment applied")
             if not self.wtype:  # local QtTest can exercise the pointer too

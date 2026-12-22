@@ -41,6 +41,13 @@ ShellRoot {
         target: "studiotest"
         function open(page: string): void { cc.openPage(page) }
         function click(n: int): void { harness.activate(n) }
+        function clickControl(id: string): bool {
+            const nav = cc.gridNavigation
+            for (let i=0; nav && i<nav.count; ++i) {
+                if (nav.itemAt(i)?.objectName === id) { harness.activate(i); return true }
+            }
+            return false
+        }
         function showShelf(): void { harness.activate(cc.gridNavigation.count - 3) }
         function save(name: string): void { const d = cc.activePage.recipes; d.run("save", [name, JSON.stringify(d.recipe())]) }
         function load(path: string): void { cc.activePage.recipes.run("import", [path]) }
@@ -162,12 +169,12 @@ ShellRoot {
                     wait(editing=True, centerVisible=False)  # Arrange hands pointer input to the desktop.
                     call("open", "widgets")
                     wait(editing=True, centerVisible=True)
-                    call("click", "3")  # clock +5%; leaves stats alone
+                    self.assertEqual(call("clickControl", "widget-clock-size-increase"), "true")  # clock +5%; leaves stats alone
                     wait(clock=1.05, stats=1)
-                    call("click", "5")  # stats -5%
+                    self.assertEqual(call("clickControl", "widget-stats-size-decrease"), "true")  # stats -5%
                     wait(clock=1.05, stats=.95)
                     self.assertEqual(json.loads(watch[4].read_text())["statsScale"], .95)
-                    call("click", "4")  # reset clock only
+                    self.assertEqual(call("clickControl", "widget-clock-size-reset"), "true")  # reset clock only
                     wait(clock=1, stats=.95)
                     self.assertFalse(json.loads(watch[4].read_text()).get("editMode"))
                     self.assertEqual(call("panelCheck"), "true")

@@ -85,7 +85,8 @@ class ControlPageTests(unittest.TestCase):
             }
             walk(root.activePage, function(item) {
                 const corner = item instanceof CCCornerTile
-                if (!corner && !(item instanceof CCSwitch)) return
+                const step = item.objectName.startsWith("widget-grid-step-")
+                if (!corner && !step && !(item instanceof CCSwitch)) return
                 const title = corner ? item.label(item.corner) : item.text
                 let fits = false
                 walk(item, function(t) {
@@ -94,6 +95,11 @@ class ControlPageTests(unittest.TestCase):
                     fits = !t.truncated && box.x >= 3 && box.x + box.width <= item.width - 3
                         && box.y >= 0 && box.y + box.height <= item.height + 1
                 })
+                if (step) {
+                    const box = item.mapToItem(root.activePage, 0, 0, item.width, item.height)
+                    fits = fits && item.height >= 40 && box.x >= -1
+                        && box.x + box.width <= root.activePage.width + 1
+                }
                 seen.push(fits ? "ok" : title)
             })
             return seen.join(",")
@@ -101,7 +107,7 @@ class ControlPageTests(unittest.TestCase):
     }
 """)
         with session.shell_session():
-            for route, n in [("widgets", 8), ("colors", 2), ("dock", 1)]:
+            for route, n in [("widgets", 15), ("colors", 2), ("dock", 1)]:
                 session.call("open", route, target="controlcenter")
                 display.until(lambda: session.call("check", route, target="legibility"),
                               lambda s: s == ",".join(["ok"] * n), route + " label bounds")

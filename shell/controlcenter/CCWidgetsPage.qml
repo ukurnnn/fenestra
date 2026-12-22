@@ -10,7 +10,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageWidgets
-        groups: [editGrid, clockSize.actions, statsSize.actions, gridSwitches, spacingGrid,
+        groups: [editGrid, gridSwitches, spacingGrid, clockSize.actions, statsSize.actions,
                  clockStyleGrid, statsModeGrid, clockPosGrid, statsPosGrid, orientationGrid, visibilityGrid]
     }
 
@@ -76,6 +76,7 @@ Flickable {
             spacing: 6
             CCTile {
                 id: smaller
+                objectName: "widget-" + sizeRow.which + "-size-decrease"
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 40
                 text: "−"
@@ -101,6 +102,7 @@ Flickable {
             }
             CCTile {
                 id: larger
+                objectName: "widget-" + sizeRow.which + "-size-increase"
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 40
                 text: "+"
@@ -111,6 +113,7 @@ Flickable {
             }
             CCTile {
                 id: resetSize
+                objectName: "widget-" + sizeRow.which + "-size-reset"
                 Layout.preferredWidth: Math.round(64 * FontConfig.scale)
                 Layout.preferredHeight: 40
                 text: "100%"
@@ -168,19 +171,6 @@ Flickable {
             }
         }
 
-        SizeRow { id: clockSize; which: "clock"; label: I18n.t("Размер часов", "Clock size") }
-        SizeRow { id: statsSize; which: "stats"; label: I18n.t("Размер статистики", "Statistics size") }
-        Text {
-            width: parent.width
-            wrapMode: Text.Wrap
-            color: WidgetConfig.saveFailed ? Theme.red : Theme.fgMuted
-            font.family: FontConfig.family
-            font.pixelSize: Math.round(11 * FontConfig.scale)
-            text: WidgetConfig.saveFailed ? I18n.t("Не удалось записать настройки виджетов.", "Could not save widget settings.")
-                : I18n.t("На небольшом экране виджет уменьшается до свободного места. Выбранный размер сохраняется.",
-                         "On a small display, widgets shrink to fit the free space. Your preferred size is kept.")
-        }
-
         Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
         SectionTitle { text: I18n.t("Сетка выравнивания", "Alignment grid") }
         Hint {
@@ -200,7 +190,9 @@ Flickable {
                 required property string modelData
                 required property int index
                 objectName: "widget-grid-" + modelData
-                Layout.preferredWidth: gridSwitches.tileWidth
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: Math.floor(gridSwitches.tileWidth)
                 Layout.preferredHeight: implicitHeight
                 text: modelData === "visible" ? I18n.t("Показать сетку", "Show grid") : I18n.t("Привязка к сетке", "Snap to grid")
                 checked: modelData === "visible" ? WidgetConfig.gridVisible : WidgetConfig.gridSnap
@@ -232,7 +224,9 @@ Flickable {
                     required property int modelData
                     required property int index
                     objectName: "widget-grid-step-" + modelData
-                    Layout.preferredWidth: spacingGrid.tileWidth
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.preferredWidth: Math.floor(spacingGrid.tileWidth)
                     Layout.preferredHeight: spacingGrid.tileHeight
                     text: String(modelData)
                     active: WidgetConfig.gridSize === modelData
@@ -246,6 +240,20 @@ Flickable {
             }
         }
         Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
+        SectionTitle { text: I18n.t("Размер виджетов", "Widget size") }
+        SizeRow { id: clockSize; which: "clock"; label: I18n.t("Размер часов", "Clock size") }
+        SizeRow { id: statsSize; which: "stats"; label: I18n.t("Размер статистики", "Statistics size") }
+        Text {
+            width: parent.width
+            wrapMode: Text.Wrap
+            color: WidgetConfig.saveFailed ? Theme.red : Theme.fgMuted
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(11 * FontConfig.scale)
+            text: WidgetConfig.saveFailed ? I18n.t("Не удалось записать настройки виджетов.", "Could not save widget settings.")
+                : I18n.t("На небольшом экране виджет уменьшается до свободного места. Выбранный размер сохраняется.",
+                         "On a small display, widgets shrink to fit the free space. Your preferred size is kept.")
+        }
+
         SectionTitle { text: I18n.t("Часы на рабочем столе", "Desktop clock") }
         Item {
             width: parent.width
