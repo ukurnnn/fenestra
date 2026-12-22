@@ -81,7 +81,7 @@ Item {
                     if (mouse.button === Qt.RightButton || mouse.button === Qt.MiddleButton) {
                         if (root.sourceAudio) {
                             let newMuted = !root.sourceAudio.muted
-                            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
+                            root.sourceAudio.muted = newMuted
                             root.showSourceOsd(newMuted)
                         }
                         return

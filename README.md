@@ -137,7 +137,7 @@ Already installed? For a copied default configuration, open **Control Center →
 ./install.sh --deps                       # install dependencies
 ./install.sh --link                       # symlink repo -> ~/.config/quickshell
 ./install.sh --copy                       # copy repo -> ~/.config/quickshell
-./install.sh --deps --link --yes          # non-interactive where safe
+./install.sh --deps --link --yes          # skip Fenestra prompts; pacman still confirms
 ./install.sh --aur-helper paru --deps     # choose AUR helper
 ./install.sh --greeter                    # install greetd greeter (sudo, system-wide)
 ```
@@ -155,7 +155,10 @@ Already installed? For a copied default configuration, open **Control Center →
 # Optional wallpaper backends: use your existing awww/swww or Waypaper setup.
 ```
 
-Missing tools are detected at runtime, and you get one notification listing what to install.
+On Arch, Bluetooth needs both `bluez-utils` (the `bluetoothctl` client) and `bluez` (the daemon).
+Fenestra does not enable Bluetooth or switch audio servers. The native mixer uses PipeWire audio devices; missing `wpctl` (WirePlumber) or `pactl` (libpulse) is a separate issue. The installer preserves an existing PulseAudio server or PipeWire session manager.
+
+For a fresh desktop, `./install.sh --apps --dry-run` previews **kitty** (terminal), **Thunar** (files) and **swayimg** (images). Run `./install.sh --apps` to install only roles without an existing app; no browser is added or desktop defaults set. This bundle is separate from `--deps`, `--all`, and shell updates. See the [dependency and service checklist](docs/DIAGNOSTICS.md#desktop-dependencies).
 
 </details>
 
@@ -256,7 +259,8 @@ It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the
 
 - **Workspaces empty but panels open**: launch Quickshell from the compositor session, then check [backend detection](docs/COMPOSITORS.md#how-the-backend-is-chosen). Installing a second compositor is not the fix.
 - **Squares instead of icons**: install JetBrainsMono Nerd Font and an emoji font, then restart Quickshell.
-- **No audio devices**: check that PipeWire/WirePlumber user services run.
+- **No audio devices**: run `wpctl status` in the session that started Fenestra. A separate nested session can lack access to your host’s audio even when all packages are installed.
+- **No Bluetooth devices**: distinguish a missing client, a stopped/missing BlueZ service and absent hardware. See the [checklist](docs/DIAGNOSTICS.md#desktop-dependencies).
 - **No network info**: check `NetworkManager` and `nmcli`.
 - **Empty clipboard history**: configure a [clipboard watcher](docs/LAUNCHER-CLIPBOARD.md#clipboard-manager). The optional thumbnail feature needs python-pillow.
 - **Screenshots/recording fail**: install `grim` + `slurp`, and `wf-recorder` or `wl-screenrec`.

@@ -12,37 +12,38 @@ Item {
     property bool busy: false
     property bool scanning: false
     property var devices: [] // {mac,name,connected,paired,icon,battery,iconGlyph}
-    property string statusMessage: ""
-    readonly property bool toolAvailable: Dependencies.available("bluetooth")
+    property string controllerState: "checking"
+    readonly property string statusMessage: {
+        if (root.controllerState === "missing-tool")
+            return I18n.t("Нет bluetoothctl в PATH этой сессии (Arch: bluez-utils).", "bluetoothctl is not on this session’s PATH (Arch: bluez-utils).")
+        switch (root.controllerState) {
+        case "checking": return I18n.t("Проверка Bluetooth…", "Checking Bluetooth…")
+        case "missing-service": return I18n.t("Установлен bluetoothctl, но нет службы BlueZ (Arch: bluez).", "bluetoothctl is installed, but the BlueZ service is missing (Arch: bluez).")
+        case "service-offline": return I18n.t("BlueZ не запущен. Проверьте: systemctl status bluetooth.service", "BlueZ is not running. Check: systemctl status bluetooth.service")
+        case "bus-unavailable": return I18n.t("Системная шина D-Bus недоступна для проверки BlueZ.", "Cannot reach BlueZ through the system D-Bus.")
+        case "no-controller": return I18n.t("BlueZ запущен, но адаптер не найден. Проверьте подключение и rfkill.", "BlueZ is running but no adapter was found. Check the adapter and rfkill.")
+        case "off": return I18n.t("Bluetooth выключен", "Bluetooth off")
+        case "on":
+            if (root.scanning) return I18n.t("Идёт поиск устройств…", "Scanning for devices…")
+            return I18n.t("Bluetooth включён", "Bluetooth on") + (root.devices.length ? I18n.t(" · устройств: ", " · devices: ") + root.devices.length : "")
+        default: return I18n.t("Не удалось прочитать состояние адаптера Bluetooth.", "Could not read the Bluetooth controller state.")
+        }
+    }
 
     function validMac(mac) {
         return /^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$/.test((mac || "") + "")
     }
-    function refreshStatus() {
-        if (!available) {
-            statusMessage = I18n.t("Bluetooth недоступен (bluetoothctl/bluez не найден)", "Bluetooth unavailable (bluetoothctl/bluez missing)")
-            return
-        }
-        if (!powered) {
-            statusMessage = I18n.t("Bluetooth выключен", "Bluetooth off")
-            return
-        }
-        if (scanning) {
-            statusMessage = I18n.t("Идёт поиск устройств…", "Scanning for devices…")
-            return
-        }
-        var n = devices ? devices.length : 0
-        statusMessage = I18n.t("Bluetooth включён", "Bluetooth on") + (n > 0 ? I18n.t(" · устройств: ", " · devices: ") + n : "")
+
+    function applyStatus(state, list) {
+        controllerState = state
+        available = state === "on" || state === "off"
+        powered = state === "on"
+        if (!powered) scanning = false
+        devices = powered && Array.isArray(list) ? list.map(d => Object.assign({}, d, { iconGlyph: iconFor(d) })) : []
     }
-    function refresh() {
-        if (!toolAvailable) {
-            available = false; powered = false; devices = []; scanning = false
-            refreshStatus()
-            return
-        }
-        if (!detectProc.running) detectProc.running = true
-    }
-    function refreshDevices() { if (available && powered && !listProc.running) listProc.running = true }
+
+    function refresh() { if (!detectProc.running) detectProc.running = true }
+    function refreshDevices() { if (available && powered) refresh() }
 
     function togglePower() {
         if (!available || busy) return
@@ -57,13 +58,11 @@ Item {
     function startScan() {
         if (!available || !powered || busy || scanning || scanProc.running) return
         scanning = true
-        refreshStatus()
         scanProc.running = true
     }
     function stopScan() {
         if (!scanning) return
         scanning = false
-        refreshStatus()
         if (scanProc.running) scanProc.running = false
         if (available && powered) scanOffProc.running = true
     }
@@ -81,7 +80,7 @@ Item {
         if (paired) {
             setProc.command = ["bluetoothctl", "connect", mac]
         } else {
-            setProc.command = ["bash", "-lc",
+            setProc.command = ["bash", "-c",
                 "bluetoothctl pair '" + mac + "' >/dev/null 2>&1 && bluetoothctl connect '" + mac + "'"]
         }
         setProc.running = true
@@ -104,64 +103,18 @@ Item {
 
     Process {
         id: detectProc
-        command: ["bash", "-lc", "command -v bluetoothctl >/dev/null 2>&1 || { echo unavailable; exit 0; }; bluetoothctl show 2>/dev/null | awk -F': ' '/Powered:/{p=$2} END{if(p==\"\") print \"unavailable\"; else print \"ok\\t\" p}'"]
-        running: root.toolAvailable
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var txt = (this.text || "").trim()
-                if (txt === "" || txt === "unavailable") {
-                    root.available = false; root.powered = false; root.devices = []; root.scanning = false
-                    root.refreshStatus()
-                    return
-                }
-                var p = txt.split("\t")
-                root.available = p[0] === "ok"
-                root.powered = (p[1] || "").trim() === "yes"
-                if (!root.available || !root.powered) {
-                    root.scanning = false
-                    root.devices = []
-                } else {
-                    root.refreshDevices()
-                }
-                root.refreshStatus()
-            }
-        }
-    }
-
-    Process {
-        id: listProc
-        command: ["bash", "-lc",
-            "bluetoothctl devices 2>/dev/null | while read -r _ mac rest; do " +
-            "  [ -n \"$mac\" ] || continue; " +
-            "  info=$(bluetoothctl info \"$mac\" 2>/dev/null); " +
-            "  name=$(printf '%s\\n' \"$info\" | awk -F': ' '/Name:/{print $2; exit}'); " +
-            "  [ -n \"$name\" ] || name=\"$rest\"; " +
-            "  icon=$(printf '%s\\n' \"$info\" | awk -F': ' '/Icon:/{print $2; exit}'); " +
-            "  conn=$(printf '%s\\n' \"$info\" | awk -F': ' '/Connected:/{print $2; exit}'); " +
-            "  pair=$(printf '%s\\n' \"$info\" | awk -F': ' '/Paired:/{print $2; exit}'); " +
-            "  bat=$(printf '%s\\n' \"$info\" | awk -F'[()]' '/Battery Percentage:/{gsub(/[^0-9]/,\"\",$2); print $2; exit}'); " +
-            "  printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' \"$mac\" \"$name\" \"$conn\" \"$pair\" \"$icon\" \"$bat\"; " +
-            "done"]
+        command: ["python3", "-B", decodeURIComponent(String(Qt.resolvedUrl("tools/bluetooth_status.py")).replace(/^file:\/\//, "")), "--json"]
         running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = (this.text || "").trim().split("\n")
-                var out = []
-                for (let i = 0; i < lines.length; i++) {
-                    let line = (lines[i] || "").trim()
-                    if (line === "") continue
-                    let p = line.split("\t")
-                    let d = {
-                        mac: p[0] || "", name: p[1] || p[0] || "", connected: (p[2] || "") === "yes",
-                        paired: (p[3] || "") === "yes", icon: p[4] || "", battery: parseInt(p[5] || "") || -1
-                    }
-                    d.iconGlyph = root.iconFor(d)
-                    out.push(d)
-                }
-                out.sort(function(a,b) { return (b.connected?1:0)-(a.connected?1:0) || (b.paired?1:0)-(a.paired?1:0) })
-                root.devices = out
-                root.refreshStatus()
+        stdout: StdioCollector { id: controllerResult }
+        onExited: (code, status) => {
+            if (code === 0 && status === 0) {
+                try {
+                    const snapshot = JSON.parse(controllerResult.text)
+                    root.applyStatus(snapshot.state, snapshot.devices)
+                    return
+                } catch (_) {}
             }
+            root.applyStatus("unavailable", [])
         }
     }
 
@@ -174,7 +127,6 @@ Item {
         onExited: {
             if (root.scanning) {
                 root.scanning = false
-                root.refreshStatus()
                 if (root.available && root.powered) root.refreshDevices()
             }
         }

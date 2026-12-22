@@ -50,7 +50,7 @@ Item {
         }
         readProc.revision = root._writeRevision
         readProc.deviceKey = root._deviceKey
-        readProc.command = ["bash", "-lc", cmd]
+        readProc.command = ["bash", "-c", cmd]
         readProc.running = true
     }
 
@@ -73,7 +73,7 @@ Item {
             cmd = "if command -v ddcutil >/dev/null 2>&1; then ddcutil" + dispSet + " setvcp 10 " + val + "; fi"
         }
         root._writeRevision++
-        root._pendingWrite = { deviceKey: root._deviceKey, command: ["bash", "-lc", cmd] }
+        root._pendingWrite = { deviceKey: root._deviceKey, command: ["bash", "-c", cmd] }
         current = val
         root.flushWrite()
     }
@@ -106,7 +106,7 @@ Item {
 
     Process {
         id: detectProc
-        command: ["bash", "-lc",
+        command: ["bash", "-c",
             "i2c=0; ls /dev/i2c-* >/dev/null 2>&1 && i2c=1; " +
             "ddc=0; command -v ddcutil >/dev/null 2>&1 && ddc=1; " +
             "d=$(ls -1 /sys/class/backlight 2>/dev/null | head -n 1); " +

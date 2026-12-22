@@ -679,7 +679,7 @@ PanelWindow {
         root.netScanning = true
     }
     function toggleWifiRadio() {
-        wifiToggleProc.command = ["bash", "-lc", "nmcli radio wifi " + (root.netWifiEnabled ? "off" : "on")]
+        wifiToggleProc.command = ["bash", "-c", "nmcli radio wifi " + (root.netWifiEnabled ? "off" : "on")]
         wifiToggleProc.running = true
     }
     function isOpenWifi(net) {
@@ -1105,7 +1105,7 @@ PanelWindow {
     }
     Process {
         id: batteryProc
-        command: ["bash", "-lc",
+        command: ["bash", "-c",
             "out=''; " +
             "def_sink=$(pactl get-default-sink 2>/dev/null || pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}'); " +
             "out=$(pactl list sinks 2>/dev/null | awk -v def=\"$def_sink\" ' " +
@@ -1271,7 +1271,7 @@ PanelWindow {
             root.finishNetAction(code, raw)
         }
     }
-    Process { id: wifiToggleProc; command: ["bash", "-lc", "nmcli radio wifi on"]; running: false; onExited: root.refreshNetwork() }
+    Process { id: wifiToggleProc; command: ["bash", "-c", "nmcli radio wifi on"]; running: false; onExited: root.refreshNetwork() }
 
     Process {
         id: settingsProc
@@ -1384,7 +1384,7 @@ PanelWindow {
 
     Process {
         id: devSensorsProc
-        command: ["bash", "-lc", "command -v sensors >/dev/null 2>&1 && sensors -j 2>/dev/null || echo '{}'"]
+        command: ["bash", "-c", "command -v sensors >/dev/null 2>&1 && sensors -j 2>/dev/null || echo '{}'"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -2253,19 +2253,22 @@ PanelWindow {
                                     if (!PowerProfileService.available) return I18n.t("Питание", "Power")
                                     return PowerProfileService.current === "performance" ? I18n.t("Произв.", "Perf.") : (PowerProfileService.current === "power-saver" ? I18n.t("Эконом.", "Saver") : I18n.t("Баланс", "Balanced"))
                                 }
+                                enabled: modelData !== "mic" || !!root.sourceAudio
+                                opacity: enabled ? 1 : Theme.disabledOpacity
                                 active: {
                                     if (modelData === "wifi") return root.netWifiEnabled
                                     if (modelData === "bt") return BluetoothService.powered
                                     if (modelData === "dnd") return NotificationService.dnd
-                                    if (modelData === "mic") return !(root.sourceAudio && root.sourceAudio.muted)
+                                    if (modelData === "mic") return !!root.sourceAudio && !root.sourceAudio.muted
                                     return PowerProfileService.available && PowerProfileService.current === "performance"
                                 }
                                 onClicked: {
                                     if (modelData === "wifi") root.toggleWifiRadio()
                                     else if (modelData === "bt") BluetoothService.togglePower()
                                     else if (modelData === "dnd") NotificationService.toggleDnd()
-                                    else if (modelData === "mic") Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
-                                    else {
+                                    else if (modelData === "mic") {
+                                        if (root.sourceAudio) root.sourceAudio.muted = !root.sourceAudio.muted
+                                    } else if (modelData === "profile") {
                                         if (!PowerProfileService.available) { root.selectPage("power"); return }
                                         let ps = PowerProfileService.profiles && PowerProfileService.profiles.length > 0 ? PowerProfileService.profiles : ["power-saver", "balanced", "performance"]
                                         let idx = ps.indexOf(PowerProfileService.current)

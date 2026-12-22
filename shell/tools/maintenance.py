@@ -17,8 +17,14 @@ SOURCE = Path(__file__).resolve().parents[1]
 CHECK_SETTINGS = ("automation.json", "profile-rules.json", "bar-config.json", "color-presets.json", "dock-config.json", "font-config.json",
                   "language.json", "matugen-colors.json", "notification-config.json",
                   "screenshot-config.json", "ui-style.json", "weather.json", "widget-config.json")
-CHECK_TOOLS = ("qs", "qmllint", "cliphist", "wl-copy", "wpctl", "grim", "slurp",
-               "wf-recorder", "wl-screenrec", "cava", "matugen", "checkupdates")
+# Command presence only. The optional helper for a feature may be absent on a
+# working session, and a binary on PATH says nothing about a live service.
+CHECK_TOOLS = ("qs", "quickshell", "qmllint", "python3", "git", "curl", "nmcli", "nm-connection-editor",
+               "bluetoothctl", "busctl", "pipewire", "wireplumber", "wpctl", "pactl",
+               "cliphist", "wl-copy", "wl-paste", "grim", "slurp", "wf-recorder", "wl-screenrec",
+               "ffmpeg", "ffprobe", "xdg-open", "cava", "matugen", "awww", "swww", "waypaper",
+               "fd", "sensors", "lspci", "light", "brightnessctl", "ddcutil", "powerprofilesctl",
+               "pkexec", "upower", "headsetcontrol", "pacman", "checkupdates")
 MAX_SETTING_BYTES = 512 * 1024
 
 
