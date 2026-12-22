@@ -1292,7 +1292,7 @@ ShellRoot {
 
     Connections {
         target: NiriService
-        function onKeyboardLayoutIdxChanged() {
+        function onLayoutSwitched() {
             osd.showOsd({
                 icon: "󰌌",
                 label: I18n.t("Раскладка: ", "Layout: ") + NiriService.layoutLabel,

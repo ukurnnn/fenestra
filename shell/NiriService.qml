@@ -21,7 +21,9 @@ Item {
     // Индекс текущей раскладки (приходит из event-stream, без поллинга)
     property int keyboardLayoutIdx: 0
     property var layoutNames: []
+    signal layoutSwitched()
     readonly property string layoutLabel: {
+        if (!streamConnected && !layoutNames.length) return "—"
         const name = String(layoutNames[keyboardLayoutIdx] || "").trim()
         if (!name) return keyboardLayoutIdx === 0 ? "EN" : keyboardLayoutIdx === 1 ? "RU" : String(keyboardLayoutIdx + 1)
         if (/^English/i.test(name)) return "EN"
@@ -65,6 +67,11 @@ Item {
             root.streamConnected = false
             root.allWorkspaces = []
             root.setWindows([])
+            root.layoutNames = []
+            root.keyboardLayoutIdx = 0
+            // IDs belong to this compositor session. Never replay a click across reconnect.
+            workspaceAction.queuedId = null
+            root.finishWorkspaceAction()
             if (root.socketPath) restartTimer.restart()
         }
     }
@@ -150,7 +157,11 @@ Item {
             root.applyLayouts(event.KeyboardLayoutsChanged.keyboard_layouts)
         }
         else if (event.KeyboardLayoutSwitched) {
-            root.keyboardLayoutIdx = event.KeyboardLayoutSwitched.idx
+            const idx = event.KeyboardLayoutSwitched.idx
+            if (Number.isInteger(idx) && idx >= 0 && idx !== root.keyboardLayoutIdx) {
+                root.keyboardLayoutIdx = idx
+                if (root.streamConnected) root.layoutSwitched()
+            }
         }
         else if (event.WorkspaceActivated) {
             const { id, focused } = event.WorkspaceActivated
@@ -181,26 +192,49 @@ Item {
     // Indices repeat on different outputs. The JSON protocol supports a stable Id,
     // unlike `niri msg action focus-workspace <index>` on Niri 26.04.
     function focusWorkspaceById(id) {
+        if (!root.socketPath || !OverviewModel.lookup(root.allWorkspaces, id)) return
+        // At most one action on the wire and the newest intent waiting behind it.
+        // Clicking back to the in-flight destination cancels any queued detour.
+        workspaceAction.queuedId = id === workspaceAction.activeId ? null : id
+        root.drainWorkspaceAction()
+    }
+
+    function drainWorkspaceAction() {
+        if (workspaceAction.activeId !== null || workspaceAction.queuedId === null) return
+        const id = workspaceAction.queuedId
+        workspaceAction.queuedId = null
+        // Hotplug or a workspace deletion may invalidate a target while we wait.
         const request = OverviewModel.focusWorkspace(root.allWorkspaces, id)
-        if (!request || !root.socketPath || workspaceAction.payload) return
+        if (!request) return
+        workspaceAction.activeId = id
         workspaceAction.payload = JSON.stringify(request) + "\n"
         actionTimeout.restart()
         workspaceAction.connected = true
     }
 
     function finishWorkspaceAction() {
+        if (workspaceAction.activeId === null) return
         actionTimeout.stop()
+        workspaceAction.activeId = null
         workspaceAction.payload = ""
         workspaceAction.connected = false
+        // Leave the previous socket's notification stack before opening the next one.
+        if (workspaceAction.queuedId !== null) Qt.callLater(root.drainWorkspaceAction)
     }
 
     Socket {
         id: workspaceAction
         path: root.socketPath
+        property var activeId: null
+        property var queuedId: null
         property string payload: ""
-        onConnectedChanged: if (connected && payload) {
-            write(payload)
-            flush()
+        onConnectedChanged: {
+            if (connected && payload) {
+                write(payload)
+                flush()
+            } else if (!connected) {
+                root.finishWorkspaceAction()
+            }
         }
         onError: _error => root.finishWorkspaceAction()
         parser: SplitParser { onRead: _reply => root.finishWorkspaceAction() }

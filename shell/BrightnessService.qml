@@ -18,6 +18,13 @@ Item {
     property int percent: maximum > 0 ? Math.round(current * 100 / maximum) : 0
     property bool ready: false
 
+    // A slowly responding backlight must not drag the UI back to an old
+    // value. Keep a single write in flight and only its latest successor.
+    property bool _writing: false
+    property var _pendingWrite: null
+    property int _writeRevision: 0
+    readonly property string _deviceKey: JSON.stringify([backend, device, devicePath, maximum])
+
     property bool ddcutilInstalled: false
     property bool i2cPresent: false
     property var ddcMonitors: []
@@ -28,7 +35,7 @@ Item {
     }
 
     function refreshCurrent() {
-        if (!available) return
+        if (!available || root._writing || root._pendingWrite || readProc.running) return
         var cmd = "true"
         if (backend === "sysfs" && devicePath !== "") {
             cmd = "if [ -f '" + devicePath + "/brightness' ]; then cat '" + devicePath + "/brightness'; fi"
@@ -41,12 +48,14 @@ Item {
             let disp = devicePath !== "" ? " --bus " + devicePath : ""
             cmd = "ddcutil" + disp + " getvcp 10 --brief 2>/dev/null | awk '{print $4}'"
         }
+        readProc.revision = root._writeRevision
+        readProc.deviceKey = root._deviceKey
         readProc.command = ["bash", "-lc", cmd]
         readProc.running = true
     }
 
     function setPercent(p) {
-        if (!available || maximum <= 0) return
+        if (!available || maximum <= 0 || !Number.isFinite(p)) return
         var target = Math.max(0, Math.min(100, Math.round(p)))
         var val = Math.round(target * maximum / 100)
         if (val < 1 && target > 0) val = 1
@@ -63,9 +72,23 @@ Item {
             let dispSet = devicePath !== "" ? " --bus " + devicePath : ""
             cmd = "if command -v ddcutil >/dev/null 2>&1; then ddcutil" + dispSet + " setvcp 10 " + val + "; fi"
         }
-        setProc.command = ["bash", "-lc", cmd]
-        setProc.running = true
+        root._writeRevision++
+        root._pendingWrite = { deviceKey: root._deviceKey, command: ["bash", "-lc", cmd] }
         current = val
+        root.flushWrite()
+    }
+
+    function flushWrite() {
+        if (root._writing || !root._pendingWrite) return
+        const next = root._pendingWrite
+        root._pendingWrite = null
+        if (!available || next.deviceKey !== root._deviceKey) {
+            root.refreshCurrent()
+            return
+        }
+        root._writing = true
+        setProc.command = next.command
+        setProc.running = true
     }
 
     function step(deltaPercent) {
@@ -164,16 +187,30 @@ Item {
         }
     }
 
-    Process { id: setProc; command: ["bash", "-c", "true"]; running: false; onExited: root.refreshCurrent() }
+    Process {
+        id: setProc
+        onExited: {
+            root._writing = false
+            if (root._pendingWrite) Qt.callLater(root.flushWrite)
+            else root.refreshCurrent()
+        }
+    }
 
     Process {
         id: readProc
+        property int revision: -1
+        property string deviceKey: ""
+        // If a write finished before an older poll, read the actual device again.
+        onExited: if (revision !== root._writeRevision && !root._writing && !root._pendingWrite)
+            Qt.callLater(root.refreshCurrent)
         command: ["bash", "-c", "true"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
                 var v = parseFloat((this.text || "").trim())
-                if (!isNaN(v)) root.current = Math.round(v)
+                if (!isNaN(v) && readProc.revision === root._writeRevision
+                        && readProc.deviceKey === root._deviceKey && root.available)
+                    root.current = Math.round(v)
             }
         }
     }

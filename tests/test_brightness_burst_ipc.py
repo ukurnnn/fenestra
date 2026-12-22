@@ -1,0 +1,95 @@
+"""Existing Display controls ultimately write the user's last requested brightness."""
+import json
+import os
+from pathlib import Path
+import time
+import unittest
+
+import test_bar_edges_ipc as display
+
+HOOK = """
+    IpcHandler {
+        target: "rapidbrightnessqa"
+        function status(): string {
+            return JSON.stringify([BrightnessService.devicePath, BrightnessService.percent])
+        }
+        function pollDevice(): void { BrightnessService.refreshCurrent() }
+        function clickTiles(burst: bool): bool {
+            const grid = controlCenter.activePage?.gridNavigation?.groups[0]
+            if (!grid || grid.count !== 5) return false
+            // The same handlers used by the 25%, 50%, 75% and 100% tiles.
+            for (const i of (burst ? [2, 3, 4] : [1])) grid.itemAt(i).clicked()
+            return true
+        }
+    }
+"""
+
+@unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires isolated Wayland and qs")
+class RapidBrightnessTests(unittest.TestCase):
+    def test_last_display_setting_survives_slow_backend_and_refresh(self):
+        shell = display.BarEdgesTests("runTest")
+        self.addCleanup(shell.doCleanups)
+        shell.setUp()
+        display.inject(Path(shell.shell), "    id: rootShell\n", HOOK)
+        # Real detector, writer and readback, but the sysfs tree is an ordinary
+        # temporary directory. No real device can be written by these controls.
+        backlight = Path(shell.env["HOME"]) / "sysfs"
+        device = backlight / "test-light"
+        device.mkdir(parents=True)
+        value = device / "brightness"
+        value.write_text("20\n")
+        (device / "max_brightness").write_text("100\n")
+        service = Path(shell.shell).parent / "BrightnessService.qml"
+        source = service.read_text()
+        self.assertIn("/sys/class/backlight", source)
+        service.write_text(source.replace("/sys/class/backlight", str(backlight)))
+        # Gate the first write after its process is actually running, so this
+        # exercises a slow backend rather than same-tick process startup.
+        home = Path(shell.env["HOME"])
+        bash = home / "bin/bash"
+        bash.write_text("""#!/bin/sh
+case "$2" in
+  *"if [ -f "*"brightness"*)
+    if test -f "$HOME/hold-read" && ! test -f "$HOME/read-started"; then
+      cat "$HOME/sysfs/test-light/brightness" > "$HOME/read-started"
+      while ! test -f "$HOME/read-release"; do sleep .025; done
+      cat "$HOME/read-started"
+      exit 0
+    fi ;;
+  *"if [ -w "*"brightness"*)
+    echo 1 >> "$HOME/write-starts"
+    while ! test -f "$HOME/release"; do sleep .025; done ;;
+esac
+exec /bin/bash "$@"
+""")
+        bash.chmod(0o755)
+        self.addCleanup((home / "release").touch)
+        self.addCleanup((home / "read-release").touch)
+
+        def call(*args):
+            return shell.call(*args, target="rapidbrightnessqa")
+        def state():
+            return json.loads(call("status"))
+        with shell.shell_session():
+            shell.call("open", "display", target="controlcenter")
+            display.until(state, lambda s: s == [str(device), 20], "private backlight ready")
+            display.until(lambda: shell.call("pageReady", "display"), lambda s: s == "true", "display page")
+            (home / "hold-read").touch()
+            call("pollDevice")
+            display.until(lambda: (home / "read-started").exists(), bool, "old hardware sample captured")
+            self.assertEqual(call("clickTiles", "false"), "true")
+            display.until(lambda: (home / "write-starts").exists(), bool, "first write blocked")
+            self.assertEqual(call("clickTiles", "true"), "true")
+            self.assertEqual(state()[1], 100, "latest selection was not shown")
+            (home / "read-release").touch()
+            # A normal refresh completing while the hardware is slow must not
+            # snap the slider/OSD back to the old value.
+            until = time.monotonic() + 1.80
+            while time.monotonic() < until:
+                self.assertEqual(state()[1], 100, "stale poll overrode the pending selection")
+                time.sleep(.06)
+            (home / "release").touch()
+            display.until(lambda: value.read_text().strip(), lambda s: s == "100", "hardware value after burst", timeout=3)
+            display.until(state, lambda s: s == [str(device), 100], "matching UI after readback")
+            self.assertEqual((home / "write-starts").read_text().splitlines(), ["1", "1"],
+                             "intermediate drag positions were submitted to the hardware")
