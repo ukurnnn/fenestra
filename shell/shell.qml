@@ -602,17 +602,28 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
+            WorkspaceFlow {
+                id: horizontalWorkspaceFlow
+                anchors.fill: wsRow
+                source: wsRepeater
+                positioner: wsRow
+                screenName: mainPanel.screen?.name ?? ""
+            }
             Row {
                 id: wsRow
                 anchors.centerIn: parent
                 spacing: BarConfig.style === "dynamic" ? 4 : 6
 
                 Repeater {
+                    id: wsRepeater
                     model: NiriService.allWorkspaces
 
                     delegate: WorkspaceIndicator {
                         required property var modelData
                         workspaceIndex: modelData.idx
+                        workspaceKey: String(modelData.id)
+                        outputName: modelData.output || ""
+                        flow: horizontalWorkspaceFlow
                         workspaceName: modelData.name || ""
                         current: modelData.is_active === true
                         occupied: NiriService.workspaceOccupied(modelData.id)
