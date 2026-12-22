@@ -45,8 +45,8 @@ ShellRoot {
 
     IpcHandler {
         target: "workspaceoverview"
-        function toggle(): void { workspaceOverview.visible = !workspaceOverview.visible }
-        function isOpen(): bool { return workspaceOverview.visible }
+        function toggle(): void { overviewLoader.toggle() }
+        function isOpen(): bool { return overviewLoader.open }
     }
 
     IpcHandler {
@@ -783,6 +783,7 @@ ShellRoot {
 
             NetworkModule {
                 id: netRow
+                monitoring: netIsland.visible || networkPopup.visible
                 visible: !BarConfig.compact
                 anchors.centerIn: parent
                 popup: networkPopup
@@ -980,21 +981,40 @@ ShellRoot {
     // Apply this to all entry points, including notifications and in-shell clicks.
     AppLauncher {
         id: appLauncher
+        screen: NiriService.focusedScreen
         settingsPages: controlCenter.pages
         settingsIndex: controlCenter.searchIndex
         onSettingsRequested: page => controlCenter.openPage(page)
         onVisibleChanged: if (visible) {
             controlCenter.visible = false
-            workspaceOverview.visible = false
+            overviewLoader.close()
         }
     }
 
-    WorkspaceOverview {
-        id: workspaceOverview
-        onVisibleChanged: if (visible) {
-            appLauncher.visible = false
-            controlCenter.visible = false
+    Loader {
+        id: overviewLoader
+        active: false
+        readonly property bool open: !!item && item.visible
+        function close() {
+            if (item) item.visible = false
         }
+        function toggle() {
+            active = true
+            if (item) item.visible = !item.visible
+        }
+        sourceComponent: WorkspaceOverview {
+            screen: NiriService.focusedScreen
+            onVisibleChanged: if (visible) {
+                appLauncher.visible = false
+                controlCenter.visible = false
+            }
+        }
+    }
+
+    Timer {
+        interval: 15000
+        running: overviewLoader.active && !overviewLoader.open
+        onTriggered: overviewLoader.active = false
     }
 
     Dock { id: dock }
@@ -1004,6 +1024,7 @@ ShellRoot {
 
     PowerMenu {
         id: powerMenu
+        screen: NiriService.focusedScreen
     }
 
     CalendarPopup {
@@ -1022,6 +1043,7 @@ ShellRoot {
 
     ClipboardMenu {
         id: clipboardMenu
+        screen: NiriService.focusedScreen
     }
 
     ThemeMenu {
@@ -1056,9 +1078,10 @@ ShellRoot {
 
     ControlCenter {
         id: controlCenter
+        screen: NiriService.focusedScreen
         onVisibleChanged: if (visible) {
             appLauncher.visible = false
-            workspaceOverview.visible = false
+            overviewLoader.close()
         }
         panelWindow: mainPanel
         appLauncher: appLauncher

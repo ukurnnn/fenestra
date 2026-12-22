@@ -9,12 +9,13 @@ Switch {
     // Arrow keys and activation belong to the Control Center's focus model.
     focusPolicy: Qt.NoFocus
     hoverEnabled: true
-    padding: 12
+    opacity: enabled ? 1 : Theme.disabledOpacity
+    padding: Theme.controlInset
     implicitHeight: Math.max(42, label.implicitHeight + 16)
     background: Rectangle {
         radius: Theme.tileRadius
         color: control.hovered ? Theme.chipFillHover : Theme.chipFill
-        border.width: control.keyboardFocused ? 2 : 1
+        border.width: control.keyboardFocused ? Theme.focusWidth : 1
         border.color: control.keyboardFocused ? Theme.accent : Theme.glassBorder
         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
     }
@@ -31,19 +32,23 @@ Switch {
     indicator: Rectangle {
         x: control.width - control.rightPadding - width
         anchors.verticalCenter: parent.verticalCenter
-        width: 40
-        height: 22
-        radius: 11
+        width: Math.round((Theme.materialActive ? 46 : 40) * FontConfig.scale)
+        height: Math.round((Theme.materialActive ? 26 : 22) * FontConfig.scale)
+        radius: Theme.glassEnabled || Theme.materialActive ? height / 2 : 5
         color: control.checked ? Theme.accent : Theme.surface1
         border.color: control.checked ? Theme.accent : Theme.overlay
         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
         Rectangle {
-            width: 16
-            height: 16
-            radius: 8
-            y: 3
+            width: height
+            height: parent.height - (Theme.materialActive && !control.checked && !control.down ? 12 : 6)
+            radius: Theme.glassEnabled || Theme.materialActive ? height / 2 : 3
+            anchors.verticalCenter: parent.verticalCenter
+            Behavior on height {
+                enabled: control.visible && Theme.motionEnabled
+                NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
+            }
             x: 3 + control.visualPosition * (parent.width - width - 6)
-            color: control.checked ? Theme.bg : Theme.fgMuted
+            color: Theme.readableInk(control.checked ? Theme.bg : Theme.fgMuted, parent.color)
             Behavior on x {
                 enabled: !control.down && Theme.motionEnabled
                 NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }

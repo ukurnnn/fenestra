@@ -20,11 +20,12 @@ Rectangle {
     Accessible.role: Accessible.Button
     Accessible.name: text
     Accessible.description: subtext
-    Accessible.onPressAction: tile.clicked()
+    Accessible.onPressAction: if (tile.enabled) tile.clicked()
+    opacity: enabled ? 1 : Theme.disabledOpacity
 
     scale: tileMouse.pressed ? Theme.tilePressScale : (hovered ? Theme.tileHoverScale : 1)
     Behavior on scale {
-        enabled: tile.visible && Theme.motionEnabled
+        enabled: tile.visible && tile.enabled && Theme.motionEnabled
         SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.0005 }
     }
     radius: Theme.materialActive && active ? height / 2 : Theme.tileRadius
@@ -34,7 +35,7 @@ Rectangle {
     }
     color: Theme.tileFill(tile.active, tile.hovered)
     border.color: tile.keyboardFocused ? (tile.active ? tile.ink : Theme.accent) : (tile.active ? Theme.accent : Theme.chipFillHover)
-    border.width: tile.keyboardFocused ? 2 : (Theme.materialActive ? 0 : 1)
+    border.width: tile.keyboardFocused ? Theme.focusWidth : (Theme.materialActive ? 0 : 1)
 
     Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
     Behavior on border.color { enabled: !tile.keyboardFocused; ColorAnimation { duration: Theme.motionFeedback } }

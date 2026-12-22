@@ -7,6 +7,13 @@ Item {
     id: root
 
     property var allWorkspaces: []
+    readonly property var focusedScreen: {
+        const screens = Quickshell.screens
+        if (screens.length <= 1) return screens[0] ?? null
+        const current = allWorkspaces.find(workspace => workspace.is_focused)
+        return screens.find(screen => screen.name === current?.output) ?? screens[0]
+    }
+
     property var windows: []
     property var focusedWindow: null
 

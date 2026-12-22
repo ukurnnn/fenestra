@@ -1860,6 +1860,29 @@ PanelWindow {
                             else if (bottom > contentY + height) contentY = Math.min(top, bottom - height)
                         }
 
+                        // One persistent marker follows selection across expanding groups.
+                        Rectangle {
+                            readonly property var selectedRow: {
+                                const rows = root.menuRows
+                                const index = rows.findIndex(row => row.group
+                                    ? !root.expanded[row.id] && row.id === root.sectionId
+                                    : row.id === root.currentPage)
+                                return index >= 0 && index < navRows.count ? navRows.itemAt(index) : null
+                            }
+                            visible: navCol.visible && !!selectedRow && selectedRow.height > 0
+                            z: 1
+                            x: 0
+                            width: Theme.materialActive ? 4 : 3
+                            height: Math.round(root.menuHeight * 0.55)
+                            radius: width / 2
+                            y: selectedRow ? selectedRow.y + (selectedRow.height - height) / 2 : 0
+                            color: Theme.accent
+                            Behavior on y {
+                                enabled: root.visible && navCol.visible && Theme.motionEnabled
+                                NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic }
+                            }
+                        }
+
                         Column {
                             id: navCol
                             width: parent.width

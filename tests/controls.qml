@@ -16,6 +16,7 @@ ShellRoot {
     }
 
     PanelWindow {
+        mask: Region {}
         implicitWidth: 568
         implicitHeight: 448
         Rectangle {
@@ -26,7 +27,6 @@ ShellRoot {
             GlassSurface {
                 anchors.fill: parent
                 readingSurface: true
-                enabled: false
                 Repeater {
                     id: tiles
                     model: 6

@@ -231,8 +231,11 @@ Item {
         return readableInk(preferred, fill)
     }
 
-    readonly property real tileRadius: materialActive ? 16 : 14
-    readonly property real tileHoverScale: motionEnabled ? 1.014 : 1
+    readonly property real tileRadius: materialActive ? 16 : glassEnabled ? 14 : 7
+    readonly property real disabledOpacity: 0.58
+    readonly property int controlInset: 12
+    readonly property int focusWidth: 2
+    readonly property real tileHoverScale: motionEnabled && (glassEnabled || materialActive) ? 1.014 : 1
     readonly property real tilePressScale: motionEnabled ? 0.966 : 1
 
     property int uiRevision: 0

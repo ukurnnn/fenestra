@@ -8,6 +8,7 @@ Item {
     implicitHeight: 24
 
     property var popup: null
+    property bool monitoring: true
 
     property string connType: "none"
     property string ssid: ""
@@ -20,7 +21,6 @@ Item {
         command: ["bash", "-c",
             "nmcli -t -f TYPE,CONNECTION,STATE device | grep ':connected$' | head -1; " +
             "nmcli -t -f IN-USE,SIGNAL dev wifi | grep '^\\*' | head -1 | cut -d: -f2"]
-        running: root.toolAvailable
         stdout: StdioCollector {
             onStreamFinished: {
                 var lines = this.text.trim().split("\n").filter(l => l !== "")
@@ -50,9 +50,10 @@ Item {
 
     Timer {
         interval: 3000
-        running: root.toolAvailable
+        running: root.monitoring && root.toolAvailable
+        triggeredOnStart: true
         repeat: true
-        onTriggered: netProc.running = true
+        onTriggered: if (!netProc.running) netProc.running = true
     }
 
     readonly property string icon: {
