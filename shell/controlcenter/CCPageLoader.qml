@@ -12,36 +12,61 @@ Loader {
 
     // Supply cc before evaluating page bindings, including after cache eviction.
     property bool initialized: false
-    Component.onCompleted: initialized = true
+    Component.onCompleted: {
+        reveal = current ? 1 : 0
+        initialized = true
+    }
     readonly property bool requested: initialized && controller.loadedPages[pageId] === true
     onRequestedChanged: {
         if (requested) setSource(pageUrl, { cc: controller })
         else source = ""
     }
 
-    // Only the incoming page receives input, even if the outgoing page is on top.
-    enabled: current
-    visible: opacity > 0
-    // Fade through: retire the previous text before revealing the new page.
-    property real reveal: current ? 1 : 0
-    Behavior on reveal {
-        enabled: Theme.materialMotion && page.controller.visible
-        SequentialAnimation {
-            PauseAnimation { duration: page.current ? Theme.materialFade : 0 }
-            NumberAnimation {
-                duration: page.current ? Math.max(0, Theme.materialSpatial - Theme.materialFade) : Theme.materialFade
-                easing.type: page.current ? Easing.OutCubic : Easing.Linear
-            }
+    // One monotonic value drives all geometry. Reversing never jumps to a new
+    // transform or forces a half-visible page to wait through an entrance delay.
+    property real reveal: 0
+    readonly property bool canAnimate: initialized && Theme.motionEnabled && controller.visible && !!parent && parent.visible
+    function retarget() {
+        if (!initialized) return
+        transit.stop()
+        const target = current ? 1 : 0
+        if (!canAnimate || reveal === target) {
+            reveal = target
+            return
         }
+        hold.duration = Theme.materialMotion && current && reveal === 0 ? Theme.materialFade : 0
+        const enter = Theme.materialMotion ? Theme.materialSpatial - Theme.materialFade
+            : Theme.glassEnabled ? Theme.motionEnter : Theme.motionFeedback
+        const exit = Theme.materialMotion ? Theme.materialFade : Theme.motionExit
+        move.from = reveal
+        move.to = target
+        move.duration = Math.max(1, Math.round(Math.abs(target - reveal) * (current ? enter : exit)))
+        transit.start()
     }
-    scale: Theme.materialMotion && current ? 0.935 + 0.065 * reveal : 1
-    opacity: Theme.materialMotion ? reveal : current ? 1 : 0
-    Behavior on opacity {
-        enabled: !Theme.materialActive && page.controller.visible && Theme.motionEnabled
+    onCurrentChanged: retarget()
+    onCanAnimateChanged: if (!canAnimate) retarget()
+
+    SequentialAnimation {
+        id: transit
+        PauseAnimation { id: hold }
         NumberAnimation {
-            duration: page.current ? Theme.motionEnter : Theme.motionExit
-            easing.type: Easing.OutCubic
+            id: move
+            target: page
+            property: "reveal"
+            // An outgoing glass/classic label clears quickly under its replacement.
+            easing.type: page.current ? Easing.OutCubic : Theme.materialMotion ? Easing.Linear : Easing.OutQuad
         }
     }
-    transform: Translate { y: !Theme.materialActive && Theme.motionEnabled ? 8 * (1 - page.opacity) : 0 }
+
+    // Only the incoming page receives input. When the center is hidden, its
+    // retained page cannot keep descendant hover/press effects painted.
+    enabled: current
+    visible: controller.visible && reveal > 0
+    z: current ? 1 : 0
+    opacity: reveal
+    transformOrigin: Item.Top
+    // Material grows into place, Glass glides over its backdrop; Classic
+    // changes ink without moving text. No shader, live layer or animation loop.
+    scale: Theme.materialMotion ? 0.965 + 0.035 * reveal : 1
+    transform: Translate { y: Theme.glassEnabled && Theme.motionEnabled ? 6 * (1 - page.reveal) : 0 }
 }

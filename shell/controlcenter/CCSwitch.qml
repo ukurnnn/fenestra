@@ -6,6 +6,7 @@ import ".."
 Switch {
     id: control
     property bool keyboardFocused: false
+    readonly property bool motion: visible && enabled && Theme.motionEnabled && (!Window.window || Window.window.visible)
     // Arrow keys and activation belong to the Control Center's focus model.
     focusPolicy: Qt.NoFocus
     hoverEnabled: true
@@ -17,12 +18,13 @@ Switch {
         color: control.hovered ? Theme.chipFillHover : Theme.chipFill
         border.width: control.keyboardFocused ? Theme.focusWidth : 1
         border.color: control.keyboardFocused ? Theme.accent : Theme.glassBorder
-        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+        Behavior on color { enabled: control.motion; ColorAnimation { duration: Theme.motionFeedback } }
     }
     contentItem: Text {
         id: label
         text: control.text
-        rightPadding: control.indicator.width + 12
+        leftPadding: control.mirrored ? control.indicator.width + 12 : 0
+        rightPadding: control.mirrored ? 0 : control.indicator.width + 12
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
         color: Theme.controlCenterRefraction ? "white" : Theme.fg
@@ -30,43 +32,45 @@ Switch {
         font.pixelSize: Math.round(12 * FontConfig.scale)
     }
     indicator: Rectangle {
-        x: control.width - control.rightPadding - width
+        x: control.mirrored ? control.leftPadding : control.width - control.rightPadding - width
         anchors.verticalCenter: parent.verticalCenter
         width: Math.round((Theme.materialActive ? 46 : 40) * FontConfig.scale)
         height: Math.round((Theme.materialActive ? 26 : 22) * FontConfig.scale)
         radius: Theme.glassEnabled || Theme.materialActive ? height / 2 : 5
         color: control.checked ? Theme.accent : Theme.surface1
         border.color: control.checked ? Theme.accent : Theme.overlay
-        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+        Behavior on color { enabled: control.motion; ColorAnimation { duration: Theme.motionFeedback } }
         Rectangle {
-            width: height + (Theme.materialMotion && control.down ? 4 : 0)
-            Behavior on width {
-                enabled: Theme.materialMotion && control.visible
-                NumberAnimation { duration: Theme.materialFade; easing.type: Easing.OutCubic }
+            // The thumb yields under pressure; the track and touch target do not.
+            property real squeeze: control.down ? (Theme.materialActive ? 4 : Theme.glassEnabled ? 2 : 0) : 0
+            Behavior on squeeze {
+                enabled: control.motion
+                NumberAnimation {
+                    duration: Theme.materialMotion ? Theme.materialFade : Math.round(Theme.motionFeedback / 2)
+                    easing.type: Easing.OutCubic
+                }
             }
+            width: height + (control.motion ? squeeze : 0)
             height: parent.height - (Theme.materialActive && !control.checked && !control.down ? 12 : 6)
             radius: Theme.glassEnabled || Theme.materialActive ? height / 2 : 3
             anchors.verticalCenter: parent.verticalCenter
             Behavior on height {
-                enabled: control.visible && Theme.motionEnabled
+                enabled: control.motion
                 NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
             }
-            // Animate the normalized position so thumb resizing never retargets travel.
+            // Retarget normalized travel from its current value on repeated
+            // toggles. A drag remains one-to-one, not spring-loaded.
             property real travel: control.visualPosition
             Behavior on travel {
-                enabled: Theme.materialMotion && control.visible && !control.down
+                enabled: control.motion && !control.down
                 NumberAnimation {
-                    duration: Theme.materialFast
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 0.95
+                    duration: Theme.materialMotion ? Theme.materialFast : Theme.glassEnabled ? Theme.motionEnter : Theme.motionFeedback
+                    easing.type: Theme.materialMotion ? Easing.OutBack : Easing.OutCubic
+                    easing.overshoot: 0.7
                 }
             }
-            x: 3 + (Theme.materialMotion ? travel : control.visualPosition) * (parent.width - width - 6)
+            x: 3 + (control.motion && !control.down ? travel : control.visualPosition) * (parent.width - width - 6)
             color: Theme.readableInk(control.checked ? Theme.bg : Theme.fgMuted, parent.color)
-            Behavior on x {
-                enabled: !Theme.materialActive && !control.down && Theme.motionEnabled
-                NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
-            }
         }
     }
 }
