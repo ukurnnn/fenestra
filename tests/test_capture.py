@@ -16,8 +16,8 @@ TOOL = Path(__file__).resolve().parents[1] / "shell" / "tools" / "capture.py"
 spec = importlib.util.spec_from_file_location("fenestra_capture", TOOL)
 capture = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(capture)
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8"
-                       "/x8AAwMCAO+jXxkAAAAASUVORK5CYII=")
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOoc9gAAA"
+                       "KuAW/ZUcMpAAAAAElFTkSuQmCC")
 
 
 def box(kind, data):
@@ -78,12 +78,13 @@ class CaptureBackendTests(unittest.TestCase):
 
     def test_finalization_rejects_empty_truncated_or_unfinalized_mp4(self):
         video = self.root / "video.mp4"
-        partial = box(b"ftyp", b"isom") + box(b"mdat", b"data")
-        for payload in (b"", b"not a movie", partial, partial + box(b"moov", b"t")[:-1]):
+        partial = box(b"ftyp", b"isom\0\0\0\0") + box(b"mdat", b"data")
+        for payload in (b"", b"not a movie", partial, partial + box(b"moov", b"t"), partial + box(b"moov", b"t")[:-1]):
             with self.subTest(payload=payload):
                 video.write_bytes(payload)
                 self.assertNotEqual(capture.review(video), 0)
-        video.write_bytes(partial + box(b"moov", b"t"))
+        track = box(b"trak", box(b"mdia", box(b"hdlr", b"\0" * 8 + b"vide")))
+        video.write_bytes(partial + box(b"moov", track))
         with mock.patch.object(capture.shutil, "which", return_value=None), redirect_stdout(io.StringIO()) as out:
             self.assertEqual(capture.review(video), 0)
             self.assertIn('"preview": ""', out.getvalue())

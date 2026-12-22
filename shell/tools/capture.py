@@ -16,7 +16,9 @@ PNG_END = b"\0\0\0\0IEND\xaeB\x60\x82"
 def complete_png(path):
     try:
         with path.open("rb") as f:
-            if f.read(8) != PNG_HEAD:
+            header = f.read(24)
+            if (len(header) != 24 or header[:8] != PNG_HEAD or header[8:16] != b"\0\0\0\rIHDR"
+                    or not all(struct.unpack(">II", header[16:24]))):
                 return False
             f.seek(-len(PNG_END), 2)
             return f.read() == PNG_END
@@ -69,33 +71,52 @@ def record(path):
     os.execv(recorder, args)  # SIGINT from the Stop button reaches the recorder itself.
 
 
+def _boxes(file, start, end):
+    """Bounded ISO base media boxes, yielding payload spans without reading frames."""
+    offset = start
+    while offset < end:
+        file.seek(offset)
+        header = file.read(8)
+        if len(header) != 8:
+            raise ValueError("short box")
+        length, kind = struct.unpack(">I4s", header)
+        header_size = 8
+        if length == 1:
+            extended = file.read(8)
+            if len(extended) != 8:
+                raise ValueError("short extended box")
+            length, header_size = struct.unpack(">Q", extended)[0], 16
+        elif length == 0:
+            length = end - offset
+        if length < header_size or length > end - offset:
+            raise ValueError("invalid box size")
+        yield kind, offset + header_size, offset + length
+        offset += length
+
+
 def finalized_mp4(path):
-    # Both supported recorders write MP4. Reject empty, truncated and unfinalized
-    # files even when ffprobe is unavailable; never read the video payload.
-    size = path.stat().st_size
-    boxes = set()
-    offset = 0
-    with path.open("rb") as f:
-        while offset < size:
-            f.seek(offset)
-            header = f.read(8)
-            if len(header) != 8:
-                return False
-            length, box = struct.unpack(">I4s", header)
-            hsize = 8
-            if length == 1:
-                extended = f.read(8)
-                if len(extended) != 8:
-                    return False
-                length, hsize = struct.unpack(">Q", extended)[0], 16
-            elif length == 0:
-                length = size - offset
-            if length < hsize or length > size - offset:
-                return False
-            if length > hsize:
-                boxes.add(box)
-            offset += length
-    return {b"ftyp", b"moov", b"mdat"} <= boxes
+    # Both recorders write MP4. Even without ffprobe, require a real video
+    # handler inside a finalized track and nonempty media, not just a filename.
+    ftyp = media = video = False
+    try:
+        with path.open("rb") as f:
+            for kind, a, b in _boxes(f, 0, path.stat().st_size):
+                if kind == b"ftyp" and b - a >= 8:
+                    ftyp = True
+                elif kind == b"mdat" and b > a:
+                    media = True
+                elif kind == b"moov":
+                    tracks = ((x, y) for key, x, y in _boxes(f, a, b) if key == b"trak")
+                    for start, end in tracks:
+                        for key, p, q in _boxes(f, start, end):
+                            if key == b"mdia":
+                                for child, i, j in _boxes(f, p, q):
+                                    if child == b"hdlr" and j - i >= 12:
+                                        f.seek(i + 8)
+                                        video |= f.read(4) == b"vide"
+    except (OSError, ValueError):
+        return False
+    return ftyp and media and video
 
 
 def review(path):

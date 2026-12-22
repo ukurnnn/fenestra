@@ -60,7 +60,7 @@ ShellRoot {
         }
         function state(): string {
             return JSON.stringify({kind: ScreenshotService.lastKind, path: ScreenshotService.lastPath,
-                message: ScreenshotService.message, preview: ScreenshotService.lastPreview.slice(0, 27),
+                message: ScreenshotService.message, previewReady: captureLoader.item?.previewReady ?? false, preview: ScreenshotService.lastPreview.slice(0, 27),
                 recording: ScreenshotService.recording, finalizing: ScreenshotService.finalizing,
                 visible: controller.visible, route: controller.currentPage})
         }

@@ -7,6 +7,7 @@ Flickable {
     property var cc: null
     anchors.fill: parent
     clip: true
+    readonly property bool previewReady: preview.status === Image.Ready
     boundsBehavior: Flickable.StopAtBounds
     contentWidth: width
     contentHeight: body.implicitHeight
@@ -127,7 +128,7 @@ Flickable {
                 anchors.centerIn: parent
                 width: parent.width - 18
                 horizontalAlignment: Text.AlignHCenter
-                visible: preview.status !== Image.Ready
+                visible: !capturePage.previewReady
                 text: !ScreenshotService.lastPath ? I18n.t("В этой сессии ещё нет снимков или записей.", "No captures in this session yet.")
                     : preview.status === Image.Loading ? I18n.t("Загрузка…", "Loading…")
                     : I18n.t("Нет миниатюры. Файл можно открыть.", "No thumbnail. Open the saved file to view it.")
