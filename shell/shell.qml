@@ -917,7 +917,7 @@ ShellRoot {
 
             NetworkModule {
                 id: netRow
-                monitoring: netIsland.visible || networkPopup.visible
+                monitoring: networkPopup.visible || (mainPanel.visible && !BarConfig.isModuleHidden("network"))
                 visible: !BarConfig.compact
                 anchors.centerIn: parent
                 popup: networkPopup
