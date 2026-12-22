@@ -155,6 +155,54 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(recovery.returncode, 0, recovery.stderr)
         self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
 
+    def test_update_retains_linked_settings_and_profiles(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest('GNU mv with atomic exchange unavailable')
+        for linked in (False, True):
+            with self.subTest(linked=linked):
+                cfg = self.base / ('linked' if linked else 'copied') / 'config'
+                cfg.mkdir(parents=True)
+                target = cfg / 'quickshell'
+                source = self.base / 'other checkout' / 'shell' if linked else target
+                source.mkdir(parents=True)
+                if linked:
+                    target.symlink_to(os.path.relpath(source, cfg))
+                source.chmod(0o700)
+                (source / 'shell.qml').write_text('previous')
+                (source / 'BarConfig.qml').touch()
+                prefs = source.parent / 'my prefs'
+                prefs.mkdir()
+                (prefs / 'lang').write_text('{"language":"ru"}')
+                (prefs / 'saved').mkdir()
+                (prefs / 'saved/work.json').write_text('{"name":"work"}')
+                (source / 'language.json').symlink_to('../my prefs/lang')
+                (source / 'profiles').symlink_to('../my prefs/saved')
+                (source / 'ui-style.json').symlink_to('language.json')
+                if linked:
+                    (source / 'my-style-data').write_text('custom')
+                    (source / 'my-style.json').symlink_to('my-style-data')
+                (source / '.last-wallpaper-path').symlink_to('../my prefs/wallpaper-later')
+                self.env['XDG_CONFIG_HOME'] = str(cfg)
+                self.install('--update', '--yes')
+                self.assertFalse(target.is_symlink())
+                self.assertEqual(target.stat().st_mode & 0o777, 0o700)
+                for key in ('language.json', 'profiles', '.last-wallpaper-path'):
+                    self.assertTrue((target / key).is_symlink(), key)
+                self.assertEqual((target / 'language.json').read_text(), '{"language":"ru"}')
+                self.assertEqual(os.readlink(target / 'ui-style.json'), 'language.json')
+                if linked:
+                    self.assertTrue((target / 'my-style.json').is_symlink())
+                    self.assertEqual((target / 'my-style.json').read_text(), 'custom')
+                self.assertEqual((target / 'profiles/work.json').read_text(), '{"name":"work"}')
+                (prefs / 'wallpaper-later').write_text('/example/image.jpg')
+                self.assertEqual((target / '.last-wallpaper-path').read_text(), '/example/image.jpg')
+                slot, = cfg.glob('fenestra-recovery-*')
+                sp.run(['python3', '-B', str(self.repo / 'shell/tools/maintenance.py'),
+                        'rollback', slot.name], env=self.env, check=True, capture_output=True)
+                self.assertEqual(target.is_symlink(), linked)
+                self.assertEqual((target / 'shell.qml').read_text(), 'previous')
+                self.assertEqual(os.readlink(target / 'language.json'), '../my prefs/lang')
+
     def menu(self, *args, columns=80, extra_env=None):
         master, slave = pty.openpty()
         self.addCleanup(os.close, master)
@@ -206,7 +254,9 @@ class InstallerTests(unittest.TestCase):
     def test_fresh_copy_installs_without_creating_a_backup(self):
         (self.repo / 'shell/language.json').write_text('{"language":"en"}')
         (self.repo / 'shell/.last-wallpaper-path').write_text('local-only')
+        (self.repo / 'shell/bar-config.json.bak').write_text('previous settings from source')
         self.install('--copy')
+        self.assertFalse((self.target / 'bar-config.json.bak').exists())
         self.assertFalse((self.target / 'language.json').exists())
         self.assertFalse((self.target / '.last-wallpaper-path').exists())
         self.assertTrue((self.target / 'shell.qml').is_file())

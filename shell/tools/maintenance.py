@@ -57,7 +57,65 @@ def diagnostic_report(target):
 
 def runtime_file(path):
     return (path.suffix == ".json" and not path.name.endswith(".default.json")
+            or path.name.endswith(".json.bak") or path.name.startswith("ui-style.json.bak-")
             or path.name in {"profiles", ".last-wallpaper-path"})
+
+
+class SettingsConflict(ValueError):
+    """Runtime data cannot be copied without dropping it or overwriting release files."""
+
+
+def preserve_runtime(previous, dest):
+    """Copy the user's settings, not the contents of their dotfile symlinks.
+
+    dest is only a staging name: links must work after the exchange at previous.
+    For linked installs, rebase relative links that point outside the checkout;
+    leave links between settings in the same tree relative to one another.
+    """
+    old_root = previous.resolve()
+    live_root = previous.parent.resolve() / previous.name
+
+    def copy_entry(path, copy):
+        mode = path.lstat().st_mode
+        if stat.S_ISLNK(mode):
+            text = os.readlink(path)
+            subdir = path.relative_to(previous).parent
+            origin = old_root / subdir
+            pointed = Path(os.path.normpath(origin / text))
+            in_old = pointed.is_relative_to(old_root)
+            # A link into a checkout-only file (not release code or selected
+            # runtime data) must not quietly break after moving a linked install.
+            # With a copied install that file would only survive in recovery:
+            # refuse the update instead of turning the backup into a live dependency.
+            unstaged = False
+            if in_old and pointed != old_root:
+                rel = pointed.relative_to(old_root)
+                unstaged = (not runtime_file(Path(rel.parts[0])) and not os.path.lexists(dest / rel)
+                            and os.path.lexists(pointed))
+            if unstaged and live_root == old_root:
+                raise SettingsConflict("A linked settings target exists only in the current installation")
+            if live_root != old_root and not os.path.isabs(text) and (not in_old or unstaged):
+                text = os.path.join(os.path.relpath(origin, live_root / subdir), text)
+            copy.symlink_to(text)
+        elif stat.S_ISDIR(mode):
+            copy.mkdir()
+            for item in path.iterdir():
+                copy_entry(item, copy / item.name)
+            shutil.copystat(path, copy)
+        elif stat.S_ISREG(mode):
+            shutil.copy2(path, copy)
+        else:
+            raise SettingsConflict("Unsupported settings entry")
+
+    for path in previous.iterdir():
+        if runtime_file(path):
+            copy = dest / path.name
+            if os.path.lexists(copy):
+                raise SettingsConflict("Settings conflict with release files")
+            copy_entry(path, copy)
+    # A release archive/checkout normally stages a 0755 directory (subject to
+    # umask). Do not widen access to a user's private configuration after swap.
+    dest.chmod(dest.stat().st_mode & previous.stat().st_mode & 0o777)
 
 
 def stage(dest, previous=None):
@@ -68,13 +126,7 @@ def stage(dest, previous=None):
     subprocess.run([sys.executable, "-B", SOURCE / "tools/shell_updates.py",
                     "--stamp-copy", dest], check=True)
     if previous:
-        for path in previous.iterdir():
-            if not runtime_file(path):
-                continue
-            if path.is_dir():
-                shutil.copytree(path, dest / path.name, symlinks=True)
-            elif path.is_file():
-                shutil.copy2(path, dest / path.name)
+        preserve_runtime(previous, dest)
 
 
 def exchange(target, backup):

@@ -34,6 +34,22 @@ class ProfileTests(unittest.TestCase):
         with open(os.path.join(self.config, name), encoding="utf-8") as f:
             return json.load(f)
 
+    def test_restore_bar_uses_the_same_legacy_migrations_as_live_load(self):
+        for version in (2, 3, 6):
+            with self.subTest(version=version):
+                self.write_config("bar-config.json", {"configVersion": version, "moduleOrder": {
+                    "left": ["workspaces", "mpris"], "center": ["clock"], "right": ["sysmon", "power"],
+                }})
+                profile.save(self.config, REPO, "layout")
+                self.write_config("bar-config.json", {})
+                profile.apply(self.config, REPO, "layout")
+                restored = self.read_config("bar-config.json")
+                self.assertEqual(restored["configVersion"], profile.sb.BAR_CONFIG_VERSION)
+                expected_left = ["workspaces", "window", "mpris"] if version < 3 else ["workspaces", "mpris"]
+                expected_right = ["sysmon", "updates", "power"] if version < 4 else ["sysmon", "power"]
+                self.assertEqual(restored["moduleOrder"]["left"], expected_left)
+                self.assertEqual(restored["moduleOrder"]["right"], expected_right)
+
     def test_theme_round_trip_is_limited_to_appearance(self):
         self.write_config("font-config.json", {"family": "Hack Nerd Font", "scale": 1.25})
         self.write_config("matugen-colors.json", {"bg": "#0a1835", "accent": "invalid"})

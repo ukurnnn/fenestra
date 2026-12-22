@@ -72,15 +72,21 @@ class RealUpdaterTests(unittest.TestCase):
             try: shell.stop_new()
             except Exception: pass
         self.addCleanup(cleanup)
+        link = self.target / "language.json"
+        (self.target.parent / "lang").write_text('{"language":"ru"}')
+        link.symlink_to("../lang")
         shell.start()
         old_id = shell.one()
         _, state = self.run_update(shell)
         self.assertEqual(state["phase"], "done", state)
         self.assertEqual(up.marker(self.target), self.new)
         self.assertNotEqual(shell.one(), old_id)
+        self.assertEqual(os.readlink(link), "../lang")
+        self.assertEqual(link.read_text(), '{"language":"ru"}')
         up.manual_rollback(self.target, self.state, state, self.new, shell)
         self.assertEqual(up.read_record(self.state)["phase"], "rollback-done")
         self.assertEqual(up.marker(self.target), self.old)
+        self.assertEqual(os.readlink(link), "../lang")
 
     def test_real_invalid_release_recovers_previous_shell(self):
         self.require_exchange()
