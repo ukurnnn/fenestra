@@ -1249,6 +1249,7 @@ ShellRoot {
 
     ThemeMenu {
         id: themeMenu
+        paletteName: controlCenter.colorPresetById(controlCenter.activeColorPreset)?.name ?? ""
         screen: CompositorService.focusedScreen
     }
 
