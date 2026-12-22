@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import select
+import shutil
 import socket
 import socketserver
 import subprocess
@@ -15,6 +16,7 @@ import unittest
 TOOLS = Path(__file__).resolve().parents[1] / "shell" / "tools"
 sys.path.insert(0, str(TOOLS))
 import hypr_ipc as ipc  # noqa: E402
+from qml_fixture import stage_fixture  # noqa: E402
 
 ADDR = "0xfebcafebfcae102a"  # not representable as a JS Number
 
@@ -174,6 +176,70 @@ class SocketFixture(unittest.TestCase):
         self.assertFalse(updated["windows"][0]["is_focused"])
         conn.close()
         self.assertEqual(p.wait(timeout=4), 0)
+
+    @unittest.skipUnless(shutil.which("qs"), "requires Quickshell")
+    def test_quickshell_facade_stable_handles_acknowledgements_and_reconnect(self):
+        home = Path(self.env["XDG_RUNTIME_DIR"])
+        shell = shutil.copytree(TOOLS.parent, home / "config/quickshell")
+        entry = stage_fixture(shell, "compositor-backend.qml")
+        screens = home / "screens.json"
+        screens.write_text(json.dumps({"screens": [dict(name=name, x=i*800, y=0, width=800, height=600,
+                                                        logicalDpi=96, logicalBaseDpi=96, dpr=1)
+                                                   for i, name in enumerate(("eDP-1", "DP-2"))]}))
+        env = dict(self.env, HOME=str(home), PATH=os.environ["PATH"], XDG_CONFIG_HOME=str(home / "config"),
+                   XDG_DATA_HOME=str(home / "data"), XDG_CACHE_HOME=str(home / "cache"),
+                   XDG_STATE_HOME=str(home / "state"), QT_QUICK_BACKEND="software",
+                   LANG="C.UTF-8", QT_QPA_PLATFORM="offscreen:configfile=" + str(screens), NIRI_SOCKET=str(home / "unused"))
+        log = (home / "shell.log").open("w+")
+        self.addCleanup(log.close)
+        proc = subprocess.Popen(["qs", "-p", entry], cwd=home, env=env, stdout=log, stderr=subprocess.STDOUT)
+        def stop():
+            if proc.poll() is None:
+                proc.terminate()
+            proc.wait(timeout=5)
+        self.addCleanup(stop)
+        def call(*args):
+            result = subprocess.run(["qs", "ipc", "-p", entry, "call", "backendqa", *map(str, args)],
+                                    env=env, cwd=home, capture_output=True, timeout=3, text=True)
+            return result.stdout.strip() if result.returncode == 0 else None
+        def state(check):
+            timeout = time.monotonic() + 6
+            while time.monotonic() < timeout:
+                result = call("state")
+                if result and result.startswith("{") and check(view := json.loads(result)):
+                    return view
+                time.sleep(.025)
+            self.fail("Quickshell state timeout: " + str(result) + "\n" + (home / "shell.log").read_text())
+        stream, _ = self.events.accept()
+        self.addCleanup(stream.close)
+        initial = state(lambda v: v["up"])
+        self.assertEqual((initial["backend"], initial["layout"], initial["screen"]), ("hyprland", "EN", "DP-2"))
+        self.assertTrue(initial["logout"] > 0)
+        wid = initial["focus"]
+        ws = [row["id"] for row in initial["ws"]]
+        self.assertEqual(len(set(ws + [wid])), 4)
+        self.assertTrue(all(isinstance(i, int) and 0 < i < 2**53 for i in ws + [wid]))
+        self.assertEqual(initial["windows"][0]["workspace_id"], ws[0])
+        self.assertEqual(call("focus", wid), "true")
+        state(lambda v: v["ack"] == 1)
+        self.dispatch = "refused"
+        self.assertEqual(call("move", wid, ws[1]), "true")
+        state(lambda v: v["ack"] == 0)
+        self.data["devices"]["keyboards"][0]["active_keymap"] = "Russian"
+        stream.sendall(b"activelayout>>main,Russian\n")
+        changed = state(lambda v: v["changes"] == 1 and v["layout"] == "RU")
+        self.assertEqual((changed["focus"], [w["id"] for w in changed["ws"]]), (wid, ws))
+        stream.close()
+        state(lambda v: not v["up"] and not v["windows"] and not v["ws"] and not v["logout"])
+        again, _ = self.events.accept()
+        self.addCleanup(again.close)
+        restored = state(lambda v: v["up"])
+        self.assertNotEqual(restored["focus"], wid)
+        attempts = sum(c.startswith("/dispatch ") for c in self.commands)
+        self.assertEqual(call("focus", wid), "false")
+        state(lambda v: v["ack"] == 0)
+        self.assertEqual(attempts, sum(c.startswith("/dispatch ") for c in self.commands))
+        self.assertNotRegex((home / "shell.log").read_text(), r"ReferenceError|TypeError|Binding loop")
 
 
 if __name__ == "__main__":
