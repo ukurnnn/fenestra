@@ -79,6 +79,31 @@ def sanitize(name, obj, defaults):
         spec.loader.exec_module(store)
         # Import preferences, not fresh authority to execute a restored rule.
         return dict(obj, enabled=False) if store.valid(obj) else store.DEFAULT.copy()
+    if name in ("bar-config.json", "dock-config.json"):
+        def valid_output(key):
+            return (isinstance(key, str) and 0 < len(key) <= 128 and key.strip() == key
+                    and not re.search(r"[\x00-\x1f\x7f]", key)
+                    and key not in {"__proto__", "prototype", "constructor"})
+        preferred = obj.get("preferredOutput")
+        out["preferredOutput"] = preferred if valid_output(preferred) else ""
+        out["outputProfiles"] = {}
+        raw = obj.get("outputProfiles")
+        if isinstance(raw, dict):
+            for key, src in raw.items():
+                if len(out["outputProfiles"]) >= 64:
+                    break
+                if not valid_output(key) or not isinstance(src, dict):
+                    continue
+                profile = {}
+                if src.get("position") in ("top", "bottom", "left", "right"):
+                    profile["position"] = src["position"]
+                if isinstance(src.get("enabled"), bool):
+                    profile["enabled"] = src["enabled"]
+                size = src.get("iconSize")
+                if name == "dock-config.json" and type(size) is int and 24 <= size <= 56:
+                    profile["iconSize"] = size
+                if profile:
+                    out["outputProfiles"][key] = profile
     if name == "ui-style.json":
         out["uiStyleVersion"] = UI_STYLE_VERSION
         style = obj.get("uiStyle")
@@ -197,6 +222,7 @@ def sanitize(name, obj, defaults):
             out["pinnedApps"] = pins
     elif name == "bar-config.json":
         out["configVersion"] = BAR_CONFIG_VERSION
+        out["enabled"] = obj.get("enabled") is not False
         out["workspaceStyle"] = obj.get("workspaceStyle") if obj.get("workspaceStyle") in ("pills", "beads", "tabs") else "pills"
         if obj.get("style") in ("islands", "dynamic", "monolithic", "full"):
             out["style"] = obj["style"]

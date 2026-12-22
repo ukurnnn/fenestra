@@ -1,11 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import ".."
 
 Flickable {
     id: studio
     property var cc: null
+    property string previewOutput: ""
+    readonly property var previewScreen: Quickshell.screens.find(s => s.name === previewOutput) ?? BarConfig.placement.screen
     property string selectedModule: "clock"
     readonly property var sides: [
         { id: "left", label: BarConfig.sectionLabel("left") },
@@ -20,7 +23,7 @@ Flickable {
     readonly property int moduleIndex: sectionModules.indexOf(selectedModule)
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: studio
-        groups: [quickGrid, moduleGrid, orderGrid, editors]
+        groups: [previewGrid, quickGrid, moduleGrid, orderGrid, editors]
     }
 
     anchors.fill: parent
@@ -44,8 +47,29 @@ Flickable {
         bottomPadding: 16
 
         StudioText {
-            text: I18n.t("Рабочий стол · схема", "Desktop layout · diagram")
+            text: I18n.t("Рабочий стол · схема: ", "Desktop layout · diagram: ") + (studio.previewScreen?.name || "—")
             font.bold: true
+        }
+
+        CCTileGrid {
+            id: previewGrid
+            visible: count > 0
+            width: parent.width
+            minTileWidth: Math.round(120 * FontConfig.scale)
+            maxColumns: 4
+            tileHeight: Math.round(52 * FontConfig.scale)
+            model: Quickshell.screens.length > 1 ? Quickshell.screens.map(s => s.name) : []
+            tileDelegate: CCTile {
+                required property string modelData
+                required property int index
+                Layout.preferredWidth: previewGrid.tileWidth
+                Layout.preferredHeight: previewGrid.tileHeight
+                text: modelData
+                subtext: I18n.t("Смотреть схему", "Preview layout")
+                active: studio.previewScreen?.name === modelData
+                keyboardFocused: studio.gridNavigation.isFocused(previewGrid, index)
+                onClicked: { studio.previewOutput = modelData; studio.contentY = 0 }
+            }
         }
 
         Rectangle {
@@ -56,15 +80,16 @@ Flickable {
             color: Theme.glassPanelStrong
             border.color: Theme.glassBorderStrong
             clip: true
-            readonly property bool verticalDock: DockConfig.position === "left" || DockConfig.position === "right"
+            readonly property bool verticalDock: DockConfig.effectivePosition === "left" || DockConfig.effectivePosition === "right"
 
             GridLayout {
                 id: previewBar
+                visible: !!BarConfig.edgeOn(studio.previewScreen)
                 columns: BarConfig.vertical ? 1 : 3
                 rows: BarConfig.vertical ? 3 : 1
                 readonly property int inset: BarConfig.style === "full" ? 0 : 7
-                x: BarConfig.vertical ? (BarConfig.position === "left" ? inset : diagram.width - width - inset) : (diagram.width - width) / 2
-                y: BarConfig.vertical ? (diagram.height - height) / 2 : (BarConfig.position === "bottom" ? diagram.height - height - inset : inset)
+                x: BarConfig.vertical ? (previewBar.visible && BarConfig.effectivePosition === "left" ? inset : diagram.width - width - inset) : (diagram.width - width) / 2
+                y: BarConfig.vertical ? (diagram.height - height) / 2 : (previewBar.visible && BarConfig.effectivePosition === "bottom" ? diagram.height - height - inset : inset)
                 width: BarConfig.vertical ? 28 : BarConfig.style === "full" ? diagram.width
                     : BarConfig.style === "dynamic" ? diagram.width * 0.80 : diagram.width - 16
                 height: BarConfig.vertical ? (BarConfig.style === "full" ? diagram.height : BarConfig.style === "dynamic" ? diagram.height * 0.80 : diagram.height - 14) : 28
@@ -101,13 +126,13 @@ Flickable {
 
             Repeater {
                 model: [
-                    { visible: WidgetConfig.clocksEnabled, x: WidgetConfig.clockX, y: WidgetConfig.clockY, icon: "󰥔" },
-                    { visible: WidgetConfig.statsEnabled, x: WidgetConfig.statsX, y: WidgetConfig.statsY, icon: "󰍛" }
+                    { screen: studio.cc?.clockWidgetScreen ?? Quickshell.screens[0], visible: WidgetConfig.clocksEnabled, x: WidgetConfig.clockX, y: WidgetConfig.clockY, icon: "󰥔" },
+                    { screen: studio.cc?.statsWidgetScreen ?? Quickshell.screens[0], visible: WidgetConfig.statsEnabled, x: WidgetConfig.statsX, y: WidgetConfig.statsY, icon: "󰍛" }
                 ]
                 delegate: Rectangle {
                     id: widget
                     required property var modelData
-                    visible: modelData.visible
+                    visible: modelData.visible && studio.previewScreen === modelData.screen
                     x: 8 + (diagram.width - width - 16) * Math.max(0, Math.min(1, modelData.x))
                     y: 40 + (diagram.height - height - 65) * Math.max(0, Math.min(1, modelData.y))
                     width: 48
@@ -127,13 +152,13 @@ Flickable {
 
             Rectangle {
                 id: dockPreview
-                visible: DockConfig.enabled
+                visible: !!DockConfig.edgeOn(studio.previewScreen)
                 width: diagram.verticalDock ? 14 : 54
                 height: diagram.verticalDock ? 54 : 14
-                x: DockConfig.position === "left" ? (BarConfig.position === "left" ? previewBar.x + previewBar.width + 4 : 4) : DockConfig.position === "right"
-                    ? diagram.width - width - 4 - (BarConfig.position === "right" ? previewBar.width : 0) : (diagram.width - width) / 2
-                y: DockConfig.position === "top" ? (BarConfig.position === "top" ? previewBar.y + previewBar.height + 5 : 5)
-                    : DockConfig.position === "bottom" ? diagram.height - height - 5 - (BarConfig.position === "bottom" ? previewBar.height : 0)
+                x: DockConfig.effectivePosition === "left" ? (previewBar.visible && BarConfig.effectivePosition === "left" ? previewBar.x + previewBar.width + 4 : 4) : DockConfig.effectivePosition === "right"
+                    ? diagram.width - width - 4 - (previewBar.visible && BarConfig.effectivePosition === "right" ? previewBar.width : 0) : (diagram.width - width) / 2
+                y: DockConfig.effectivePosition === "top" ? (previewBar.visible && BarConfig.effectivePosition === "top" ? previewBar.y + previewBar.height + 5 : 5)
+                    : DockConfig.effectivePosition === "bottom" ? diagram.height - height - 5 - (previewBar.visible && BarConfig.effectivePosition === "bottom" ? previewBar.height : 0)
                     : (diagram.height - height) / 2
                 radius: 6
                 color: Theme.chipFillHover
@@ -168,7 +193,7 @@ Flickable {
             maxColumns: 3
             tileHeight: Math.round(52 * FontConfig.scale)
             model: [
-                { id: "dock", label: I18n.t("Док", "Dock"), enabled: DockConfig.enabled },
+                { id: "dock", label: I18n.t("Док", "Dock"), enabled: DockConfig.effectiveEnabled },
                 { id: "clock", label: I18n.t("Часы", "Clock"), enabled: WidgetConfig.clocksEnabled },
                 { id: "stats", label: I18n.t("Мониторинг", "System monitor"), enabled: WidgetConfig.statsEnabled }
             ]
@@ -183,7 +208,7 @@ Flickable {
                 active: modelData.enabled
                 subtext: modelData.enabled ? I18n.t("Вкл.", "On") : I18n.t("Выкл.", "Off")
                 onClicked: {
-                    if (modelData.id === "dock") DockConfig.setEnabled(!DockConfig.enabled)
+                    if (modelData.id === "dock") DockConfig.setEnabled(!DockConfig.effectiveEnabled)
                     else if (modelData.id === "clock") WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
                     else WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
                 }

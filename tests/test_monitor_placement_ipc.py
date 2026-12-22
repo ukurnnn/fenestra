@@ -1,0 +1,268 @@
+"""Exercise real output assignment, mixed scale, unplug/return and persistence.
+
+Starts its OWN two-output headless compositor, D-Bus and Fenestra; it never
+changes the test runner's outputs, including if run from an actual desktop.
+"""
+import contextlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+SHELL = Path(__file__).resolve().parents[1] / "shell"
+A, B = "HEADLESS-1", "HEADLESS-2"
+BAR_MARK, DOCK_MARK = bytes.fromhex("b00b7f"), bytes.fromhex("19ed53")
+HOOK = """
+    function qaChooser(item) {
+        if (!item) return null
+        if (item.objectName === "monitorPlacementChooser") return item
+        for (const child of item.children ?? []) {
+            const match = qaChooser(child)
+            if (match) return match
+        }
+        return null
+    }
+    IpcHandler {
+        target: "monitorqa"
+        function press(which: string, value: string): bool {
+            const page = controlCenter.activePage, chooser = rootShell.qaChooser(page)
+            if (!chooser) return false
+            const grid = which === "target" ? chooser.targets : which === "option" ? chooser.options
+                : page.gridNavigation.groups[controlCenter.currentPage === "bar" ? 1 : 2]
+            for (let i=0; i<grid.count; ++i) {
+                const t = grid.itemAt(i)
+                if ((which === "edge" ? t.modelData.id : t.modelData) === value) {
+                    t.clicked()
+                    return true
+                }
+            }
+            return false
+        }
+        function dockSize(n: int): void { DockConfig.setIconSize(n) }
+        function openFromDock(): void { dock.launcherRequested() }
+        function calendar(): void { calendarPopup.toggleFromBar() }
+        function overlayScreens(): string {
+            return JSON.stringify([appLauncher.visible, appLauncher.screen?.name,
+                                   calendarPopup.visible, calendarPopup.screen?.name])
+        }
+        function focusOn(name: string): void { NiriService.allWorkspaces = [{id:1,idx:1,is_active:true,is_focused:true,output:name}] }
+        function reveal(): void { dock.revealed = true; dock.cancelHide() }
+        function state(): string {
+            const screens = Quickshell.screens.map(s => [s.name, s.width, s.height, s.devicePixelRatio])
+            return JSON.stringify({ screens, bar: [mainPanel.screen?.name ?? "", BarConfig.effectivePosition,
+                mainPanel.visible, mainPanel.width, mainPanel.height],
+                dock: [dock.screen?.name ?? "", dock.normalizedEdge, dock.visible, dock.iconCellSize, dock.barReserve],
+                edges: Quickshell.screens.map(s => [s.name, BarConfig.edgeOn(s), DockConfig.edgeOn(s)]),
+                dockArea: [dock.width, dock.height],
+                preferred: [BarConfig.placement.preferredOutput, DockConfig.placement.preferredOutput],
+                fallback: [BarConfig.placement.onFallback, DockConfig.placement.onFallback] })
+        }
+    }
+"""
+# Test-only pixels inside the actual layer surfaces, sampled from each
+# compositor output with grim. No mock ShellScreen or synthetic geometry.
+BAR_PIX = '        Rectangle { z: 10000; x: 5; y: 5; width: 14; height: 14; color: "#b00b7f" }'
+DOCK_PIX = '    Rectangle { z: 10000; anchors.centerIn: dockSurface; width: 14; height: 14; color: "#19ed53" }'
+
+
+def inject(path, marker, extra):
+    text = path.read_text()
+    assert text.count(marker) == 1, marker
+    path.write_text(text.replace(marker, marker + "\n" + extra + "\n"))
+
+
+def wait(fn, predicate, label, timeout=9):
+    end = time.monotonic() + timeout
+    value = None
+    while time.monotonic() < end:
+        value = fn()
+        if predicate(value):
+            return value
+        time.sleep(0.06)
+    raise AssertionError(f"{label}: last result {value}")
+
+
+def stop(p):
+    p.terminate()
+    try:
+        p.wait(4)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.wait()
+
+
+@unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1"
+                     and all(shutil.which(x) for x in ("sway", "swaymsg", "qs", "grim", "dbus-daemon")),
+                     "requires isolated layer-shell integration tools")
+class MonitorPlacementTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name)
+        runtime = home / "runtime"
+        runtime.mkdir(mode=0o700)
+        config = home / ".config"
+        shell = shutil.copytree(SHELL, config / "quickshell")
+        self.bar_json = shell / "bar-config.json"
+        self.bar_json.write_bytes((shell / "bar-config.default.json").read_bytes())
+        d = json.loads((shell / "dock-config.default.json").read_text())
+        d["enabled"] = True
+        (shell / "dock-config.json").write_text(json.dumps(d))
+        self.shell = str(shell / "shell.qml")
+        inject(shell / "shell.qml", "    id: rootShell\n", HOOK)
+        inject(shell / "shell.qml", "        id: mainPanel\n", BAR_PIX)
+        inject(shell / "Dock.qml", "    id: root\n", DOCK_PIX)
+        stubs = home / "bin"
+        stubs.mkdir()
+        for name in ("niri", "curl", "wpctl", "pactl", "playerctl", "bluetoothctl", "nmcli",
+                     "checkupdates", "pacman", "cliphist", "powerprofilesctl"):
+            (stubs / name).symlink_to("/bin/false")
+        self.env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(config),
+                        XDG_STATE_HOME=str(home / "state"), XDG_CACHE_HOME=str(home / "cache"),
+                        XDG_DATA_HOME=str(home / "data"), XDG_RUNTIME_DIR=str(runtime),
+                        WLR_BACKENDS="headless", WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1",
+                        WLR_HEADLESS_OUTPUTS="2", QT_QPA_PLATFORM="wayland", QT_QUICK_BACKEND="software",
+                        DBUS_SYSTEM_BUS_ADDRESS=f"unix:path={home}/no-system-bus",
+                        NO_COLOR="1", FENESTRA_NO_SHELL_UPDATE_CHECK="1",
+                        PATH=f"{stubs}:{os.environ['PATH']}")
+        for key in ("SWAYSOCK", "WAYLAND_DISPLAY", "DISPLAY", "NIRI_SOCKET", "DBUS_SESSION_BUS_ADDRESS",
+                    "QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST", "QT_SCALE_FACTOR"):
+            self.env.pop(key, None)
+        bus = home / "bus"
+        # No service directories: invoking Qt must not activate a document
+        # portal/FUSE mount or the user's desktop services during cleanup.
+        buscfg = home / "dbus.conf"
+        buscfg.write_text(f'<busconfig><type>session</type><listen>unix:path={bus}</listen>'
+                          '<policy context="default"><allow own="*"/><allow send_destination="*"/>'
+                          '<allow receive_sender="*"/></policy></busconfig>')
+        dbus = subprocess.Popen(["dbus-daemon", "--nofork", f"--config-file={buscfg}"],
+                                env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(stop, dbus)
+        wait(bus.is_socket, bool, "private bus")
+        self.env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={bus}"
+        swaycfg = home / "sway.config"
+        swaycfg.write_text("xwayland disable\n"
+                           f"output {A} mode --custom 1400x900@60Hz position 0 0 scale 1\n"
+                           f"output {B} mode --custom 1920x1080@60Hz position 1400 0 scale 1.5\n")
+        log = (home / "sway.log").open("w+")
+        self.addCleanup(log.close)
+        sway = subprocess.Popen(["sway", "-c", str(swaycfg)], env=self.env, stdout=log, stderr=log)
+        self.addCleanup(stop, sway)
+        def sockets():
+            if sway.poll() is not None:
+                self.fail((home / "sway.log").read_text()[-2000:])
+            return [next((p for p in runtime.glob(glob) if p.is_socket()), None)
+                    for glob in ("sway-ipc*.sock", "wayland-*")]
+        ipc, display = wait(sockets, all, "headless compositor")
+        self.env.update(SWAYSOCK=str(ipc), WAYLAND_DISPLAY=display.name)
+        self.shell_log = home / "shell.log"
+
+    def run_sway(self, *args):
+        p = subprocess.run(["swaymsg", "-r", *args], env=self.env, capture_output=True, timeout=4)
+        self.assertEqual(p.returncode, 0, (args, p.stderr, p.stdout))
+        return json.loads(p.stdout)
+
+    def call(self, *args, target="monitorqa"):
+        p = subprocess.run(["qs", "ipc", "-p", self.shell, "call", target, *args], env=self.env,
+                           capture_output=True, text=True, timeout=4)
+        return p.stdout.strip() if p.returncode == 0 else ""
+
+    def state(self):
+        raw = self.call("state")
+        return json.loads(raw) if raw.startswith("{") else {}
+
+    @contextlib.contextmanager
+    def shell_session(self):
+        with self.shell_log.open("w") as log:
+            proc = subprocess.Popen(["qs", "-p", self.shell], env=self.env, stdout=log, stderr=log)
+            try:
+                def startup():
+                    if proc.poll() is not None:
+                        self.fail(self.shell_log.read_text()[-4000:])
+                    return self.state()
+                wait(startup, lambda s: len(s.get("screens", [])) == 2, "shell startup")
+                yield
+            except AssertionError:
+                print(self.shell_log.read_text()[-2400:])
+                raise
+            finally:
+                stop(proc)
+
+    def pick(self, page, which, value):
+        self.call("open", page, target="controlcenter")
+        wait(lambda: self.call("press", which, value), lambda v: v == "true", f"{page} {which} {value}")
+
+    def close_settings(self):
+        if self.call("isOpen", target="controlcenter") == "true":
+            self.call("toggle", target="controlcenter")
+
+    def pigments(self, screen):
+        p = subprocess.run(["grim", "-s", "1", "-t", "ppm", "-o", screen, "-"],
+                           env=self.env, capture_output=True, timeout=5)
+        self.assertEqual(p.returncode, 0, p.stderr.decode(errors="replace"))
+        self.assertTrue(p.stdout.startswith(b"P6"))
+        return [p.stdout.count(rgb) > 16 for rgb in (BAR_MARK, DOCK_MARK)]
+
+    def test_move_hide_unplug_reconnect_and_restart(self):
+        outputs = self.run_sway("-t", "get_outputs")
+        self.assertEqual({o["name"]: o["scale"] for o in outputs if o["active"]}, {A: 1, B: 1.5})
+        with self.shell_session():
+            self.pick("bar", "target", A)
+            self.pick("bar", "option", "local")
+            self.pick("bar", "edge", "bottom")
+            self.pick("bar", "target", B)
+            self.pick("bar", "option", "local")
+            self.pick("bar", "edge", "left")
+            self.pick("dock", "target", A)
+            self.pick("dock", "option", "local")
+            self.pick("dock", "edge", "right")
+            self.call("dockSize", "48")
+            self.close_settings()
+            self.call("reveal")
+            s = wait(self.state, lambda s: s.get("bar") == [B, "left", True, 68, 720]
+                     and s.get("dock") == [A, "right", True, 48, 0], "separate physical layer surfaces")
+            self.assertEqual({n: (b, d) for n, b, d in s["edges"]}, {A: ("", "right"), B: ("left", "")})
+            wait(lambda: self.pigments(A), lambda v: v == [False, True], "only dock painted on A")
+            wait(lambda: self.pigments(B), lambda v: v == [True, False], "only bar painted on B")
+            self.call("focusOn", B)
+            self.call("openFromDock")
+            wait(lambda: json.loads(self.call("overlayScreens")), lambda s: s[:2] == [True, A], "launcher stays on clicked dock")
+            self.call("toggle", target="launcher")
+            self.call("focusOn", A)
+            self.call("calendar")
+            wait(lambda: json.loads(self.call("overlayScreens")), lambda s: s[2:] == [True, B], "calendar stays on clicked bar")
+            self.call("calendar")
+            self.pick("bar", "option", "visible")
+            self.close_settings()
+            wait(self.state, lambda s: s["bar"][2] is False and s["dock"][2], "hide only bar on B")
+            wait(lambda: self.pigments(B), lambda v: v == [False, False], "unmapped bar")
+            self.pick("bar", "option", "visible")
+            self.close_settings()
+            self.assertTrue(self.run_sway("output", B, "disable")[0]["success"])
+            wait(self.state, lambda s: len(s["screens"]) == 1 and s["bar"] == [A, "bottom", True, 1400, 52]
+                 and s["fallback"] == [True, False] and s["dock"][4] == 52, "output removal and own A profile")
+            self.call("reveal")
+            wait(lambda: self.pigments(A), lambda v: v == [True, True], "both surfaces on fallback A")
+            self.assertEqual(json.loads(self.bar_json.read_text())["preferredOutput"], B)
+            self.assertTrue(self.run_sway("output", B, "enable")[0]["success"])
+            wait(self.state, lambda s: len(s["screens"]) == 2 and s["bar"] == [B, "left", True, 68, 720]
+                 and s["fallback"] == [False, False] and s["dock"][4] == 0, "return to preferred output")
+            self.assertTrue(self.run_sway("output", A, "disable")[0]["success"])
+            wait(self.state, lambda s: s["dock"] == [B, "bottom", True, 36, 68] and s["dockArea"] == [1280, 720]
+                 and s["fallback"] == [False, True], "dock falls back without the disconnected profile")
+            self.call("reveal")
+            wait(lambda: self.pigments(B), lambda v: v == [True, True], "dock on fallback B")
+            self.assertTrue(self.run_sway("output", A, "enable")[0]["success"])
+            wait(self.state, lambda s: s["dock"] == [A, "right", True, 48, 0] and s["dockArea"] == [1400, 900],
+                 "dock restores connector and local size")
+        with self.shell_session():
+            wait(self.state, lambda s: s["bar"] == [B, "left", True, 68, 720]
+                 and s["dock"] == [A, "right", True, 48, 0], "restart")
+            self.pick("dock", "option", "local")
+            wait(self.state, lambda s: s["dock"] == [A, "bottom", True, 36, 0], "reset local settings")
+            self.pick("dock", "target", "")
+            wait(self.state, lambda s: s["preferred"][1] == "", "return to automatic placement")

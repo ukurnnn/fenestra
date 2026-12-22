@@ -8,14 +8,10 @@ import "WidgetGeometry.js" as Geometry
 PanelWindow {
     id: root
 
-    function normalizeDockEdge(v) {
-        return ["top", "left", "right", "bottom"].indexOf(v) !== -1 ? v : "bottom"
-    }
-    readonly property string dockEdge: DockConfig.enabled && DockConfig.resolvedPins.length > 0
-                                       ? normalizeDockEdge(DockConfig.position) : ""
-    readonly property int dockThickness: root.dockEdge !== "" ? Math.round(DockConfig.iconSize * 1.9) + 8 : 0
-    readonly property var reserves: Geometry.insets(width, height, BarConfig.position ?? "top",
-        BarConfig.panelThickness ?? (BarConfig.style === "full" ? 44 : 52), dockEdge, dockThickness)
+    readonly property string dockEdge: DockConfig.edgeOn(root.screen)
+    readonly property int dockThickness: dockEdge ? Math.round(DockConfig.effectiveIconSize * 1.9) + 8 : 0
+    readonly property var reserves: Geometry.insets(width, height, BarConfig.edgeOn(root.screen),
+        BarConfig.panelThickness, dockEdge, dockThickness)
     readonly property int topReserve: reserves.top
     readonly property int bottomReserve: reserves.bottom
     readonly property int leftReserve: reserves.left

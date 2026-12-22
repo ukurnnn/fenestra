@@ -22,5 +22,8 @@
     ]
   },
   "hiddenModules": [],
-  "position": "top"
+  "position": "top",
+  "preferredOutput": "",
+  "outputProfiles": {},
+  "enabled": true
 }

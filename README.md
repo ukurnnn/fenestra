@@ -107,7 +107,7 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 
 ### Dock controls
 
-Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge on the focused monitor. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching Niri windows. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
+Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge. By default the dock follows focus; [choose separate outputs and monitor profiles for the bar and dock](docs/MONITOR-PLACEMENT.md) to pin either one. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching Niri windows. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
 
 ## 📦 Install
 
@@ -212,8 +212,8 @@ Most settings live in the Control Center. They are stored as JSON in `~/.config/
 
 | File | Controls |
 |---|---|
-| `bar-config.json` | Bar style, module order & visibility, compact mode |
-| `dock-config.json` | Dock on/off, icon size, edge, pinned apps |
+| `bar-config.json` | Bar style, module order & visibility, compact mode, display and per-monitor edge/visibility |
+| `dock-config.json` | Dock on/off, icon size, edge, pins, display and per-monitor placement |
 | `widget-config.json` | Desktop widget styles, positions, scale |
 | `font-config.json` | UI font and global scale |
 | `ui-style.json` | Interface style and glass tuning |

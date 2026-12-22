@@ -11,7 +11,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: dockPage
-        groups: [[dockSwitch], [sizeCard], positionGrid, appGrid]
+        groups: [[dockSwitch], [sizeCard], positionGrid, outputChooser.targets, outputChooser.options, appGrid]
     }
     readonly property var appRows: DockConfig.availableApps || []
 
@@ -30,10 +30,10 @@ Flickable {
             id: dockSwitch
             width: parent.width
             text: I18n.t("Показывать док у края экрана", "Show dock at screen edge")
-            checked: DockConfig.enabled
+            checked: DockConfig.effectiveEnabled
             keyboardFocused: dockPage.cc?.navZone === "content" && dockPage.cc.contentFocusIndex === 0
             onToggled: DockConfig.setEnabled(checked)
-            function activate() { DockConfig.setEnabled(!DockConfig.enabled) }
+            function activate() { DockConfig.setEnabled(!DockConfig.effectiveEnabled) }
         }
 
         Text {
@@ -48,7 +48,7 @@ Flickable {
             id: sizeCard
             function activate() {
                 const sizes = [28, 36, 44]
-                DockConfig.setIconSize(sizes[(sizes.indexOf(DockConfig.iconSize) + 1) % sizes.length])
+                DockConfig.setIconSize(sizes[(sizes.indexOf(DockConfig.effectiveIconSize) + 1) % sizes.length])
             }
             width: parent.width
             height: 52
@@ -64,7 +64,7 @@ Flickable {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: DockConfig.iconSize + " px"
+                    text: DockConfig.effectiveIconSize + " px"
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -77,7 +77,7 @@ Flickable {
                     from: 24
                     to: 56
                     stepSize: 2
-                    value: DockConfig.iconSize
+                    value: DockConfig.effectiveIconSize
                     onMoved: DockConfig.setIconSize(Math.round(value))
 
                     background: Rectangle {
@@ -138,7 +138,7 @@ Flickable {
                     Layout.preferredHeight: positionGrid.tileHeight
                     width: positionGrid.tileWidth
                     height: positionGrid.tileHeight
-                    active: DockConfig.position === modelData.id
+                    active: DockConfig.effectivePosition === modelData.id
                     keyboardFocused: dockPage.cc && dockPage.cc.navZone === "content"
                                      && dockPage.cc.currentPage === "dock"
                                      && dockPage.cc.contentFocusIndex === 2 + index
@@ -148,6 +148,14 @@ Flickable {
                     onClicked: DockConfig.setPosition(modelData.id)
                 }
             }
+        }
+
+        CCOutputChooser {
+            id: outputChooser
+            width: parent.width
+            forDock: true
+            config: DockConfig
+            navigation: dockPage.gridNavigation
         }
 
         Text {
@@ -189,14 +197,12 @@ Flickable {
                         const target = DockConfig.canonicalPin(modelData.id)
                         DockConfig.togglePin(modelData.id)
                         const next = dockPage.appRows.findIndex(app => DockConfig.canonicalPin(app.id) === target)
-                        if (next >= 0) dockPage.cc.contentFocusIndex = 2 + positionGrid.count + next
+                        if (next >= 0) dockPage.cc.contentFocusIndex = 2 + positionGrid.count + outputChooser.targets.count + outputChooser.options.count + next
                     }
                     required property var modelData
                     required property int index
                     property bool pinned: DockConfig.isPinned(modelData.id)
-                    property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content"
-                                             && dockPage.cc.currentPage === "dock"
-                                             && dockPage.cc.contentFocusIndex === 2 + positionGrid.count + index
+                    property bool kbdFocused: dockPage.gridNavigation.isFocused(appGrid, index)
                     property string iconName: String(modelData.icon || "")
                     property string iconSource: {
                         if (iconName === "") return ""

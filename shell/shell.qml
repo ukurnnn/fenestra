@@ -12,6 +12,12 @@ ShellRoot {
 
     Component.onCompleted: Dependencies.reportMissing()
 
+    // Mouse-invoked overlays belong to their actual layer surface, not the
+    // last keyboard-focused monitor. Keyboard-only opens keep following focus.
+    function invocationScreen(name) {
+        return (name ? Quickshell.screens.find(s => s.name === name) : null) ?? NiriService.focusedScreen
+    }
+
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string lockScreenPath: (repoDir.charAt(repoDir.length - 1) === "/" ? repoDir : repoDir + "/") + "LockScreen.qml"
 
@@ -37,7 +43,7 @@ ShellRoot {
     IpcHandler {
         target: "controlcenter"
         function toggle(): void { controlCenter.visible = !controlCenter.visible }
-        function open(page: string): void { controlCenter.openPage(page) }
+        function open(page: string): void { controlCenter.openFrom(null, page) }
         function search(query: string): void { controlCenter.openSearch(query) }
         function isOpen(): bool { return controlCenter.visible }
         function current(): string { return controlCenter.currentPage }
@@ -145,11 +151,13 @@ ShellRoot {
 
     PanelWindow {
         id: mainPanel
+        screen: BarConfig.placement.screen
+        visible: !!BarConfig.placement.screen && !BarConfig.placement.remapping && BarConfig.effectiveEnabled
         anchors {
-            top: BarConfig.position !== "bottom"
-            bottom: BarConfig.position !== "top"
-            left: BarConfig.position !== "right"
-            right: BarConfig.position !== "left"
+            top: BarConfig.effectivePosition !== "bottom"
+            bottom: BarConfig.effectivePosition !== "top"
+            left: BarConfig.effectivePosition !== "right"
+            right: BarConfig.effectivePosition !== "left"
         }
         implicitWidth: BarConfig.vertical ? BarConfig.panelThickness : 0
         implicitHeight: BarConfig.vertical ? 0 : BarConfig.panelThickness
@@ -377,7 +385,7 @@ ShellRoot {
             function onStyleChanged() { mainPanel.applyBarLayout() }
             function onModuleOrderChanged() { mainPanel.applyBarLayout() }
             function onHiddenModulesChanged() { mainPanel.applyBarLayout() }
-            function onPositionChanged() {
+            function onEffectivePositionChanged() {
                 audioPopup.visible = false
                 networkPopup.visible = false
                 playerPopup.visible = false
@@ -404,12 +412,12 @@ ShellRoot {
                     switch (module) {
                     case "window": overviewLoader.toggle(); break
                     case "clock": if (alternate) weatherPopup.visible = !weatherPopup.visible
-                                  else calendarPopup.visible = !calendarPopup.visible; break
+                                  else calendarPopup.toggleFromBar(); break
                     case "mpris": if (alternate && mprisContent.player?.canTogglePlaying) mprisContent.player.togglePlaying()
                                   else playerPopup.visible = !playerPopup.visible; break
                     case "volume": audioPopup.visible = !audioPopup.visible; break
                     case "sysmon": sysPopup.visible = !sysPopup.visible; break
-                    case "updates": controlCenter.openPage("updates"); break
+                    case "updates": controlCenter.openFrom(mainPanel.screen, "updates"); break
                     case "layout": NiriService.nextLayout(); break
                     case "network": networkPopup.visible = !networkPopup.visible; break
                     case "power": if (alternate) powerButton.cycleProfile()
@@ -426,7 +434,7 @@ ShellRoot {
 
         EdgeNotchSurface {
             id: overflowBackground
-            attachedEdge: BarConfig.position
+            attachedEdge: BarConfig.effectivePosition
             anchors.left: parent.left
             anchors.right: parent.right
             y: attachedEdge === "bottom" ? parent.height - height : 0
@@ -536,7 +544,7 @@ ShellRoot {
                                 + 2 * (edgePad + Math.max(dynamicLeftRow.implicitWidth,
                                                           dynamicRightRow.implicitWidth))
                               : 0
-            attachedEdge: BarConfig.position
+            attachedEdge: BarConfig.effectivePosition
             // Keep the Row measurable even if every optional module is hidden.
             visible: !BarConfig.vertical && !mainPanel.horizontalOverflow && (active || (hasContent && dropShift > -(height + 11)))
             z: -1
@@ -572,7 +580,7 @@ ShellRoot {
                     active: BarConfig.style === "dynamic"
                     updatesModuleShown: ["left", "center", "right"].some(
                         section => BarConfig.visibleOrder(section).includes("updates"))
-                    onOpenPageRequested: page => controlCenter.openPage(page)
+                    onOpenPageRequested: page => controlCenter.openFrom(mainPanel.screen, page)
                     onStopRecordingRequested: ScreenshotService.stopRecording()
                 }
             }
@@ -766,7 +774,7 @@ ShellRoot {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onClicked: (mouse) => {
                                 if (mouse.button === Qt.LeftButton) {
-                                    calendarPopup.visible = !calendarPopup.visible
+                                    calendarPopup.toggleFromBar()
                                 } else if (mouse.button === Qt.RightButton) {
                                     clock.precision = clock.precision === SystemClock.Seconds
                                                       ? SystemClock.Minutes
@@ -1049,7 +1057,7 @@ ShellRoot {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: controlCenter.openPage("updates")
+                onClicked: controlCenter.openFrom(mainPanel.screen, "updates")
             }
         }
 
@@ -1107,15 +1115,16 @@ ShellRoot {
     // Apply this to all entry points, including notifications and in-shell clicks.
     AppLauncher {
         id: appLauncher
-        screen: NiriService.focusedScreen
+        property string invokedOutput: ""
+        screen: rootShell.invocationScreen(invokedOutput)
         extensionService: ExtensionService
         settingsPages: controlCenter.pages
         settingsIndex: controlCenter.searchIndex
-        onSettingsRequested: page => controlCenter.openPage(page)
+        onSettingsRequested: page => controlCenter.openFrom(appLauncher.screen, page)
         onVisibleChanged: if (visible) {
             controlCenter.visible = false
             overviewLoader.close()
-        }
+        } else invokedOutput = ""
     }
 
     Loader {
@@ -1147,7 +1156,10 @@ ShellRoot {
     Dock {
         id: dock
         statusBarPanel: mainPanel
-        onLauncherRequested: appLauncher.visible = !appLauncher.visible
+        onLauncherRequested: {
+            if (!appLauncher.visible) appLauncher.invokedOutput = dock.screen?.name ?? ""
+            appLauncher.visible = !appLauncher.visible
+        }
     }
 
     ClockPanel { id: clockPanel }
@@ -1161,13 +1173,19 @@ ShellRoot {
 
     CalendarPopup {
         id: calendarPopup
-        screen: NiriService.focusedScreen
+        property string invokedOutput: ""
+        function toggleFromBar() {
+            if (!visible) invokedOutput = mainPanel.screen?.name ?? ""
+            visible = !visible
+        }
+        screen: rootShell.invocationScreen(invokedOutput)
+        onVisibleChanged: if (!visible) invokedOutput = ""
         weatherModule: weatherModule
     }
 
     WeatherPopup {
         id: weatherPopup
-        screen: NiriService.focusedScreen
+        screen: mainPanel.screen ?? NiriService.focusedScreen
         weatherModule: weatherModule
     }
 
@@ -1224,11 +1242,18 @@ ShellRoot {
 
     ControlCenter {
         id: controlCenter
-        screen: NiriService.focusedScreen
+        readonly property var clockWidgetScreen: clockPanel.screen
+        readonly property var statsWidgetScreen: statsPanel.screen
+        property string invokedOutput: ""
+        function openFrom(output, page) {
+            invokedOutput = output?.name ?? ""
+            if (!openPage(page)) invokedOutput = ""
+        }
+        screen: rootShell.invocationScreen(invokedOutput)
         onVisibleChanged: if (visible) {
             appLauncher.visible = false
             overviewLoader.close()
-        }
+        } else invokedOutput = ""
         panelWindow: mainPanel
         appLauncher: appLauncher
         clipboardMenu: clipboardMenu

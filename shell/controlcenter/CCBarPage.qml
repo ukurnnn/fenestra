@@ -9,7 +9,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageBar
-        groups: [styleGrid, positionGrid, workspaceGrid, actionsGrid]
+        groups: [styleGrid, positionGrid, workspaceGrid, outputChooser.targets, outputChooser.options, actionsGrid]
     }
                             anchors.fill: parent
                             clip: true
@@ -100,7 +100,7 @@ Flickable {
                                             sizeScale: FontConfig.scale
                                         }
                                         text: modelData.label
-                                        active: BarConfig.position === modelData.id
+                                        active: BarConfig.effectivePosition === modelData.id
                                         keyboardFocused: pageBar.gridNavigation.isFocused(positionGrid, index)
                                         onClicked: BarConfig.setPosition(modelData.id)
                                     }
@@ -137,6 +137,13 @@ Flickable {
                                         keyboardFocused: pageBar.gridNavigation.isFocused(workspaceGrid, index)
                                         onClicked: BarConfig.setWorkspaceStyle(modelData.id)
                                     }
+                                }
+
+                                CCOutputChooser {
+                                    id: outputChooser
+                                    width: parent.width
+                                    config: BarConfig
+                                    navigation: pageBar.gridNavigation
                                 }
 
                                 Text {

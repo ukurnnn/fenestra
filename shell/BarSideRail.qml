@@ -215,7 +215,7 @@ Item {
     // The viewport excludes both concave caps; no text/hit area is rotated.
     EdgeNotchSurface {
         id: sideNotch
-        attachedEdge: BarConfig.position
+        attachedEdge: BarConfig.effectivePosition
         readonly property real endInset: notchFlare + 6
         width: Math.max(1, rail.width - 6)
         height: Math.min(rail.height, rail.groupsHeight + 2 * endInset)
