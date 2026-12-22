@@ -55,18 +55,19 @@ QtObject {
         // No idle polling. This is called as a surface opens, not on every keystroke.
         if (!loaded || Date.now() - lastCheck > 5000) refresh()
     }
-    function refresh() { request(["list"]) }
+    function refresh() { return request(["list"]) }
     function setEnabled(ident, digest, on) {
         const entry = entries.find(e => e.id === ident && e.digest === digest && !e.error)
-        if (!entry || entry.enabled === on) return
-        request(on ? ["enable", entry.id, entry.digest] : ["disable", entry.id])
+        if (!entry || entry.enabled === on) return false
+        return request(on ? ["enable", entry.id, entry.digest] : ["disable", entry.id])
     }
     function request(args) {
-        if (disabled || busy || probe.running) return
+        if (disabled || busy || probe.running) return false
         busy = true
         probe.command = ["/usr/bin/env", "python3", "-I", "-B", "-S", helper].concat(args)
         probe.running = true
         watchdog.restart()
+        return true
     }
     function message(code) {
         switch (code) {

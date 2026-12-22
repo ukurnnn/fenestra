@@ -16,11 +16,11 @@ HOOK = """
             const nav = controlCenter.activePage?.gridNavigation
             for (let i=1;i<(nav?.count || 0);i++) {
                 const card = nav.itemAt(i)
-                if (card && card.modelData.id === id) { card.activate(); return true }
+                if (card && card.modelData.id === id) return card.activate() === true
             }
             return false
         }
-        function rescan(): void { ExtensionService.refresh() }
+        function rescan(): bool { return ExtensionService.refresh() }
         function find(root, name) {
             if (!root || root.objectName === name) return root
             for (const child of (root.children || [])) {
@@ -90,7 +90,12 @@ class ExtensionWidgetTests(unittest.TestCase):
             suite.call("open", page, target="controlcenter")
             display.until(lambda: suite.call("pageReady", page), lambda s: s == "true", page + " ready")
         def toggle():
-            self.assertEqual(call("activate", "reading.shelf"), "true")
+            # Opening the manager can trigger a real asynchronous manifest re-scan.
+            # A disabled button must not report a successful grant/revoke action.
+            display.until(lambda: call("activate", "reading.shelf"), lambda s: s == "true",
+                          "enabled extension control accepted the action", timeout=9)
+        def rescan():
+            display.until(lambda: call("rescan"), lambda s: s == "true", "manifest rescan accepted", timeout=9)
         def rendered(s):
             return (s["shown"] and s["widgets"] == 5 and len(s["left"]) == len(s["right"]) == 1
                     and min(s["left"][0][3:5] + s["right"][0][3:5]) > 0 and s["right"][0][2].endswith("%"))
@@ -119,14 +124,14 @@ class ExtensionWidgetTests(unittest.TestCase):
             toggle()
             wait(rendered, "re-enable")
             local.write_text(source + "\n")  # Changed bytes invalidate the exact reviewed manifest.
-            call("rescan")
+            rescan()
             wait(lambda s: s["mode"] == "changed" and not s["shown"] and not s["widgets"], "stale digest revokes")
             toggle()
             wait(rendered, "re-approve after review")
         with suite.shell_session():
             wait(rendered, "approved desktop widgets restore on startup without opening settings")
             local.unlink()
-            call("rescan")
+            rescan()
             wait(lambda s: s["mode"] == "missing" and not s["widgets"] and not s["shown"], "file removal")
         log = suite.log.read_text()
         self.assertNotRegex(log, r"ExtensionWidget(?:Panel|Card|Shelf)\.qml:\d+:\d+: (TypeError|ReferenceError)")

@@ -82,8 +82,8 @@ Flickable {
 
                 // Shared mouse, keyboard and accessibility activation path.
                 function activate() {
-                    if (toggle.visible && toggle.enabled)
-                        ExtensionService.setEnabled(modelData.id, modelData.digest, !modelData.enabled)
+                    if (!toggle.visible || !toggle.enabled) return false
+                    return ExtensionService.setEnabled(modelData.id, modelData.digest, !modelData.enabled)
                 }
                 Column {
                     id: details
