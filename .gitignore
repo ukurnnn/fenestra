@@ -18,6 +18,8 @@ matugen-colors.json
 bar-config.json
 color-presets.json
 notification-config.json
+shell/profile-rules.json
+shell/automation.json
 screenshot-config.json
 weather.json
 ui-style.json
