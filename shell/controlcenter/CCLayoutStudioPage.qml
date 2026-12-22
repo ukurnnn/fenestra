@@ -42,6 +42,22 @@ Flickable {
     contentWidth: width
     contentHeight: body.implicitHeight
 
+    // Home returns to the monitor map when it and the first focused button
+    // both fit; on a short output leave the whole active button reachable.
+    function showMapAtStart() {
+        if (!cc || !gridNavigation.focused || cc.contentFocusIndex !== 0) return
+        const first = gridNavigation.itemAt(0)
+        if (!first) return
+        const bottom = contentItem.mapFromItem(first, 0, first.height).y
+        contentY = Math.max(0, Math.min(Math.max(0, contentHeight-height), bottom-height+4))
+    }
+    Connections {
+        target: studio.cc
+        function onContentFocusIndexChanged() {
+            if (studio.cc.contentFocusIndex === 0) Qt.callLater(studio.showMapAtStart)
+        }
+    }
+
     function sameOutput(a, b) { return !!a && !!b && a.name === b.name }
     function onOff(v) { return v ? I18n.t("Вкл.", "On") : I18n.t("Выкл.", "Off") }
     function where(s) { return s?.name || "—" }
@@ -100,7 +116,9 @@ Flickable {
         tileDelegate: CCTile {
             required property var modelData
             required property int index
-            Layout.preferredWidth: actions.tileWidth
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: Math.floor(actions.tileWidth)
+            Layout.fillWidth: true
             Layout.preferredHeight: actions.tileHeight
             text: modelData.label
             subtext: modelData.detail ?? ""
