@@ -1249,6 +1249,7 @@ ShellRoot {
 
     ThemeMenu {
         id: themeMenu
+        paletteName: controlCenter.colorPresetById(controlCenter.activeColorPreset)?.name ?? ""
         screen: CompositorService.focusedScreen
     }
 
@@ -1337,6 +1338,7 @@ ShellRoot {
                 return
             }
             osd.showOsd({
+                kind: "brightness",
                 icon: BrightnessService.percent >= 67 ? "󰃠" : (BrightnessService.percent >= 34 ? "󰃟" : "󰃞"),
                 label: I18n.t("Яркость: ", "Brightness: ") + BrightnessService.percent + "%",
                 value: BrightnessService.percent
@@ -1348,6 +1350,7 @@ ShellRoot {
         target: CompositorService
         function onLayoutSwitched() {
             osd.showOsd({
+                kind: "layout",
                 icon: "󰌌",
                 label: I18n.t("Раскладка: ", "Layout: ") + CompositorService.layoutLabel,
                 value: -1

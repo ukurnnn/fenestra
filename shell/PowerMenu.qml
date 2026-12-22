@@ -18,13 +18,22 @@ BarPopupWindow {
     IpcHandler { target: "powermenu"; function toggle(): void { root.togglePanel() } }
 
     readonly property var actions: [
-        { icon: "󰌾", label: I18n.t("Заблокировать", "Lock"), cmd: ["qs", "ipc", "call", "lock", "lock"], dangerous: false },
-        { icon: "󰍃", label: I18n.t("Выйти", "Sign out"), cmd: CompositorService.logoutCommand, dangerous: true },
-        { icon: "󰒲", label: I18n.t("Сон", "Sleep"), cmd: ["systemctl", "suspend"], dangerous: true },
-        { icon: "󰜉", label: I18n.t("Перезагрузка", "Restart"), cmd: ["systemctl", "reboot"], dangerous: true },
-        { icon: "󰐥", label: I18n.t("Выключение", "Shut down"), cmd: ["systemctl", "poweroff"], dangerous: true }
+        { kind: "lock", label: I18n.t("Заблокировать", "Lock screen"), detail: I18n.t("Оставить приложения открытыми", "Leave apps running"), cmd: ["qs", "ipc", "call", "lock", "lock"], dangerous: false },
+        { kind: "logout", label: I18n.t("Выйти", "Sign out"), detail: I18n.t("Завершить сеанс", "End this session"), cmd: CompositorService.logoutCommand, dangerous: true },
+        { kind: "sleep", label: I18n.t("Сон", "Sleep"), detail: I18n.t("Сохранить сеанс в памяти", "Keep session in memory"), cmd: ["systemctl", "suspend"], dangerous: true },
+        { kind: "restart", label: I18n.t("Перезагрузка", "Restart"), detail: I18n.t("Загрузить систему заново", "Reboot the system"), cmd: ["systemctl", "reboot"], dangerous: true },
+        { kind: "off", label: I18n.t("Выключение", "Shut down"), detail: I18n.t("Отключить питание", "Power off the computer"), cmd: ["systemctl", "poweroff"], dangerous: true }
     ]
     property int holdDuration: 900
+    readonly property color profileFill: Qt.tint(Theme.bg, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, Theme.materialLight ? .11 : .15))
+    function profileHint() {
+        switch (PowerProfileService.current) {
+        case "power-saver": return I18n.t("Меньше расход энергии и нагрев.", "Uses less energy and produces less heat.")
+        case "balanced": return I18n.t("Баланс скорости и расхода энергии.", "Balances speed and energy use.")
+        case "performance": return I18n.t("Скорость важнее экономии энергии.", "Prioritizes speed over energy savings.")
+        default: return ""
+        }
+    }
 
     function runAction(cmd) {
         if (!root.visible || root.closing || !cmd || !cmd.length) return
@@ -43,7 +52,8 @@ BarPopupWindow {
     BarPopupSurface {
         id: panel
         host: root
-        preferredWidth: 380
+        preferredWidth: 448
+        readingSurface: true
         preferredHeight: body.implicitHeight + 2 * Theme.popupInset
 
         MouseArea { anchors.fill: parent }
@@ -70,53 +80,82 @@ BarPopupWindow {
                 spacing: 12
                 Keys.onEscapePressed: event => { root.dismiss(); event.accepted = true }
 
-                // Header
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { text: "󰐥"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
-                    ColumnLayout {
-                        Layout.fillWidth: true; spacing: 0
-                        Text { text: I18n.t("Питание", "Power"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale); font.bold: true }
-                        Text { text: PowerProfileService.available ? (PowerProfileService.labelFor(PowerProfileService.current) + " • " + PowerProfileService.backendLabel()) : I18n.t("Профили недоступны", "Profiles unavailable"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight; Layout.fillWidth: true }
+                    Text {
+                        Layout.fillWidth: true; text: I18n.t("Питание и сеанс", "Power & session")
+                        color: Theme.fg; font.family: FontConfig.family
+                        font.pixelSize: Math.round(21 * FontConfig.scale); font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
                     }
                     MenuParts.PopupAction {
                         id: closeButton
-                        text: "×"
-                        accessibleLabel: I18n.t("Закрыть", "Close")
-                        font.pixelSize: Math.round(19 * FontConfig.scale)
-                        hoverInk: Theme.red
+                        text: "×"; accessibleLabel: I18n.t("Закрыть", "Close")
+                        font.pixelSize: Math.round(19 * FontConfig.scale); hoverInk: Theme.red
                         onClicked: root.dismiss()
                         onActiveFocusChanged: scroll.showItem(this)
                     }
                 }
 
-                // Power profile slider
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: profileCol.implicitHeight + 20
-                    radius: 14
-                    color: Theme.glassPanelSoft
-                    border.color: Theme.glassBorder; border.width: 1
-
+                    implicitHeight: profileCol.implicitHeight + 24
+                    radius: Theme.tileRadius; color: root.profileFill
                     ColumnLayout {
                         id: profileCol
-                        anchors.fill: parent; anchors.margins: 10; spacing: 10
-
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 5
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { text: I18n.t("Профиль питания", "Power profile"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); font.bold: true }
-                            Item { Layout.fillWidth: true }
                             Text {
-                                visible: PowerProfileService.busy
-                                text: "…"
-                                color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
+                                Layout.fillWidth: true; text: I18n.t("Профиль питания", "Power profile")
+                                color: Theme.readableInk(Theme.fgMuted, root.profileFill); font.family: FontConfig.family
+                                font.pixelSize: Math.round(11 * FontConfig.scale); font.weight: Font.Medium
+                            }
+                            Text {
+                                visible: PowerProfileService.available
+                                text: PowerProfileService.busy ? I18n.t("Смена профиля…", "Switching…") : PowerProfileService.backendLabel()
+                                color: Theme.readableInk(Theme.fgMuted, root.profileFill); font.family: FontConfig.family
+                                font.pixelSize: Math.round(10 * FontConfig.scale)
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 10
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 3
+                                Text {
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    text: PowerProfileService.available && PowerProfileService.current
+                                          ? PowerProfileService.labelFor(PowerProfileService.current)
+                                          : I18n.t("Профиль не определён", "No active profile")
+                                    color: Theme.readableInk(Theme.fg, root.profileFill); font.family: FontConfig.family
+                                    font.pixelSize: Math.round(20 * FontConfig.scale); font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                                    visible: PowerProfileService.available && !!text; text: root.profileHint()
+                                    color: Theme.readableInk(Theme.fgMuted, root.profileFill); font.family: FontConfig.family
+                                    font.pixelSize: Math.round(11 * FontConfig.scale)
+                                }
+                            }
+                            Rectangle {
+                                visible: PowerProfileService.available && ["power-saver", "balanced", "performance"].includes(PowerProfileService.current)
+                                Layout.preferredWidth: Math.round(41 * Theme.popupWidthScale); Layout.preferredHeight: Layout.preferredWidth
+                                radius: Math.round(width * .32); color: Theme.paletteAccent
+                                MenuParts.SessionGlyph {
+                                    anchors.centerIn: parent; width: parent.width * .58; height: width
+                                    kind: PowerProfileService.current; ink: Theme.readableInk(Theme.bg, Theme.paletteAccent)
+                                }
+                                Accessible.ignored: true
+                            }
                         }
 
                         // Segmented slider
                         Item {
                             id: profileSlider
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Math.round(48 * Theme.popupWidthScale)
+                            Layout.topMargin: 4
+                            Layout.preferredHeight: Math.round(40 * FontConfig.scale)
                             visible: PowerProfileService.available
                             opacity: PowerProfileService.busy ? 0.7 : 1
 
@@ -157,6 +196,7 @@ BarPopupWindow {
                             Row {
                                 anchors.fill: parent
                                 Repeater {
+                                    id: profileOptions
                                     model: profileSlider.profiles
                                     delegate: Item {
                                         id: profileOption
@@ -184,12 +224,17 @@ BarPopupWindow {
                                             border.width: profileOption.activeFocus ? Theme.focusWidth : 0
                                             border.color: profileOption.active ? Theme.accentInk : Theme.fg
                                         }
-                                        Column {
-                                            anchors.centerIn: parent
-                                            width: Math.max(1, parent.width - 6)
-                                            spacing: 1
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: PowerProfileService.iconFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: PowerProfileService.labelFor(profileOption.modelData); color: profileOption.active ? Theme.accentInk : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
+                                        Text {
+                                            anchors.fill: parent; anchors.margins: 4
+                                            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                            text: profileOption.width >= 106 * FontConfig.scale ? PowerProfileService.labelFor(profileOption.modelData)
+                                                : profileOption.modelData === "power-saver" ? I18n.t("Эко", "Saver")
+                                                : profileOption.modelData === "balanced" ? I18n.t("Баланс", "Balanced")
+                                                : profileOption.modelData === "performance" ? I18n.t("Макс.", "Max.") : PowerProfileService.labelFor(profileOption.modelData)
+                                            color: profileOption.active ? Theme.readableInk(Theme.accentInk, sliderThumb.color) : Theme.fg
+                                            font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
+                                            font.weight: profileOption.active ? Font.DemiBold : Font.Normal
+                                            elide: Text.ElideRight
                                         }
                                         MouseArea {
                                             anchors.fill: parent
@@ -204,7 +249,7 @@ BarPopupWindow {
                         Text {
                             Layout.fillWidth: true
                             visible: !PowerProfileService.available
-                            text: PowerProfileService.statusMessage || I18n.t("Недоступно", "Unavailable")
+                            text: PowerProfileService.statusMessage || I18n.t("Сменить профиль нельзя, но действия с сеансом доступны.", "Profile controls are unavailable. Session actions still work.")
                             color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap
                         }
 
@@ -221,11 +266,11 @@ BarPopupWindow {
                 // Power actions at bottom
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 2
-                    Text { text: I18n.t("Действия", "Actions"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale); font.bold: true }
+                    Text { text: I18n.t("Действия с сеансом", "Session actions"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale); font.bold: true }
                     Text {
                         Layout.fillWidth: true
-                        text: I18n.t("Для действий, кроме блокировки, удерживайте кнопку или пробел.",
-                                    "Hold the button or Space for session and power actions.")
+                        text: I18n.t("Для подтверждения удерживайте кнопку или пробел 0,9 с. Блокировка срабатывает сразу.",
+                                    "Hold a button or Space for 0.9 s to confirm. Lock screen is immediate.")
                         color: Theme.fgMuted; wrapMode: Text.Wrap
                         font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
                     }
@@ -233,21 +278,15 @@ BarPopupWindow {
 
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10
+                    Layout.preferredHeight: tiles.implicitHeight
 
                     GridLayout {
                         id: tiles
                         anchors.top: parent.top
                         width: parent.width
-                        readonly property int tileW: Math.round(100 * Theme.popupWidthScale)
-                        readonly property int tileH: Math.round(76 * Theme.popupWidthScale)
-                        readonly property int gap: 10
-                        readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
-                        readonly property int tileRows: Math.ceil(rep.count / cols)
-                        columns: cols
-                        columnSpacing: gap
-                        rowSpacing: gap
-
+                        readonly property int gap: 7
+                        readonly property int cols: width >= 374 * Theme.popupWidthScale ? 2 : 1
+                        columns: cols; columnSpacing: gap; rowSpacing: gap
                         Repeater {
                             id: rep
                             model: root.actions
@@ -256,15 +295,17 @@ BarPopupWindow {
                                 required property var modelData
                                 enabled: modelData.cmd.length > 0
                                 opacity: enabled ? 1 : 0.5
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: tiles.tileH
+                                Layout.fillWidth: true; Layout.preferredWidth: 1
+                                Layout.columnSpan: modelData.kind === "lock" ? tiles.cols : 1
+                                Layout.preferredHeight: Math.max(Math.round(53 * FontConfig.scale), tileBody.implicitHeight + 18)
                                 radius: Theme.tileRadius
-                                color: holdArea.containsMouse ? Theme.emphasis(false, false, holdArea.containsMouse) : Theme.chipFill
+                                readonly property color actionInk: modelData.kind === "off" ? Theme.red : modelData.kind === "lock" ? Theme.accent : Theme.fgMuted
+                                color: holdArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                 property bool keyHeld: false
                                 activeFocusOnTab: true
                                 Accessible.role: Accessible.Button
                                 Accessible.name: modelData.label
-                                Accessible.description: modelData.dangerous ? I18n.t("Удерживайте пробел для подтверждения", "Hold Space to confirm") : ""
+                                Accessible.description: modelData.detail + (modelData.dangerous ? ". " + I18n.t("Удерживайте пробел для подтверждения", "Hold Space to confirm") : "")
                                 Accessible.onPressAction: {
                                     if (!enabled || !root.visible || root.closing) return
                                     if (modelData.dangerous) forceActiveFocus(Qt.TabFocusReason)
@@ -302,24 +343,30 @@ BarPopupWindow {
                                     color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.32)
                                 }
 
-                                Column {
-                                    anchors.centerIn: parent
-                                    width: parent.width - 12
-                                    spacing: 6
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: powerTile.modelData.icon
-                                        color: holdArea.containsMouse ? Theme.tileInk(false, true, false, powerTile.color) : (powerTile.modelData.dangerous ? Theme.red : Theme.accent)
-                                        font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
-                                    Text {
-                                        width: parent.width
-                                        text: powerTile.modelData.dangerous && holdTimer.running ? Math.round(holdArea.holdProgress * 100) + "%" : powerTile.modelData.label
-                                        color: Theme.tileInk(false, holdArea.containsMouse, true, powerTile.color)
-                                        font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
-                                        wrapMode: Text.Wrap
-                                        maximumLineCount: 2
-                                        elide: Text.ElideRight
-                                        horizontalAlignment: Text.AlignHCenter
+                                RowLayout {
+                                    id: tileBody
+                                    anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                    anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
+                                    MenuParts.SessionGlyph {
+                                        kind: powerTile.modelData.kind
+                                        ink: Theme.glassEnabled ? Theme.tileInk(false, false, false, powerTile.color) : Theme.readableInk(powerTile.actionInk, powerTile.color)
+                                        Layout.preferredWidth: Math.round(21 * FontConfig.scale)
+                                        Layout.preferredHeight: Layout.preferredWidth
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true; spacing: 2
+                                        Text {
+                                            Layout.fillWidth: true; text: powerTile.modelData.label; wrapMode: Text.Wrap
+                                            color: Theme.tileInk(false, holdArea.containsMouse, false, powerTile.color)
+                                            font.family: FontConfig.family; font.pixelSize: Math.round(13 * FontConfig.scale); font.weight: Font.DemiBold
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true; wrapMode: Text.Wrap
+                                            text: !powerTile.enabled ? I18n.t("Недоступно в этом сеансе", "Unavailable in this session")
+                                                  : holdTimer.running ? Math.round(100 * holdArea.holdProgress) + "%" : powerTile.modelData.detail
+                                            color: Theme.tileInk(false, holdArea.containsMouse, true, powerTile.color)
+                                            font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
+                                        }
                                     }
                                 }
 

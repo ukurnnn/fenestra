@@ -19,6 +19,48 @@ PopupPanel {
     property var items: []
     property string searchText: ""
     property var filteredItems: []
+    property bool pinnedOnly: false
+    property bool toolsOpen: false
+    readonly property int pinCount: items.reduce((n, it) => n + (it.pinned && !it.hidden ? 1 : 0), 0)
+
+    // Only the display-safe, metadata-only result of the helper is used here.
+    // In particular, never infer a concealed entry's format from its contents.
+    function contentKind(row) {
+        if (row.hidden) return "hidden"
+        if (row.kind === "image" || row.kind === "binary") return row.kind
+        return /^https?:\/\/[^\s]+$/i.test(row.text.trim()) ? "link" : "text"
+    }
+    function kindLabel(kind) {
+        if (kind === "hidden") return I18n.t("Содержимое скрыто", "Concealed entry")
+        if (kind === "image") return I18n.t("Изображение", "Image")
+        if (kind === "binary") return I18n.t("Двоичные данные", "Binary data")
+        if (kind === "link") return I18n.t("Ссылка", "Link")
+        return I18n.t("Текст", "Text")
+    }
+    function shownTitle(row, kind) {
+        if (kind === "hidden" || kind === "image" || kind === "binary") return kindLabel(kind)
+        const text = row.text.replace(/\s+/g, " ").trim()
+        return text ? text.substring(0, 180) : kindLabel(kind)
+    }
+    function shownDetail(row, kind) {
+        if (kind === "hidden") return I18n.t("Копирование с подтверждением", "Confirm before copying")
+        const parts = []
+        if (row.pinned) parts.push(I18n.t("Закреплено", "Pinned"))
+        if (kind === "image") {
+            if (row.format) parts.push(row.format)
+            if (row.dimensions) parts.push(row.dimensions)
+        } else if (kind === "binary") {
+            if (row.text) parts.push(row.text)
+        } else parts.push(kindLabel(kind))
+        return parts.join("  ·  ")
+    }
+    function showPinned(value) {
+        pinnedOnly = value
+        pending = ""
+        resetPreview()
+        filterItems(searchText)
+        focusSearch()
+    }
 
     IpcHandler {
         target: "clipboard"
@@ -81,7 +123,9 @@ PopupPanel {
     }
 
     function filterItems(query) {
-        filteredItems = Clipboard.matches(items, query)
+        const source = items.filter(row => (!pinnedOnly || (row.pinned && !row.hidden)) &&
+            (!row.hidden || !String(query || "").trim()))
+        filteredItems = Clipboard.matches(source, query)
         selected = filteredItems.length ? 0 : -1
         itemsList.contentY = 0
         if (sheet.shortForm) sheet.contentY = 0
@@ -139,10 +183,13 @@ PopupPanel {
     function goBack() {
         if (pending) { pending = ""; focusSearch() }
         else if (imageId) { resetPreview(); focusSearch() }
+        else if (toolsOpen) { toolsOpen = false; focusSearch() }
         else dismiss()
     }
     function resetSession() {
         sessionSerial++
+        pinnedOnly = false
+        toolsOpen = false
         refreshWhenIdle = false
         sheet.contentY = 0
         pending = ""
@@ -167,19 +214,31 @@ PopupPanel {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
 
-        width: Math.max(0, Math.min(600, parent.width - 16))
-        height: Math.max(1, Math.min(420 * Theme.popupWidthScale, parent.height - 24))
+        width: Math.max(0, Math.min(572 * Theme.popupWidthScale, parent.width - 16))
+        // Fit a short history without making the drawer jump while typing.
+        // Count all available entries, not just the current search results.
+        readonly property real naturalHeight: Math.max(324, 186 + 55 * Math.min(root.items.length, 5)
+            + (root.toolsOpen || root.pending ? 36 : 0) + (root.imageId ? 60 : 0))
+        height: Math.max(1, Math.min(naturalHeight * Theme.popupWidthScale, 450 * Theme.popupWidthScale, parent.height - 24))
         anchors.bottomMargin: 12
         radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
+        readingSurface: true
         animateColor: true
         opacity: root.revealProgress
         scale: root.popupScale
         transformOrigin: Item.Bottom
 
+        // Keep clipboard text legible over patterned windows without covering the glass rim.
+        Rectangle {
+            visible: Theme.glassEnabled; enabled: false
+            anchors.fill: parent; anchors.margins: 1
+            radius: Math.max(0, clipboardBox.effectiveRadius - 1)
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .35)
+        }
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         // Below the normal dialog height the header, especially a translated
@@ -212,17 +271,43 @@ PopupPanel {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 8
-                    Text {
-                        text: "󰅇"; color: Theme.accent; font.family: FontConfig.family
-                        font.pixelSize: Math.round(18 * FontConfig.scale)
+                    spacing: 10
+                    Rectangle {
+                        implicitWidth: 36 * Theme.popupWidthScale; implicitHeight: implicitWidth
+                        radius: width / 3
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, .15)
+                        Text {
+                            anchors.centerIn: parent; text: "󰅇"; color: Theme.accent
+                            font.family: FontConfig.family; font.pixelSize: Math.round(18 * FontConfig.scale)
+                        }
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        text: I18n.t("Буфер обмена", "Clipboard")
-                        color: Theme.fg; font.family: FontConfig.family
-                        font.pixelSize: Math.round(16 * FontConfig.scale); font.bold: true
-                        elide: Text.ElideRight
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 1
+                        Text {
+                            Layout.fillWidth: true
+                            text: I18n.t("Буфер обмена", "Clipboard")
+                            color: Theme.fg; font.family: FontConfig.family
+                            font.pixelSize: Math.round(19 * FontConfig.scale); font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.failed ? I18n.t("История недоступна", "History unavailable")
+                                : listProc.running && !root.items.length ? I18n.t("Читаем историю…", "Reading history…")
+                                : I18n.t("В истории: %1", "History: %1").arg(root.items.length)
+                                  + (root.pinCount ? "   ·   " + I18n.t("Закреплено: %1", "Pinned: %1").arg(root.pinCount) : "")
+                            color: Theme.fgMuted; font.family: FontConfig.family
+                            font.pixelSize: Math.round(10 * FontConfig.scale); elide: Text.ElideRight
+                        }
+                    }
+                    MenuParts.PopupAction {
+                        id: toolsButton
+                        text: "⋯"; accessibleLabel: I18n.t("Управление историей", "History options")
+                        visible: root.items.length > 0 && !root.pending
+                        ink: root.toolsOpen ? Theme.accent : Theme.fgMuted
+                        font.pixelSize: Math.round(19 * FontConfig.scale)
+                        ToolTip.visible: hovered; ToolTip.text: accessibleLabel
+                        onClicked: root.toolsOpen = !root.toolsOpen
                     }
                     MenuParts.PopupAction {
                         text: "×"; accessibleLabel: I18n.t("Закрыть", "Close")
@@ -259,15 +344,22 @@ PopupPanel {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.round(40 * Theme.popupWidthScale)
-                    radius: 8
+                    radius: Theme.tileRadius
                     color: Theme.chipFill
-
+                    border.width: searchField.activeFocus ? Theme.focusWidth : 1
+                    border.color: searchField.activeFocus ? Theme.controlFocusInk(color, Theme.accent) : Theme.glassBorder
+                    Text {
+                        id: searchMark
+                        anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                        text: "󰍉"; color: Theme.fgMuted
+                        font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale)
+                    }
                     TextField {
                         id: searchField
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        placeholderText: I18n.t("Поиск...", "Search…")
+                        anchors.leftMargin: searchMark.x + searchMark.width + 6
+                        anchors.rightMargin: 10
+                        placeholderText: I18n.t("Поиск по истории…", "Search history…")
                         Accessible.name: I18n.t("Поиск по истории буфера", "Search clipboard history")
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg
@@ -304,9 +396,40 @@ PopupPanel {
                     }
                 }
 
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.items.length > 0 && !root.pending
+                    spacing: 6
+                    Repeater {
+                        id: scopeTabs
+                        model: [false, true]
+                        delegate: MenuParts.PopupAction {
+                            id: tab
+                            required property bool modelData
+                            readonly property bool chosen: root.pinnedOnly === modelData
+                            text: modelData ? I18n.t("Закреплённые", "Pinned") : I18n.t("Все", "All")
+                            horizontalPadding: 10; ink: chosen ? Theme.accent : Theme.fgMuted
+                            Accessible.checkable: true; Accessible.checked: chosen
+                            background: Rectangle {
+                                radius: height / 2
+                                color: tab.chosen || tab.hovered ? Theme.chipFillHover : "transparent"
+                                border.color: tab.visualFocus ? Theme.controlFocusInk(color, Theme.fg) : Theme.glassBorder
+                                border.width: tab.visualFocus ? Theme.focusWidth : tab.chosen ? 1 : 0
+                            }
+                            onClicked: root.showPinned(modelData)
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        visible: !!root.searchText.trim()
+                        text: I18n.t("Найдено: %1", "Matches: %1").arg(root.filteredItems.length)
+                        color: Theme.fgMuted; font.family: FontConfig.family
+                        font.pixelSize: Math.round(10 * FontConfig.scale)
+                    }
+                }
                 Flow {
                     Layout.fillWidth: true
-                    visible: root.pending === "" && root.items.length > 0
+                    visible: root.toolsOpen && root.pending === "" && root.items.length > 0
                     spacing: 4
                     MenuParts.PopupAction {
                         visible: root.items.length > (root.retentionDays ? 0 : 50)
@@ -365,104 +488,92 @@ PopupPanel {
                     Item {
                         id: itemsWrap
                         width: parent.width
-                        height: itemsGrid.tileRows * itemsGrid.tileH + Math.max(0, itemsGrid.tileRows - 1) * 10
+                        height: itemsGrid.tileRows * itemsGrid.tileH + Math.max(0, itemsGrid.tileRows - 1) * itemsGrid.gap
 
-                        GridLayout {
+                        Column {
                             id: itemsGrid
-                            anchors.top: parent.top
                             width: parent.width
-                            readonly property int tileW: Math.max(1, Math.min(width, Math.round(178 * Theme.popupWidthScale)))
-                            readonly property int tileH: Math.round(84 * Theme.popupWidthScale)
-                            readonly property int gap: 10
-                            readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
-                            readonly property int tileRows: Math.ceil(rep.count / cols)
-                            columns: cols
-                            columnSpacing: gap
-                            rowSpacing: gap
+                            readonly property int tileH: Math.round(53 * Theme.popupWidthScale)
+                            readonly property int gap: 3
+                            readonly property int cols: 1
+                            readonly property int tileRows: rep.count
+                            spacing: gap
 
                             Repeater {
                                 id: rep
                                 model: root.filteredItems
-
                                 delegate: Rectangle {
                                     id: clipTile
                                     required property var modelData
                                     required property int index
-
+                                    readonly property string type: root.contentKind(modelData)
+                                    readonly property bool current: root.selected === index
+                                    readonly property string detail: root.shownDetail(modelData, type)
+                                    width: itemsGrid.width; height: itemsGrid.tileH
+                                    radius: Theme.tileRadius
+                                    color: current ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, .14)
+                                        : hoverArea.containsMouse ? Theme.chipFillHover : "transparent"
+                                    border.color: current ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, .58) : "transparent"
+                                    border.width: current ? 1 : 0
                                     Accessible.role: Accessible.Button
                                     Accessible.name: previewText.text
+                                    Accessible.description: detail
                                     Accessible.onPressAction: root.copyItem(modelData, false)
-                                    Layout.alignment: Qt.AlignHCenter
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: itemsGrid.tileH
-                                    radius: Theme.tileRadius
-                                    color: Theme.emphasis(false, false, hoverArea.containsMouse)
-                                    border.color: root.selected === index ? Theme.accent : Theme.glassBorder
-                                    border.width: 1
-
-                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                                    Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                                    MenuParts.PopupAction {
-                                        z: 2
-                                        anchors.left: parent.left
-                                        anchors.top: parent.top
-                                        anchors.margins: 3
-                                        visible: !clipTile.modelData.hidden
-                                        text: clipTile.modelData.pinned ? "★" : "☆"
-                                        accessibleLabel: clipTile.modelData.pinned ? I18n.t("Открепить", "Unpin entry") : I18n.t("Закрепить", "Pin entry")
-                                        ink: clipTile.modelData.pinned ? Theme.accent : Theme.fgMuted
-                                        font.pixelSize: Math.round(15 * FontConfig.scale)
-                                        onClicked: root.refresh("toggle", clipTile.modelData.id)
-                                    }
-                                    MenuParts.PopupAction {
-                                        z: 2
-                                        visible: clipTile.modelData.kind === "image" && !clipTile.modelData.hidden
-                                        anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 3
-                                        text: I18n.t("Миниатюра", "Preview")
-                                        onClicked: root.showPreview(clipTile.modelData)
-                                    }
-                                    MenuParts.PopupAction {
-                                        id: deleteGlyph; z: 2
-                                        anchors.left: parent.left; anchors.top: parent.top
-                                        anchors.leftMargin: clipTile.modelData.hidden ? 3 : 38
-                                        anchors.topMargin: 3
-                                        text: "󰆴"; accessibleLabel: I18n.t("Удалить запись", "Delete entry")
-                                        font.pixelSize: Math.round(14 * FontConfig.scale); hoverInk: Theme.red
-                                        onClicked: root.refresh("delete", clipTile.modelData.id)
-                                    }
-
-                                    Text {
-                                        id: previewText
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        anchors.top: deleteGlyph.bottom
-                                        anchors.topMargin: 4
-                                        width: Math.max(1, parent.width - 20)
-                                        height: Math.round(38 * Theme.popupWidthScale)
-                                        horizontalAlignment: Text.AlignHCenter
-                                        textFormat: Text.PlainText
-                                        text: {
-                                            if (clipTile.modelData.hidden) return I18n.t("Скрыто", "Sensitive • hidden")
-                                            if (clipTile.modelData.kind === "image") return clipTile.modelData.format + " · " + clipTile.modelData.dimensions
-                                            var t = clipTile.modelData.text
-                                            if (t.length > 150) return t.substring(0, 150) + "..."
-                                            return t
-                                        }
-                                        color: hoverArea.containsMouse ? Theme.accentInk : Theme.fg
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((10) * FontConfig.scale)
-                                        wrapMode: Text.Wrap
-                                        maximumLineCount: 2
-                                        elide: Text.ElideRight
-                                    }
-
                                     MouseArea {
                                         id: hoverArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: root.copyItem(clipTile.modelData, false)
-                                        propagateComposedEvents: true
+                                    }
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8; anchors.rightMargin: 4; spacing: 7
+                                        Text {
+                                            Layout.preferredWidth: Math.round(26 * Theme.popupWidthScale)
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: clipTile.type === "hidden" ? "󰌾" : clipTile.type === "image" ? "󰋩"
+                                                : clipTile.type === "link" ? "↗" : clipTile.type === "binary" ? "󰈔" : "Aa"
+                                            color: clipTile.current ? Theme.accent : Theme.fgMuted; font.family: FontConfig.family
+                                            font.pixelSize: Math.round((clipTile.type === "text" ? 11 : 16) * FontConfig.scale)
+                                        }
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 1
+                                            Text {
+                                                id: previewText
+                                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                                textFormat: Text.PlainText
+                                                text: root.shownTitle(clipTile.modelData, clipTile.type)
+                                                color: Theme.fg; font.family: FontConfig.family
+                                                font.pixelSize: Math.round(13 * FontConfig.scale)
+                                                font.weight: Font.Medium; elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true; Layout.minimumWidth: 0; visible: !!clipTile.detail
+                                                textFormat: Text.PlainText; text: clipTile.detail
+                                                color: Theme.fgMuted; font.family: FontConfig.family
+                                                font.pixelSize: Math.round(10 * FontConfig.scale); elide: Text.ElideRight
+                                            }
+                                        }
+                                        MenuParts.PopupAction {
+                                            visible: clipTile.type === "image"
+                                            text: "󰈈"; accessibleLabel: I18n.t("Миниатюра", "Preview image")
+                                            ToolTip.visible: hovered; ToolTip.text: accessibleLabel
+                                            onClicked: root.showPreview(clipTile.modelData)
+                                        }
+                                        MenuParts.PopupAction {
+                                            visible: clipTile.type !== "hidden"
+                                            text: clipTile.modelData.pinned ? "★" : "☆"
+                                            accessibleLabel: clipTile.modelData.pinned ? I18n.t("Открепить", "Unpin entry") : I18n.t("Закрепить", "Pin entry")
+                                            ink: clipTile.modelData.pinned ? Theme.accent : Theme.fgMuted
+                                            font.pixelSize: Math.round(14 * FontConfig.scale)
+                                            ToolTip.visible: hovered; ToolTip.text: accessibleLabel
+                                            onClicked: root.refresh("toggle", clipTile.modelData.id)
+                                        }
+                                        MenuParts.PopupAction {
+                                            text: "×"; accessibleLabel: I18n.t("Удалить запись", "Delete entry")
+                                            font.pixelSize: Math.round(16 * FontConfig.scale); hoverInk: Theme.red
+                                            ToolTip.visible: hovered; ToolTip.text: accessibleLabel
+                                            onClicked: root.refresh("delete", clipTile.modelData.id)
+                                        }
                                     }
                                 }
                             }
@@ -479,8 +590,9 @@ PopupPanel {
                         visible: root.filteredItems.length === 0
                         maxWidth: 300
                         icon: "󰅇"
-                        title: listProc.running ? I18n.t("Загрузка…", "Loading…") : root.failed ? I18n.t("Ошибка истории", "History unavailable") : root.searchText === "" ? I18n.t("История пуста", "History is empty") : I18n.t("Ничего не найдено", "No results")
-                        hint: listProc.running ? "" : root.failed ? I18n.t("Проверьте cliphist", "Check cliphist") : root.searchText === "" ? I18n.t("Скопируйте что-нибудь — записи появятся здесь", "Copy something to see it here") : I18n.t("Измените запрос или очистите поиск", "Change or clear your search")
+                        title: listProc.running ? I18n.t("Загрузка…", "Loading…") : root.failed ? I18n.t("Ошибка истории", "History unavailable") : root.pinnedOnly && !root.pinCount ? I18n.t("Нет закреплённых записей", "No pinned entries") : root.searchText === "" ? I18n.t("История пуста", "History is empty") : I18n.t("Ничего не найдено", "No results")
+                        hint: listProc.running ? "" : root.failed ? I18n.t("Проверьте cliphist", "Check cliphist") : root.pinnedOnly && !root.pinCount ? I18n.t("Нажмите звезду рядом с записью во вкладке «Все».", "Use the star beside an entry in All.")
+                            : root.searchText === "" ? I18n.t("Скопируйте что-нибудь — записи появятся здесь", "Copy something to see it here") : I18n.t("Измените запрос или очистите поиск", "Change or clear your search")
                     }
                 }
                 Text {
