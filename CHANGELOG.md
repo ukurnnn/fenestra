@@ -17,6 +17,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - Updating a copied installation no longer treats bundled release metadata as a settings conflict. The Updates page displays release names when known; actual updates still compare installed and upstream commits. ([#33](https://github.com/ukurnnn/fenestra/pull/33), [#35](https://github.com/ukurnnn/fenestra/pull/35))
+- Resize handles on manually positioned widgets now keep the opposite corner fixed and preserve placement on restart.
+- Exporting settings and themes, launching helpers and loading packaged defaults now work from checkout paths containing spaces, `%` or `#`.
+- A revision check requested while an update finishes is replayed automatically after its lock is released.
+- Arch dependency resolution stops safely if repository metadata cannot resolve core packages, instead of treating them as AUR candidates; diagnostic and starter-app checks also distinguish runtime requirements from optional tools.
 
 ## [0.2.0] - 2026-12-22
 
