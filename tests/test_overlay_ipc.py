@@ -136,9 +136,17 @@ class OverlayIpcTests(unittest.TestCase):
                         self.assertNotEqual(json.loads(dock_path.read_text())["enabled"], baseline_dock)
                         self.assertEqual(bar_path.read_bytes() if bar_path.exists() else None, baseline_bar)
                         self.assertEqual(widgets_path.read_bytes() if widgets_path.exists() else None, baseline_widgets)
-                        keys("-k", "Home", "-k", "Return", "-s", "250")
+                        keys("-s", "150", "-k", "Home", "-k", "Return", "-s", "250")
                         self.assertEqual(json.loads(dock_path.read_text())["enabled"], baseline_dock)
-                        keys("-k", "End", "-k", "Return", "-s", "200")
+
+                        # Reopen first, establishing sidebar focus in both the
+                        # shell and Wayland before testing the final grid row.
+                        call("controlcenter", "open", "layoutstudio")
+                        keys("-s", "250", "-k", "Right", "-k", "End", "-s", "150",
+                             "-k", "Return", "-s", "150")
+                        deadline = time.monotonic() + 4
+                        while call("controlcenter", "current") != "widgets" and time.monotonic() < deadline:
+                            time.sleep(0.05)
                         self.assertEqual(call("controlcenter", "current"), "widgets")
 
                         # Check shell-level focus handoff and real key delivery in all styles.
