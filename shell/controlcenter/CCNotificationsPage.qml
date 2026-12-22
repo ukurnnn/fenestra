@@ -87,6 +87,7 @@ Flickable {
                             return I18n.t("Авто · ", "Auto · ") + NotificationService.focusReason
                         if (NotificationService.scheduleActive) return I18n.t("По расписанию", "Scheduled")
                         if (NotificationService.manualDnd) return I18n.t("Вручную", "Manual")
+                        if (AutomationService.quiet) return I18n.t("По сценарию", "Shell scenario")
                         return I18n.t("Включить вручную", "Enable manually")
                     }
                     if (modelData.kind === "clear") {

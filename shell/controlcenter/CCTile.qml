@@ -121,6 +121,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: tile.text
+            textFormat: Text.PlainText
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -132,6 +133,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: tile.subtext
+            textFormat: Text.PlainText
             visible: tile.subtext !== ""
             wrapMode: Text.Wrap
             maximumLineCount: 1

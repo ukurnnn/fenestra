@@ -173,7 +173,8 @@ Flickable {
                                             width: styleGrid.tileWidth
                                             height: styleGrid.tileHeight
                                             keyboardFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
-                                            active: Theme.uiStyle === modelData.id
+                                            active: Theme.renderStyle === modelData.id
+                                            subtext: AutomationService.style === modelData.id ? I18n.t("По сценарию", "Shell scenario") : ""
                                             icon: modelData.icon
                                             text: modelData.id === "glass" ? I18n.t("Стекло", "Glass") : (modelData.id === "classic" ? I18n.t("Классика", "Classic") : "Material UI")
                                             onClicked: Theme.setUiStyle(modelData.id)
@@ -204,7 +205,7 @@ Flickable {
                                 Column {
                                     width: parent.width
                                     spacing: 8
-                                    visible: Theme.uiStyle === "glass"
+                                    visible: Theme.renderStyle === "glass"
                                     opacity: visible ? 1 : 0
                                     Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
 

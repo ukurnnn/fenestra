@@ -10,6 +10,20 @@ Scope {
     property bool enabled: false
     property int iconSize: 36
     property string position: "bottom"
+    readonly property PanelPlacement placement: PanelPlacement {
+        defaultEdge: root.position
+        defaultEnabled: root.enabled
+        defaultSize: root.iconSize
+        fallbackScreen: NiriService.focusedScreen
+        onEdited: root.save()
+    }
+    readonly property ProfileDockRules presentation: ProfileDockRules {}
+    readonly property bool effectiveEnabled: placement.shown
+    readonly property string effectivePosition: placement.edge
+    readonly property int effectiveIconSize: placement.size
+    function edgeOn(screen) {
+        return effectiveEnabled && !presentation.suppressed && placement.onScreen(screen) ? effectivePosition : ""
+    }
     property var pinnedApps: []
     property var resolvedPins: []
     property var availableApps: []
@@ -57,6 +71,7 @@ Scope {
             let obj = JSON.parse(text)
             if (!obj || typeof obj !== "object") return false
             if (fromDefault !== true && obj.configVersion !== 1) return false
+            root.placement.load(obj)
             root.enabled = obj.enabled === true
             root.iconSize = clampSize(obj.iconSize === undefined ? 36 : obj.iconSize)
             root.position = DockConfigJs.normalizePosition(obj.position)
@@ -113,6 +128,8 @@ Scope {
             enabled: root.enabled,
             iconSize: root.iconSize,
             position: root.position,
+            preferredOutput: root.placement.preferredOutput,
+            outputProfiles: root.placement.outputProfiles,
             pinnedApps: root.pinnedApps
         }, null, 2) + "\n")
     }
@@ -163,17 +180,21 @@ Scope {
     Component.onCompleted: root.refreshApps()
 
     function setEnabled(v) {
-        root.enabled = v === true
+        if (typeof v !== "boolean" || v === effectiveEnabled) return
+        if (!placement.setLocal("enabled", v)) root.enabled = v
         save()
     }
 
     function setIconSize(v) {
-        root.iconSize = clampSize(v)
+        const n = clampSize(v)
+        if (n === effectiveIconSize) return
+        if (!placement.setLocal("iconSize", n)) root.iconSize = n
         save()
     }
 
     function setPosition(v) {
-        root.position = DockConfigJs.normalizePosition(v)
+        if (!placement.validEdge(v) || v === effectivePosition) return
+        if (!placement.setLocal("position", v)) root.position = v
         save()
     }
 
@@ -190,7 +211,7 @@ Scope {
         }
         if (!found) {
             pins.push(key)
-            root.enabled = true
+            if (!placement.setLocal("enabled", true)) root.enabled = true
         }
         root.pinnedApps = pins
         save()

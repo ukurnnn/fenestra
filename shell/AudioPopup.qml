@@ -12,17 +12,17 @@ PopupWindow {
     id: root
 
     anchor.window: panelWindow
-    anchor.gravity: BarConfig.position === "right" ? Edges.Bottom | Edges.Left
-                    : BarConfig.position === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
-    anchor.rect.x: BarConfig.position === "left" ? (panelWindow?.width || 0)
-                   : BarConfig.position === "right" ? 0
+    anchor.gravity: BarConfig.effectivePosition === "right" ? Edges.Bottom | Edges.Left
+                    : BarConfig.effectivePosition === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
+    anchor.rect.x: BarConfig.effectivePosition === "left" ? (panelWindow?.width || 0)
+                   : BarConfig.effectivePosition === "right" ? 0
                    : (anchorItem && panelWindow
         ? Math.max(8, Math.min(panelWindow.width - width - 8,
             anchorItem.mapToItem(panelWindow.contentItem, 0, 0).x + anchorItem.width / 2 - width / 2))
         : (panelWindow ? (panelWindow.width - width) / 2 : 0))
     anchor.rect.y: BarConfig.vertical ? Math.max(0, Math.min((panelWindow?.height || 0) - height,
         anchorItem && panelWindow ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0).y : 0))
-        : BarConfig.position === "bottom" ? 0 : (panelWindow?.height || 48)
+        : BarConfig.effectivePosition === "bottom" ? 0 : (panelWindow?.height || 48)
     anchor.rect.width: 1
     anchor.rect.height: 1
 

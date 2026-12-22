@@ -1,6 +1,6 @@
-# Fenestra 2.0 preview
+# Fenestra 2.0
 
-The original Fenestra 2.0 preview was based on `codex/fenestra-next` at `d181c55`. See [current roadmap status](ROADMAP-STATUS.md) for subsequent work. The [existing studios and overview](FENESTRA-NEXT.md) are included. Keep your compositor and wallpaper setup. Live background refraction still depends on the [optional compositor integration](CONFIGURATION.md#optional-control-center-refraction).
+The original Fenestra 2.0 preview was based on `codex/fenestra-next` at `d181c55`. The [current roadmap status](ROADMAP-STATUS.md) records the integrated work, verification, and explicit boundaries. The [existing studios and overview](FENESTRA-NEXT.md) are included. Keep your compositor and wallpaper setup. Live background refraction still depends on the [optional compositor integration](CONFIGURATION.md#optional-control-center-refraction).
 
 ## Update and rollback
 
@@ -36,6 +36,8 @@ Select Material UI in Theme Studio or run `qs ipc call style set material`. With
 Switching to Classic or Glass keeps their existing movement. Turning off interface animations also releases Material wave instances. The motion regression test covers interrupted navigation, theme isolation and reduced motion.
 
 ## Everyday use
+
+- Use **Tools → Automation** for [temporary shell scenarios](AUTOMATION.md). In **Extensions**, review permissions before enabling [declarative widgets](EXTENSIONS.md) and launcher aliases. Both features are opt-in.
 
 - Choose Dynamic Island in the bar settings. Start a 1–86400 second timer with `qs ipc call timer start 300`. Click to pause or resume. IPC also provides `pause`, `resume`, `remaining`, `status` and `cancel`. The timer lives in the running shell.
 - Mute an application in notification history to suppress its popups, including urgent ones. The reported application name is the key. History stays available in memory. Configure reversible DND/private-banner rules on Notifications → Focus rules.

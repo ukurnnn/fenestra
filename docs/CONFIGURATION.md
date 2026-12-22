@@ -43,9 +43,13 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 
 | Field | Type | Description |
 |---|---|---|
-| `configVersion` | number | Config schema version (current: `5`). Older versions migrate automatically; version 5 adds the bar edge. |
+| `configVersion` | number | Config schema version (current: `6`). Older versions migrate automatically. |
 | `style` | string | Bar style: `islands`, `dynamic`, `monolithic`, or `full`. |
 | `position` | string | `top`, `bottom`, `left`, or `right`; top by default. Side bars use a compact, scrollable vertical layout. |
+| `workspaceStyle` | string | Workspace indicators: `pills`, `beads` or `tabs`. |
+| `enabled` | bool | Global status-bar visibility, true by default. Per-output profiles may override it. |
+| `preferredOutput` | string | Exact display connector; `""` uses Auto. The dock has its own independent selection. |
+| `outputProfiles` | object | Local edge and visibility overrides (dock also accepts icon size). See [monitor placement](MONITOR-PLACEMENT.md). |
 | `moduleOrder` | object | Module ids per section: `left`, `center`, `right`. On a side bar these become top, center and bottom; order is preserved. |
 | `hiddenModules` | array | Module ids hidden from the bar. |
 | `compact` | bool | Reduced module style for sound (`volume`), load (`sysmon`) and Wi-Fi (`network`): those modules render as a small ring gauge with the module icon inside — the ring is bound to the real value (volume, CPU/RAM, Wi-Fi signal). Other modules are unchanged. |

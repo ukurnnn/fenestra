@@ -146,6 +146,14 @@ ShellRoot {
                     state = wait(shelf=False, dirty=True)
                     call("click", str(state["count"]-1))  # Apply
                     wait(dirty=False, style="glass", scale=1.3)
+                    # The UI commits immediately after the palette save; its separate
+                    # atomic font/preset writes may finish on the next event-loop turn.
+                    deadline = time.monotonic() + 8
+                    while time.monotonic() < deadline:
+                        if (json.loads(watch[1].read_text())["family"] == "Hack Nerd Font"
+                                and json.loads(watch[3].read_text())["active"] == "nord"):
+                            break
+                        time.sleep(.075)
                     self.assertEqual(json.loads(watch[1].read_text())["family"], "Hack Nerd Font")
                     self.assertEqual(json.loads(watch[3].read_text())["active"], "nord")
                     call("open", "widgets")

@@ -14,7 +14,7 @@ SOURCE = Path(__file__).resolve().parents[1]
 
 # Read only the shell's known override objects, never profiles, clipboard data, logs
 # or arbitrary JSON found next to the installation. Names below can safely enter the UI.
-CHECK_SETTINGS = ("bar-config.json", "color-presets.json", "dock-config.json", "font-config.json",
+CHECK_SETTINGS = ("automation.json", "profile-rules.json", "bar-config.json", "color-presets.json", "dock-config.json", "font-config.json",
                   "language.json", "matugen-colors.json", "notification-config.json",
                   "screenshot-config.json", "ui-style.json", "weather.json", "widget-config.json")
 CHECK_TOOLS = ("qs", "niri", "qmllint", "cliphist", "wl-copy", "wpctl", "grim", "slurp",
@@ -159,7 +159,7 @@ def safe():
         env = dict(os.environ, XDG_CONFIG_HOME=str(root / "config"),
                    XDG_CACHE_HOME=str(root / "cache"), XDG_STATE_HOME=str(root / "state"),
                    XDG_DATA_HOME=str(root / "data"), FENESTRA_NIRI_GLASS="0",
-                   FENESTRA_NO_EXTENSIONS="1", FENESTRA_NO_SHELL_UPDATE_CHECK="1",
+                   FENESTRA_NO_EXTENSIONS="1", FENESTRA_NO_AUTOMATION="1", FENESTRA_NO_SHELL_UPDATE_CHECK="1",
                    QT_QUICK_BACKEND="software")
         return subprocess.run(["qs", "-p", shell / "shell.qml"], env=env).returncode
 

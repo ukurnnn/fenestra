@@ -101,7 +101,7 @@ Item {
         const list = root.focusRules.filter(it => !Focus.same(it, rule))
         if (list.length !== root.focusRules.length) { root.focusRules = list; root.save() }
     }
-    readonly property bool dnd: manualDnd || scheduleActive || focusReason !== ""
+    readonly property bool dnd: manualDnd || scheduleActive || focusReason !== "" || AutomationService.quiet
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string configHome: {
@@ -197,7 +197,7 @@ Item {
     }
 
     function isDndNow() {
-        return root.manualDnd || root.focusReason !== "" || root.inSchedule(new Date())
+        return root.manualDnd || root.focusReason !== "" || AutomationService.quiet || root.inSchedule(new Date())
     }
 
     // Группировка истории по приложениям в порядке последнего уведомления.
@@ -426,8 +426,9 @@ Item {
         return true
     }
 
-    function toggleDnd() { root.setManualDnd(!root.manualDnd) }
+    function toggleDnd() { root.setManualDnd(!(root.manualDnd || AutomationService.quiet)) }
     function setManualDnd(v) {
+        AutomationService.manual("quiet")
         root.manualDnd = v === true
         root.save()
     }

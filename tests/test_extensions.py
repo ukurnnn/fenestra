@@ -93,7 +93,7 @@ class ExtensionBrokerTests(unittest.TestCase):
                 manifest = manifest[key]
             manifest[path[-1]] = value
         cases = [
-            (["apiVersion"], True, "version"), (["apiVersion"], 2, "version"),
+            (["apiVersion"], True, "version"), (["apiVersion"], 3, "version"),
             (["capabilities"], ["launcher.alias", "other"], "capability"),
             (["entrypoint"], "unused.qml", "schema"), (["id"], "someone.else", "id"),
             (["aliases", 0, "command"], "unsupported", "schema"),
@@ -111,6 +111,62 @@ class ExtensionBrokerTests(unittest.TestCase):
                 self.manifest.write_text(json.dumps(data))
                 entry = self.result()["entries"][1]
                 self.assertEqual((entry["error"], entry["aliases"], entry["enabled"]), (reason, [], False))
+
+    def test_widget_examples_and_grants_are_tied_to_reviewed_descriptors(self):
+        for folder, filename, origin in [(ROOT / "docs/examples", "reading.shelf.json", "user"),
+                                        (SAMPLE.parent, "fenestra.desk.json", "bundled")]:
+            raw = ext.parse_bytes((folder / filename).read_bytes())
+            with self.subTest(origin=origin):
+                e = ext.checked(raw, filename, origin)
+                self.assertEqual(e["capabilities"], ["widget.display"])
+                self.assertFalse(e["aliases"])
+                self.assertTrue(all(w["id"].startswith(e["id"] + "/") for w in e["widgets"]))
+        data = dict(ext.parse_bytes((ROOT / "docs/examples/reading.shelf.json").read_bytes()), id="my.desk")
+        self.manifest.write_text(json.dumps(data))
+        before = self.entry()
+        self.assertFalse(before["enabled"])
+        self.assertEqual({w["kind"] for w in before["widgets"]}, {"text", "icon", "value", "status", "progress"})
+        self.result("enable", "my.desk", before["digest"])
+        self.assertTrue(self.entry()["enabled"])
+        data["widgets"][0]["source"] = "clock.date"
+        self.manifest.write_text(json.dumps(data))
+        self.assertTrue(self.entry()["changed"])
+        self.assertFalse(self.entry()["enabled"])
+        self.assertEqual(self.result("enable", "my.desk", before["digest"])["error"], "changed")
+        data.update(capabilities=["widget.display", "launcher.alias"], aliases=self.user["aliases"])
+        self.manifest.write_text(json.dumps(data))
+        self.assertEqual(len(self.entry()["aliases"]), len(self.user["aliases"]))
+        self.assertFalse(self.entry()["enabled"])
+
+    def test_widget_kind_source_placement_fields_and_budgets_fail_closed(self):
+        base = dict(ext.parse_bytes((ROOT / "docs/examples/reading.shelf.json").read_bytes()), id="my.desk")
+        first = base["widgets"][0]
+        cases = [
+            (dict(widgets=[dict(first, kind="custom")]), "widget-kind"),
+            (dict(widgets=[dict(first, icon="unregistered")]), "widget-icon"),
+            (dict(widgets=[dict(first, placement="bar")]), "widget-placement"),
+            (dict(widgets=[dict(first, source=["other"])]), "widget-source"),
+            (dict(widgets=[dict(first, source="clipboard")]), "widget-source"),
+            (dict(widgets=[dict(first, kind="progress")]), "widget-source"),
+            (dict(widgets=[dict(first, command="unsupported")]), "schema"),
+            (dict(widgets=[dict(first, component="custom.qml")]), "schema"),
+            (dict(widgets=[dict(first, url="https://invalid.example")]), "schema"),
+            (dict(widgets=[dict(first, text="ignored")]), "schema"),
+            (dict(widgets=[dict(first, label="<i>not plain</i>")]), "text"),
+            (dict(widgets=[dict(first, id="bad/id")]), "widgets"),
+            (dict(widgets=[first, first]), "widgets"), (dict(widgets=[]), "widgets"),
+            (dict(widgets=[dict(first, id="n"+str(i)) for i in range(7)]), "widgets"),
+            (dict(capabilities=["widget.display", {"read": True}]), "capability"),
+            (dict(capabilities=["widget.display", "widget.display"]), "capability"),
+            (dict(capabilities=["launcher.alias"]), "capability"),
+            (dict(capabilities=["widget.display", "launcher.alias"]), "schema"),
+            (dict(aliases=self.user["aliases"]), "schema"), (dict(apiVersion=1), "capability"),
+        ]
+        for change, expected in cases:
+            with self.subTest(change=change):
+                self.manifest.write_text(json.dumps(dict(base, **change)))
+                entry = self.result()["entries"][1]
+                self.assertEqual((entry["error"], entry["widgets"], entry["enabled"]), (expected, [], False))
 
     def test_multiple_bad_manifests_do_not_hide_healthy_sample(self):
         # A stale/invalid extension and a nonregular file are diagnosed individually.

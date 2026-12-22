@@ -164,6 +164,7 @@ PanelWindow {
         { page: "capture", label: I18n.t("Захват", "Capture"), kw: "screenshot screen recording video скриншот запись захват предпросмотр" },
         { page: "profiles", label: I18n.t("Профили и сессии", "Profiles & sessions"), kw: "profiles session work gaming night battery profile backup restore профили сессии раскладка окна" },
         { page: "extensions", label: I18n.t("Расширения", "Extensions"), kw: "extensions add-ons manifest shortcuts расширения ярлыки манифест" },
+        { page: "automation", label: I18n.t("Автоматизация", "Automation"), kw: "automation rules scenarios triggers workflows правила сценарии автоматизация триггеры" },
         { page: "diagnostics", label: I18n.t("Диагностика", "Diagnostics"), kw: "diagnostics doctor recovery safe mode ошибки диагностика безопасный режим" },
         { page: "general", label: I18n.t("Общие настройки", "General settings"), kw: "система общие информация" },
         { page: "general", label: I18n.t("Скриншоты и запись", "Screenshots and recording"), kw: "папка скриншотов запись экрана screenshot" },
@@ -395,6 +396,7 @@ PanelWindow {
         { id: "capture", file: "CCCapturePage.qml", icon: "󰄀", label: I18n.t("Захват", "Capture"), parentId: "general" },
         { id: "profiles", file: "CCProfilesPage.qml", icon: "󰉢", label: I18n.t("Профили и сессии", "Profiles & sessions"), parentId: "general" },
         { id: "extensions", file: "CCExtensionsPage.qml", icon: "󰏗", label: I18n.t("Расширения", "Extensions"), parentId: "general" },
+        { id: "automation", file: "CCAutomationPage.qml", icon: "󰒓", label: I18n.t("Автоматизация", "Automation"), parentId: "general" },
         { id: "diagnostics", file: "CCDiagnosticsPage.qml", icon: "󰒓", label: I18n.t("Диагностика", "Diagnostics"), parentId: "general" }
     ]
 
@@ -872,7 +874,7 @@ PanelWindow {
         const presetId = changes.presetId ?? draft.preset?.id
         const preset = root.studioPalettes.find(entry => entry.id === presetId) ?? null
         const nextStyle = (style === "glass" || style === "classic" || style === "material")
-            && style !== Theme.uiStyle ? style : ""
+            && (style !== Theme.uiStyle || !!AutomationService.style) ? style : ""
         // Matugen may have produced a different palette with the same preset ID.
         const nextPreset = preset && Object.keys(preset.palette)
             .some(key => String(preset.palette[key]).toLowerCase()
@@ -1830,17 +1832,27 @@ PanelWindow {
                         // Держим активную кнопку навигации в зоне видимости
                         // (переключение страниц с клавиатуры).
                         property string revealingGroup: ""
+                        property bool revealActivePending: false
                         Timer {
                             id: revealTimeout
                             interval: 250
-                            onTriggered: navFlick.revealingGroup = ""
+                            onTriggered: {
+                                const pending = navFlick.revealActivePending
+                                navFlick.revealingGroup = ""
+                                navFlick.revealActivePending = false
+                                // A still-expanding earlier section can also move the
+                                // selected row after navigation. Reveal the final child.
+                                if (pending) navFlick.ensureActiveVisible()
+                            }
                         }
                         onContentHeightChanged: {
                             if (root.searchQuery) Qt.callLater(ensureSearchVisible)
-                            if (revealingGroup && root.searchQuery === "")
-                                ensureActiveVisible(revealingGroup)
+                            if (root.searchQuery === "") {
+                                if (revealActivePending) Qt.callLater(ensureActiveVisible)
+                                else if (revealingGroup) ensureActiveVisible(revealingGroup)
+                            }
                         }
-                        onMovementStarted: revealingGroup = ""
+                        onMovementStarted: { revealingGroup = ""; revealActivePending = false }
                         function ensureActiveVisible(groupId) {
                             if (root.searchQuery !== "") return
                             let top = 0
@@ -1869,10 +1881,15 @@ PanelWindow {
                         }
                         Connections {
                             target: root
-                            function onCurrentPageChanged() { Qt.callLater(navFlick.ensureActiveVisible) }
+                            function onCurrentPageChanged() {
+                                navFlick.revealActivePending = true
+                                revealTimeout.restart()
+                                Qt.callLater(navFlick.ensureActiveVisible)
+                            }
                             function onSearchCursorChanged() { Qt.callLater(navFlick.ensureSearchVisible) }
                             function onSearchQueryChanged() {
                                 navFlick.revealingGroup = ""
+                                navFlick.revealActivePending = false
                                 navFlick.contentY = 0
                                 if (root.searchQuery === "") Qt.callLater(navFlick.ensureActiveVisible)
                             }

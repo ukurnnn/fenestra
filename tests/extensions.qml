@@ -31,11 +31,11 @@ ShellRoot {
                     console.log("EXTENSION_FAILURE_CONTAINED")
                 return Qt.quit()
             }
-            const card = manager.gridNavigation.itemAt(1)
+            const card = manager.gridNavigation.itemAt(2)
             if (!card || card.modelData.id !== "fenestra.studio") return
             if (stage === 0) {
-                if (manager.gridNavigation.count !== 3 || ExtensionService.launcherAliases.length
-                    || !ExtensionService.entries[1].error) return
+                if (manager.gridNavigation.count !== 4 || ExtensionService.launcherAliases.length
+                    || !ExtensionService.entries[2].error) return
                 stage++
                 card.activate()
             } else if (stage === 1) {

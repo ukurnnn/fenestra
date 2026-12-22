@@ -12,7 +12,21 @@ Item {
     // "islands" | "dynamic" | "monolithic" | "full"
     property string style: "islands"
     property string position: "top"
-    readonly property bool vertical: position === "left" || position === "right"
+    property bool globallyEnabled: true
+    readonly property PanelPlacement placement: PanelPlacement {
+        defaultEdge: root.position
+        defaultEnabled: root.globallyEnabled
+        onEdited: root.save()
+    }
+    readonly property string effectivePosition: placement.edge
+    readonly property bool effectiveEnabled: placement.shown
+    readonly property bool vertical: effectivePosition === "left" || effectivePosition === "right"
+    function edgeOn(screen) { return effectiveEnabled && placement.onScreen(screen) ? effectivePosition : "" }
+    function setEnabled(v) {
+        if (typeof v !== "boolean" || v === effectiveEnabled) return
+        if (!placement.setLocal("enabled", v)) globallyEnabled = v
+        save()
+    }
     readonly property int panelThickness: vertical ? Math.max(64, Math.round(68 * FontConfig.scale))
         : style === "full" ? 44 : 52
     readonly property var positions: [
@@ -28,8 +42,8 @@ Item {
     }
     function validPosition(p) { return p === "top" || p === "bottom" || p === "left" || p === "right" }
     function setPosition(p) {
-        if (!validPosition(p) || p === position) return
-        position = p
+        if (!validPosition(p) || p === effectivePosition) return
+        if (!placement.setLocal("position", p)) position = p
         save()
     }
 
@@ -236,6 +250,8 @@ Item {
 
             root.workspaceStyle = root.validWorkspaceStyle(obj.workspaceStyle) ? obj.workspaceStyle : "pills"
             if (obj.workspaceStyle !== undefined && !root.validWorkspaceStyle(obj.workspaceStyle)) root._configSanitized = true
+            root.globallyEnabled = obj.enabled !== false
+            root.placement.load(obj)
             root.position = root.validPosition(obj.position) ? obj.position : "top"
             if (obj.position !== undefined && !root.validPosition(obj.position)) root._configSanitized = true
             if (obj.style !== undefined) {
@@ -348,6 +364,9 @@ Item {
             configVersion: root.configVersion,
             style: root.style,
             position: root.position,
+            enabled: root.globallyEnabled,
+            preferredOutput: root.placement.preferredOutput,
+            outputProfiles: root.placement.outputProfiles,
             workspaceStyle: root.workspaceStyle,
             moduleOrder: root.cloneOrder(root.moduleOrder),
             hiddenModules: (root.hiddenModules || []).slice(),

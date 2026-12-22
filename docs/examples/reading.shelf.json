@@ -1,0 +1,14 @@
+{
+  "apiVersion": 2,
+  "id": "reading.shelf",
+  "name": "Reading shelf",
+  "description": "A desktop clock, memory meter and a quiet reading note.",
+  "capabilities": ["widget.display"],
+  "widgets": [
+    {"id": "time", "kind": "value", "label": "Reading time", "icon": "clock", "source": "clock.time", "placement": "desktop-left"},
+    {"id": "ram", "kind": "progress", "label": "Memory", "icon": "memory", "source": "system.memory", "placement": "desktop-right"},
+    {"id": "note", "kind": "text", "label": "Bookmark", "text": "Remember the page, not the clock."},
+    {"id": "quiet", "kind": "status", "label": "Do not disturb", "icon": "bell", "source": "notifications.dnd"},
+    {"id": "marker", "kind": "icon", "label": "Reading desk", "icon": "star"}
+  ]
+}

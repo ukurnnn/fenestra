@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fenestra extension broker: JSON input, fixed page IDs out. No extension code."""
+"""Fenestra extension broker: bounded data in, fixed routes/widget descriptors out."""
 from contextlib import contextmanager
 import hashlib
 from itertools import islice
@@ -14,6 +14,14 @@ import unicodedata
 
 
 CAPABILITY = "launcher.alias"
+WIDGET_CAPABILITY = "widget.display"
+WIDGET_PLACEMENTS = ("widgets", "desktop-left", "desktop-right")
+WIDGET_ICONS = ("clock", "calendar", "cpu", "memory", "bell", "moon", "star", "info")
+WIDGET_SOURCES = {
+    "value": ("clock.time", "clock.date", "system.cpu", "system.memory"),
+    "status": ("appearance.mode", "notifications.dnd"),
+    "progress": ("system.cpu", "system.memory"),
+}
 # This is an allowlist, not a way to invoke setting actions or arbitrary IPC.
 PAGES = frozenset("audio bar bluetooth colors display dock fonts general layoutstudio "
                   "network notifications power studio widgets".split())
@@ -60,20 +68,36 @@ def text(value, limit):
     return unicodedata.normalize("NFC", value)
 
 
-def checked(manifest, filename, origin):
-    fields(manifest, ("apiVersion", "id", "name", "capabilities", "aliases"), ("description",))
-    if type(manifest["apiVersion"]) is not int or manifest["apiVersion"] != 1:
-        raise Invalid("version")
-    ident = manifest["id"]
-    if not isinstance(ident, str) or not ID.fullmatch(ident) or filename != ident + ".json":
-        raise Invalid("id")
-    if ident.startswith("fenestra.") != (origin == "bundled"):
-        raise Invalid("namespace")
-    if manifest["capabilities"] != [CAPABILITY]:
-        raise Invalid("capability")
-    name = text(manifest["name"], 64)
-    description = text(manifest["description"], 180) if "description" in manifest else ""
-    items = manifest["aliases"]
+def checked_widgets(items, ident):
+    if type(items) is not list or not 1 <= len(items) <= 6:
+        raise Invalid("widgets")
+    widgets, seen = [], set()
+    for item in items:
+        fields(item, ("id", "kind", "label"), ("text", "source", "icon", "placement"))
+        key, kind = item["id"], item["kind"]
+        if not isinstance(key, str) or not ALIAS.fullmatch(key) or key in seen:
+            raise Invalid("widgets")
+        if not isinstance(kind, str) or kind not in ("text", "value", "status", "progress", "icon"):
+            raise Invalid("widget-kind")
+        arg = "text" if kind == "text" else "icon" if kind == "icon" else "source"
+        fields(item, ("id", "kind", "label", arg), ("placement", "icon"))
+        icon = item.get("icon", "")
+        if "icon" in item and icon not in WIDGET_ICONS:
+            raise Invalid("widget-icon")
+        placement = item.get("placement", "widgets")
+        if placement not in WIDGET_PLACEMENTS:
+            raise Invalid("widget-placement")
+        source = item.get("source", "")
+        if kind in WIDGET_SOURCES and source not in WIDGET_SOURCES[kind]:
+            raise Invalid("widget-source")
+        widgets.append(dict(id=ident + "/" + key, kind=kind, label=text(item["label"], 48),
+                            text=text(item["text"], 96) if kind == "text" else "",
+                            icon=icon, source=source, placement=placement))
+        seen.add(key)
+    return widgets
+
+
+def checked_aliases(items, ident, name):
     if type(items) is not list or not 1 <= len(items) <= 8:
         raise Invalid("aliases")
     aliases, used = [], set()
@@ -90,8 +114,38 @@ def checked(manifest, filename, origin):
         aliases.append(dict(id=ident + "/" + key, title=text(item["title"], 64),
                             keywords=keywords, page=page, extensionName=name))
         used.add(key)
-    return dict(id=ident, name=name, description=description, origin=origin,
-                capabilities=[CAPABILITY], aliases=aliases, error="")
+    return aliases
+
+
+def checked(manifest, filename, origin):
+    fields(manifest, ("apiVersion", "id", "name", "capabilities"), ("description", "aliases", "widgets"))
+    version = manifest["apiVersion"]
+    if type(version) is not int or version not in (1, 2):
+        raise Invalid("version")
+    ident = manifest["id"]
+    if not isinstance(ident, str) or not ID.fullmatch(ident) or filename != ident + ".json":
+        raise Invalid("id")
+    if ident.startswith("fenestra.") != (origin == "bundled"):
+        raise Invalid("namespace")
+    caps = manifest["capabilities"]
+    if version == 1:
+        if caps != [CAPABILITY]:
+            raise Invalid("capability")
+        if "widgets" in manifest or "aliases" not in manifest:
+            raise Invalid("schema")
+    else:
+        if (type(caps) is not list or WIDGET_CAPABILITY not in caps or len(caps) > 2
+                or any(c not in (CAPABILITY, WIDGET_CAPABILITY) for c in caps)
+                or len(caps) != len(set(caps))):
+            raise Invalid("capability")
+        if "widgets" not in manifest or ("aliases" in manifest) != (CAPABILITY in caps):
+            raise Invalid("schema")
+    name = text(manifest["name"], 64)
+    description = text(manifest["description"], 180) if "description" in manifest else ""
+    return dict(id=ident, name=name, description=description, origin=origin, apiVersion=version,
+                capabilities=caps, aliases=checked_aliases(manifest["aliases"], ident, name) if CAPABILITY in caps else [],
+                widgets=checked_widgets(manifest["widgets"], ident) if WIDGET_CAPABILITY in caps else [],
+                error="")
 
 
 @contextmanager
@@ -159,7 +213,7 @@ def discover(bundled, config):
                         # Don't display arbitrary path bytes, control chars or markup.
                         stem = filename[:-5]
                         item = dict(id="", name=filename if ID.fullmatch(stem) else "",
-                                    origin=origin, capabilities=[], aliases=[], digest="",
+                                    origin=origin, capabilities=[], aliases=[], widgets=[], digest="",
                                     description="", error=str(exc) if isinstance(exc, Invalid) else "file")
                     entries.append(item)
         except FileNotFoundError:

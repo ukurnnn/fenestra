@@ -28,7 +28,7 @@
 
 ---
 
-## Fenestra 2.0 preview
+## Fenestra 2.0
 
 [Update and rollback, keyboard commands, audit and roadmap](docs/FENESTRA-2.md)
 
@@ -70,6 +70,14 @@ Full displays from a separate Niri-glass session with Kitty running Git, Layout 
 
 Full-display captures (1920 × 1080) from an isolated virtual Niri session with demo background and system data. Dynamic Island attaches to any edge; workspace indicators offer Pills, Beads and Tabs.
 
+### Automation, extensions and monitor placement
+
+| Automation rules | Declarative widgets | Monitor profiles |
+| :---: | :---: | :---: |
+| [![Automation rule editor with active DND](docs/screenshots/showcase/fenestra-automation.webp)](docs/screenshots/showcase/fenestra-automation.webp) | [![Extension cards in Control Center and on the desktop](docs/screenshots/showcase/fenestra-extension-widgets.webp)](docs/screenshots/showcase/fenestra-extension-widgets.webp) | [![Per-output bar settings on the selected monitor](docs/screenshots/showcase/fenestra-monitor-profiles.webp)](docs/screenshots/showcase/fenestra-monitor-profiles.webp) |
+
+Uncropped 1920 × 1080 captures from a private Niri display with synthetic data. Independent mixed-scale output assignment and unplug/return were also tested with two headless Sway outputs.
+
 ### Three interface styles
 
 | Glass | Material UI | Classic |
@@ -90,11 +98,14 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 - **Dynamic Island** shows an interactive countdown, connected devices, and real long-running shell operations. Try `qs ipc call timer start 300`.
 - **Clipboard** supports per-record pins, masked previews, optional filtered collection and confirmed cleanup. See [launcher and clipboard](docs/LAUNCHER-CLIPBOARD.md). Start a launcher query with `@` to include history.
 - **Profiles and sessions** include four presets, saved configurations, an interactive preview/restore planner, and opt-in focus rules. See [Profiles & sessions](docs/PROFILES-SESSIONS.md).
+- **Automation** provides opt-in temporary shell scenarios by app, workspace, monitor or time, with priority, preview, pause and manual override. See [automation rules](docs/AUTOMATION.md).
+- **Extensible widgets**: permissioned local JSON manifests provide launcher aliases and five built-in card renderers for the Widgets page or desktop. See [extension API and examples](docs/EXTENSIONS.md).
+- **Performance**: [repeatable private benchmark matrix and overlay lifecycle verification](docs/PERFORMANCE.md), with raw CPU/RSS/PSS and readiness records and explicit renderer/load limits.
 - **Maintenance** includes [diagnostics, clean startup and reversible updates](docs/DIAGNOSTICS.md). The Python helpers require Python 3.10+ and Linux. Updates also require GNU `mv --exchange --no-copy` and filesystem support for atomic exchange.
 
 - **🧩 Bar**: top, bottom, left or right; islands, dynamic island, monolithic and full-edge styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
 - **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Control Center settings with `:`
-- **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions and diagnostics; settings search (`Ctrl+F`)
+- **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions, automation and diagnostics; settings search (`Ctrl+F`)
 - **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and Niri blur), classic, Material UI; Matugen palettes, colors from your wallpaper
 - **🔊 Audio & media**: [PipeWire application playback/recording mixers and device selection](docs/CAPTURE-AUDIO.md), headphone battery, MPRIS popup, Cava visualizer, OSD
 - **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, editable focus rules and private banners
@@ -105,7 +116,7 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 
 ### Dock controls
 
-Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge on the focused monitor. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching Niri windows. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
+Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge. By default the dock follows focus; [choose separate outputs and monitor profiles for the bar and dock](docs/MONITOR-PLACEMENT.md) to pin either one. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching Niri windows. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
 
 ## 📦 Install
 
@@ -210,8 +221,8 @@ Most settings live in the Control Center. They are stored as JSON in `~/.config/
 
 | File | Controls |
 |---|---|
-| `bar-config.json` | Bar style, module order & visibility, compact mode |
-| `dock-config.json` | Dock on/off, icon size, edge, pinned apps |
+| `bar-config.json` | Bar style, module order & visibility, compact mode, display and per-monitor edge/visibility |
+| `dock-config.json` | Dock on/off, icon size, edge, pins, display and per-monitor placement |
 | `widget-config.json` | Desktop widget styles, positions, scale |
 | `font-config.json` | UI font and global scale |
 | `ui-style.json` | Interface style and glass tuning |

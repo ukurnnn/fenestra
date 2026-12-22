@@ -18,6 +18,8 @@ matugen-colors.json
 bar-config.json
 color-presets.json
 notification-config.json
+shell/profile-rules.json
+shell/automation.json
 screenshot-config.json
 weather.json
 ui-style.json
@@ -33,3 +35,5 @@ dock-config.json
 
 shell/.before-import-*/
 shell/.settings.lock
+
+# User-authored opt-in scenarios in a linked configuration

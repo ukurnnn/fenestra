@@ -8,7 +8,7 @@ Item {
     required property Repeater source
     required property Item positioner
     property string screenName: ""
-    property string edge: BarConfig.position
+    property string edge: BarConfig.effectivePosition
     property string variant: BarConfig.workspaceStyle
     readonly property bool vertical: edge === "left" || edge === "right"
     property alias backgroundLayer: chipLayer

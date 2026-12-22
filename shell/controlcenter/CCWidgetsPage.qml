@@ -373,5 +373,22 @@ Flickable {
                 }
             }
         }
+
+        Text {
+            visible: ExtensionService.widgets.length > 0
+            width: parent.width
+            text: I18n.t("Виджеты расширений", "Extension widgets")
+            textFormat: Text.PlainText
+            color: Theme.fg
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(14 * FontConfig.scale)
+            font.bold: true
+        }
+        ExtensionWidgetShelf {
+            objectName: "extension-widget-catalog"
+            width: parent.width
+            visible: count > 0
+            widgets: ExtensionService.widgets
+        }
     }
 }

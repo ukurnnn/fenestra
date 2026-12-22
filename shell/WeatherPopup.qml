@@ -6,6 +6,8 @@ import Quickshell.Io
 
 PanelWindow {
     id: root
+    readonly property string barEdge: BarConfig.edgeOn(root.screen)
+    readonly property int barInset: barEdge ? BarConfig.panelThickness : 0
     anchors {
         top: true
         bottom: true
@@ -64,7 +66,7 @@ PanelWindow {
 
     GlassSurface {
         id: popupBox
-        x: BarConfig.position === "left" ? BarConfig.panelThickness + 8 : BarConfig.position === "right" ? parent.width - width - BarConfig.panelThickness - 8 : (parent.width - width) / 2
+        x: root.barEdge === "left" ? root.barInset + 8 : root.barEdge === "right" ? parent.width - width - root.barInset - 8 : (parent.width - width) / 2
         width: 360
         radius: 16
         base: Theme.glassPanel
@@ -77,7 +79,7 @@ PanelWindow {
         animateColor: true
         implicitHeight: contentCol.implicitHeight + 32
 
-        y: BarConfig.vertical ? Math.max(8, (parent.height - height) / 2) : BarConfig.position === "bottom" ? (root.visible ? parent.height - height - BarConfig.panelThickness - 8 : parent.height + 20) : (root.visible ? BarConfig.panelThickness + 4 : -height - 20)
+        y: (root.barEdge === "left" || root.barEdge === "right") ? Math.max(8, (parent.height - height) / 2) : root.barEdge === "bottom" ? (root.visible ? parent.height - height - root.barInset - 8 : parent.height + 20) : (root.visible ? root.barInset + 4 : -height - 20)
 
         Behavior on y { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }

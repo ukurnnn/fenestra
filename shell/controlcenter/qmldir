@@ -4,6 +4,7 @@ CCAudioPage 1.0 CCAudioPage.qml
 CCNotificationsPage 1.0 CCNotificationsPage.qml
 CCBluetoothPage 1.0 CCBluetoothPage.qml
 CCBarPage 1.0 CCBarPage.qml
+CCOutputChooser 1.0 CCOutputChooser.qml
 CCDockPage 1.0 CCDockPage.qml
 CCColorsPage 1.0 CCColorsPage.qml
 CCFontsPage 1.0 CCFontsPage.qml
@@ -24,6 +25,7 @@ CCLayoutStudioPage 1.0 CCLayoutStudioPage.qml
 CCCapturePage 1.0 CCCapturePage.qml
 CCProfilesPage 1.0 CCProfilesPage.qml
 CCExtensionsPage 1.0 CCExtensionsPage.qml
+CCAutomationPage 1.0 CCAutomationPage.qml
 CCDiagnosticsPage 1.0 CCDiagnosticsPage.qml
 
 CCScreenEdgeIcon 1.0 CCScreenEdgeIcon.qml

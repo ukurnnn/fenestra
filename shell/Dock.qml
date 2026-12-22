@@ -10,20 +10,20 @@ import "."
 PanelWindow {
     id: root
 
-    readonly property string normalizedEdge: DockConfigJs.normalizePosition(DockConfig.position)
+    readonly property string normalizedEdge: DockConfigJs.normalizePosition(DockConfig.effectivePosition)
     readonly property bool vertical: normalizedEdge === "left" || normalizedEdge === "right"
     readonly property bool topEdge: normalizedEdge === "top"
     // The bar is a normal exclusive-zone surface; the dock is an auto-hiding
     // overlay, so it keeps exclusiveZone 0 and positions itself below the bar
     // instead of reserving screen space while hidden.
     property var statusBarPanel: null
-    readonly property int barReserve: !statusBarPanel?.screen || !root.screen || statusBarPanel.screen === root.screen ? BarConfig.panelThickness : 0
-    readonly property int barOffset: root.normalizedEdge === BarConfig.position ? root.barReserve : 0
-    readonly property int topReserve: BarConfig.position === "top" ? root.barReserve : 0
-    readonly property int bottomReserve: BarConfig.position === "bottom" ? root.barReserve : 0
-    readonly property int leftReserve: BarConfig.position === "left" ? root.barReserve : 0
-    readonly property int rightReserve: BarConfig.position === "right" ? root.barReserve : 0
-    readonly property int iconCellSize: DockConfig.iconSize
+    readonly property int barReserve: statusBarPanel?.visible && BarConfig.edgeOn(root.screen) !== "" ? BarConfig.panelThickness : 0
+    readonly property int barOffset: root.normalizedEdge === BarConfig.effectivePosition ? root.barReserve : 0
+    readonly property int topReserve: BarConfig.effectivePosition === "top" ? root.barReserve : 0
+    readonly property int bottomReserve: BarConfig.effectivePosition === "bottom" ? root.barReserve : 0
+    readonly property int leftReserve: BarConfig.effectivePosition === "left" ? root.barReserve : 0
+    readonly property int rightReserve: BarConfig.effectivePosition === "right" ? root.barReserve : 0
+    readonly property int iconCellSize: DockConfig.effectiveIconSize
     readonly property real iconFill: 0.76
     readonly property int iconGap: Math.round(iconCellSize * 0.11)
     readonly property int iconInset: Math.round(iconCellSize * (1 - root.iconFill))
@@ -44,9 +44,8 @@ PanelWindow {
     implicitWidth: 0
     implicitHeight: 0
     color: "transparent"
-    screen: NiriService.focusedScreen
-    ProfileDockRules { id: profileDockRules }
-    visible: DockConfig.enabled && !profileDockRules.suppressed
+    screen: DockConfig.placement.screen
+    visible: !!DockConfig.placement.screen && !DockConfig.placement.remapping && DockConfig.effectiveEnabled && !DockConfig.presentation.suppressed
     signal launcherRequested()
     readonly property bool launcherOnly: DockConfig.resolvedPins.length === 0
     exclusionMode: ExclusionMode.Ignore

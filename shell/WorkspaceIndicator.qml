@@ -17,7 +17,7 @@ Item {
     readonly property bool selectedInk: flow ? (current && !sharedActive || flow.covers(cell)) : current
     readonly property color markerInk: flow && flow.covers(cell) ? Theme.readableInk(Theme.accentInk, flow.selectionColor) : activeInk
     property string variant: BarConfig.workspaceStyle
-    property string edge: BarConfig.position
+    property string edge: BarConfig.effectivePosition
     property bool interactive: true
     property real railWidth: 42
     readonly property bool vertical: edge === "left" || edge === "right"

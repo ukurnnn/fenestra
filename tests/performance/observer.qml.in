@@ -1,0 +1,19 @@
+    // Test-only; appended to a disposable copy. No changes to render or routing.
+    property int benchFrames: 0
+    Connections {
+        target: controlCenter.contentItem.Window.window
+        function onFrameSwapped() { rootShell.benchFrames++ }
+    }
+    IpcHandler {
+        target: "bench"
+        function snapshot(): string {
+            const c = controlCenter
+            const item = c.activePage
+            return JSON.stringify({
+                page: c.currentPage, ready: c.visible && !!item && item.visible
+                    && item.width > 0 && item.height > 0 && c.activePageContentHeight > 0,
+                style: Theme.uiStyle, scale: FontConfig.scale, frames: rootShell.benchFrames,
+                width: mainPanel.screen?.width ?? 0, height: mainPanel.screen?.height ?? 0
+            })
+        }
+    }

@@ -37,6 +37,28 @@ class SanitizeTests(unittest.TestCase):
     def defaults(self, name):
         return sb.load_defaults(REPO, name)
 
+    def test_monitor_placement_survives_sanitized_import(self):
+        src = {"preferredOutput": "DP-2", "enabled": False, "outputProfiles": {
+            "DP-2": {"position": "left", "enabled": False, "iconSize": 46, "ignored": []},
+            "eDP-1": {"enabled": True}, "__proto__": {"enabled": True},
+            "bad\nname": {"position": "left"}, "HDMI-A-1": {"position": "auto", "iconSize": 300},
+        }}
+        for role in ("bar", "dock"):
+            with self.subTest(role=role):
+                name = role + "-config.json"
+                clean = sb.sanitize(name, src, self.defaults(name))
+                primary = {"position": "left", "enabled": False}
+                if role == "dock":
+                    primary["iconSize"] = 46
+                self.assertEqual(clean["preferredOutput"], "DP-2")
+                self.assertEqual(clean["outputProfiles"], {"DP-2": primary, "eDP-1": {"enabled": True}})
+                self.assertFalse(clean["enabled"])
+                self.assertEqual(sb.sanitize(name, clean, self.defaults(name)), clean)
+                legacy = sb.sanitize(name, {}, self.defaults(name))
+                self.assertEqual(legacy["preferredOutput"], "")
+                self.assertEqual(legacy["outputProfiles"], {})
+                self.assertEqual(legacy["enabled"], role == "bar")
+
     def test_ui_style_clamps_numbers_and_rejects_nonfinite(self):
         obj = {"uiStyle": "glass", "uiStyleVersion": 4, "glassOpacity": 0.1,
                "glassHighlightStrength": float("nan"), "glassBorderStrength": 9}
