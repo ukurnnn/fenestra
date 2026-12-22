@@ -192,14 +192,6 @@ Flickable {
             onChosen: e => studio.tab = e.id
         }
 
-        Label {
-            visible: studio.tab === "widgets"
-            text: WidgetConfig.editMode
-                ? I18n.t("Расстановка включена. Перетащи часы или мониторинг на рабочем столе. Здесь можно её завершить.",
-                         "Editing is on. Drag the clock or system monitor on the desktop, then finish here.")
-                : I18n.t("Перетащи часы и мониторинг на рабочем столе или выбери угол ниже. Чтобы закончить, вернись сюда.",
-                         "Arrange the clock and system monitor on the desktop, or pick a corner below. Return here to finish.")
-        }
         Actions {
             id: arrange
             model: studio.tab === "widgets" ? [{id:"edit", active: WidgetConfig.editMode,
@@ -211,6 +203,14 @@ Flickable {
                 WidgetConfig.setEditMode(starting)
                 if (starting) studio.cc.visible = false
             }
+        }
+        Label {
+            visible: studio.tab === "widgets"
+            text: WidgetConfig.editMode
+                ? I18n.t("Расстановка включена. Перетащи часы или мониторинг на рабочем столе. Здесь можно её завершить.",
+                         "Editing is on. Drag the clock or system monitor on the desktop, then finish here.")
+                : I18n.t("Перетащи часы и мониторинг на рабочем столе или выбери угол ниже. Чтобы закончить, вернись сюда.",
+                         "Arrange the clock and system monitor on the desktop, or pick a corner below. Return here to finish.")
         }
         Heading {
             visible: studio.tab === "widgets"
@@ -241,6 +241,11 @@ Flickable {
                 if (studio.widget === "clock") WidgetConfig.setClockPosition(e.id)
                 else WidgetConfig.setStatsPosition(e.id)
             }
+        }
+        Label {
+            visible: studio.tab === "widgets" && studio.widgetHere
+            text: I18n.t("Готовые углы обходят панель и док. Вручную доступен весь экран, в том числе место под ними.",
+                         "Corner presets avoid the bar and dock. On the desktop you can use the whole screen, including the space behind them.")
         }
         Heading {
             visible: studio.tab === "widgets"

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import ".."
-import "../widgets/WidgetGeometry.js" as Geometry
 
 // A plan, not a wallpaper thumbnail. Every widget rectangle comes directly
 // from the live layer surface, including corner anchors and temporary drags.
@@ -20,17 +19,10 @@ Rectangle {
     function same(a, b) { return !!a && !!b && a.name === b.name }
     readonly property bool clockHere: same(output, controller?.clockWidgetScreen) && WidgetConfig.clocksEnabled
     readonly property bool statsHere: same(output, controller?.statsWidgetScreen) && WidgetConfig.statsEnabled
-    readonly property var safe: {
-        const clockSafe = controller?.clockWidgetSafeRect
-        const statsSafe = controller?.statsWidgetSafeRect
-        if (clockHere && clockSafe?.width > 0 && clockSafe?.height > 0)
-            return clockSafe
-        if (statsHere && statsSafe?.width > 0 && statsSafe?.height > 0)
-            return statsSafe
-        const dock = dockEdge ? Math.round(DockConfig.effectiveIconSize * 1.9) + 8 : 0
-        const r = Geometry.insets(ow, oh, barEdge, BarConfig.panelThickness, dockEdge, dock)
-        return Qt.rect(r.left, r.top, Math.max(0, ow - r.left - r.right), Math.max(0, oh - r.top - r.bottom))
-    }
+    // Manual placement uses all logical output pixels, even behind the
+    // bar or dock. Corner presets can still reserve space in the real panels;
+    // their resulting rectangles are projected directly by the markers.
+    readonly property rect gridBounds: Qt.rect(0, 0, ow, oh)
 
     implicitHeight: Math.round(160 * FontConfig.scale)
     color: Theme.glassPanelStrong
@@ -59,10 +51,10 @@ Rectangle {
         Item {
             id: lattice
             visible: plan.gridPreview
-            x: plan.safe.x * plan.ratio
-            y: plan.safe.y * plan.ratio
-            width: plan.safe.width * plan.ratio
-            height: plan.safe.height * plan.ratio
+            x: plan.gridBounds.x * plan.ratio
+            y: plan.gridBounds.y * plan.ratio
+            width: plan.gridBounds.width * plan.ratio
+            height: plan.gridBounds.height * plan.ratio
             clip: true
             // At thumbnail sizes show every nth line, keeping the real origin.
             readonly property real step: Math.max(1, WidgetConfig.gridSize * plan.ratio)

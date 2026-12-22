@@ -32,6 +32,10 @@ PAGE_PROBE = """
         return find(monitor)
     }
     function qaRatio() { return monitor.ratio }
+    function qaGridBounds() {
+        const r = monitor.gridBounds
+        return [r.x, r.y, r.width, r.height]
+    }
 """
 SHELL_PROBE = """
     property var studioMouse: null
@@ -67,6 +71,7 @@ SHELL_PROBE = """
             return JSON.stringify({widget:p.widget, tab:p.tab, section:p.section, module:p.currentModule,
                 marker:[m.x/ratio,m.y/ratio,m.width/ratio,m.height/ratio],
                 surface:[statsPanel.resolveX(),statsPanel.resolveY(),statsPanel.surfaceWidth,statsPanel.surfaceHeight],
+                grid:p.qaGridBounds(), output:[p.previewScreen.width, p.previewScreen.height],
                 order:BarConfig.moduleOrder, corner:WidgetConfig.statsPosition,
                 width:p.width, groups:p.gridNavigation.groups.map(g=>Array.from({length:g.count},(_,i)=>{
                     const tile=g.itemAt(i), left=p.contentItem.mapFromItem(tile,0,0).x
@@ -103,7 +108,8 @@ class InspectorTests(unittest.TestCase):
 
         with fixture.shell_session():
             self.assertEqual(call("prepare"), "true")
-            wait(lambda d: d["surface"][2] > 4 and fits(d), "initial layout")
+            initial = wait(lambda d: d["surface"][2] > 4 and fits(d), "initial layout")
+            self.assertEqual(initial["grid"], [0, 0, *initial["output"]])
             self.assertEqual(call("clickMarker", "stats"), "true")
             wait(lambda d: d["widget"] == "stats" and d["tab"] == "widgets", "map hit selects inspector")
             tile("corner", "bottom-right")
