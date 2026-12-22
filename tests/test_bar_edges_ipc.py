@@ -14,6 +14,8 @@ import tempfile
 import time
 import unittest
 
+from qml_fixture import niri_fixture
+
 
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 EDGES = ("top", "bottom", "left", "right")
@@ -276,7 +278,11 @@ class BarEdgesTests(unittest.TestCase):
                 self.assertAlmostEqual(margin, 0, delta=1,
                                        msg=f"{edge}: hover strip has a {margin}px dead zone")
 
+    def use_fixture_stream(self):
+        niri_fixture(self.env, self.env["HOME"])
+
     def test_four_edges_scale_dock_and_persistence(self):
+        self.use_fixture_stream()
         with self.shell_session():
             for scale, edge in itertools.product((1, 1.5), EDGES):
                 with self.subTest(edge=edge, scale=scale):

@@ -35,7 +35,7 @@ class LauncherRoadmapTest(unittest.TestCase):
             env = dict(HOME=tmp, PATH=str(bindir), LANG="C.UTF-8", XDG_CONFIG_HOME=str(home / "config"),
                        XDG_CACHE_HOME=str(home / "cache"), XDG_STATE_HOME=str(home / "state"),
                        XDG_DATA_HOME=str(home / "data"), XDG_RUNTIME_DIR=tmp, QT_QPA_PLATFORM="wayland", QT_QUICK_BACKEND="software",
-                       XDG_CURRENT_DESKTOP="fixture", WAYLAND_DISPLAY=display, NIRI_SOCKET=tmp+"/absent",
+                       XDG_CURRENT_DESKTOP="niri", WAYLAND_DISPLAY=display, NIRI_SOCKET=tmp+"/absent",
                        DBUS_SESSION_BUS_ADDRESS="unix:path="+tmp+"/absent", NO_COLOR="1")
             result = subprocess.run([shutil.which("qs"), "-p", str(script)], env=env, cwd=home, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, timeout=15)

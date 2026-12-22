@@ -53,12 +53,12 @@ Item {
     function valueFor(id) {
         switch (id) {
         case "clock": return Qt.formatDateTime(clockSource.date, "HH:mm")
-        case "window": return NiriService.focusedWindow?.title || ""
+        case "window": return CompositorService.focusedWindow?.title || ""
         case "mpris": return mediaSource.trackText || ""
         case "volume": return audioSource.sinkAudio ? Math.round(audioSource.sinkAudio.volume * 100) + "%" : "—"
         case "sysmon": return Math.round(SystemStats.cpuUsage) + "%"
         case "updates": return UpdatesService.lastCheck ? String(UpdatesService.count) : "—"
-        case "layout": return NiriService.layoutLabel
+        case "layout": return CompositorService.layoutLabel
         case "network": return networkSource.signal >= 0 ? networkSource.signal + "%" : ""
         case "power": return PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current || "balanced") : ""
         case "recording": return I18n.t("Стоп", "Stop")
@@ -110,6 +110,7 @@ Item {
         MouseArea {
             id: mouse
             anchors.fill: parent
+            enabled: tile.module !== "layout" || CompositorService.streamConnected
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -142,7 +143,7 @@ Item {
             spacing: 4
             Repeater {
                 id: workspaceRepeater
-                model: NiriService.allWorkspaces.filter(w => !rail.panelWindow.screen?.name || w.output === rail.panelWindow.screen.name)
+                model: CompositorService.allWorkspaces.filter(w => !rail.panelWindow.screen?.name || w.output === rail.panelWindow.screen.name)
                 delegate: WorkspaceIndicator {
                     required property var modelData
                     anchors.horizontalCenter: list.horizontalCenter
@@ -153,9 +154,9 @@ Item {
                     flow: sideWorkspaceFlow
                     workspaceName: modelData.name || ""
                     current: modelData.is_active === true
-                    occupied: NiriService.workspaceOccupied(modelData.id)
+                    occupied: CompositorService.workspaceOccupied(modelData.id)
                     urgent: modelData.is_urgent === true
-                    onActivated: NiriService.focusWorkspaceById(modelData.id)
+                    onActivated: CompositorService.focusWorkspaceById(modelData.id)
                 }
             }
         }

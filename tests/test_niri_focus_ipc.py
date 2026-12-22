@@ -5,6 +5,8 @@ from pathlib import Path
 import socket
 import unittest
 
+from qml_fixture import niri_fixture
+
 import test_bar_edges_ipc as display
 
 HOOK = """
@@ -58,6 +60,7 @@ class DelayedWorkspaceFocusTests(unittest.TestCase):
         fake = home / "bin/niri"
         fake.write_text(FAKE_NIRI)
         fake.chmod(0o755)
+        niri_fixture(shell.env)
         shell.env["NIRI_SOCKET"] = str(home / "niri.sock")
 
         def state():

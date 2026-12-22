@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+from qml_fixture import niri_fixture
+
 
 @unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires isolated Wayland")
 class DockTest(unittest.TestCase):
@@ -52,7 +54,9 @@ ShellRoot {
 }
 """)
             result = subprocess.run(["qs", "-p", str(script)], cwd=tmp, timeout=10,
-                                    env=dict(os.environ, XDG_CONFIG_HOME=str(config)),
+                                    env=niri_fixture(dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config),
+                                                          XDG_CACHE_HOME=tmp + "/cache", XDG_STATE_HOME=tmp + "/state",
+                                                          XDG_DATA_HOME=tmp + "/data"), tmp),
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             self.assertEqual(result.returncode, 0, result.stdout)
             for marker in ("EMPTY true true", "DISABLED false", "RUNNING true true true", "CLOSED false"):

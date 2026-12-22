@@ -6,8 +6,8 @@ Item {
     implicitWidth: contentRow.implicitWidth + 8
     implicitHeight: 24
 
-    // Раскладка приходит из NiriService (event-stream), поллинг не нужен
-    readonly property string currentLayout: NiriService.layoutLabel
+    // Раскладка приходит из CompositorService (event-stream), поллинг не нужен
+    readonly property string currentLayout: CompositorService.layoutLabel
 
     Row {
         id: contentRow

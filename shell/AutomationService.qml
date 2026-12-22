@@ -38,8 +38,8 @@ Item {
     onWatchesClockChanged: clockStep()
 
     function context() {
-        return {app: NiriService.focusedWindow?.app_id || "",
-                workspace: NiriService.allWorkspaces.find(w => w.is_focused)?.name || "",
+        return {app: CompositorService.focusedWindow?.app_id || "",
+                workspace: CompositorService.allWorkspaces.find(w => w.is_focused)?.name || "",
                 monitors: Quickshell.screens.map(s => s.name), clock: clockValue}
     }
     readonly property string candidate: JSON.stringify(Rules.select(running ? config.rules : [], running ? context() : {}))

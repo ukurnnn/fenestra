@@ -31,23 +31,23 @@ ShellRoot {
             try {
                 check(spins++ < 110, "fixture timeout in step " + step)
                 if (step === 0) {
-                    if (!NiriService.streamConnected || NiriService.layoutLabel !== "RU" || !NiriService.focusedWindow) return
-                    check(NiriService.focusedScreen.name === "LEFT", "initial screen")
-                    check(NiriService.focusedWindow.id === 8, "initial window snapshot")
+                    if (!CompositorService.streamConnected || CompositorService.layoutLabel !== "RU" || !CompositorService.focusedWindow) return
+                    check(CompositorService.focusedScreen.name === "LEFT", "initial screen")
+                    check(CompositorService.focusedWindow.id === 8, "initial window snapshot")
                     check(fixture.diag.checkedAt === 0 && !fixture.diag.snapshot && !fixture.diag.details.length, "hidden probe")
                     const activate = (id, focused) => NiriService.handleNiriEvent({ WorkspaceActivated: { id, focused } })
                     activate(202, true)
-                    check(NiriService.focusedScreen.name === "RIGHT", "focus did not cross outputs")
-                    check(NiriService.allWorkspaces.filter(w => w.is_focused).length === 1, "duplicate focus")
+                    check(CompositorService.focusedScreen.name === "RIGHT", "focus did not cross outputs")
+                    check(CompositorService.allWorkspaces.filter(w => w.is_focused).length === 1, "duplicate focus")
                     activate(102, false)
-                    check(NiriService.focusedScreen.name === "RIGHT", "background activation stole focus")
-                    check(NiriService.allWorkspaces.filter(w => w.is_active).length === 2, "lost per-output activation")
+                    check(CompositorService.focusedScreen.name === "RIGHT", "background activation stole focus")
+                    check(CompositorService.allWorkspaces.filter(w => w.is_active).length === 2, "lost per-output activation")
                     activate(654321, true)
-                    check(NiriService.focusedScreen.name === "RIGHT", "hot-unplug stale event")
+                    check(CompositorService.focusedScreen.name === "RIGHT", "hot-unplug stale event")
                     NiriService.handleNiriEvent({ WindowOpenedOrChanged: { window: { id: 12, is_focused: true } } })
-                    check(NiriService.focusedWindow.id === 12, "stale focused window")
-                    NiriService.focusWorkspaceById(999)
-                    NiriService.focusWorkspaceById(202)
+                    check(CompositorService.focusedWindow.id === 12, "stale focused window")
+                    CompositorService.focusWorkspaceById(999)
+                    CompositorService.focusWorkspaceById(202)
                     host.currentPage = "diagnostics"
                     step++
                 } else if (step === 1) {

@@ -10,6 +10,8 @@ import time
 import threading
 import unittest
 
+from qml_fixture import niri_fixture
+
 
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 FAKE_NIRI = r"""#!/usr/bin/env python3
@@ -81,6 +83,8 @@ class WorkspaceOverviewIpcTests(unittest.TestCase):
                        FENESTRA_TEST_OVERVIEW_TRACE="1")
             for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"):
                 env.pop(key, None)
+
+            niri_fixture(env)
 
             def call(*args, check=True):
                 result = subprocess.run(["qs", "ipc", "call", *args], env=env, cwd=home,

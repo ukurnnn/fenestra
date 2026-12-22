@@ -66,6 +66,7 @@ class WorkspaceFlowTests(unittest.TestCase):
         shell = display.BarEdgesTests("runTest")
         self.addCleanup(shell.doCleanups)
         shell.setUp()
+        shell.use_fixture_stream()
         display.inject(Path(shell.shell), "    id: rootShell\n", HOOK)
         def call(*args):
             return shell.call(*args, target="workspaceflowqa")

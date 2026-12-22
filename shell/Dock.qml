@@ -70,7 +70,7 @@ PanelWindow {
     readonly property var runningIds: {
         const ids = Object.create(null)
         if (root.visible) {
-            for (const win of NiriService.windows) {
+            for (const win of CompositorService.windows) {
                 if (!win.app_id) continue
                 const key = DockConfig.canonicalPin(win.app_id)
                 if (!ids[key]) ids[key] = []
@@ -88,7 +88,8 @@ PanelWindow {
         const windows = root.runningIds[DockConfig.canonicalPin(entry.id)]
         if (!newInstance && windows?.length) {
             const next = (windows.findIndex(w => w.is_focused) + 1) % windows.length
-            Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(windows[next].id)])
+            const command = CompositorService.focusWindowCommand(windows[next].id)
+            if (command.length) Quickshell.execDetached(command)
         } else {
             entry.execute()
         }

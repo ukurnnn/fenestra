@@ -13,6 +13,8 @@ import tempfile
 import time
 import unittest
 
+from qml_fixture import niri_fixture
+
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 A, B = "HEADLESS-1", "HEADLESS-2"
 BAR_MARK, DOCK_MARK = bytes.fromhex("b00b7f"), bytes.fromhex("19ed53")
@@ -159,6 +161,7 @@ class MonitorPlacementTest(unittest.TestCase):
                     for glob in ("sway-ipc*.sock", "wayland-*")]
         ipc, display = wait(sockets, all, "headless compositor")
         self.env.update(SWAYSOCK=str(ipc), WAYLAND_DISPLAY=display.name)
+        niri_fixture(self.env, home)
         self.shell_log = home / "shell.log"
 
     def run_sway(self, *args):

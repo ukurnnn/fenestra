@@ -24,14 +24,18 @@ PanelWindow {
 
     readonly property var actions: [
         { icon: "󰌾", label: I18n.t("Заблокировать", "Lock"), cmd: ["qs", "ipc", "call", "lock", "lock"], dangerous: false },
-        { icon: "󰍃", label: I18n.t("Выйти", "Sign out"), cmd: ["niri", "msg", "action", "quit", "-s"], dangerous: true },
+        { icon: "󰍃", label: I18n.t("Выйти", "Sign out"), cmd: CompositorService.logoutCommand, dangerous: true },
         { icon: "󰒲", label: I18n.t("Сон", "Sleep"), cmd: ["systemctl", "suspend"], dangerous: true },
         { icon: "󰜉", label: I18n.t("Перезагрузка", "Restart"), cmd: ["systemctl", "reboot"], dangerous: true },
         { icon: "󰐥", label: I18n.t("Выключение", "Shut down"), cmd: ["systemctl", "poweroff"], dangerous: true }
     ]
     property int holdDuration: 900
 
-    function runAction(cmd) { Quickshell.execDetached(cmd); root.visible = false }
+    function runAction(cmd) {
+        if (!cmd || !cmd.length) return
+        Quickshell.execDetached(cmd)
+        root.visible = false
+    }
     CloseHandler { target: root }
 
     Rectangle {
@@ -217,6 +221,8 @@ PanelWindow {
                         delegate: Rectangle {
                             id: powerTile
                             required property var modelData
+                            enabled: modelData.cmd.length > 0
+                            opacity: enabled ? 1 : 0.5
                             width: 88; height: 84; radius: 14
                             color: holdArea.containsMouse ? Theme.emphasis(false, false, holdArea.containsMouse) : Theme.chipFill
                             border.color: Theme.chipFillHover

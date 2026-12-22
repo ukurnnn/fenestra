@@ -39,8 +39,8 @@ PanelWindow {
     property string mode: "apps"
     property var usageTimestamps: ({})
     // Use the compositor service already shared with the Overview, never poll a second copy.
-    readonly property var niriWindows: visible ? NiriService.windows : []
-    readonly property var runningApps: Model.runningIds(niriWindows)
+    readonly property var sessionWindows: visible ? CompositorService.windows : []
+    readonly property var runningApps: Model.runningIds(sessionWindows)
     property var extensionService: null
     property int viewRevision: 0
     Connections {
@@ -48,7 +48,7 @@ PanelWindow {
         function onLauncherAliasesChanged() { launcher.queueRefresh() }
     }
     Connections {
-        target: NiriService
+        target: CompositorService
         function onWindowsChanged() { launcher.queueRefresh() }
         function onAllWorkspacesChanged() { launcher.queueRefresh() }
     }
@@ -497,7 +497,7 @@ PanelWindow {
     }
 
     function windowResults(query, limit) {
-        return Model.rankWindows(niriWindows, NiriService.allWorkspaces, query)
+        return Model.rankWindows(sessionWindows, CompositorService.allWorkspaces, query)
             .slice(0, limit).map(match => ({
                 type: "window", icon: "󰖯", badge: I18n.t("ОКНО", "WINDOW"),
                 title: match.window.title || match.window.app_id || I18n.t("Окно", "Window"),
@@ -707,12 +707,13 @@ PanelWindow {
             return
         }
         if (item.type === "window") {
-            if (focusWindowProc.running || !NiriService.windows.some(w => w.id === item.windowId)) {
+            const command = CompositorService.focusWindowCommand(item.windowId)
+            if (focusWindowProc.running || !command.length) {
                 launcher.queueRefresh()
                 return
             }
             focusWindowProc.viewRevision = viewRevision
-            focusWindowProc.command = ["niri", "msg", "action", "focus-window", "--id", String(item.windowId)]
+            focusWindowProc.command = command
             focusWindowProc.running = true
             return
         }

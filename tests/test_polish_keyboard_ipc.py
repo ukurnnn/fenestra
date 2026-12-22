@@ -95,6 +95,7 @@ class KeyboardUsabilityTests(unittest.TestCase):
         self.fixture = display.BarEdgesTests("runTest")
         self.addCleanup(self.fixture.doCleanups)
         self.fixture.setUp()
+        self.fixture.use_fixture_stream()
         config = Path(self.fixture.shell).parent
         self.wtype = shutil.which("wtype") if os.getenv("FENESTRA_TEST_LAUNCHER_KEYS") == "1" else None
         if self.wtype:

@@ -9,6 +9,8 @@ import threading
 import time
 import unittest
 
+from qml_fixture import niri_fixture
+
 from test_profiles_ui import FakeNiri
 
 
@@ -102,6 +104,7 @@ ShellRoot {
                        NIRI_SOCKET=str(home / "fake.sock"), NO_COLOR="1", PATH=str(binary))
             for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"):
                 env.pop(key, None)
+            niri_fixture(env)
             server = FakeNiri(env["NIRI_SOCKET"])
             threading.Thread(target=server.serve_forever, kwargs={"poll_interval": .025}, daemon=True).start()
 

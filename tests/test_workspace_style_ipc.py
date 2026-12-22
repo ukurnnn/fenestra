@@ -56,6 +56,7 @@ class WorkspaceStyleTests(unittest.TestCase):
         shell = display.BarEdgesTests("runTest")
         self.addCleanup(shell.doCleanups)
         shell.setUp()
+        shell.use_fixture_stream()
         display.inject(Path(shell.shell), "    id: rootShell\n", HOOK)
         cfg = json.loads(shell.config.read_text())
         cfg.pop("workspaceStyle", None)

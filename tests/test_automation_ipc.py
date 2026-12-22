@@ -9,6 +9,8 @@ import tempfile
 import time
 import unittest
 
+from qml_fixture import niri_fixture
+
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 
 # Test-only access to the already displayed editor and normal buttons. Never
@@ -97,6 +99,7 @@ class ScenarioIpcTests(unittest.TestCase):
         for key in list(self.env):
             if key.startswith("FENESTRA_FOCUS_") or key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST", "FENESTRA_NO_AUTOMATION"):
                 self.env.pop(key)
+        niri_fixture(self.env, home)
         self.log = home / "qa.log"
         self.proc = None
         self.addCleanup(self.stop)

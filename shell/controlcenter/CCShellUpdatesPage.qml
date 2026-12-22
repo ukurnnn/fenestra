@@ -196,8 +196,8 @@ Flickable {
             }
         }
         Label {
-            text: I18n.t("Проверка ничего не меняет. Обновление запускается только после подтверждения и не меняет Niri или пакеты pacman.",
-                         "Checking changes nothing. Updating requires confirmation and never changes Niri or pacman packages.")
+            text: I18n.t("Проверка ничего не меняет. Обновление запускается только после подтверждения и не меняет композитор или пакеты pacman.",
+                         "Checking changes nothing. Updating requires confirmation and never changes the compositor or pacman packages.")
             font.pixelSize: Math.round(10 * FontConfig.scale)
             color: shellPage.cc?.detailInk ?? Theme.fgMuted
         }

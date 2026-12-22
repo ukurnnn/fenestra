@@ -121,8 +121,10 @@ Flickable {
         case "missing": return I18n.t("Файл не найден. Обновите список или проверьте путь.", "File not found. Refresh the list or check the path.")
         case "format": case "size": return I18n.t("Не удалось прочитать совместимый JSON-файл (до 2 МиБ).", "Expected a compatible JSON file, at most 2 MiB.")
         case "stale": return I18n.t("После просмотра данные изменились. Проверьте план ещё раз.", "Things changed since the preview. Review the plan again.")
-        case "niri": return I18n.t("Сокет Niri недоступен. Окна не перемещены.", "Niri is unavailable. No windows were moved.")
-        case "partial": return I18n.t("Niri прервал восстановление. Проверьте новый план.", "Niri interrupted the restore. Review a new plan.")
+        case "niri": // Older profile helpers.
+        case "compositor": return I18n.t("Нет связи с композитором. Окна не перемещены.", "The compositor is unavailable. No windows were moved.")
+        case "backend": return I18n.t("Расположение окон сохранено в другом композиторе.", "The window layout was saved under a different compositor.")
+        case "partial": return I18n.t("Композитор прервал восстановление. Проверьте новый план.", "The compositor interrupted the restore. Review a new plan.")
         case "full": return I18n.t("Лимит записей достигнут. Удалите ненужную запись.", "The list is full. Remove an unused entry.")
         case "rules": return I18n.t("Не удалось прочитать файл правил. Он не изменён.", "The rules file could not be read and was left untouched.")
         default: return I18n.t("Операция не выполнена. Проверьте права доступа и наличие Python 3.", "Operation failed. Check permissions and that Python 3 is installed.")
@@ -286,8 +288,8 @@ Flickable {
                                       "Hide the dock while a matching app has focus. Changing focus restores your own dock setting.")
                 : profilePage.section === "session" ? I18n.t("Сохраните расположение открытых окон по рабочим столам. Восстановление не запускает и не закрывает приложения.",
                      "Save which workspace each open window occupies. Restoring never starts or closes an app.")
-                : I18n.t("Профиль объединяет настройки темы, панели, дока, виджетов и других компонентов. Обои и конфигурация Niri не меняются.",
-                        "A profile groups your theme, bar, dock, widget and other shell settings. Wallpaper and Niri configuration stay unchanged.")
+                : I18n.t("Профиль объединяет настройки темы, панели, дока, виджетов и других компонентов. Обои и конфигурация композитора не меняются.",
+                        "A profile groups your theme, bar, dock, widget and other shell settings. Wallpaper and compositor configuration stay unchanged.")
         }
         Label {
             visible: profilePage.notice !== "" || profilePage.busy || (profilePage.rules && profilePage.catalog.badRules)

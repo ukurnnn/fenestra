@@ -70,6 +70,7 @@ class PopupMotionTests(unittest.TestCase):
         shell = display.BarEdgesTests('runTest')
         self.addCleanup(shell.doCleanups)
         shell.setUp()
+        shell.use_fixture_stream()
         base = Path(shell.shell).parent
         display.inject(base / 'AppLauncher.qml', '    id: launcher\n', LAUNCHER)
         osd = base / 'Osd.qml'
