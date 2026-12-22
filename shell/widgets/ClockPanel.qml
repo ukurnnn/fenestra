@@ -141,7 +141,7 @@ PanelWindow {
     }
 
     color: "transparent"
-    exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop-clock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

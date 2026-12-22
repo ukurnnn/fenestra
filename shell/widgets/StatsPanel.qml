@@ -133,7 +133,7 @@ PanelWindow {
     implicitHeight: 0
     visible: WidgetConfig.statsEnabled
     color: "transparent"
-    exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop-stats"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
