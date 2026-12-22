@@ -1774,6 +1774,7 @@ PanelWindow {
                                 selectedTextColor: Theme.accentInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((11) * FontConfig.scale)
+                                Accessible.name: I18n.t("Поиск настроек", "Search settings")
                                 clip: true
                                 selectByMouse: true
                                 onTextEdited: root.searchQuery = text
@@ -1781,7 +1782,7 @@ PanelWindow {
                                 Keys.onPressed: (event) => {
                                     if (event.key === Qt.Key_Escape) {
                                         if (text !== "") { text = ""; root.searchQuery = "" }
-                                        else searchInput.focus = false
+                                        else keyHandler.forceActiveFocus(Qt.ShortcutFocusReason)
                                         event.accepted = true
                                     } else if (event.key === Qt.Key_Down && root.searchResults.length > 0) {
                                         root.searchCursor = (root.searchCursor + 1) % root.searchResults.length

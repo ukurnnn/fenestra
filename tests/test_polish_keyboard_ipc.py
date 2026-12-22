@@ -1,0 +1,158 @@
+"""Keyboard focus and empty/disabled launcher rows in the real layer-shell UI."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import unittest
+
+import test_bar_edges_ipc as display
+
+# CI sends real Wayland virtual-keyboard events with wtype. Niri can also use
+# QtTest's synthesized events inside this one disposable client when it lacks
+# the virtual-keyboard protocol. Neither route touches the login seat.
+INPUT = """
+    TestEvent { id: qaKeys }
+    IpcHandler {
+        target: "qaInput"
+        function clickClockSlider(): bool {
+            const row = controlCenter.gridNavigation?.itemAt(2)?.parent
+            const slider = row?.children.find(c => c instanceof Slider)
+            return !!slider && qaKeys.mouseClick(slider, slider.width / 2, slider.height / 2, Qt.LeftButton, Qt.NoModifier, 0)
+        }
+        function key(name: string): bool {
+            const code = {escape: Qt.Key_Escape, enter: Qt.Key_Return, down: Qt.Key_Down, right: Qt.Key_Right}[name]
+            return qaKeys.keyClick(code, Qt.NoModifier, 0)
+        }
+    }
+"""
+CENTER = """
+    IpcHandler {
+        target: "keyqa"
+        function widgetState(): string {
+            const row = root.gridNavigation?.itemAt(2)?.parent
+            const slider = row?.children.find(c => c instanceof Slider)
+            return JSON.stringify({ready: !!slider && keyHandler.activeFocus && root.activeLoader.reveal === 1, index: root.contentFocusIndex, keepsFocus: !!slider && slider.focusPolicy === Qt.NoFocus,
+                                   scale: WidgetConfig.clockScale})
+        }
+        function notificationFixture(): void { NotificationService.addNotification({appName: "Example", summary: "Fixture"}) }
+        function clearExample(): bool {
+            const item = root.gridNavigation?.itemAt(7)
+            if (!item || item.Accessible.role !== Accessible.Button || !item.Accessible.name.includes("Example")) return false
+            item.Accessible.pressAction()
+            return true
+        }
+        function state(): string {
+            return JSON.stringify({page: root.currentPage, query: root.searchQuery,
+                search: searchInput.activeFocus, navigation: keyHandler.activeFocus, shown: root.visible, notices: NotificationService.history.length})
+        }
+    }
+"""
+LAUNCHER = """
+    IpcHandler {
+        target: "launcherqa"
+        function typeQuery(value: string): void { searchField.text = value }
+        function scale(value: real): void { FontConfig.setScale(value) }
+        function addWindow(): void {
+            NiriService.setWindows([{id: 55401, title: "unique fixture 330", app_id: "fixture", workspace_id: 1}])
+        }
+        function state(): string {
+            const row = resultsList.itemAtIndex(0)
+            const content = row?.children.find(c => c instanceof RowLayout)
+            return JSON.stringify({shown: launcher.visible, search: searchField.activeFocus, n: resultsList.count,
+                info: row?.modelData.type === "info", pressable: row?.children.find(c => c instanceof MouseArea)?.enabled,
+                fit: row && content && row.height >= content.implicitHeight,
+                empty: emptyResults.visible && emptyResults.width > 0 && emptyResults.height > 0,
+                message: emptyResults.Accessible.name, kind: emptyResults.kind, mode: launcher.mode, current: resultsList.currentIndex,
+                scale: FontConfig.scale})
+        }
+    }
+"""
+
+
+@unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires isolated Wayland and Quickshell")
+class KeyboardUsabilityTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = display.BarEdgesTests("runTest")
+        self.addCleanup(self.fixture.doCleanups)
+        self.fixture.setUp()
+        config = Path(self.fixture.shell).parent
+        self.wtype = shutil.which("wtype") if os.getenv("FENESTRA_TEST_LAUNCHER_KEYS") == "1" else None
+        if not self.wtype:
+            shell = config / "shell.qml"
+            display.inject(shell, "import QtQuick\n", "import QtTest\nimport QtQuick.Controls\n")
+            display.inject(shell, "    id: rootShell\n", INPUT)
+        for file, root, hook in (("ControlCenter.qml", "root", CENTER), ("AppLauncher.qml", "launcher", LAUNCHER)):
+            path = config / file
+            display.inject(path, f"    id: {root}\n", hook)
+
+    def key(self, name):
+        if self.wtype:
+            subprocess.run([self.wtype, "-k", {"escape": "Escape", "down": "Down", "right": "Right", "enter": "Return"}[name]],
+                           env=self.fixture.env, check=True, capture_output=True, timeout=5)
+        else:
+            self.assertEqual(self.fixture.call("key", name, target="qaInput"), "true")
+
+    def state(self, target):
+        return json.loads(self.fixture.call("state", target=target))
+
+    def test_escape_from_empty_search_restores_navigation(self):
+        shell = self.fixture
+        with shell.shell_session():
+            shell.call("open", "widgets", target="controlcenter")
+            shell.call("search", "no-such-setting", target="controlcenter")
+            read = lambda: self.state("keyqa")
+            display.until(read, lambda s: s["search"] and s["query"] == "no-such-setting", "search ready")
+            self.key("escape")
+            display.until(read, lambda s: s["search"] and not s["query"], "first Escape clears the query")
+            self.key("escape")
+            display.until(read, lambda s: s["navigation"] and s["shown"], "empty search gives focus back")
+            self.key("down")
+            display.until(read, lambda s: s["page"] != "widgets", "arrow changes the page again")
+            self.key("escape")
+            display.until(read, lambda s: not s["shown"], "Escape closes center")
+
+    def test_widget_slider_focus_and_notification_actions(self):
+        shell = self.fixture
+        with shell.shell_session():
+            shell.call("open", "widgets", target="controlcenter")
+            widget = lambda: json.loads(shell.call("widgetState", target="keyqa"))
+            display.until(widget, lambda s: s["ready"] and s["keepsFocus"], "slider leaves navigation in control")
+            self.key("enter")
+            self.key("down")
+            self.key("right")
+            display.until(widget, lambda s: s["index"] == 3, "keyboard reaches clock size increase")
+            self.key("enter")
+            display.until(widget, lambda s: s["scale"] == 1.05, "keyboard adjustment applied")
+            if not self.wtype:  # local QtTest can exercise the pointer too
+                self.assertEqual(shell.call("clickClockSlider", target="qaInput"), "true")
+                display.until(widget, lambda s: s["scale"] != 1.05, "pointer click adjusted clock scale")
+            self.key("escape")
+            display.until(lambda: self.state("keyqa"), lambda s: not s["shown"], "Escape after using widget controls")
+            shell.call("open", "notifications", target="controlcenter")
+            shell.call("notificationFixture", target="keyqa")
+            display.until(lambda: shell.call("clearExample", target="keyqa"), lambda s: s == "true", "named clear action")
+            self.assertEqual(self.state("keyqa")["notices"], 0)
+
+    def test_launcher_inert_help_and_large_text(self):
+        shell = self.fixture
+        with shell.shell_session():
+            shell.call("toggle", target="launcher")
+            read = lambda: self.state("launcherqa")
+            display.until(read, lambda s: s["search"], "launcher ready")
+            shell.call("typeQuery", "@", target="launcherqa")  # fixture stubs cliphist with /bin/false
+            display.until(read, lambda s: s["empty"] and s["kind"] == "error", "backend failure is not an empty clipboard")
+            shell.call("typeQuery", "#no-such-window", target="launcherqa")
+            display.until(read, lambda s: s["empty"] and s["n"] == 0 and bool(s["message"]), "empty list explains itself")
+            self.key("enter")
+            self.assertTrue(read()["shown"])
+            shell.call("typeQuery", "#unique fixture 330", target="launcherqa")
+            shell.call("addWindow", target="launcherqa")
+            display.until(read, lambda s: s["n"] == 1 and s["current"] == 0, "first arriving match is selected")
+            shell.call("typeQuery", ">", target="launcherqa")
+            shell.call("scale", "1.5", target="launcherqa")
+            display.until(read, lambda s: s["scale"] == 1.5 and s["n"] > 0 and s["fit"] and s["pressable"], "150% result labels fit")
+            shell.call("typeQuery", "> no-such-action", target="launcherqa")
+            display.until(read, lambda s: s["info"] and s["pressable"] is False, "explanation is not a button")
+            self.key("enter")
+            self.assertTrue(read()["shown"])

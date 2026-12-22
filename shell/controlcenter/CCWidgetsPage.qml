@@ -59,6 +59,9 @@ Flickable {
                 onClicked: sizeRow.commit(sizeRow.preferred - 0.05)
             }
             Slider {
+                // The companion −/+ tiles already provide the same keyboard
+                // adjustment. A pointer drag must not steal the CC's Esc/arrows.
+                focusPolicy: Qt.NoFocus
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 from: 0.7; to: 1.8; stepSize: 0.05

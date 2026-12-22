@@ -116,6 +116,10 @@ Flickable {
         Rectangle {
             id: scheduleRow
             function activate() { pageNotif.cc.openNotifScheduleDialog() }
+            Accessible.role: Accessible.Button
+            Accessible.name: I18n.t("Изменить расписание DND", "Edit DND schedule")
+            Accessible.description: NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
+            Accessible.onPressAction: activate()
             width: parent.width
             height: 44
             radius: 12
@@ -265,6 +269,9 @@ Flickable {
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         }
                         Rectangle {
+                            Accessible.role: Accessible.Button
+                            Accessible.name: muteLabel.text + ": " + (rowWrap.modelData.appName || I18n.appFallback)
+                            Accessible.onPressAction: if (visible) rowWrap.activate()
                             implicitWidth: muteLabel.implicitWidth + 18
                             implicitHeight: 28
                             radius: 10
@@ -291,6 +298,9 @@ Flickable {
                         Text {
                             id: groupClear
                             function activate() { NotificationService.dismissApp(rowWrap.modelData.appName) }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: I18n.t("Очистить уведомления: ", "Clear notifications: ") + (rowWrap.modelData.appName || I18n.appFallback)
+                            Accessible.onPressAction: if (visible) activate()
                             font.underline: pageNotif.focusedControl(groupClear)
                             visible: rowWrap.modelData.kind === "header" && rowWrap.modelData.items > 0
                             text: I18n.t("Очистить", "Clear")
@@ -343,6 +353,10 @@ Flickable {
                             Item { Layout.fillWidth: true; implicitHeight: 1 }
                             Text {
                                 text: "󰅖"
+                                Accessible.role: Accessible.Button
+                                Accessible.name: I18n.t("Закрыть уведомление", "Dismiss notification")
+                                Accessible.description: rowWrap.notification.summary || ""
+                                Accessible.onPressAction: if (visible) rowWrap.activate()
                                 color: nCloseMouse.containsMouse ? Theme.red : Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 MouseArea {

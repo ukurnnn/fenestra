@@ -61,11 +61,13 @@ PanelWindow {
         if (!visible || !["apps","search","windows","command","settings"].includes(mode)) return
         const index = resultsList.currentIndex
         const key = Model.key(displayItems[index])
+        const hadActions = displayItems.some(row => row.type !== "info")
         filterApps(searchText)
         if (key) resultsList.currentIndex = displayItems.findIndex(item => Model.key(item) === key)
-        else if (index < 0) resultsList.currentIndex = -1
+        else if (index < 0 && hadActions) resultsList.currentIndex = -1
     }
     property var clipboardItems: []
+    property bool clipboardFailed: false
     property var settingsPages: []
     property var settingsIndex: []
     signal settingsRequested(string page)
@@ -573,7 +575,10 @@ PanelWindow {
         var t = query
 
         if (t.startsWith("@")) {
-            if (mode !== "clipboard") clipListProc.running = true
+            if (mode !== "clipboard") {
+                clipboardFailed = false
+                clipListProc.running = true
+            }
             mode = "clipboard"
             displayItems = clipboardResults(t.substring(1))
             resultsList.currentIndex = 0
@@ -746,7 +751,9 @@ PanelWindow {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!launcher.visible || launcher.mode !== "clipboard") return
-                launcher.clipboardItems = Clipboard.parseRows(this.text) || []
+                const rows = Clipboard.parseRows(this.text)
+                launcher.clipboardFailed = rows === null
+                launcher.clipboardItems = rows || []
                 launcher.filterApps(launcher.searchText)
             }
         }
@@ -848,6 +855,7 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
+                        Accessible.name: I18n.t("Поиск в лаунчере", "Launcher search")
                         placeholderText: I18n.t("Поиск  ·  @ буфер  ·  : настройки  ·  = кальк.  ·  > действия  ·  # окна",
                                                 "Search  ·  @ clips  ·  : settings  ·  = calc  ·  > actions  ·  # windows")
                         placeholderTextColor: Theme.fgMuted
@@ -869,8 +877,8 @@ PanelWindow {
                             } else if (event.key === Qt.Key_Up) {
                                 resultsList.decrementCurrentIndex(); event.accepted = true
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                if (resultsList.currentIndex >= 0 && resultsList.currentIndex < launcher.displayItems.length)
-                                    launcher.launchItem(launcher.displayItems[resultsList.currentIndex])
+                                const item = launcher.displayItems[resultsList.currentIndex]
+                                if (!event.isAutoRepeat && item && item.type !== "info") launcher.launchItem(item)
                                 event.accepted = true
                             } else if (event.key === Qt.Key_Escape) {
                                 launcher.visible = false
@@ -880,8 +888,31 @@ PanelWindow {
                     }
                 }
 
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: launcher.displayItems.length === 0
+
+                    StatusMessage {
+                        id: emptyResults
+                        anchors.centerIn: parent
+                        maxWidth: Math.max(1, parent.width - 16)
+                        compact: true
+                        kind: launcher.mode === "clipboard" && launcher.clipboardFailed ? "error" : "empty"
+                        title: launcher.mode === "clipboard"
+                            ? (clipListProc.running ? I18n.t("Читаем буфер обмена…", "Reading clipboard…")
+                               : launcher.clipboardFailed ? I18n.t("История буфера недоступна", "Clipboard history unavailable")
+                               : I18n.t("Нет подходящих записей буфера", "No matching clipboard entries"))
+                            : launcher.mode === "windows" ? I18n.t("Нет подходящих окон", "No matching windows")
+                            : I18n.t("Ничего не найдено", "No results")
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: title
+                    }
+                }
+
                 ListView {
                     id: resultsList
+                    visible: launcher.displayItems.length > 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -894,15 +925,24 @@ PanelWindow {
                         required property var modelData
                         required property int index
 
+                        readonly property bool actionable: modelData.type !== "info"
+                        readonly property bool selected: actionable && index === resultsList.currentIndex
+                        Accessible.role: actionable ? Accessible.ListItem : Accessible.StaticText
+                        Accessible.name: resultTitle.text
+                        Accessible.description: resultDetail.text
+                        Accessible.selectable: actionable
+                        Accessible.selected: selected
+                        Accessible.onPressAction: if (actionable) launcher.launchItem(modelData)
+
                         width: resultsList.width
-                        height: 34
-                        radius: Theme.materialMotion && index === resultsList.currentIndex ? height / 2 : 8
+                        height: Math.max(34, resultRow.implicitHeight + 6)
+                        radius: Theme.materialMotion && resultItem.selected ? height / 2 : 8
                         Behavior on radius {
                             enabled: Theme.materialMotion && launcher.visible
                             NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
                         }
-                        color: index === resultsList.currentIndex ? Theme.emphasis(true, false, false) : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
-                        border.color: index === resultsList.currentIndex ? Theme.accent : "transparent"
+                        color: resultItem.selected ? Theme.emphasis(true, false, false) : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
+                        border.color: resultItem.selected ? Theme.accent : "transparent"
                         border.width: 1
                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                         Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -922,6 +962,7 @@ PanelWindow {
                         }
 
                         RowLayout {
+                            id: resultRow
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 8
@@ -944,7 +985,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     visible: resultItem.iconSource === "" || appIcon.status === Image.Error
                                     text: resultItem.glyph
-                                    color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
+                                    color: resultItem.selected ? Theme.accentInk : Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
                             }
@@ -958,10 +999,11 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     spacing: 6
                                     Text {
+                                        id: resultTitle
                                         Layout.fillWidth: true
                                         textFormat: Text.PlainText
                                         text: resultItem.isApp ? (resultItem.modelData.app.name || "") : (resultItem.modelData.title || "")
-                                        color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
+                                        color: resultItem.selected ? Theme.accentInk : Theme.fg
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                         font.bold: true
@@ -970,15 +1012,15 @@ PanelWindow {
                                     Rectangle {
                                         visible: !!resultItem.modelData.badge
                                         radius: 5
-                                        color: resultItem.index === resultsList.currentIndex ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18) : Theme.chipFillHover
-                                        border.color: resultItem.index === resultsList.currentIndex ? "transparent" : Theme.glassBorder
+                                        color: resultItem.selected ? Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.18) : Theme.chipFillHover
+                                        border.color: resultItem.selected ? "transparent" : Theme.glassBorder
                                         implicitWidth: badgeText.implicitWidth + 8
-                                        implicitHeight: 16
+                                        implicitHeight: Math.max(16, badgeText.implicitHeight + 2)
                                         Text {
                                             id: badgeText
                                             anchors.centerIn: parent
                                             text: resultItem.modelData.badge || ""
-                                            color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
+                                            color: resultItem.selected ? Theme.accentInk : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((8) * FontConfig.scale)
                                             font.bold: true
@@ -987,11 +1029,12 @@ PanelWindow {
                                 }
 
                                 Text {
+                                    id: resultDetail
                                     Layout.fillWidth: true
                                     visible: text !== ""
                                     textFormat: Text.PlainText
                                     text: resultItem.isApp ? (resultItem.modelData.app.genericName || resultItem.modelData.app.comment || "") : (resultItem.modelData.subtitle || "")
-                                    color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fgMuted
+                                    color: resultItem.selected ? Theme.accentInk : Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((9) * FontConfig.scale)
                                     elide: Text.ElideRight
@@ -1002,6 +1045,7 @@ PanelWindow {
                         MouseArea {
                             id: hoverItem
                             anchors.fill: parent
+                            enabled: resultItem.actionable
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: launcher.launchItem(resultItem.modelData)
