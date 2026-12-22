@@ -1,6 +1,6 @@
 # Fenestra 2.0
 
-The original Fenestra 2.0 preview was based on `codex/fenestra-next` at `d181c55`. The [current roadmap status](ROADMAP-STATUS.md) records the integrated work, verification, and explicit boundaries. The [existing studios and overview](FENESTRA-NEXT.md) are included. Keep your compositor and wallpaper setup. Live background refraction still depends on the [optional compositor integration](CONFIGURATION.md#optional-control-center-refraction).
+The original Fenestra 2.0 preview was based on `codex/fenestra-next` at `d181c55`. The [current roadmap status](ROADMAP-STATUS.md) records the integrated work, verification, and explicit boundaries. The [existing studios and overview](FENESTRA-NEXT.md) are included. Keep your compositor and wallpaper setup. See [Niri and Hyprland setup](COMPOSITORS.md) for the current desktop backends. Live background refraction still depends on the [optional Niri integration](CONFIGURATION.md#optional-control-center-refraction).
 
 ## Update and rollback
 
@@ -55,7 +55,7 @@ python3 -B shell/tools/profile.py apply everyday
 
 ## Workspace placement
 
-Use the active Niri socket. Save requires a new file. Inspect the move list before restoring. In one compositor instance, window ID, PID and application must match. Across restarts only unique applications and named workspaces qualify. No apps are launched. A failed IPC request may leave a partially applied plan, so run plan again.
+Run these commands from the running Niri or Hyprland desktop. Save requires a new file. Inspect the move list before restoring: session files are tied to the compositor type and ambiguous windows are not moved. Old Niri files remain usable on Niri, not on Hyprland. The restore moves only existing windows, never launches apps. If interrupted, run the plan again. See [Profiles and sessions](PROFILES-SESSIONS.md) for exact matching and rollback rules.
 
 ```sh
 python3 -B shell/tools/session.py save ~/fenestra-session.json

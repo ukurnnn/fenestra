@@ -11,13 +11,15 @@
 - `controlcenter/CC*Page.qml` + `CCTile.qml`, `CCTileGrid.qml` — страницы и плитки центра управления
 - `widgets/` — настольные виджеты (часы, статистика) и их панели
 - `GlassSurface.qml`, `StatusMessage.qml`, `I18n.qml` — общие поверхности, пустые состояния/ошибки и локализация
-- `Theme.qml`, `BarConfig.qml`, `DockConfig.qml`, `WidgetConfig.qml`, `NiriService.qml`, `NotificationService.qml`, `ScreenshotService.qml`, `Dependencies.qml` — singletons/services
+- `Theme.qml`, `BarConfig.qml`, `DockConfig.qml`, `WidgetConfig.qml`, `CompositorService.qml`, `NotificationService.qml`, `ScreenshotService.qml`, `Dependencies.qml` — singletons/services
 - `ConfigGuard.qml` — проверка конфигов при старте, бэкапы `.bak` и одно уведомление о проблемах
 - `greeter/` — greetd greeter (`shell.qml`, `launch.sh`, `deploy.sh`, polkit rule)
 - `shell/tools/settings-backup.py` — экспорт/импорт/сброс настроек (вызывается из Control Center)
 - `install.sh` — dependency/config/greeter installer
 - `docs/screenshots/` — скриншоты трёх стилей интерфейса
 - Defaults in repo: `*.default.json`; runtime state/config/cache are created in XDG directories on first run
+
+Desktop-facing components should consume `CompositorService`, not a compositor-specific socket, command or identifier format. Treat window IDs as opaque and handle disconnected/unsupported state. Use the current user’s HOME or XDG base directory when constructing paths; do not write an account name into a config or test fixture. See [compositor setup](COMPOSITORS.md).
 
 ## Добавление настроек и страниц Control Center
 
@@ -41,7 +43,7 @@
 5. External commands проверяйте через `Dependencies` (`Dependencies.available("id")` / `Dependencies.has("cmd")`), а не отдельными `command -v` в каждом сервисе.
 6. Run `qmllint` for touched QML files and verify in a running `qs` session.
 
-## Verified versions
+## Original Niri showcase environment
 
 - Quickshell: `0.3.2` (revision `9b0f339b19057f4731bf3b48293307d7ef241671`, AUR `quickshell-git`).
 - Niri: `26.04` (`8ed0da4`).

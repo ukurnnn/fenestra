@@ -10,14 +10,14 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 
 | File | Purpose | Default in repo | Runtime location |
 |---|---|---|---|
-| `bar-config.json` | Bar edge, style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` |
-| `font-config.json` | UI font family | `font-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` |
-| `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` |
-| `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` |
-| `usage.json` | Launcher frecency/usage history | `usage.default.json` | `${XDG_STATE_HOME:-~/.local/state}/quickshell/usage.json` |
-| `matugen-colors.json` | Generated Matugen palette | `matugen-colors.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/matugen-colors.json` |
-| `weather.json` | Weather city/language | `weather.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/weather.json` |
-| `screenshot-config.json` | Screenshot/recording folders and notification toggle | `screenshot-config.default.json` | `${XDG_CONFIG_HOME:-~/.config}/quickshell/screenshot-config.json` |
+| `bar-config.json` | Bar edge, style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/bar-config.json` |
+| `font-config.json` | UI font family | `font-config.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/font-config.json` |
+| `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/color-presets.json` |
+| `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json` |
+| `usage.json` | Launcher frecency/usage history | `usage.default.json` | `${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/usage.json` |
+| `matugen-colors.json` | Generated Matugen palette | `matugen-colors.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/matugen-colors.json` |
+| `weather.json` | Weather city/language | `weather.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/weather.json` |
+| `screenshot-config.json` | Screenshot/recording folders and notification toggle | `screenshot-config.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/screenshot-config.json` |
 
 To reset a specific area, remove the corresponding runtime file and restart/reload Quickshell; defaults will be used again.
 
@@ -30,8 +30,8 @@ expand the matching group and open the page directly. The page IDs remain `color
 
 The RU / EN switch in the Control Center header changes the shell language immediately.
 The selection defaults to Russian and is stored separately in
-`${XDG_CONFIG_HOME:-~/.config}/quickshell/language.json`. Clicking the keyboard
-indicator on the bar cycles Niri input layouts independently of this setting.
+`${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/language.json`. Clicking the keyboard
+indicator on the bar uses the active compositor’s input layout, independently of this setting.
 
 Use **Тема → Цвета → Экспорт темы** to save a `fenestra-theme-*.json` file.
 **Импорт темы** reads only the style, palette, preset settings and font, even
@@ -39,7 +39,7 @@ from a full backup. It leaves the wallpaper, bar layout and other settings alone
 
 ## `bar-config.json`
 
-Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: `bar-config.default.json`).
+Stored at `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/bar-config.json` (defaults: `bar-config.default.json`).
 
 | Field | Type | Description |
 |---|---|---|
@@ -68,23 +68,16 @@ The Pacman page checks system packages with `checkupdates` when available, other
 
 ### Fenestra
 
-The Fenestra updates page independently compares the installed shell revision with the public repository's master branch and lists commits. **Check Fenestra** remains read-only. **Update Fenestra** is a separate, explicitly confirmed action available for a known, unmodified copied installation in the default XDG configuration directory. Linked checkouts and custom config paths must be updated manually. The updater does not update Pacman, modify Niri or change the wallpaper.
+The Fenestra updates page independently compares the installed shell revision with the public repository's master branch and lists commits. **Check Fenestra** remains read-only. **Update Fenestra** is a separate, explicitly confirmed action available for a known, unmodified copied installation in the default XDG configuration directory. Linked checkouts and custom config paths must be updated manually. The updater does not update Pacman, modify the compositor or change the wallpaper.
 
 The updater fetches the exact confirmed master commit using Git (no credentials or sudo). If master moves, the local code was edited, or recording/locking is active, it refuses the update. After validating the snapshot it stops only that Quickshell instance, copies runtime preferences and profiles, and atomically exchanges directories. It restarts and checks the new shell's IPC; if launch fails, it attempts to restore and restart the previous copy. **Roll back version** restores the latest retained recovery copy and settings; settings changed since the update remain in the exchanged backup. A restart check does not guarantee that all future UI behavior is correct. The recovery directory name is displayed in the updates page. See [update and rollback](FENESTRA-2.md#update-and-rollback) for terminal recovery if the shell cannot open.
 
-For copied installations, preserve the commit revision when updating from a checkout by archiving the commit rather than its subtree (this also preserves local runtime settings in the existing configuration directory):
-
-```bash
-git pull --ff-only origin master
-git archive HEAD shell | tar --strip-components=1 -xf - -C ~/.config/quickshell
-```
-
-Run this from the master checkout; use your actual XDG config directory if customized and restart Quickshell after copying. If installed using a symlink, just update the linked checkout.
+For a copied installation, prefer the built-in update above. If you cannot open the shell, update your separate master checkout without discarding local work, stop the installed Quickshell instance and run `./install.sh --update` from that checkout. Keep the printed recovery directory. For a linked installation, update the linked checkout and restart Quickshell instead.
 
 
 ## `dock-config.json`
 
-Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/dock-config.json` (defaults: `dock-config.default.json`).
+Stored at `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/dock-config.json` (defaults: `dock-config.default.json`).
 
 | Field | Type | Description |
 |---|---|---|
@@ -98,7 +91,7 @@ Missing or invalid `position` values fall back to `bottom`; older configs withou
 
 ## `font-config.json`
 
-Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/font-config.json` (default: `font-config.default.json`). The UI typeface is chosen in Control Center → "Тема" → "Шрифты" and applied to the whole shell (bar, popups, menus, Control Center).
+Stored at `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/font-config.json` (default: `font-config.default.json`). The UI typeface is chosen in Control Center → "Тема" → "Шрифты" and applied to the whole shell (bar, popups, menus, Control Center).
 
 | Field | Type | Description |
 |---|---|---|
@@ -110,7 +103,7 @@ Curated families (all Nerd Font–patched, so bar/UI glyphs keep rendering): `Je
 
 ## UI style
 
-Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/ui-style.json` (defaults: `ui-style.default.json`).
+Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json` (defaults: `ui-style.default.json`).
 
 | Field | Type | Description |
 |---|---|---|
@@ -134,7 +127,7 @@ Open **Control Center → Theme → Theme Studio**, run `qs ipc call controlcent
 
 Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Material UI keep their solid surfaces. Run `qs ipc call style set material` for rounded controls and tonal surfaces that follow the current palette. Older Obsidian settings migrate to Material UI automatically.
 
-Fenestra draws the panel material in `GlassSurface.qml` with `native.frag.qsb`. The brightest reflections fall on opposite corners. The panel tint responds to text lightness and the opacity setting, and a soft shadow extends beyond the panel without changing the input or blur region. Niri supplies background blur. The shell does not install a background layer, capture the desktop or replace player controls. Old `glassSilk` settings are ignored.
+Fenestra draws the panel material in `GlassSurface.qml` with `native.frag.qsb`. The brightest reflections fall on opposite corners. The panel tint responds to text lightness and the opacity setting, and a soft shadow extends beyond the panel without changing the input or blur region. Background blur, if enabled and supported, comes from the compositor. The shell does not install a background layer, capture the desktop or replace player controls. Old `glassSilk` settings are ignored.
 
 The standalone lens has its own image to refract. The native panel shader has no image samplers and cannot bend pixels from other Wayland clients. To evaluate the actual panel material, open the launcher and Control Center in Glass mode.
 
@@ -152,7 +145,7 @@ done
     -o shell/liquid-glass/shaders/native.frag.qsb shell/liquid-glass/shaders/liquidglass.frag
 ```
 
-Buttons and tiles in `glass` use translucent fills (`Theme.emphasis`, `accentButton`, `hoverButton`, `chipFill`) with light text (`onAccent`) instead of solid accent blocks. Blur strength, vibrancy and grain are configured in niri (`blur { passes, noise }` and the `background-effect` layer rule for `^quickshell`).
+Buttons and tiles in `glass` use translucent fills (`Theme.emphasis`, `accentButton`, `hoverButton`, `chipFill`) with light text (`onAccent`) instead of solid accent blocks. Blur is a compositor setting, not desktop capture. On Niri, configure strength, vibrancy and grain (`blur { passes, noise }` and the `background-effect` layer rule for `^quickshell`).
 
 Keep the layer-rule `saturation` neutral (`1.00`). Values above `1.0` also affect full-screen transparent desktop-widget surfaces and tint the whole wallpaper blue. A working niri setup:
 
@@ -173,7 +166,7 @@ layer-rule {
 
 ### Optional Control Center refraction
 
-The Glass style works on stock Niri. The thin rim leaves the edge exposed. With compositor refraction, local dark fills behind controls replace most of the full-panel tint. No extra compositor or desktop capture is required.
+The Glass style works without this integration. Refraction of windows behind the actual panel is specific to the patched Niri build; it is not a Hyprland option. The thin rim leaves the edge exposed. With compositor refraction, local dark fills behind controls replace most of the full-panel tint. No extra compositor or desktop capture is required.
 
 For a main-session build with automatic Control Center refraction, see [Niri session setup and rollback](../integrations/niri/README.md). Skip the following manual rule when using that build.
 
@@ -187,7 +180,7 @@ The optional surface tracks the panel size and position. It accepts no input. Th
 
 ## Color presets
 
-Color preset selection is stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):
+Color preset selection is stored in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):
 
 - `active`: stable color-scheme family selected in Control Center.
 - `colorMode`: `dark` or `light` for every color scheme; `wallpaperMode` is a compatibility mirror.
@@ -198,7 +191,7 @@ Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custo
 
 ## Desktop widgets
 
-Desktop widgets sit on the desktop layer as two independent panels: clocks (top-right by default) and stats (top-left by default). All settings live in Control Center → "Виджеты": `clockStyle` (`digital` or `analog`), corner and seconds for the clock panel; `statsMode` (`rings` or a live 60-second history `graph`), corner and row/column layout for the stats panel. Panels no longer intercept right clicks. Режим редактирования включается в Control Center → "Виджеты" → "Редактировать виджеты" (или `qs ipc call widgetedit toggle`); в нём часы и статистику можно перетаскивать внутри доступной области экрана; edges snap within 12px and the position is saved as normalized screen coordinates. "Сбросить положение" (or `qs ipc call widgetedit reset`) restores corner anchoring. Кольца статистики рисуются через `Shape`/`PathAngleArc` с плавной интерполяцией значения между опросами (~30 кадров/с, чтобы не перерисовывать геометрию дуги на каждом кадре); анимация останавливается, когда панель скрыта. In edit mode, corner handles resize widgets; the same `clockScale`/`statsScale` values are available as "Размер" sliders on the page and are clamped to 0.7–1.8. Settings are stored in `${XDG_CONFIG_HOME:-~/.config}/quickshell/widget-config.json`; older configs are migrated automatically.
+Desktop widgets sit on the desktop layer as two independent panels: clocks (top-right by default) and stats (top-left by default). All settings live in Control Center → "Виджеты": `clockStyle` (`digital` or `analog`), corner and seconds for the clock panel; `statsMode` (`rings` or a live 60-second history `graph`), corner and row/column layout for the stats panel. Panels no longer intercept right clicks. Режим редактирования включается в Control Center → "Виджеты" → "Редактировать виджеты" (или `qs ipc call widgetedit toggle`); в нём часы и статистику можно перетаскивать внутри доступной области экрана; edges snap within 12px and the position is saved as normalized screen coordinates. "Сбросить положение" (or `qs ipc call widgetedit reset`) restores corner anchoring. Кольца статистики рисуются через `Shape`/`PathAngleArc` с плавной интерполяцией значения между опросами (~30 кадров/с, чтобы не перерисовывать геометрию дуги на каждом кадре); анимация останавливается, когда панель скрыта. In edit mode, corner handles resize widgets; the same `clockScale`/`statsScale` values are available as "Размер" sliders on the page and are clamped to 0.7–1.8. Settings are stored in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/widget-config.json`; older configs are migrated automatically.
 
 ## Weather
 
@@ -206,7 +199,7 @@ Weather implementation is code-backed in `WeatherModule.qml` / `WeatherPopup.qml
 
 - **Provider/request**: `curl -s --max-time 10 "https://wttr.in/<city-or-empty>?M&format=%C|%t|%f|%h|%w|%l&lang=<lang>"` (`M` forces metric units; `lang` defaults to `ru`)
 - **API key**: none used by current code.
-- **Config**: `${XDG_CONFIG_HOME:-~/.config}/quickshell/weather.json` (defaults: `weather.default.json`), fields: `city` (string, default `""`), `lang` (string, default `"ru"`).
+- **Config**: `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/weather.json` (defaults: `weather.default.json`), fields: `city` (string, default `""`), `lang` (string, default `"ru"`).
 - **City**: optional; when empty, wttr.in determines location by IP.
 - **Refresh**: every 15 minutes (`Timer interval: 15 * 60 * 1000`) and on popup open when stale/missing.
 - **Data sent externally**: HTTPS request to `wttr.in`; when `city` is set, it is included in the URL path. No additional API key is sent by this code. Exact geolocation/IP behavior is determined by wttr.in and is not asserted here.
@@ -238,7 +231,7 @@ Choose **Control Center → Bar → Workspace indicators**. The previews show on
 selected, and empty workspace. **Pills** retains the original numbered chips. **Beads**
 uses an elongated active bead, filled occupied beads and hollow empty ones. **Tabs**
 keeps the numbers and highlights the selected tab at its inside edge. All modes follow
-live Niri events and the same workspace IDs; changing appearance never moves a window.
+the active compositor’s window/workspace events and workspace identities; changing appearance never moves a window.
 The selection (`workspaceStyle` in `bar-config.json`) works at all four bar edges and is
 included in settings exports and profiles. Older settings default to `pills`.
 
