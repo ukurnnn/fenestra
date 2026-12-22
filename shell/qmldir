@@ -34,6 +34,7 @@ TrayModule 1.0 TrayModule.qml
 VolumeModule 1.0 VolumeModule.qml
 PowerButton 1.0 PowerButton.qml
 RecordingIndicator 1.0 RecordingIndicator.qml
+DynamicActivities 1.0 DynamicActivities.qml
 StatusMessage 1.0 StatusMessage.qml
 PowerMenu 1.0 PowerMenu.qml
 CalendarPopup 1.0 CalendarPopup.qml
