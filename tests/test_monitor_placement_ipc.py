@@ -270,6 +270,73 @@ class MonitorPlacementTest(unittest.TestCase):
             self.pick("dock", "target", "")
             wait(self.state, lambda s: s["preferred"][1] == "", "return to automatic placement")
 
+    def test_bar_popup_releases_focus_on_unplug_and_stays_closed_on_return(self):
+        def calendar():
+            value = self.call("overlayScreens")
+            return json.loads(value)[2:] if value else []
+
+        with self.shell_session():
+            self.pick("bar", "target", B)
+            self.close_settings()
+            self.call("focusOn", A)
+            self.call("calendar")
+            wait(calendar, lambda s: s == [True, B], "calendar opened on invoking monitor")
+            self.assertTrue(self.run_sway("output", B, "disable")[0]["success"])
+            wait(self.state, lambda s: len(s.get("screens", [])) == 1 and s["bar"][:2] == [A, "top"], "fallback monitor")
+            wait(calendar, lambda s: s and s[0] is False, "unplug releases overlay and keyboard grab")
+            self.assertTrue(self.run_sway("output", B, "enable")[0]["success"])
+            wait(self.state, lambda s: len(s.get("screens", [])) == 2 and s["bar"][:2] == [B, "top"], "bar returned")
+            self.assertFalse(calendar()[0], "a reconnect must not resurrect a dismissed popup")
+            self.call("calendar")
+            wait(calendar, lambda s: s == [True, B], "next explicit click uses restored monitor")
+
+    def test_scale_change_cancels_inflight_widget_move_and_resize(self):
+        # Use the same TestEvent pointer path that exercises the real drag and
+        # corner handle controls elsewhere. This fixture alone owns both outputs.
+        from test_widget_grid_input_ipc import HOOK as GRID_HOOK
+        path = Path(self.shell)
+        inject(path, "    id: rootShell\n", GRID_HOOK)
+        for component in ("ClockPanel", "StatsPanel"):
+            inject(path.parent / "widgets" / (component + ".qml"), "    id: root\n",
+                   "    readonly property bool gridTestPressed: placement.dragging\n"
+                   "    readonly property bool gridTestResizing: placement.resizing\n")
+
+        def qa(*args):
+            return self.call(*args, target="widgetgridqa")
+
+        def widgets():
+            value = qa("state")
+            return json.loads(value) if value else {}
+
+        with self.shell_session():
+            if qa("input") != "true":
+                self.skipTest("Qt Quick TestEvent unavailable")
+            qa("setup")
+            qa("edit", "true")
+            f = path.parent / "widget-config.json"
+            wait(lambda: json.loads(f.read_text()) if f.is_file() else {},
+                 lambda v: abs(v.get("clockX", 0) - .57) < .001 and abs(v.get("statsX", 0) - .09) < .001,
+                 "initial widget positions persisted")
+            for name, gesture, scale in (("clock", "dragging", "1.25"), ("stats", "resizing", "1")):
+                with self.subTest(name=name):
+                    st = wait(widgets, lambda s: name in s and min(s[name]["rect"][2:]) > 50, "widget configured")
+                    x, y, w, h = st[name]["rect"]
+                    px, py = (x + w / 2, y + h / 2) if name == "clock" else (x + w - 9, y + h - 9)
+                    before = f.read_bytes()
+                    pos = (str(round(px)), str(round(py)))
+                    end = (str(round(px + 60)), str(round(py + 40)))
+                    self.assertEqual(qa("pointer", name, "down", *pos), "true")
+                    try:
+                        wait(widgets, lambda s: s[name][gesture], "widget's real pointer grab")
+                        qa("pointer", name, "move", *end)
+                        wait(widgets, lambda s: s[name]["rect"] != st[name]["rect"], "gesture preview arrived")
+                        self.assertTrue(self.run_sway("output", st[name]["screen"], "scale", scale)[0]["success"])
+                        wait(widgets, lambda s: s[name]["size"] != st[name]["size"], "new logical output geometry")
+                        wait(widgets, lambda s: not s[name][gesture], "old-coordinate gesture cancelled")
+                    finally:
+                        qa("pointer", name, "up", *end)
+                    self.assertEqual(f.read_bytes(), before, "late release must not persist a stale edit")
+
     def test_bar_popup_stays_on_invoking_display_and_shortcut_uses_keyboard_display(self):
         inject(Path(self.shell), "    id: rootShell", """
             IpcHandler {

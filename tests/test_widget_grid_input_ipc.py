@@ -15,7 +15,7 @@ HOOK = """
         const a = p.anchorSafeRect
         return {rect:[p.resolveX(), p.resolveY(), p.surfaceWidth, p.surfaceHeight],
                 safe:[a.x, a.y, a.x+a.width, a.y+a.height],
-                size:[p.width,p.height], dragging: p.gridTestPressed,
+                screen:p.screen?.name ?? "", size:[p.width,p.height], dragging: p.gridTestPressed,
                 resizing: p.gridTestResizing, grid: p.gridInstantiated ?? false}
     }
     IpcHandler {

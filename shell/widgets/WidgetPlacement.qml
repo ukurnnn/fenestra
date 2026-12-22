@@ -11,6 +11,18 @@ QtObject {
     required property string kind
     required property rect safeRect
     required property rect anchorRect
+    required property var outputScreen
+    readonly property real outputScale: outputScreen?.devicePixelRatio ?? 1
+    // A held pointer/resize corner is expressed in this output's logical pixels.
+    // Never persist coordinates from before a hotplug or a compositor scale change.
+    function cancelOutputGesture() {
+        if (dragging) cancelDrag()
+        if (resizing) cancelResize()
+    }
+    onOutputScreenChanged: cancelOutputGesture()
+    onOutputScaleChanged: cancelOutputGesture()
+    onOutputWidthChanged: cancelOutputGesture()
+    onOutputHeightChanged: cancelOutputGesture()
     required property real outputWidth
     required property real outputHeight
     required property real baseWidth
