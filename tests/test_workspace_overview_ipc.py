@@ -77,7 +77,8 @@ class WorkspaceOverviewIpcTests(unittest.TestCase):
                        XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
                        XDG_DATA_HOME=str(home / ".local/share"),
                        PATH=str(tools) + os.pathsep + os.environ["PATH"], NO_COLOR="1",
-                       NIRI_SOCKET=str(socket_path))
+                       NIRI_SOCKET=str(socket_path), WAYLAND_DEBUG="client",
+                       FENESTRA_TEST_OVERVIEW_TRACE="1")
             for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"):
                 env.pop(key, None)
 
@@ -117,14 +118,8 @@ class WorkspaceOverviewIpcTests(unittest.TestCase):
                             self.fail("Shell did not start or register Workspace Overview IPC")
                         time.sleep(.1)
 
-                    call("launcher", "toggle")
                     call("workspaceoverview", "toggle")
-                    self.assertEqual(call("launcher", "isOpen"), "false")
                     self.assertEqual(opened(), "true")
-                    call("controlcenter", "toggle")
-                    self.assertEqual(opened(), "false")
-                    call("workspaceoverview", "toggle")
-                    self.assertEqual(call("controlcenter", "isOpen"), "false")
 
                     keys("-s", "350", "несуществующее", "-k", "Return")
                     self.assertEqual(actions(), [])
@@ -150,8 +145,21 @@ class WorkspaceOverviewIpcTests(unittest.TestCase):
                     self.assertEqual(actions()[1], {"Action": {"MoveWindowToWorkspace": {
                         "window_id": 42, "reference": {"Id": 202}, "focus": False}}})
                     self.assertEqual(opened(), "true", "Move unexpectedly closed the overview")
+
+                    call("workspaceoverview", "toggle")
+                    call("launcher", "toggle")
+                    call("workspaceoverview", "toggle")
+                    self.assertEqual(call("launcher", "isOpen"), "false")
+                    self.assertEqual(opened(), "true")
+                    call("controlcenter", "toggle")
+                    self.assertEqual(opened(), "false")
+                    call("workspaceoverview", "toggle")
+                    self.assertEqual(call("controlcenter", "isOpen"), "false")
                 except BaseException:
-                    print(log_path.read_text()[-16000:])
+                    lines = log_path.read_text().splitlines()
+                    print("\n".join(line for line in lines if "WorkspaceOverview" in line
+                                    or "wl_keyboard" in line or "get_layer_surface" in line
+                                    or "set_keyboard_interactivity" in line or "ERROR" in line)[-16000:])
                     raise
                 finally:
                     proc.terminate()

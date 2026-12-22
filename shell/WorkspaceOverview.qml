@@ -253,6 +253,8 @@ PanelWindow {
                     font.family: FontConfig.family
                     font.pixelSize: Math.round(14 * FontConfig.scale)
                     focus: true
+                    onActiveFocusChanged: if (Quickshell.env("FENESTRA_TEST_OVERVIEW_TRACE") === "1")
+                        console.log("WorkspaceOverview search focus:", activeFocus, root.visible)
                     selectByMouse: true
                     background: Rectangle {
                         radius: Theme.materialActive ? 20 : 10
@@ -265,6 +267,8 @@ PanelWindow {
                         root.refreshRow()
                     }
                     Keys.onPressed: event => {
+                        if (Quickshell.env("FENESTRA_TEST_OVERVIEW_TRACE") === "1")
+                            console.log("WorkspaceOverview key:", event.key)
                         if (event.key === Qt.Key_Down) {
                             root.changeRow(1)
                             event.accepted = true
