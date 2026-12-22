@@ -153,9 +153,10 @@ PanelWindow {
         { page: "fonts", label: I18n.t("Доступные шрифты", "Available fonts"), kw: "nerd font jetbrains fira hack список" },
         { page: "fonts", label: I18n.t("Размер шрифта", "Font size"), kw: "масштаб scale крупнее мельче" },
         { page: "fonts", label: I18n.t("Сбросить шрифт", "Reset font"), kw: "reset вернуть по умолчанию" },
-        { page: "updates", label: I18n.t("Обновления системы", "System updates"), kw: "система updates пакеты pacman обновить" },
-        { page: "updates", label: I18n.t("Проверить обновления", "Check for updates"), kw: "checkupdates проверка список пакетов" },
+        { page: "updates", label: I18n.t("Обновления Pacman", "Pacman updates"), kw: "система updates пакеты pacman обновить" },
+        { page: "updates", label: I18n.t("Проверить пакеты", "Check packages"), kw: "checkupdates проверка список пакетов" },
         { page: "updates", label: I18n.t("Обновить систему", "Update system"), kw: "upgrade pacman -Syu установка" },
+        { page: "shellupdates", label: I18n.t("Обновления Fenestra", "Fenestra updates"), kw: "shell update version git github master release changelog оболочка обновление фенестра версия журнал изменений" },
         { page: "power", label: I18n.t("Профиль питания", "Power profile"), kw: "система system power profile производительность эконом" },
         { page: "power", label: I18n.t("Блокировка", "Lock screen"), kw: "lock экран заблокировать" },
         { page: "power", label: I18n.t("Выход и перезагрузка", "Sign out and restart"), kw: "logout reboot shutdown выключить" },
@@ -282,7 +283,7 @@ PanelWindow {
     property real devGpuPowerW: -1
     property real devGpuSclkMhz: -1
     property real devGpuMclkMhz: -1
-    property int devUpdatesCount: -1
+    readonly property int devUpdatesCount: UpdatesService.lastCheck ? UpdatesService.count : -1
     property var player: null
     property string mediaTitle: ""
     property string mediaArtist: ""
@@ -383,7 +384,8 @@ PanelWindow {
         { id: "fonts", file: "CCFontsPage.qml", icon: "󰛖", label: I18n.t("Шрифты", "Fonts"), parentId: "colors" },
         { id: "studio", file: "CCThemeStudioPage.qml", icon: "󰉼", label: I18n.t("Студия темы", "Theme Studio"), parentId: "colors" },
         { id: "power", file: "CCPowerPage.qml", icon: "󰍹", childIcon: "󰐥", label: I18n.t("Питание", "Power"), section: I18n.t("Система", "System") },
-        { id: "updates", file: "CCUpdatesPage.qml", icon: "󰚰", label: I18n.t("Обновления", "Updates"), parentId: "power" },
+        { id: "updates", file: "CCUpdatesPage.qml", icon: "󰏖", label: "Pacman", parentId: "power" },
+        { id: "shellupdates", file: "CCShellUpdatesPage.qml", icon: "󰚰", label: I18n.t("Обновления Fenestra", "Fenestra updates"), parentId: "power" },
         { id: "general", file: "CCGeneralPage.qml", icon: "󰒓", label: I18n.t("Общие", "General") }
     ]
 
@@ -547,7 +549,6 @@ PanelWindow {
     function refreshDeviceInfo() {
         deviceInfoProc.running = true
         devSensorsProc.running = true
-        devUpdatesProc.running = true
     }
     function formatKb(kb) {
         if (!kb || kb <= 0) return "0"
@@ -1409,18 +1410,6 @@ PanelWindow {
                 } catch (e) {}
                 temps.sort(function(a, b) { return (b.value || 0) - (a.value || 0) })
                 root.devTemps = temps
-            }
-        }
-    }
-
-    Process {
-        id: devUpdatesProc
-        command: ["bash", "-lc", "if command -v pacman >/dev/null 2>&1; then c=$(pacman -Qu 2>/dev/null | wc -l); echo $c; elif command -v checkupdates >/dev/null 2>&1; then c=$(checkupdates 2>/dev/null | wc -l); echo $c; else echo -1; fi"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var v = parseInt((this.text || "").trim())
-                root.devUpdatesCount = isNaN(v) ? -1 : v
             }
         }
     }

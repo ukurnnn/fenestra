@@ -8,6 +8,7 @@ CCDockPage 1.0 CCDockPage.qml
 CCColorsPage 1.0 CCColorsPage.qml
 CCFontsPage 1.0 CCFontsPage.qml
 CCUpdatesPage 1.0 CCUpdatesPage.qml
+CCShellUpdatesPage 1.0 CCShellUpdatesPage.qml
 CCCornerTile 1.0 CCCornerTile.qml
 CCPowerPage 1.0 CCPowerPage.qml
 CCGeneralPage 1.0 CCGeneralPage.qml
