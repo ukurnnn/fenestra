@@ -62,6 +62,8 @@ Flickable {
                 }
                 subtext: {
                     if (modelData.kind === "dnd") {
+                        if (NotificationService.focusReason)
+                            return I18n.t("Авто · ", "Auto · ") + NotificationService.focusReason
                         if (NotificationService.scheduleActive) return I18n.t("По расписанию", "Scheduled")
                         if (NotificationService.manualDnd) return I18n.t("Вручную", "Manual")
                         return I18n.t("Включить вручную", "Enable manually")

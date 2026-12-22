@@ -23,7 +23,23 @@ Item {
     property string scheduleEnd: "08:00"
     property bool allowUrgent: false
     property bool scheduleActive: false
-    readonly property bool dnd: manualDnd || scheduleActive
+    // Optional, transient focus rules. Never persist them as the manual switch.
+    readonly property string focusApp: Quickshell.env("FENESTRA_FOCUS_APP") || ""
+    readonly property string focusWorkspace: Quickshell.env("FENESTRA_FOCUS_WORKSPACE") || ""
+    readonly property string focusMonitor: Quickshell.env("FENESTRA_FOCUS_MONITOR") || ""
+    readonly property string focusDevice: Quickshell.env("FENESTRA_FOCUS_BLUETOOTH") || ""
+    readonly property string focusPower: Quickshell.env("FENESTRA_FOCUS_POWER") || ""
+    readonly property string focusReason: {
+        if (focusApp && NiriService.windows.some(w => w.app_id === focusApp)) return focusApp
+        if (focusWorkspace && NiriService.allWorkspaces.some(w => w.is_focused && w.name === focusWorkspace))
+            return focusWorkspace
+        if (focusMonitor && Quickshell.screens.some(s => s.name === focusMonitor)) return focusMonitor
+        if (focusDevice && BluetoothService.powered &&
+            BluetoothService.devices.some(d => d.connected && d.mac === focusDevice)) return "Bluetooth"
+        if (focusPower && PowerProfileService.current === focusPower) return focusPower
+        return ""
+    }
+    readonly property bool dnd: manualDnd || scheduleActive || focusReason !== ""
 
     readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
     readonly property string configHome: {
@@ -113,7 +129,7 @@ Item {
     }
 
     function isDndNow() {
-        return root.manualDnd || root.inSchedule(new Date())
+        return root.manualDnd || root.focusReason !== "" || root.inSchedule(new Date())
     }
 
     // Группировка истории по приложениям в порядке последнего уведомления.

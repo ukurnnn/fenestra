@@ -57,6 +57,14 @@ ShellRoot {
             n.addNotification({appName: "Mail"})
             n.addNotification({appName: "Calls", urgency: 2})
             console.log("URGENT", n.popups.length, n.popups[0].appName, n.history.length)
+            n.manualDnd = false
+            NiriService.windows = [{app_id: "meeting"}]
+            console.log("AUTO", n.dnd, n.isDndNow(), n.manualDnd)
+            NiriService.windows = []
+            NiriService.allWorkspaces = [{is_focused: true, name: "work"}]
+            console.log("SPACE", n.focusReason)
+            NiriService.allWorkspaces = []
+            console.log("OFF", n.dnd, n.isDndNow())
             n.toggleAppMute("Mail")
             stop()
             finish.start()
@@ -67,11 +75,14 @@ ShellRoot {
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config),
                        XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
                        XDG_DATA_HOME=str(home / ".local/share"), QT_QPA_PLATFORM="offscreen",
-                       XDG_RUNTIME_DIR=tmp, NO_COLOR="1")
+                       XDG_RUNTIME_DIR=tmp, NO_COLOR="1", FENESTRA_FOCUS_APP="meeting",
+                       FENESTRA_FOCUS_WORKSPACE="work", FENESTRA_FOCUS_BLUETOOTH="",
+                       FENESTRA_FOCUS_MONITOR="", FENESTRA_FOCUS_POWER="")
             result = subprocess.run(["qs", "-p", str(script)], cwd=home, env=env,
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     text=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stdout)
-            for expected in ["MUTED 0 2", "RESTORED 1", "HIDDEN 0 1", "URGENT 1 Calls 3"]:
+            for expected in ["MUTED 0 2", "RESTORED 1", "HIDDEN 0 1", "URGENT 1 Calls 3",
+                             "AUTO true true false", "SPACE work", "OFF false false"]:
                 self.assertIn(expected, result.stdout)
             self.assertEqual(json.loads(prefs.read_text())["mutedApps"], ["Chat", "Mail"])
