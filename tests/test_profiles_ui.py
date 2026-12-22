@@ -58,7 +58,8 @@ class StudioTests(unittest.TestCase):
         self.out.mkdir()
         self.env = dict(os.environ, HOME=temp.name, XDG_CONFIG_HOME=str(self.cfg.parent),
                         XDG_STATE_HOME=str(self.home / "state"), XDG_DOWNLOAD_DIR=str(self.out),
-                        NIRI_SOCKET=str(self.home / "niri.sock"))
+                        NIRI_SOCKET=str(self.home / "niri.sock"), XDG_CURRENT_DESKTOP="niri")
+        self.env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
         self.socket = FakeNiri(self.env["NIRI_SOCKET"])
         worker = threading.Thread(target=self.socket.serve_forever, kwargs={"poll_interval": .025}, daemon=True)
         worker.start()
@@ -172,7 +173,7 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(self.cli("import", "session", "bad", bad), {"error": "format"})
         self.assertFalse(self.socket.actions)
         self.env["NIRI_SOCKET"] = str(self.home / "missing")
-        self.assertEqual(self.cli("save", "session", "bad"), {"error": "niri"})
+        self.assertEqual(self.cli("save", "session", "bad"), {"error": "compositor"})
         self.assertEqual(self.cli("list")["sessions"], [])
 
     def test_rules_are_explicit_exact_strings_not_commands(self):

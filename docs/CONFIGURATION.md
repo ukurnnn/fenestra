@@ -206,10 +206,10 @@ Weather implementation is code-backed in `WeatherModule.qml` / `WeatherPopup.qml
 
 ## Screenshots and screen recording
 
-`ScreenshotService.qml` captures with `niri msg action screenshot-*` when available and falls back to `grim`/`slurp`. Files are written to the configured directory (absolute or `~/...`), copied to the clipboard, and announced with a notification that includes a preview and an "Открыть" action. Folder fields live in Control Center → General.
+Niri handles focused-screen and focused-window screenshots natively. Hyprland uses `grim -o` for the focused output and, when supported, `grim -T` for the focused window. A window request never silently captures the whole desktop. Region selection uses `slurp` + `grim`. See [Capture and audio](CAPTURE-AUDIO.md) for recording and other Wayland sessions. Files are written to the configured directory (absolute or `~/...`), copied to the clipboard, and announced with a notification that includes a preview and an "Открыть" action. Folder fields live in Control Center → General.
 
-- Config: `${XDG_CONFIG_HOME:-~/.config}/quickshell/screenshot-config.json` (defaults in `screenshot-config.default.json`), fields: `directory`, `recordingDirectory`, `showNotification`; invalid paths reset to defaults.
-- Window/area/screen screenshots use an explicit absolute `--path`, so niri's own `screenshot-path` setting is not required.
+- Config: `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/screenshot-config.json` (defaults in `screenshot-config.default.json`), fields: `directory`, `recordingDirectory`, `showNotification`; invalid paths reset to defaults.
+- Screenshots have an explicit destination. Fenestra does not rely on Niri's `screenshot-path` or a Hyprland key binding.
 - Screen recording uses `wf-recorder` if installed, otherwise `wl-screenrec`; when neither is present the shell reports a clear error. While recording, a red `REC` indicator appears in the bar — click it to stop. Stopping sends `SIGINT` so the file is finalized, with a hard-kill fallback.
 
 `lock` starts `LockScreen.qml` in a separate Quickshell process; it uses `WlSessionLock` and PAM (`/etc/pam.d/quickshell`, with `auth required pam_unix.so` and `account required pam_unix.so`). Configure a PAM service for your user if the file is not present. Keep an emergency TTY or a kill command available when testing lock screens.

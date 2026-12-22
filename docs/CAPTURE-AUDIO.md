@@ -5,9 +5,14 @@
 **Control Center → Capture** (Захват) takes a screenshot of the focused screen,
 focused window or a selected region. The controls hide before capture; opening
 this page never starts a capture. With Niri, the screen/window modes use its
-native screenshot actions. A window request never falls back to copying the
-entire desktop. Region uses `slurp` + `grim`; outside Niri, Screen uses
-`grim`'s desktop capture.
+native screenshot actions. On Hyprland, **Screen** uses `grim -o` for the
+focused output. **Window** uses the focused client's foreign-toplevel ID
+(`grim -T`); this requires both a recent grim and compositor support. If that
+ID or protocol is unavailable, the capture fails: it never takes the whole
+screen or a rectangle that could contain someone else's window. **Region**
+uses `slurp` + `grim` on either compositor. On other Wayland compositors,
+**Window** is unavailable; **Screen** is available only if Quickshell reports
+one named output and grim supports its capture protocol.
 
 The last successful capture **in this shell session** stays on the page with
 its path, preview, **Open** and **Copy**. PNGs are also copied automatically
@@ -17,8 +22,10 @@ entire video in memory; paste it in a file manager. Clipboard buttons require
 **Folders…** to change the locations in General. Capture keeps no persistent
 history or thumbnail cache.
 
-Recording is silent and uses `wf-recorder` or `wl-screenrec`. In Niri it
-targets the focused output even with multiple monitors. Stop from the page or
+Recording is silent and uses `wf-recorder` or `wl-screenrec`. On Niri and Hyprland it
+targets the focused output even with multiple monitors. It does not record when
+the focused output cannot be identified; on an unsupported compositor a single
+named output is the only fallback. Stop from the page or
 the bar. Fenestra waits for the recorder and checks for a finished MP4 before
 replacing the last result; a failed/empty or force-stopped recording is not
 announced as a success or silently removed. If present, `ffprobe` also
