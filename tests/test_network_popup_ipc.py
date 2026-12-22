@@ -47,6 +47,7 @@ HOOK = """
             return JSON.stringify({visible:n.visible, known:n.statusKnown, type:n.connType, ssid:n.ssid,
                 device:n.device, ip:n.ipAddr, radio:n.wifiEnabled, radioKnown:n.radioKnown, wlan:n.wirelessPresent,
                 networks:n.wifiNetworks, nearby:n.nearby, traffic:n.trafficReady, idle:!n.scanning, error:n.actionError, connecting:n.connectingTo,
+                openLabel:n.securityLabel("--"), pending:n.nearby.filter(ap=>n.pendingNetwork(ap)).map(ap=>ap.bssid),
                 heading:rootShell.netFind(n.contentItem,"networkConnectionName","")?.text ?? ""})
         }
         function samples():string {
@@ -69,16 +70,22 @@ args = sys.argv[1:]
 if "-f" in args:
     fields = args[args.index("-f") + 1]
     fixture = {"TYPE,STATE,DEVICE,CONNECTION":"devices", "WIFI":"radio",
-               "IN-USE,SIGNAL,SSID,DEVICE":"cached", "IN-USE,SSID,SIGNAL,SECURITY,DEVICE":"aps"}.get(fields)
+               "IN-USE,SIGNAL,SSID,DEVICE":"cached", "IN-USE,SSID,SIGNAL,SECURITY,DEVICE,BSSID":"aps"}.get(fields)
     if fixture and (home / fixture).exists(): print((home / fixture).read_text().rstrip("\n"))
 else:
     with (home / "orders").open("a") as out: print(json.dumps(args), file=out)
     if args[:2] == ["radio","wifi"]: (home/"radio").write_text("disabled" if args[-1]=="off" else "enabled")
-    elif (home/"reject").exists():
+    elif (home/"reject").exists() or (home/"delay").exists():
         import time
         time.sleep(.8)
-        sys.exit(4)
+        if (home/"reject").exists(): sys.exit(4)
 """
+
+
+def scanned_ap(ssid, level, security, bssid, active=False, device="wlanQA"):
+    """Match nmcli -t's escaped colon/backslash separator (including BSSIDs)."""
+    fields = ("*" if active else "", ssid, str(level), security, device, bssid)
+    return ":".join(f.replace("\\", "\\\\").replace(":", "\\:") for f in fields)
 
 
 @unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires isolated Wayland and qs")
@@ -116,10 +123,12 @@ class NetworkPopupTests(unittest.TestCase):
         return [json.loads(l) for l in (self.home / "orders").read_text().splitlines()]
 
     def test_connection_identity_dedup_empty_and_measured_traffic(self):
-        aps = [r'*:Studio\: North:71:WPA3:wlanQA', r':Studio\: North:96:WPA3:wlanQA',
-               ':Guest:16:WPA2:wlanQA', ':Guest:19:WPA2:wlanQA', ':Guest:32:--:wlanQA']
-        aps += [f":Test{i}:10:WPA2:wlanQA" for i in range(13)]
-        aps += [r':Late\\Arrival:98:WPA3:wlanQA']
+        aps = [scanned_ap("Studio: North",71,"WPA3","02:00:00:00:00:01",True),
+               scanned_ap("Studio: North",96,"WPA3","02:00:00:00:00:02"),
+               scanned_ap("Guest",16,"WPA2","02:00:00:00:00:03"), scanned_ap("Guest",19,"WPA2","02:00:00:00:00:04"),
+               scanned_ap("Guest",32,"--","02:00:00:00:00:05")]
+        aps += [scanned_ap(f"Test{i}",10,"WPA2",f"02:00:00:00:01:{i:02x}") for i in range(13)]
+        aps += [scanned_ap(r"Late\Arrival",98,"WPA3","02:00:00:00:00:06")]
         self.fixture(devices="wifi:connected:wlanQA:Saved profile alias", cached=r"*:71:Studio\: North:wlanQA",
                      radio="enabled", aps="\n".join(aps))
         with self.live.shell_session():
@@ -151,7 +160,8 @@ class NetworkPopupTests(unittest.TestCase):
     def test_keyboard_actions_use_named_wifi_not_ethernet(self):
         self.fixture(devices="ethernet:connected:ethQA:Lab\nwifi:connected:wlanQA:Guest",
                      cached="*:90:Guest:wlanQA",radio="enabled",
-                     aps="*:Guest:90:WPA2:wlanQA\n:Harbour:75:WPA3:wlanQA")
+                     aps="\n".join([scanned_ap("Guest",90,"WPA2","02:00:00:00:00:10",True),
+                                    scanned_ap("Harbour",75,"WPA3","02:00:00:00:00:11")]))
         with self.live.shell_session():
             self.live.call("toggle",target="networkpopup")
             self.wait(lambda s:s["type"]=="ethernet" and len(s["nearby"])==2 and s["idle"],"wired primary plus live wireless adapter")
@@ -162,7 +172,7 @@ class NetworkPopupTests(unittest.TestCase):
             self.assertIn("networkAccessPoint", order)
             for name,ssid,expected in (
                 ("networkAccessPoint","Guest",["device","disconnect","wlanQA"]),
-                ("networkAccessPoint","Harbour",["dev","wifi","connect","Harbour","ifname","wlanQA"]),
+                ("networkAccessPoint","Harbour",["dev","wifi","connect","02:00:00:00:00:11","ifname","wlanQA"]),
                 ("networkRadio","",["radio","wifi","off"]),
             ):
                 display.until(lambda:self.call("press",name,ssid),lambda v:v=="true","Return on "+name)
@@ -182,3 +192,26 @@ class NetworkPopupTests(unittest.TestCase):
             self.wait(lambda s:s["connecting"]=="Harbour", "connection has explicit pending state")
             self.wait(lambda s:bool(s["error"]) and not s["connecting"], "action failure is visible")
             display.until((self.home/"editor").exists, bool, "existing editor fallback (stub)")
+
+    def test_select_same_named_secure_and_open_aps_by_address(self):
+        secure, weak, open_ap = "02:00:00:00:00:A1", "02:00:00:00:00:A2", "02:00:00:00:00:B1"
+        self.fixture(devices="wifi:disconnected:wlanQA:--", radio="enabled", delay="1",
+                     aps="\n".join([scanned_ap("Guest",20,"WPA2",weak), scanned_ap("Guest",98,"--",open_ap),
+                                    scanned_ap("Guest",60,"WPA2",secure.lower()), scanned_ap("Manual",55,"WPA3","--")]))
+        with self.live.shell_session():
+            self.live.call("toggle",target="networkpopup")
+            data = self.wait(lambda s:s["idle"] and len(s["nearby"])==3,"distinct open and secured entries")
+            self.assertEqual([(n["security"],n["bssid"]) for n in data["nearby"] if n["ssid"]=="Guest"],
+                             [("--",open_ap),("WPA2",secure)], "retain the strongest BSSID within each security type")
+            if self.call("input") != "true":
+                self.skipTest("requires Qt Quick TestEvent")
+            expected = []
+            for security, address in (("WPA2",secure),(data["openLabel"],open_ap)):
+                self.assertEqual(self.call("press","networkAccessPoint","Guest · "+security),"true")
+                self.wait(lambda s:s["pending"]==[address],"only the chosen AP is pending")
+                expected.append(["dev","wifi","connect",address,"ifname","wlanQA"])
+                display.until(self.orders,lambda rows:rows==expected,"activate the selected BSSID, not the shared SSID")
+                self.wait(lambda s:not s["connecting"],"activation completed")
+            self.assertEqual(self.call("press","networkAccessPoint","Manual"),"true")
+            display.until((self.home/"editor").exists,bool,"missing BSSID requires manual setup")
+            self.assertEqual(self.orders(),expected,"no SSID fallback, profile modification, or permanent bssid option")

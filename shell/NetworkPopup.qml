@@ -30,7 +30,7 @@ BarPopupWindow {
     property bool statusKnown: false
     property bool trafficReady: false
     property string actionError: ""
-    readonly property string connectingTo: actionProc.running && actionProc.connecting ? actionProc.ssid : ""
+    readonly property string connectingTo: actionProc.running && actionProc.targetAp ? actionProc.targetAp.ssid : ""
     readonly property bool connected: connType === "ethernet" || connType === "wifi"
     readonly property var nearby: wifiNetworks.filter(n => !(n.inUse && connType === "wifi" &&
         (n.device ? n.device === device : n.ssid === ssid)))
@@ -47,21 +47,28 @@ BarPopupWindow {
     function securityLabel(text) {
         return !text || text === "--" ? I18n.openNetwork : text
     }
+    function canConnect(n) {
+        return !!n.ssid && !!n.device && !!n.bssid
+    }
+    function pendingNetwork(n) {
+        return !!connectingTo && n.bssid === actionProc.targetAp.bssid && n.device === actionProc.targetAp.device
+    }
     function disconnectDevice(dev) {
         if (!dev || actionProc.running || wifiToggleProc.running) return
         actionError = ""
-        actionProc.connecting = false
+        actionProc.targetAp = null
         actionProc.command = ["nmcli", "device", "disconnect", dev]
         actionProc.running = true
     }
     function selectNetwork(n) {
         if (actionProc.running || wifiToggleProc.running) return
         if (n.inUse) { disconnectDevice(n.device); return }
-        if (!n.ssid) { Quickshell.execDetached(["nm-connection-editor"]); return }
+        if (!canConnect(n)) { Quickshell.execDetached(["nm-connection-editor"]); return }
         actionError = ""
-        actionProc.connecting = true
-        actionProc.ssid = n.ssid
-        actionProc.command = ["nmcli", "dev", "wifi", "connect", n.ssid].concat(n.device ? ["ifname", n.device] : [])
+        actionProc.targetAp = n
+        // Positional (B)SSID targets this AP for activation. The similarly named
+        // "bssid" option would permanently pin a newly created profile to one AP.
+        actionProc.command = ["nmcli", "dev", "wifi", "connect", n.bssid, "ifname", n.device]
         actionProc.running = true
     }
     function toggleRadio() {
@@ -215,7 +222,7 @@ BarPopupWindow {
     Process {
         id: scanProc
         onExited: Qt.callLater(root.flushRefresh)
-        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,DEVICE", "dev", "wifi", "list", "--rescan", "auto"]
+        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,DEVICE,BSSID", "dev", "wifi", "list", "--rescan", "auto"]
         environment: ({ LC_ALL: "C" })
         running: false
         stdout: StdioCollector {
@@ -228,7 +235,9 @@ BarPopupWindow {
                     if (!line) continue
                     const f = root.fields(line)
                     if (f.length < 4) continue
+                    const address = f[5] || ""
                     const n = { inUse: f[0] === "*", ssid: f[1], security: f[3] || "--", device: f[4] || "",
+                        bssid: /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(address) ? address.toUpperCase() : "",
                         signal: /^\d{1,3}$/.test(f[2]) ? Math.min(100, Number(f[2])) : -1 }
                     const key = JSON.stringify([n.ssid, n.security])
                     const prev = best.get(key)
@@ -243,13 +252,12 @@ BarPopupWindow {
 
     Process {
         id: actionProc
-        property bool connecting: false
-        property string ssid: ""
+        property var targetAp: null
         onExited: (code, status) => {
             if (code !== 0 || status !== 0) {
-                root.actionError = connecting ? I18n.t("Не удалось подключиться. Проверьте параметры сети.", "Could not connect. Check the network settings.")
+                root.actionError = targetAp ? I18n.t("Не удалось подключиться. Проверьте параметры сети.", "Could not connect. Check the network settings.")
                                               : I18n.t("Не удалось отключиться.", "Could not disconnect.")
-                if (connecting) Quickshell.execDetached(["nm-connection-editor"])
+                if (targetAp) Quickshell.execDetached(["nm-connection-editor"])
             }
             root.refresh()
         }
@@ -635,12 +643,13 @@ BarPopupWindow {
                                         Caption { Layout.fillWidth: true; color: row.ink; font.weight: Font.DemiBold; text: row.modelData.ssid || I18n.t("Скрытая сеть", "Hidden network") }
                                         Caption {
                                             Layout.fillWidth: true; color: row.dim; font.pixelSize: Math.round(10 * FontConfig.scale)
-                                            text: [root.securityLabel(row.modelData.security),root.strength(row.modelData.signal)].filter(Boolean).join("  ·  ")
+                                            text: [root.securityLabel(row.modelData.security), !row.modelData.inUse && row.modelData.ssid && !root.canConnect(row.modelData)
+                                                ? I18n.t("Неизвестная точка доступа", "Unknown access point") : root.strength(row.modelData.signal)].filter(Boolean).join("  ·  ")
                                         }
                                     }
                                     Caption {
-                                        text: root.connectingTo && root.connectingTo === row.modelData.ssid ? I18n.t("Подключение…", "Connecting…") :
-                                              row.modelData.inUse ? I18n.t("Отключиться", "Disconnect") : row.modelData.ssid ? I18n.t("Подключить", "Connect") : I18n.t("Настроить", "Set up")
+                                        text: root.pendingNetwork(row.modelData) ? I18n.t("Подключение…", "Connecting…") :
+                                              row.modelData.inUse ? I18n.t("Отключиться", "Disconnect") : root.canConnect(row.modelData) ? I18n.t("Подключить", "Connect") : I18n.t("Настроить", "Set up")
                                         color: Theme.readableInk(Theme.accent,row.color)
                                         font.pixelSize: Math.round(11 * FontConfig.scale)
                                     }
@@ -650,8 +659,9 @@ BarPopupWindow {
                                     id: rowHit
                                     objectName: "networkAccessPoint"
                                     enabled: !actionProc.running && !wifiToggleProc.running && (!row.modelData.inUse || !!row.modelData.device)
-                                    label: (row.modelData.inUse ? I18n.t("Отключиться: ", "Disconnect: ") : I18n.t("Подключить: ", "Connect: "))
-                                           + (row.modelData.ssid || I18n.t("Скрытая сеть", "Hidden network"))
+                                    label: (row.modelData.inUse ? I18n.t("Отключиться: ", "Disconnect: ") : root.canConnect(row.modelData)
+                                           ? I18n.t("Подключить: ", "Connect: ") : I18n.t("Настроить: ", "Set up: "))
+                                           + (row.modelData.ssid || I18n.t("Скрытая сеть", "Hidden network")) + " · " + root.securityLabel(row.modelData.security)
                                     onTriggered: root.selectNetwork(row.modelData)
                                 }
                             }
