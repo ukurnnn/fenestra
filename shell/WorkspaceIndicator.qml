@@ -26,7 +26,7 @@ Item {
 
     implicitWidth: vertical ? Math.max(12, Math.min(railWidth, Math.round(36 * uiScale)))
         : beads ? Math.round((current ? 30 : 22) * uiScale)
-        : Math.max(current && pills ? 36 : 26, Math.ceil(numMetrics.advanceWidth) + (pills && current ? 16 : 10))
+        : Math.max(current && pills ? 36 : 26, Math.ceil(numMetrics.advanceWidth) + 2)
     implicitHeight: vertical ? Math.round((beads ? 22 : 26) * uiScale) : 26
     width: implicitWidth
     height: implicitHeight

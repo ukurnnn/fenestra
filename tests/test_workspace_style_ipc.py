@@ -38,7 +38,8 @@ HOOK = '''
                 if (!node) return
                 if (node instanceof WorkspaceIndicator) {
                     cells.push([node.workspaceIndex,node.variant,node.current,node.urgent,node.occupied,
-                                node.vertical,node.visible,node.width,node.height,node.numberSize])
+                                node.vertical,node.visible,node.width,node.height,node.numberSize,
+                                node.children.some(child => child instanceof Text && child.visible && child.truncated)])
                 } else for (const child of node.children) visit(child)
             }
             visit(BarConfig.vertical ? sideRailLoader.item?.itemFor("workspaces") : wsIsland)
@@ -80,11 +81,12 @@ class WorkspaceStyleTests(unittest.TestCase):
                         self.assertEqual([c[:5] for c in cells], [
                             [1,style,True,False,False], [12,style,False,True,False],
                             [123,style,False,False,True], [124,style,False,False,False]])
-                        for _, _, _, _, _, vertical, visible, width, height, size in cells:
+                        for _, _, _, _, _, vertical, visible, width, height, size, truncated in cells:
                             self.assertEqual(vertical, edge in ("left", "right"))
                             self.assertTrue(visible)
                             self.assertGreaterEqual(min(width,height), 22)
                             self.assertLessEqual(size, height)
+                            self.assertFalse(truncated, "workspace index was elided")
             display.until(lambda: json.loads(shell.config.read_text()), lambda c: c.get("workspaceStyle") == "tabs",
                           "saved workspace style")
         with shell.shell_session():
