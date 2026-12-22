@@ -1,0 +1,86 @@
+# Fenestra 2.0 preview
+
+Based on `codex/fenestra-next` at `d181c55`. The [existing studios and overview](FENESTRA-NEXT.md) are included. Keep your compositor and wallpaper setup. Live background refraction still depends on the [optional compositor integration](CONFIGURATION.md#optional-control-center-refraction).
+
+## Update and rollback
+
+Use a separate checkout and stop the installed Quickshell instance through its usual launcher before exchanging files. Keep the old source checkout if the installation is a symlink. Verify that GNU mv supports both flags and that the destination filesystem supports rename exchange. Run as the desktop user.
+
+```sh
+git clone --branch codex/fenestra-2.0 https://github.com/ukurnnn/fenestra.git ~/src/fenestra-2-preview
+cd ~/src/fenestra-2-preview
+mv --help | grep -E -- '--exchange|--no-copy'
+python3 -B shell/tools/maintenance.py doctor
+snapshot=$(python3 -B shell/tools/maintenance.py update) && printf '%s\n' "$snapshot"
+```
+
+Record the printed directory name before restarting Quickshell. The new installation is a copy at `$XDG_CONFIG_HOME/quickshell` (default `~/.config/quickshell`). It inherits local JSON settings, profiles and the last wallpaper path. The original directory or link moves into the adjacent recovery directory. Local QML modifications remain there. A failed stage may leave an unused recovery directory. For a fresh install use the README installer.
+
+To undo the exchange, stop Quickshell again. In the same terminal run the following command, or substitute the recorded directory name for `$snapshot`, then restart Quickshell. Changes since the update remain in the exchanged directory. This does not rewind external state such as cliphist.
+
+```sh
+python3 -B shell/tools/maintenance.py rollback "$snapshot"
+```
+
+`doctor` checks command availability and parses installed JSON. Missing optional tools disable their respective features. `python3 -B shell/tools/maintenance.py safe` starts a temporary Classic configuration with software rendering. Use a separate Wayland session and D-Bus for isolation. The process can still access desktop services.
+
+## Everyday use
+
+- Choose Dynamic Island in the bar settings. Start a 1–86400 second timer with `qs ipc call timer start 300`. Click to pause or resume. IPC also provides `pause`, `resume`, `remaining`, `status` and `cancel`. The timer lives in the running shell.
+- Mute an application in notification history to suppress its popups, including urgent ones. The reported application name is the key. History stays available.
+- Set one or more environment variables before launching Quickshell for automatic DND. Matching any condition activates DND until all matches end. The manual setting survives and the urgent bypass follows the existing DND policy. An example is `FENESTRA_FOCUS_APP=org.example.Meeting qs`. Match an open app ID, focused workspace name, attached output name, connected Bluetooth MAC or current power profile with `FENESTRA_FOCUS_APP`, `FENESTRA_FOCUS_WORKSPACE`, `FENESTRA_FOCUS_MONITOR`, `FENESTRA_FOCUS_BLUETOOTH` or `FENESTRA_FOCUS_POWER`. Changes depend on service refreshes.
+- Configure cliphist collection for text and images. Search with `@words` in the launcher. Pin in the clipboard menu. Identical previews can share a pin. Image entries use cliphist's binary representation. Masking catches common secrets in previews only. Cliphist still stores the underlying data and can evict pinned records.
+- Default cleanup keeps 50 recent unpinned entries plus pins. Set `FENESTRA_CLIPBOARD_DAYS=7` (1–999) to replace this option with age-based cleanup. Opening history records first observation by cliphist ID in private state. Confirm to delete eligible entries. If replacing the cliphist database externally, clear `$XDG_STATE_HOME/quickshell/clipboard-seen.json` (default state root `~/.local/state`) to prevent ID reuse. Clear all also removes pins.
+- Theme Studio previews a draft. Layout Studio applies changes immediately. Use profiles to save the settings together. Presets update selected keys and print a recovery profile. Import and reset keep previous files under `.before-import-*` and replace each file atomically.
+
+```sh
+python3 -B shell/tools/profile.py save everyday
+python3 -B shell/tools/profile.py preset work  # also gaming, night, battery
+python3 -B shell/tools/profile.py list
+python3 -B shell/tools/profile.py apply everyday
+```
+
+## Workspace placement
+
+Use the active Niri socket. Save requires a new file. Inspect the move list before restoring. In one compositor instance, window ID, PID and application must match. Across restarts only unique applications and named workspaces qualify. No apps are launched. A failed IPC request may leave a partially applied plan, so run plan again.
+
+```sh
+python3 -B shell/tools/session.py save ~/fenestra-session.json
+python3 -B shell/tools/session.py plan ~/fenestra-session.json
+python3 -B shell/tools/session.py restore ~/fenestra-session.json
+```
+
+## Audit and priorities
+
+| Priority | Observed behavior and changes | Acceptance for the next milestone |
+| --- | --- | --- |
+| P0 | Moving modules forward could hide them. The right group preview disagreed with the rendered order. Layout Studio now preserves visibility and mirrors the bar. | Exercise all directions, hidden states and mixed DPI with two outputs. |
+| P0 | Per-file settings writes and installation replacement need recovery. Added recovery copies, error rollback, a lock for updates and a separate diagnostic launch. | Repeat interrupted upgrades on several filesystems and verify restoration from a relative symlink. |
+| P1 | Overview used to stay instantiated. The loader now releases it after 15 seconds. Hidden network polling stops. Some overlays follow the active output via NiriService. | Profile repeated opening, hotplug and cold starts on physical displays. Track retained QML objects and GPU allocations. |
+| P1 | Shared focus and disabled feedback were inconsistent. Material switches morph, Classic uses simpler shapes and Glass retains its shader pipeline. | Compare keyboard focus, readable labels and contrast at fractional scales. Benchmark background sampling separately from shader highlights. |
+| P1 | Control Center and its audio page already handle PipeWire devices and streams. Capture, recording, media and launcher search already exist. | Verify actual device changes, recording preview, copy/save and per-stream volume with real services. Check launcher ranking and image thumbnails. |
+| P2 | Widgets support placement and Studio integration. Profiles cover combined presets. Focus rules currently control DND only. | Add independent Studio import/export, widget sizing constraints and reversible additional automation actions with migration tests. |
+| P2 | Third-party QML can execute code in the host process. | Design a versioned out-of-process extension API with explicit capabilities, crash isolation and disable/recovery tests before loading untrusted modules. |
+
+## Validation
+
+Run `python3 -B -m unittest discover -s tests -v`. See [render validation](RENDER-VALIDATION.md) for graphics prerequisites. Enable `FENESTRA_TEST_GLASS=1 FENESTRA_TEST_IPC=1 FENESTRA_TEST_QSB=1 FENESTRA_TEST_LAUNCHER_KEYS=1` only in a disposable session.
+
+A nested Niri-glass session on headless Sway ran 60 tests in 45 seconds. Three additional control tests passed with software rendering. The real placement exercise saved two Kitty windows and moved one back, leaving zero pending moves. Physical Bluetooth, audio routing and portal integration remain unverified. The session had no PipeWire server and some desktop portals failed to start. CI-style qmllint over 93 QML files reported 19 PanelWindow creation warnings and two margins warnings, with no syntax errors.
+
+One run per theme and scale of `tests/run_center_matrix.py --isolated-wayland --repeats 1` recorded the following p95 frame intervals in milliseconds. The early run overlapped development. The later run followed the UI work. All six idle samples had zero frame swaps. These are Qt frame signals from the fixture, with insufficient repetitions to infer a speedup.
+
+| Style | 1× early → later | 1.5× early → later |
+| --- | --- | --- |
+| Glass | 18 → 18 | 20 → 19 |
+| Material UI | 7 → 7 | 7 → 7 |
+| Classic | 7 → 7 | 7 → 7 |
+
+A separate single-process sample compared clean archives in nested Niri with default settings. RSS in MiB came from Linux smaps_rollup. Each cycle used IPC to show and hide Workspace Overview with 250 ms between calls. Idle CPU used process ticks over five seconds at 100 ticks per second, expressed as a fraction of one logical CPU.
+
+| Revision | Idle RSS | After 10 cycles | After 20 cycles | 16 s later | Idle CPU |
+| --- | --- | --- | --- | --- | --- |
+| d181c55 | 352.1 | 362.1 | 360.5 | 356.9 | 3.8% |
+| bcbbd17 | 355.8 | 370.9 | 369.7 | 365.1 | 4.0% |
+
+RSS fell slightly between the two batches in both runs. Final RSS increased by 8.1 MiB relative to the baseline. This short run cannot exclude leaks or establish an improvement.

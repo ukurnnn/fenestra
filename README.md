@@ -28,6 +28,16 @@
 
 ---
 
+## Fenestra 2.0 preview
+
+[Update and rollback, keyboard commands, audit and roadmap](docs/FENESTRA-2.md)
+
+| Glass | Material UI | Classic |
+| --- | --- | --- |
+| [![Glass Layout Studio](docs/screenshots/glass.png)](docs/screenshots/glass.png) | [![Material UI Layout Studio](docs/screenshots/material.png)](docs/screenshots/material.png) | [![Classic Layout Studio](docs/screenshots/classic.png)](docs/screenshots/classic.png) |
+
+Full displays from a separate Niri-glass session with Kitty running Git, Layout Studio open and a live countdown. The older showcase below includes sample content.
+
 ## 📸 Gallery
 
 [![Fenestra desktop with workspace bar, top dock, clock and resource-monitor widgets](docs/screenshots/showcase/fenestra-desktop.webp)](docs/screenshots/showcase/fenestra-desktop.webp)
@@ -67,19 +77,24 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 
 ## ✨ Features
 
+- **Dynamic Island** shows an interactive countdown. Try `qs ipc call timer start 300`.
+- **Clipboard** supports pins, masked previews and confirmed cleanup. Start a launcher query with `@` to include history.
+- **Profiles and sessions** include four presets, saved configurations and a placement planner for open Niri windows.
+- **Maintenance** includes diagnostics, clean startup and reversible updates. The Python helpers require Python 3.10+ and Linux. Updates also require GNU `mv --exchange --no-copy` and filesystem support for atomic exchange.
+
 - **🧩 Bar**: islands, dynamic island, monolithic and full-width styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
 - **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Control Center settings with `:`
 - **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, updates, colors, power; settings search (`Ctrl+F`)
 - **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and Niri blur), classic, Material UI; Matugen palettes, colors from your wallpaper
 - **🔊 Audio & media**: PipeWire devices, headphone battery, MPRIS popup, Cava visualizer, OSD
-- **🔔 Notifications**: popups and history grouped by app; manual and scheduled DND
+- **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, optional focus rules
 - **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs), lock screen (`WlSessionLock` + PAM), screenshots and screen recording
 - **🌐 System**: Wi-Fi via NetworkManager, Bluetooth, brightness, power profiles, package updates, calendar, weather (wttr.in, no API key), config guard for broken JSON
 
 ## 📦 Install
 
 ```bash
-git clone https://github.com/ukurnnn/fenestra.git ~/src/fenestra
+git clone --branch codex/fenestra-2.0 https://github.com/ukurnnn/fenestra.git ~/src/fenestra
 cd ~/src/fenestra
 ./install.sh --all      # dependencies (pacman + yay/paru) and symlink to ~/.config/quickshell
 qs                      # or: qs -p ~/.config/quickshell/shell.qml
@@ -87,7 +102,7 @@ qs                      # or: qs -p ~/.config/quickshell/shell.qml
 
 The shell lives in `shell/`; `--link` and `--copy` take that folder as the Quickshell config. Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
 
-Already installed? Update your checkout with `git pull --ff-only` on `master`, then restart Quickshell. If you installed with `--copy`, back up your settings and reapply the copy; a symlink already points to the updated checkout.
+Already installed? Use the [preview update and rollback instructions](docs/FENESTRA-2.md#update-and-rollback) from a separate checkout.
 
 <details>
 <summary><b>Installer options</b></summary>
