@@ -76,6 +76,10 @@ def diagnostic_report(target):
 
 
 def runtime_file(path):
+    # Release metadata belongs to the installed revision, not the user.
+    # Copy it from the new source, and keep the old copy only in recovery.
+    if path.name == "release-version.json":
+        return False
     return (path.suffix == ".json" and not path.name.endswith(".default.json")
             or path.name.endswith(".json.bak") or path.name.startswith("ui-style.json.bak-")
             or path.name in {"profiles", ".last-wallpaper-path"})
