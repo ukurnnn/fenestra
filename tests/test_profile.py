@@ -64,6 +64,16 @@ class ProfileTests(unittest.TestCase):
             profile.sb.cmd_import(os.path.join(self.config, "unrelated.json"), self.config, REPO, theme_only=True)
         self.assertEqual(cm.exception.code, 4)
 
+    def test_presets_are_reversible_and_keep_unrelated_settings(self):
+        self.write_config("font-config.json", {"family": "Hack Nerd Font", "scale": 1.25})
+        for name, changes in profile.PRESETS.items():
+            previous = profile.preset(self.config, REPO, name)
+            for filename, values in changes.items():
+                for key, value in values.items():
+                    self.assertEqual(self.read_config(filename)[key], value)
+            self.assertEqual(self.read_config("font-config.json")["scale"], 1.25)
+            profile.apply(self.config, REPO, previous)
+
     def test_name_validation(self):
         self.assertTrue(profile.valid_name("work"))
         self.assertTrue(profile.valid_name("movie-night_2"))

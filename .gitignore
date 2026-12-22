@@ -30,3 +30,6 @@ dock-config.json
 
 # Superpowers SDD scratch
 .superpowers/
+
+shell/.before-import-*/
+shell/.settings.lock

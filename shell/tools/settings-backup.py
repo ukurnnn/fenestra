@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 import copy
+import fcntl
+from pathlib import Path
+import shutil
+import tempfile
 import json
 import math
 import os
@@ -333,29 +337,51 @@ def cmd_import(backup, config_dir, repo_dir, theme_only=False):
         if not isinstance(obj, dict):
             sys.exit(4)
         prepared[name] = sanitize(name, obj, load_defaults(repo_dir, name))
+    write_settings(config_dir, prepared)
+
+
+def write_settings(config_dir, prepared):
+    """Prepare all files before replacing any. Keep the prior bytes for recovery."""
+    root = Path(config_dir)
     try:
-        os.makedirs(config_dir, exist_ok=True)
-        for name, obj in prepared.items():
-            dst = os.path.join(config_dir, name)
-            with open(dst, "w", encoding="utf-8") as f:
-                json.dump(obj, f, ensure_ascii=False)
-                f.write("\n")
+        root.mkdir(parents=True, exist_ok=True)
+        with (root / ".settings.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            recovery = Path(tempfile.mkdtemp(prefix=".before-import-", dir=root))
+            with tempfile.TemporaryDirectory(dir=root) as staging:
+                pending = Path(staging)
+                for name, obj in prepared.items():
+                    target = root / name
+                    if target.is_symlink():
+                        raise OSError("settings file is a symlink")
+                    if target.exists():
+                        shutil.copy2(target, recovery / name)
+                    (pending / name).write_text(json.dumps(obj, ensure_ascii=False) + "\n",
+                                                encoding="utf-8")
+                    (pending / name).chmod(0o600)
+                changed = []
+                try:
+                    for name in prepared:
+                        os.replace(pending / name, root / name)
+                        changed.append(name)
+                except OSError:
+                    for name in reversed(changed):
+                        old = recovery / name
+                        if old.exists():
+                            os.replace(old, root / name)
+                        else:
+                            (root / name).unlink(missing_ok=True)
+                    raise
     except OSError:
         sys.exit(5)
 
 
 def cmd_reset(config_dir, repo_dir):
     try:
-        os.makedirs(config_dir, exist_ok=True)
-        for name in FILES:
-            src = os.path.join(repo_dir, default_name(name))
-            with open(src, "r", encoding="utf-8") as f:
-                text = f.read()
-            json.loads(text)
-            with open(os.path.join(config_dir, name), "w", encoding="utf-8") as f:
-                f.write(text)
-    except Exception:
+        prepared = {name: read_json(os.path.join(repo_dir, default_name(name))) for name in FILES}
+    except (OSError, ValueError):
         sys.exit(5)
+    write_settings(config_dir, prepared)
 
 
 def main():

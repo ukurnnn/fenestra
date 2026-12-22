@@ -5,6 +5,7 @@ Profiles live in <config>/profiles/<name>.json and use the same format as
 settings backups, so validation and migration are shared with settings-backup.py.
 
 Usage (from the config folder, or from the repo's shell/ folder):
+    python3 tools/profile.py preset work|gaming|night|battery
     python3 tools/profile.py list
     python3 tools/profile.py save <name>
     python3 tools/profile.py apply <name>
@@ -17,6 +18,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
@@ -56,6 +58,45 @@ def profile_path(config_dir, name):
     if not valid_name(name):
         raise ValueError("invalid profile name: %r (use a-z, 0-9, '-', '_', up to 32 chars)" % (name,))
     return os.path.join(profiles_dir(config_dir), name + ".json")
+
+
+PRESETS = {
+    "work": {"notification-config.json": {"manualDnd": True},
+             "bar-config.json": {"style": "full"}},
+    "gaming": {"notification-config.json": {"manualDnd": True},
+               "widget-config.json": {"statsEnabled": True, "clocksEnabled": False},
+               "ui-style.json": {"sheenEnabled": False}},
+    "night": {"notification-config.json": {"scheduleEnabled": True},
+              "ui-style.json": {"sheenEnabled": False, "glassBlur": False}},
+    "battery": {"ui-style.json": {"uiStyle": "classic", "sheenEnabled": False},
+                "widget-config.json": {"statsEnabled": False, "clockShowSeconds": False}},
+}
+
+
+def preset(config_dir, repo, name):
+    """Apply just the requested settings, keeping a private recovery profile."""
+    if name not in PRESETS:
+        raise ValueError("unknown preset: " + name)
+    changes = PRESETS[name]
+    payload = sb.build_payload(config_dir, repo)
+    files = payload["files"]
+    for filename in changes:
+        path = os.path.join(config_dir, filename)
+        if os.path.exists(path) and not isinstance(sb.read_json(path), dict):
+            raise ValueError("invalid settings: " + filename)
+    directory = profiles_dir(config_dir)
+    os.makedirs(directory, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", dir=directory, prefix="before-", suffix=".json",
+                                     delete=False, encoding="utf-8") as backup:
+        json.dump(payload, backup, ensure_ascii=False)
+    recovery = os.path.basename(backup.name)[:-5]
+    print("Restore with: python3 tools/profile.py apply " + recovery, flush=True)
+    prepared = {}
+    for key, values in changes.items():
+        current = sb.sanitize(key, files[key], sb.load_defaults(repo, key))
+        prepared[key] = dict(current, **values)
+    sb.write_settings(config_dir, prepared)
+    return recovery
 
 
 def save(config_dir, repo, name):
@@ -98,6 +139,9 @@ def main(argv):
     cmd, rest = argv[0], argv[1:]
     cfg, repo = default_config_dir(), repo_dir()
     try:
+        if cmd == "preset" and len(rest) == 1:
+            preset(cfg, repo, rest[0])
+            return 0
         if cmd == "list":
             for n in names(cfg):
                 print(n)
