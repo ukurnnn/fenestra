@@ -33,7 +33,7 @@ jobs:
             python3 fonts-dejavu-core qt6-wayland qml6-module-qtquick-shapes qml6-module-qtquick-effects \
             qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript \
             qml6-module-qtqml-models qml6-module-qtqml
-      - name: Exercise launcher and control center over qs ipc
+      - name: Exercise shell overlays and Dynamic Island over qs ipc
         run: |
           useradd --create-home tester
           runuser -u tester -- dbus-run-session -- bash -eu <<'TEST'
@@ -51,7 +51,7 @@ jobs:
             sleep 0.1
           done
           test -n "$WAYLAND_DISPLAY"
-          python3 -B -m unittest discover -s tests -p test_overlay_ipc.py -v
+          python3 -B -m unittest discover -s tests -p 'test_*ipc.py' -v
           TEST
       - name: Save isolated Theme Studio screenshots
         if: always()

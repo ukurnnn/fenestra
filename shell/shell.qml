@@ -44,6 +44,12 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "workspaceoverview"
+        function toggle(): void { workspaceOverview.visible = !workspaceOverview.visible }
+        function isOpen(): bool { return workspaceOverview.visible }
+    }
+
+    IpcHandler {
         target: "lock"
         function lock(): void { rootShell.lockNow() }
     }
@@ -370,7 +376,8 @@ ShellRoot {
             highlight: true
             borderWidth: 1
             animateColor: false
-            visible: hasContent && (active || dropShift > -(height + 11))
+            // Keep the Row measurable even if every optional module is hidden.
+            visible: active || (hasContent && dropShift > -(height + 11))
             z: -1
 
             Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
@@ -399,6 +406,16 @@ ShellRoot {
                 anchors.rightMargin: dynamicBar.edgePad
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 0
+
+                DynamicActivities {
+                    id: dynamicActivities
+                    anchors.verticalCenter: parent.verticalCenter
+                    active: dynamicBar.active
+                    updatesModuleShown: ["left", "center", "right"].some(
+                        section => BarConfig.visibleOrder(section).includes("updates"))
+                    onOpenPageRequested: page => controlCenter.openPage(page)
+                    onStopRecordingRequested: ScreenshotService.stopRecording()
+                }
             }
         }
 
@@ -684,6 +701,7 @@ ShellRoot {
 
                 RecordingIndicator {
                     id: recordingIndicator
+                    visible: BarConfig.style !== "dynamic" && ScreenshotService.recording
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -965,7 +983,18 @@ ShellRoot {
         settingsPages: controlCenter.pages
         settingsIndex: controlCenter.searchIndex
         onSettingsRequested: page => controlCenter.openPage(page)
-        onVisibleChanged: if (visible && controlCenter.visible) controlCenter.visible = false
+        onVisibleChanged: if (visible) {
+            controlCenter.visible = false
+            workspaceOverview.visible = false
+        }
+    }
+
+    WorkspaceOverview {
+        id: workspaceOverview
+        onVisibleChanged: if (visible) {
+            appLauncher.visible = false
+            controlCenter.visible = false
+        }
     }
 
     Dock { id: dock }
@@ -1027,7 +1056,10 @@ ShellRoot {
 
     ControlCenter {
         id: controlCenter
-        onVisibleChanged: if (visible && appLauncher.visible) appLauncher.visible = false
+        onVisibleChanged: if (visible) {
+            appLauncher.visible = false
+            workspaceOverview.visible = false
+        }
         panelWindow: mainPanel
         appLauncher: appLauncher
         clipboardMenu: clipboardMenu
