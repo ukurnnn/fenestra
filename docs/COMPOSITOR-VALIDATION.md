@@ -15,7 +15,7 @@ Hyprland also loaded the [optional Lua integration](../integrations/hyprland/fen
 
 ## Hyprland, 1920 × 1080
 
-Both images are uncropped, lossless encodings of the virtual output. No host wallpaper, normal desktop or personal windows were used.
+These gallery frames were refreshed on shell `ef02ea6d363a084c486e8595be9f319b927d084e`, separately from the validation run above. They show the full private output with a public-domain painting, two test applications and an original track playing through a silent MPRIS player. [Capture details and artwork](screenshots/README.md).
 
 [![Control Center showing the Bar settings on Hyprland](screenshots/portability/hyprland-control-center.webp)](screenshots/portability/hyprland-control-center.webp)
 
