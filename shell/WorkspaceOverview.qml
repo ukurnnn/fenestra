@@ -149,7 +149,7 @@ PanelWindow {
             root.row = 0
             root.errorMessage = ""
             query.clear()
-            Qt.callLater(() => { if (root.visible) query.forceActiveFocus() })
+            query.forceActiveFocus()
         } else {
             root.moveId = null
             root.closeAfterRequest = false
@@ -252,6 +252,7 @@ PanelWindow {
                     placeholderTextColor: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round(14 * FontConfig.scale)
+                    focus: true
                     selectByMouse: true
                     background: Rectangle {
                         radius: Theme.materialActive ? 20 : 10
@@ -263,13 +264,20 @@ PanelWindow {
                         root.row = 0
                         root.refreshRow()
                     }
-                    Keys.onDownPressed: root.changeRow(1)
-                    Keys.onUpPressed: root.changeRow(-1)
-                    Keys.onEscapePressed: root.dismiss()
-                    Keys.onReturnPressed: root.activate(root.row)
-                    Keys.onEnterPressed: root.activate(root.row)
                     Keys.onPressed: event => {
-                        if (event.modifiers === Qt.ControlModifier && event.key === Qt.Key_M) {
+                        if (event.key === Qt.Key_Down) {
+                            root.changeRow(1)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Up) {
+                            root.changeRow(-1)
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Escape) {
+                            root.dismiss()
+                            event.accepted = true
+                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            root.activate(root.row)
+                            event.accepted = true
+                        } else if (event.modifiers === Qt.ControlModifier && event.key === Qt.Key_M) {
                             root.beginMove()
                             event.accepted = true
                         } else if (event.modifiers === Qt.ControlModifier && event.key === Qt.Key_Tab) {
