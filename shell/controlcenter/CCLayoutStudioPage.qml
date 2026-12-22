@@ -8,9 +8,9 @@ Flickable {
     property var cc: null
     property string selectedModule: "clock"
     readonly property var sides: [
-        { id: "left", label: I18n.t("Слева", "Left") },
+        { id: "left", label: BarConfig.sectionLabel("left") },
         { id: "center", label: I18n.t("Центр", "Center") },
-        { id: "right", label: I18n.t("Справа", "Right") }
+        { id: "right", label: BarConfig.sectionLabel("right") }
     ]
     readonly property var modules: BarConfig.moduleOrder.left.concat(
         BarConfig.moduleOrder.center, BarConfig.moduleOrder.right)
@@ -58,13 +58,16 @@ Flickable {
             clip: true
             readonly property bool verticalDock: DockConfig.position === "left" || DockConfig.position === "right"
 
-            RowLayout {
+            GridLayout {
                 id: previewBar
-                x: BarConfig.style === "full" ? 0 : (diagram.width - width) / 2
-                y: BarConfig.style === "full" ? 0 : 7
-                width: BarConfig.style === "full" ? diagram.width
+                columns: BarConfig.vertical ? 1 : 3
+                rows: BarConfig.vertical ? 3 : 1
+                readonly property int inset: BarConfig.style === "full" ? 0 : 7
+                x: BarConfig.vertical ? (BarConfig.position === "left" ? inset : diagram.width - width - inset) : (diagram.width - width) / 2
+                y: BarConfig.vertical ? (diagram.height - height) / 2 : (BarConfig.position === "bottom" ? diagram.height - height - inset : inset)
+                width: BarConfig.vertical ? 28 : BarConfig.style === "full" ? diagram.width
                     : BarConfig.style === "dynamic" ? diagram.width * 0.80 : diagram.width - 16
-                height: 28
+                height: BarConfig.vertical ? (BarConfig.style === "full" ? diagram.height : BarConfig.style === "dynamic" ? diagram.height * 0.80 : diagram.height - 14) : 28
                 spacing: BarConfig.style === "islands" ? 4 : 0
 
                 Repeater {
@@ -75,6 +78,7 @@ Flickable {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.fillHeight: true
+                        Layout.preferredHeight: 1
                         radius: BarConfig.style === "islands" ? 8 : 0
                         color: Theme.chipFill
                         clip: true
@@ -85,10 +89,10 @@ Flickable {
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
                             text: BarConfig.visualOrder(group.modelData.id)
-                                .map(id => BarConfig.moduleMeta[id].icon).join("  ") || "·"
+                                .map(id => BarConfig.moduleMeta[id].icon).join(BarConfig.vertical ? "\n" : "  ") || "·"
                             color: studio.cc.labelInk
                             font.family: FontConfig.family
-                            font.pixelSize: BarConfig.compact ? 11 : 13
+                            font.pixelSize: BarConfig.vertical ? 9 : BarConfig.compact ? 11 : 13
                         }
                     }
                 }
@@ -125,10 +129,10 @@ Flickable {
                 visible: DockConfig.enabled
                 width: diagram.verticalDock ? 14 : 54
                 height: diagram.verticalDock ? 54 : 14
-                x: DockConfig.position === "left" ? 4 : DockConfig.position === "right"
-                    ? diagram.width - width - 4 : (diagram.width - width) / 2
-                y: DockConfig.position === "top" ? previewBar.y + previewBar.height + 5
-                    : DockConfig.position === "bottom" ? diagram.height - height - 5
+                x: DockConfig.position === "left" ? (BarConfig.position === "left" ? previewBar.x + previewBar.width + 4 : 4) : DockConfig.position === "right"
+                    ? diagram.width - width - 4 - (BarConfig.position === "right" ? previewBar.width : 0) : (diagram.width - width) / 2
+                y: DockConfig.position === "top" ? (BarConfig.position === "top" ? previewBar.y + previewBar.height + 5 : 5)
+                    : DockConfig.position === "bottom" ? diagram.height - height - 5 - (BarConfig.position === "bottom" ? previewBar.height : 0)
                     : (diagram.height - height) / 2
                 radius: 6
                 color: Theme.chipFillHover

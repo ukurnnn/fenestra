@@ -12,9 +12,15 @@ PopupWindow {
     required property var panelWindow
 
     anchor.window: root.panelWindow
-    anchor.rect.x: Math.max(8, Math.min(root.panelWindow.width - width - 8,
-        (root.anchorCenterX >= 0 ? root.anchorCenterX : fallbackCenterX()) - width / 2))
-    anchor.rect.y: 48
+    anchor.gravity: BarConfig.position === "right" ? Edges.Bottom | Edges.Left
+                    : BarConfig.position === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
+    anchor.rect.x: BarConfig.position === "left" ? (panelWindow?.width || 0)
+                   : BarConfig.position === "right" ? 0
+                   : (Math.max(8, Math.min(root.panelWindow.width - width - 8,
+        (root.anchorCenterX >= 0 ? root.anchorCenterX : fallbackCenterX()) - width / 2)))
+    anchor.rect.y: BarConfig.vertical ? Math.max(0, Math.min((panelWindow?.height || 0) - height,
+        anchorItem && panelWindow ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0).y : 0))
+        : BarConfig.position === "bottom" ? 0 : (panelWindow?.height || 48)
     anchor.rect.width: 1
     anchor.rect.height: 1
 

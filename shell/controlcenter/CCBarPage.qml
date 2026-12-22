@@ -9,7 +9,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageBar
-        groups: [styleGrid, actionsGrid]
+        groups: [styleGrid, positionGrid, actionsGrid]
     }
                             anchors.fill: parent
                             clip: true
@@ -71,6 +71,36 @@ Flickable {
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)}
 
+                                Text {
+                                    text: I18n.t("Сторона бара", "Bar edge")
+                                    color: Theme.fg
+                                    font.family: FontConfig.family
+                                    font.pixelSize: Math.round(14 * FontConfig.scale)
+                                    font.bold: true
+                                }
+
+                                CCTileGrid {
+                                    id: positionGrid
+                                    width: parent.width
+                                    minTileWidth: 105
+                                    maxColumns: 4
+                                    tileHeight: Math.round(58 * FontConfig.scale)
+                                    model: BarConfig.positions
+                                    tileDelegate: CCTile {
+                                        required property var modelData
+                                        required property int index
+                                        width: positionGrid.tileWidth
+                                        height: positionGrid.tileHeight
+                                        Layout.preferredWidth: width
+                                        Layout.preferredHeight: height
+                                        icon: modelData.icon
+                                        text: modelData.label
+                                        active: BarConfig.position === modelData.id
+                                        keyboardFocused: pageBar.gridNavigation.isFocused(positionGrid, index)
+                                        onClicked: BarConfig.setPosition(modelData.id)
+                                    }
+                                }
+
                                 Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
 
                                 Text {
@@ -83,7 +113,7 @@ Flickable {
 
                                 Text {
                                     width: parent.width
-                                    text: I18n.t("Расположение как на баре: слева, центр, справа. Меняйте секцию, порядок и видимость — изменения применяются сразу.", "Arrange modules in the left, center and right sections. Changes take effect immediately.")
+                                    text: I18n.t("Меняйте секцию, порядок и видимость — изменения применяются сразу.", "Arrange the module groups, order and visibility. Changes take effect immediately.")
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((10) * FontConfig.scale)
@@ -102,7 +132,7 @@ Flickable {
                                         anchors.fill: parent
                                         anchors.margins: 8
                                         horizontalAlignment: Text.AlignHCenter
-                                        text: I18n.t("󰉢  Слева      ·      󰘞  Центр      ·      󰉣  Справа", "󰉢  Left      ·      󰘞  Center      ·      󰉣  Right")
+                                        text: BarConfig.sectionLabel("left") + "      ·      " + BarConfig.sectionLabel("center") + "      ·      " + BarConfig.sectionLabel("right")
                                         color: Theme.fgMuted
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((11) * FontConfig.scale)
@@ -117,9 +147,9 @@ Flickable {
 
                                     Repeater {
                                         model: [
-                                            { id: "left", title: I18n.t("Слева", "Left"), icon: "󰉢" },
+                                            { id: "left", title: BarConfig.sectionLabel("left"), icon: "󰉢" },
                                             { id: "center", title: I18n.t("Центр", "Center"), icon: "󰘞" },
-                                            { id: "right", title: I18n.t("Справа", "Right"), icon: "󰉣" }
+                                            { id: "right", title: BarConfig.sectionLabel("right"), icon: "󰉣" }
                                         ]
 
                                         delegate: Rectangle {

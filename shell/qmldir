@@ -57,3 +57,8 @@ MiniRing 1.0 MiniRing.qml
 singleton BluetoothService 1.0 BluetoothService.qml
 
 WorkspaceOverview 1.0 WorkspaceOverview.qml
+
+BarSideRail 1.0 BarSideRail.qml
+
+singleton ExtensionService 1.0 ExtensionService.qml
+ProfileDockRules 1.0 ProfileDockRules.qml

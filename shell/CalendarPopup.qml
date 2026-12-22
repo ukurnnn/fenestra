@@ -114,7 +114,7 @@ PanelWindow {
 
     GlassSurface {
         id: calendarBox
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: BarConfig.position === "left" ? BarConfig.panelThickness + 8 : BarConfig.position === "right" ? parent.width - width - BarConfig.panelThickness - 8 : (parent.width - width) / 2
         width: 336
         height: 420
         radius: 16
@@ -127,7 +127,7 @@ PanelWindow {
         transformOrigin: Item.Top
         animateColor: true
 
-        y: root.visible ? 38 : -height - 20
+        y: BarConfig.vertical ? Math.max(8, (parent.height - height) / 2) : BarConfig.position === "bottom" ? (root.visible ? parent.height - height - BarConfig.panelThickness - 8 : parent.height + 20) : (root.visible ? BarConfig.panelThickness + 4 : -height - 20)
 
         Behavior on y {
             NumberAnimation {

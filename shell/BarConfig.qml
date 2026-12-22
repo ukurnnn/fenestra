@@ -11,6 +11,27 @@ Item {
 
     // "islands" | "dynamic" | "monolithic" | "full"
     property string style: "islands"
+    property string position: "top"
+    readonly property bool vertical: position === "left" || position === "right"
+    readonly property int panelThickness: vertical ? Math.max(64, Math.round(68 * FontConfig.scale))
+        : style === "full" ? 44 : 52
+    readonly property var positions: [
+        { id: "top", label: I18n.t("Сверху", "Top"), icon: "󰋘" },
+        { id: "bottom", label: I18n.t("Снизу", "Bottom"), icon: "󰋙" },
+        { id: "left", label: I18n.t("Слева", "Left"), icon: "󰋚" },
+        { id: "right", label: I18n.t("Справа", "Right"), icon: "󰋛" }
+    ]
+    function sectionLabel(s) {
+        return s === "center" ? I18n.t("Центр", "Center")
+            : s === "left" ? (vertical ? I18n.t("Сверху", "Top") : I18n.t("Слева", "Left"))
+            : vertical ? I18n.t("Снизу", "Bottom") : I18n.t("Справа", "Right")
+    }
+    function validPosition(p) { return p === "top" || p === "bottom" || p === "left" || p === "right" }
+    function setPosition(p) {
+        if (!validPosition(p) || p === position) return
+        position = p
+        save()
+    }
 
     readonly property var defaultModuleOrder: ({
         left: ["workspaces", "window", "mpris"],
@@ -48,7 +69,7 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/bar-config.json"
     readonly property string defaultConfigPath: repoDir + "/bar-config.default.json"
-    readonly property int configVersion: 4
+    readonly property int configVersion: 5
 
     function cloneOrder(ord) {
         ord = ord || {}
@@ -201,6 +222,8 @@ Item {
                 root._configSanitized = true
             }
 
+            root.position = root.validPosition(obj.position) ? obj.position : "top"
+            if (obj.position !== undefined && !root.validPosition(obj.position)) root._configSanitized = true
             if (obj.style !== undefined) {
                 if (root.validStyle(obj.style)) root.style = obj.style
                 else root._configSanitized = true
@@ -316,6 +339,7 @@ Item {
             let obj = {
                 configVersion: root.configVersion,
                 style: root.style,
+                position: root.position,
                 moduleOrder: root.cloneOrder(root.moduleOrder),
                 hiddenModules: (root.hiddenModules || []).slice(),
                 compact: root.compact === true

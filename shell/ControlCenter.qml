@@ -8,6 +8,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import "player-selection.js" as PlayerSelection
+import "AudioGraph.js" as AudioGraph
 import "controlcenter"
 
 PanelWindow {
@@ -160,6 +161,10 @@ PanelWindow {
         { page: "power", label: I18n.t("Профиль питания", "Power profile"), kw: "система system power profile производительность эконом" },
         { page: "power", label: I18n.t("Блокировка", "Lock screen"), kw: "lock экран заблокировать" },
         { page: "power", label: I18n.t("Выход и перезагрузка", "Sign out and restart"), kw: "logout reboot shutdown выключить" },
+        { page: "capture", label: I18n.t("Захват", "Capture"), kw: "screenshot screen recording video скриншот запись захват предпросмотр" },
+        { page: "profiles", label: I18n.t("Профили и сессии", "Profiles & sessions"), kw: "profiles session work gaming night battery profile backup restore профили сессии раскладка окна" },
+        { page: "extensions", label: I18n.t("Расширения", "Extensions"), kw: "extensions add-ons manifest shortcuts расширения ярлыки манифест" },
+        { page: "diagnostics", label: I18n.t("Диагностика", "Diagnostics"), kw: "diagnostics doctor recovery safe mode ошибки диагностика безопасный режим" },
         { page: "general", label: I18n.t("Общие настройки", "General settings"), kw: "система общие информация" },
         { page: "general", label: I18n.t("Скриншоты и запись", "Screenshots and recording"), kw: "папка скриншотов запись экрана screenshot" },
         { page: "general", label: I18n.t("Устройство", "Device"), kw: "железо cpu ram gpu информация" },
@@ -386,7 +391,11 @@ PanelWindow {
         { id: "power", file: "CCPowerPage.qml", icon: "󰍹", childIcon: "󰐥", label: I18n.t("Питание", "Power"), section: I18n.t("Система", "System") },
         { id: "updates", file: "CCUpdatesPage.qml", icon: "󰏖", label: "Pacman", parentId: "power" },
         { id: "shellupdates", file: "CCShellUpdatesPage.qml", icon: "󰚰", label: I18n.t("Обновления Fenestra", "Fenestra updates"), parentId: "power" },
-        { id: "general", file: "CCGeneralPage.qml", icon: "󰒓", label: I18n.t("Общие", "General") }
+        { id: "general", file: "CCGeneralPage.qml", icon: "󰒓", label: I18n.t("Общие", "General"), section: I18n.t("Инструменты", "Tools") },
+        { id: "capture", file: "CCCapturePage.qml", icon: "󰄀", label: I18n.t("Захват", "Capture"), parentId: "general" },
+        { id: "profiles", file: "CCProfilesPage.qml", icon: "󰉢", label: I18n.t("Профили и сессии", "Profiles & sessions"), parentId: "general" },
+        { id: "extensions", file: "CCExtensionsPage.qml", icon: "󰏗", label: I18n.t("Расширения", "Extensions"), parentId: "general" },
+        { id: "diagnostics", file: "CCDiagnosticsPage.qml", icon: "󰒓", label: I18n.t("Диагностика", "Diagnostics"), parentId: "general" }
     ]
 
     // Stable page IDs serve search, IPC and the keyboard. Only the sidebar
@@ -580,60 +589,10 @@ PanelWindow {
         if (!node) return I18n.unknownDevice
         return node.description || node.nickname || node.name || I18n.unknownDevice
     }
-    function isOutputNode(node) {
-        if (!node) return false
-        var t = (node.type || "").toString()
-        var n = (node.name || "").toString().toLowerCase()
-        return t.indexOf("Sink") !== -1 || n.indexOf("sink") !== -1
-    }
-    function isInputNode(node) {
-        if (!node) return false
-        var t = (node.type || "").toString()
-        var n = (node.name || "").toString().toLowerCase()
-        return t.indexOf("Source") !== -1 || n.indexOf("source") !== -1
-    }
-    function outputNodes() {
-        var out = [], list = root.nodes || []
-        for (let i = 0; i < list.length; i++) {
-            let n = list[i]
-            if (isOutputNode(n) && !isInputNode(n)) out.push(n)
-        }
-        return out
-    }
-    function inputNodes() {
-        var out = [], list = root.nodes || []
-        for (let i = 0; i < list.length; i++) {
-            let n = list[i]
-            if (isInputNode(n) && !isOutputNode(n)) out.push(n)
-        }
-        return out
-    }
-    function streamNodes() {
-        var out = [], list = root.nodes || []
-        for (let i = 0; i < list.length; i++) {
-            let n = list[i]
-            if (!n || !n.audio || !n.isStream) continue
-            if (n.isSink || n.isSource) continue
-            let name = (n.name || "").toString().toLowerCase()
-            if (name.indexOf("monitor") !== -1) continue
-            out.push(n)
-        }
-        return out
-    }
-    function streamLabel(n) {
-        if (!n) return I18n.t("Приложение", "Application")
-        try {
-            if (n.properties) {
-                let p = n.properties
-                let app = p["application.name"] || p["node.name"] || ""
-                let media = p["media.name"] || ""
-                if (app !== "" && media !== "" && app !== media) return app + " · " + media
-                if (app !== "") return app
-                if (media !== "") return media
-            }
-        } catch (e) {}
-        return n.description || n.nickname || n.name || I18n.t("Приложение", "Application")
-    }
+    function outputNodes() { return AudioGraph.outputs(root.nodes) }
+    function inputNodes() { return AudioGraph.inputs(root.nodes) }
+    function streamNodes() { return AudioGraph.streams(root.nodes) }
+    function streamLabel(n) { return AudioGraph.label(n, I18n.t("Приложение", "Application")) }
     function setDefaultSink(node) {
         if (!node) return
         try { if (Pipewire.preferredDefaultAudioSink !== undefined) { Pipewire.preferredDefaultAudioSink = node; return } } catch (e) {}

@@ -7,16 +7,20 @@ import Quickshell.Widgets
 Item {
     id: root
     implicitWidth: trayRow.implicitWidth
-    implicitHeight: 24
+    implicitHeight: vertical ? trayRow.implicitHeight : 24
 
     property var panelWindow: null
+    property bool vertical: false
 
-    Row {
+    Grid {
         id: trayRow
         anchors.centerIn: parent
-        spacing: 8
+        columns: root.vertical ? 2 : Math.max(1, trays.count)
+        rowSpacing: 4
+        columnSpacing: 8
 
         Repeater {
+            id: trays
             model: SystemTray.items
 
             delegate: Item {
@@ -62,10 +66,10 @@ Item {
                         ? trayIcon.mapToItem(root.panelWindow.contentItem, 0, 0)
                         : Qt.point(0, 0)
 
-                    anchor.edges: Edges.Bottom | Edges.Left
-                    anchor.gravity: Edges.Bottom | Edges.Right
-                    anchor.rect.x: globalPos.x
-                    anchor.rect.y: globalPos.y + trayIcon.height
+                    anchor.edges: Edges.Top | Edges.Left
+                    anchor.gravity: BarConfig.position === "right" ? Edges.Top | Edges.Left : BarConfig.position === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
+                    anchor.rect.x: BarConfig.position === "left" ? root.panelWindow.width : BarConfig.position === "right" ? 0 : globalPos.x
+                    anchor.rect.y: BarConfig.vertical ? globalPos.y : BarConfig.position === "bottom" ? 0 : globalPos.y + trayIcon.height
                     anchor.rect.width: trayIcon.width
                     anchor.rect.height: trayIcon.height
                 }

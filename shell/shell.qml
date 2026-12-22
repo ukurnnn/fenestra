@@ -125,6 +125,8 @@ ShellRoot {
     NotificationServer {
         id: notifServer
         keepOnReload: true
+        actionsSupported: true
+        bodyMarkupSupported: false
 
         onNotification: (notif) => {
             if (ScreenshotService.shouldSuppressNiriNotification(notif)) {
@@ -141,15 +143,18 @@ ShellRoot {
     PanelWindow {
         id: mainPanel
         anchors {
-            top: true
-            left: true
-            right: true
+            top: BarConfig.position !== "bottom"
+            bottom: BarConfig.position !== "top"
+            left: BarConfig.position !== "right"
+            right: BarConfig.position !== "left"
         }
-        implicitHeight: BarConfig.style === "full" ? 44 : 52
+        implicitWidth: BarConfig.vertical ? BarConfig.panelThickness : 0
+        implicitHeight: BarConfig.vertical ? 0 : BarConfig.panelThickness
         color: "transparent"
-        exclusiveZone: BarConfig.style === "full" ? 40 : 48
+        exclusiveZone: BarConfig.vertical ? BarConfig.panelThickness : (BarConfig.style === "full" ? 40 : 48)
 
         BackgroundEffect.blurRegion: Region {
+            Region { item: BarConfig.vertical && Theme.glassEnabled && Theme.glassBlur ? (sideRailLoader.item?.backgroundItem?.visible ? sideRailLoader.item.backgroundItem : sideRailLoader.item) : null; radius: 16 }
             Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && dynamicBar.visible ? dynamicBar : null; radius: dynamicBar.radius }
             Region { item: Theme.glassEnabled && Theme.glassBlur && BarConfig.style === "islands" && wsIsland.visible ? wsIsland : null; radius: wsIsland.radius }
@@ -200,6 +205,17 @@ ShellRoot {
             var gap = (style === "islands") ? 6 : 0
             var topMargin = (style === "full") ? 4 : 6
             var itemIds = Object.keys(moduleItems)
+
+            if (BarConfig.vertical) {
+                for (const id of itemIds) {
+                    const item = moduleItems[id]
+                    if (!item) continue
+                    resetItemAnchors(item)
+                    item.parent = mainPanel.contentItem
+                    item.visible = false
+                }
+                return
+            }
 
             if (style === "dynamic") {
                 // Один центрированный остров. Секции раскладываются как в
@@ -308,9 +324,50 @@ ShellRoot {
             function onStyleChanged() { mainPanel.applyBarLayout() }
             function onModuleOrderChanged() { mainPanel.applyBarLayout() }
             function onHiddenModulesChanged() { mainPanel.applyBarLayout() }
+            function onPositionChanged() {
+                audioPopup.visible = false
+                networkPopup.visible = false
+                playerPopup.visible = false
+                sysPopup.visible = false
+                mainPanel.applyBarLayout()
+            }
         }
 
-        Behavior on implicitHeight { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+        Behavior on implicitHeight { enabled: !BarConfig.vertical; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+
+        Loader {
+            id: sideRailLoader
+            anchors.fill: parent
+            active: BarConfig.vertical
+            sourceComponent: BarSideRail {
+                panelWindow: mainPanel
+                mediaSource: mprisContent
+                audioSource: volRow
+                networkSource: netRow
+                weatherSource: weatherModule
+                clockSource: clock
+                activities: dynamicActivities
+                onActionRequested: (module, alternate) => {
+                    switch (module) {
+                    case "window": overviewLoader.toggle(); break
+                    case "clock": if (alternate) weatherPopup.visible = !weatherPopup.visible
+                                  else calendarPopup.visible = !calendarPopup.visible; break
+                    case "mpris": if (alternate && mprisContent.player?.canTogglePlaying) mprisContent.player.togglePlaying()
+                                  else playerPopup.visible = !playerPopup.visible; break
+                    case "volume": audioPopup.visible = !audioPopup.visible; break
+                    case "sysmon": sysPopup.visible = !sysPopup.visible; break
+                    case "updates": controlCenter.openPage("updates"); break
+                    case "layout": NiriService.nextLayout(); break
+                    case "network": networkPopup.visible = !networkPopup.visible; break
+                    case "power": if (alternate) powerButton.cycleProfile()
+                                  else powerMenu.visible = !powerMenu.visible; break
+                    case "recording": ScreenshotService.stopRecording(); break
+                    case "timer": dynamicActivities.activate("timer"); break
+                    case "dnd": dynamicActivities.activate("dnd"); break
+                    }
+                }
+            }
+        }
 
         GlassSurface {
             id: monoBarBg
@@ -326,7 +383,7 @@ ShellRoot {
             edge: Theme.glassBorder
             highlight: BarConfig.style !== "full"
             borderWidth: BarConfig.style === "full" ? 0 : 1
-            opacity: (BarConfig.style === "monolithic" || BarConfig.style === "full") ? 1 : 0
+            opacity: !BarConfig.vertical && (BarConfig.style === "monolithic" || BarConfig.style === "full") ? 1 : 0
             visible: opacity > 0
             z: -1
             animateColor: false
@@ -349,7 +406,7 @@ ShellRoot {
         // ширина симметрично следует за заполнением в обе стороны.
         GlassSurface {
             id: dynamicBar
-            readonly property bool active: BarConfig.style === "dynamic"
+            readonly property bool active: !BarConfig.vertical && BarConfig.style === "dynamic"
             readonly property real contentWidth: dynamicLeftRow.implicitWidth
                                                   + dynamicCenterRow.implicitWidth
                                                   + dynamicRightRow.implicitWidth
@@ -361,15 +418,17 @@ ShellRoot {
             property real dropShift: active ? 0 : -(height + 12)
 
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
+            anchors.top: BarConfig.position === "bottom" ? undefined : parent.top
+            anchors.bottom: BarConfig.position === "bottom" ? parent.bottom : undefined
             anchors.topMargin: dropShift
+            anchors.bottomMargin: dropShift
             height: 40
             width: hasContent ? dynamicCenterRow.implicitWidth
                                 + 2 * (edgePad + Math.max(dynamicLeftRow.implicitWidth,
                                                           dynamicRightRow.implicitWidth))
                               : 0
             radius: 20
-            notch: true
+            notch: BarConfig.position === "top"
             notchFlare: 10
             base: Theme.glassIsland
             edge: Theme.glassEdge
@@ -377,7 +436,7 @@ ShellRoot {
             borderWidth: 1
             animateColor: false
             // Keep the Row measurable even if every optional module is hidden.
-            visible: active || (hasContent && dropShift > -(height + 11))
+            visible: !BarConfig.vertical && (active || (hasContent && dropShift > -(height + 11)))
             z: -1
 
             Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
@@ -410,7 +469,7 @@ ShellRoot {
                 DynamicActivities {
                     id: dynamicActivities
                     anchors.verticalCenter: parent.verticalCenter
-                    active: dynamicBar.active
+                    active: BarConfig.style === "dynamic"
                     updatesModuleShown: ["left", "center", "right"].some(
                         section => BarConfig.visibleOrder(section).includes("updates"))
                     onOpenPageRequested: page => controlCenter.openPage(page)
@@ -503,7 +562,7 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: NiriService.focusWorkspace(wsDot.modelData.idx)
+                            onClicked: { if (typeof NiriService.focusWorkspaceById === "function") NiriService.focusWorkspaceById(wsDot.modelData.id); else NiriService.focusWorkspace(wsDot.modelData.idx) }
                         }
                     }
                 }
@@ -982,6 +1041,7 @@ ShellRoot {
     AppLauncher {
         id: appLauncher
         screen: NiriService.focusedScreen
+        extensionService: ExtensionService
         settingsPages: controlCenter.pages
         settingsIndex: controlCenter.searchIndex
         onSettingsRequested: page => controlCenter.openPage(page)
@@ -1058,27 +1118,27 @@ ShellRoot {
     PlayerPopup {
         id: playerPopup
         panelWindow: mainPanel
-        anchorItem: mprisContent
-        anchorCenterX: mprisIsland.x + mprisIsland.width / 2
+        anchorItem: sideRailLoader.item?.itemFor("mpris") ?? mprisContent
+        anchorCenterX: BarConfig.vertical ? -1 : mprisIsland.x + mprisIsland.width / 2
     }
 
     SystemMonitorPopup {
         id: sysPopup
         panelWindow: mainPanel
-        anchorItem: sysRow
+        anchorItem: sideRailLoader.item?.itemFor("sysmon") ?? sysRow
     }
 
     AudioPopup {
         id: audioPopup
         panelWindow: mainPanel
-        anchorItem: volRow
+        anchorItem: sideRailLoader.item?.itemFor("volume") ?? volRow
         osd: osd
     }
 
     NetworkPopup {
         id: networkPopup
         panelWindow: mainPanel
-        anchorItem: netRow
+        anchorItem: sideRailLoader.item?.itemFor("network") ?? netRow
     }
 
     ControlCenter {
