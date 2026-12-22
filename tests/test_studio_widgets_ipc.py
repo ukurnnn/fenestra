@@ -52,7 +52,7 @@ ShellRoot {
             return JSON.stringify({ route: cc.currentPage, loaded: !!p, count: cc.gridNavigation?.count ?? 0,
                 folder: d?.folder ?? "", busy: d?.busy ?? false, shelf: d?.opened ?? false, message: d?.message ?? "", error: d?.error ?? false,
                 dirty: Theme.studioDraft !== null, style:Theme.renderStyle, font:FontConfig.family, scale:FontConfig.scale,
-                editing:WidgetConfig.editMode, clock:WidgetConfig.clockScale, stats:WidgetConfig.statsScale })
+                centerVisible:cc.visible, editing:WidgetConfig.editMode, clock:WidgetConfig.clockScale, stats:WidgetConfig.statsScale })
         }
         function panelCheck(): bool {
             for (const p of [clockPanel, statsPanel]) {
@@ -159,7 +159,9 @@ ShellRoot {
                     call("open", "widgets")
                     wait(route="widgets", loaded=True, clock=1, stats=1)
                     call("click", "0")
-                    wait(editing=True)
+                    wait(editing=True, centerVisible=False)  # Arrange hands pointer input to the desktop.
+                    call("open", "widgets")
+                    wait(editing=True, centerVisible=True)
                     call("click", "3")  # clock +5%; leaves stats alone
                     wait(clock=1.05, stats=1)
                     call("click", "5")  # stats -5%
@@ -174,6 +176,8 @@ ShellRoot {
                     call("dragClock")
                     self.assertEqual(call("panelCheck"), "true")
                     self.assertEqual(json.loads(watch[4].read_text())["clockPosition"], "custom")
+                    call("click", "0")  # Done locks widgets without dismissing the center.
+                    wait(editing=False, centerVisible=True)
                     self.assertNotRegex(path.read_text(), r"(?:StudioPresetDialog|CCThemeStudioPage|CCWidgetsPage|WidgetConfig)\.qml:\d+: (?:TypeError|ReferenceError|Binding loop|Cannot assign)")
                 finally:
                     process.terminate()
