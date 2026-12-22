@@ -30,3 +30,5 @@ Run `python3 -B shell/tools/maintenance.py compositor` from the checkout to prin
 - **Greeter:** normal install does not need `greetd`. The [optional greeter](../README.md#-greeter-optional) runs separately from the desktop session chosen at login.
 
 User configuration stays under `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`. No source path, keybinding or settings file needs your Linux login spelled out. Use `$HOME` or an XDG variable for personal paths and quote paths in shell commands.
+
+See the [real-compositor checks and Hyprland screenshots](COMPOSITOR-VALIDATION.md) for the tested versions and coverage.
