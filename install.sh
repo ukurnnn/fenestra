@@ -94,7 +94,7 @@ DEPS_CORE=(
   niri
   qt6-base qt6-declarative qt6-wayland qt6-svg qt6-5compat
   bash coreutils grep gawk sed findutils procps-ng iproute2 util-linux
-  curl git
+  curl git python
 )
 # Audio / media
 DEPS_AUDIO=(
@@ -169,7 +169,7 @@ Dependency groups (module coverage)
   Modules: screenshot service (IPC target `screenshot`), notification previews, bar recording indicator
 
 [Theming & wallpaper]
-  - matugen (color generation)
+  - matugen + python3 (color generation)
   - waypaper (config source for wallpaper-derived theme, optional but used by "Из обоев")
   Modules: Theme/matugen colors, Control Center color presets (matugen, wallpaper, custom)
 

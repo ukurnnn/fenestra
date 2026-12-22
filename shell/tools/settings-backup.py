@@ -102,7 +102,9 @@ def sanitize(name, obj, defaults):
             out["family"] = family
         out["scale"] = number(obj.get("scale"), 0.8, 1.5) or 1.0
     elif name == "matugen-colors.json":
-        for key in set(defaults) | {"pink", "teal", "sky"}:
+        for key in set(defaults) | {"pink", "teal", "sky", "sourceColor",
+                                    "materialBorder", "materialPrimaryContainer",
+                                    "materialOnPrimaryContainer", "materialOnPrimary"}:
             value = obj.get(key)
             if isinstance(value, str) and re.fullmatch(r"#[a-fA-F0-9]{6}(?:[a-fA-F0-9]{2})?", value):
                 out[key] = value
@@ -196,10 +198,24 @@ def sanitize(name, obj, defaults):
         if isinstance(hidden, list):
             out["hiddenModules"] = [m for m in hidden if isinstance(m, str) and m in MODULES]
     elif name == "color-presets.json":
-        if isinstance(obj.get("active"), str) and obj["active"] != "":
-            out["active"] = obj["active"]
-        if obj.get("wallpaperMode") in ("dark", "light"):
-            out["wallpaperMode"] = obj["wallpaperMode"]
+        old_id = obj.get("active", "wallpaper")
+        aliases = {"catppuccin-mocha": "catppuccin", "catppuccin-latte": "catppuccin",
+                   "rose-pine-dawn": "rose-pine", "gruvbox-light": "gruvbox",
+                   "solarized-dark": "solarized", "solarized-light": "solarized",
+                   "nord-light": "nord", "peach-light": "peach"}
+        light_ids = {"catppuccin-latte", "rose-pine-dawn", "gruvbox-light",
+                     "solarized-light", "nord-light", "peach-light"}
+        families = {"wallpaper", "stone-trio", "catppuccin", "nord", "kanagawa", "gruvbox",
+                    "rose-pine", "dracula", "tokyo-night", "everforest", "solarized",
+                    "peach", "red", "mono"}
+        active = aliases.get(old_id, old_id) if isinstance(old_id, str) else "wallpaper"
+        out["active"] = active if active in families else "wallpaper"
+        mode = obj.get("colorMode")
+        if mode not in ("light", "dark"):
+            mode = "light" if isinstance(old_id, str) and old_id in light_ids else (
+                obj.get("wallpaperMode", "dark") if out["active"] == "wallpaper" else "dark")
+        out["colorMode"] = mode if mode in ("light", "dark") else "dark"
+        out["wallpaperMode"] = out["colorMode"]
     elif name == "screenshot-config.json":
         out["configVersion"] = 1
 
