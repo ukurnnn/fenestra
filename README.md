@@ -64,11 +64,11 @@ Full displays from a separate Niri-glass session with Kitty running Git, Layout 
 
 ### Four-edge bar placement
 
-| Left rail · Bar settings | Bottom bar · Layout Studio |
+| Left Dynamic Island · Bead workspaces | Bottom Dynamic Island · Tab workspaces |
 | :---: | :---: |
 | [![Vertical status bar at the left edge](docs/screenshots/showcase/fenestra-bar-left.webp)](docs/screenshots/showcase/fenestra-bar-left.webp) | [![Bottom status bar and desktop layout diagram](docs/screenshots/showcase/fenestra-bar-bottom.webp)](docs/screenshots/showcase/fenestra-bar-bottom.webp) |
 
-New full-display captures (1920 × 1080) from an isolated virtual Niri session with demo background and system data.
+Full-display captures (1920 × 1080) from an isolated virtual Niri session with demo background and system data. Dynamic Island attaches to any edge; workspace indicators offer Pills, Beads and Tabs.
 
 ### Three interface styles
 
