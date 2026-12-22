@@ -1187,6 +1187,7 @@ ShellRoot {
 
     Dock {
         id: dock
+        statusBarPanel: mainPanel
         onLauncherRequested: appLauncher.visible = !appLauncher.visible
     }
 

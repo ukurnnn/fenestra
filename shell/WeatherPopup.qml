@@ -14,7 +14,7 @@ PanelWindow {
     }
     color: "transparent"
     visible: false
-    exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-weather"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive

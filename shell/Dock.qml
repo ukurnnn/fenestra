@@ -16,7 +16,8 @@ PanelWindow {
     // The bar is a normal exclusive-zone surface; the dock is an auto-hiding
     // overlay, so it keeps exclusiveZone 0 and positions itself below the bar
     // instead of reserving screen space while hidden.
-    readonly property int barReserve: BarConfig.panelThickness
+    property var statusBarPanel: null
+    readonly property int barReserve: !statusBarPanel?.screen || !root.screen || statusBarPanel.screen === root.screen ? BarConfig.panelThickness : 0
     readonly property int barOffset: root.normalizedEdge === BarConfig.position ? root.barReserve : 0
     readonly property int topReserve: BarConfig.position === "top" ? root.barReserve : 0
     readonly property int bottomReserve: BarConfig.position === "bottom" ? root.barReserve : 0
@@ -48,7 +49,7 @@ PanelWindow {
     visible: DockConfig.enabled && !profileDockRules.suppressed
     signal launcherRequested()
     readonly property bool launcherOnly: DockConfig.resolvedPins.length === 0
-    exclusiveZone: 0
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
