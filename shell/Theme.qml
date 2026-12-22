@@ -194,6 +194,9 @@ Item {
     readonly property int materialSpatial: materialMotion ? 300 : 0
     readonly property int materialFast: materialMotion ? 220 : 0
     readonly property int materialFade: materialMotion ? 75 : 0
+    readonly property int popupRadius: materialActive ? 24 : glassEnabled ? 18 : 8
+    readonly property int popupInset: 16
+    readonly property real popupWidthScale: Math.max(1, Math.min(1.35, 1 + (FontConfig.scale - 1) * 0.7))
     readonly property int motionFeedback: motionEnabled ? 140 : 0
     readonly property int motionExit: motionEnabled ? 120 : 0
     readonly property int motionEnter: motionEnabled ? 200 : 0

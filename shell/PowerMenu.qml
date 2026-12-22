@@ -6,21 +6,15 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PanelWindow {
+PopupPanel {
     id: root
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: "transparent"
-    visible: false
-    exclusiveZone: 0
-    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-powermenu"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null; radius: panel.radius }
     }
 
-    IpcHandler { target: "powermenu"; function toggle(): void { root.visible = !root.visible } }
+    IpcHandler { target: "powermenu"; function toggle(): void { root.togglePanel() } }
 
     readonly property var actions: [
         { icon: "󰌾", label: I18n.t("Заблокировать", "Lock"), cmd: ["qs", "ipc", "call", "lock", "lock"], dangerous: false },
@@ -34,33 +28,31 @@ PanelWindow {
     function runAction(cmd) {
         if (!cmd || !cmd.length) return
         Quickshell.execDetached(cmd)
-        root.visible = false
+        root.dismiss()
     }
     CloseHandler { target: root }
 
     Rectangle {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.18)
-        opacity: root.visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        MouseArea { anchors.fill: parent; onClicked: root.visible = false }
+        opacity: root.progress
+        MouseArea { anchors.fill: parent; onClicked: root.dismiss() }
     }
 
     GlassSurface {
         id: panel
         anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
-        anchors.rightMargin: root.visible ? 10 : -width - 24
+        anchors.rightMargin: 10
+        transform: Translate { x: 24 * (1 - root.progress) }
         anchors.topMargin: 10; anchors.bottomMargin: 10
-        width: 340
-        radius: 20
+        width: Math.min(parent.width - 20, 340 * Theme.popupWidthScale)
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        opacity: root.visible ? 1 : 0
+        opacity: root.progress
 
-        Behavior on anchors.rightMargin { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
 
         MouseArea { anchors.fill: parent }
 
@@ -82,7 +74,7 @@ PanelWindow {
                     implicitWidth: 28; implicitHeight: 28; radius: 8
                     color: closeArea.containsMouse ? Theme.chipFillHover : "transparent"
                     Text { anchors.centerIn: parent; text: "󰅖"; color: closeArea.containsMouse ? Theme.red : Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                    MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.visible = false }
+                    MouseArea { id: closeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.dismiss() }
                 }
             }
 
@@ -206,7 +198,7 @@ PanelWindow {
                     id: tiles
                     anchors.top: parent.top
                     width: parent.width
-                    readonly property int tileW: 88
+                    readonly property int tileW: Math.round(88 * Theme.popupWidthScale)
                     readonly property int tileH: 84
                     readonly property int gap: 10
                     readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
@@ -223,7 +215,7 @@ PanelWindow {
                             required property var modelData
                             enabled: modelData.cmd.length > 0
                             opacity: enabled ? 1 : 0.5
-                            width: 88; height: 84; radius: 14
+                            width: tiles.tileW; height: tiles.tileH; radius: Theme.tileRadius
                             color: holdArea.containsMouse ? Theme.emphasis(false, false, holdArea.containsMouse) : Theme.chipFill
                             border.color: Theme.chipFillHover
                             border.width: 1
@@ -265,13 +257,14 @@ PanelWindow {
                                 onPressed: { fired = false; holdProgress = 0; if (powerTile.modelData.dangerous) holdTimer.restart() }
                                 onReleased: {
                                     if (powerTile.modelData.dangerous) { holdTimer.stop(); holdProgress = 0; return }
-                                    if (!fired) { fired = true; root.runAction(powerTile.modelData.cmd) }
+                                    if (containsMouse && !root.closing && !fired) { fired = true; root.runAction(powerTile.modelData.cmd) }
                                 }
+                                onExited: { holdTimer.stop(); holdProgress = 0 }
                                 onCanceled: { holdTimer.stop(); holdProgress = 0; fired = false }
                                 Timer {
                                     id: holdTimer; interval: 16; repeat: true
                                     onTriggered: {
-                                        if (!holdArea.pressed) { stop(); holdArea.holdProgress = 0; return }
+                                        if (!root.visible || root.closing || !holdArea.pressed || !holdArea.containsMouse) { stop(); holdArea.holdProgress = 0; return }
                                         holdArea.holdProgress = Math.min(1, holdArea.holdProgress + (16 / root.holdDuration))
                                         if (holdArea.holdProgress >= 1 && !holdArea.fired) {
                                             holdArea.fired = true; stop(); root.runAction(powerTile.modelData.cmd); holdArea.holdProgress = 0

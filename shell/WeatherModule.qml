@@ -195,7 +195,10 @@ Item {
         hoverEnabled: true
         cursorShape: root.popup ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
-            if (root.popup) root.popup.visible = !root.popup.visible
+            if (root.popup) {
+                if (root.popup instanceof PopupPanel) root.popup.togglePanel()
+                else root.popup.visible = !root.popup.visible
+            }
         }
     }
 }

@@ -8,7 +8,7 @@ GlassSurface {
     signal dismissed()
     implicitWidth: 450
     implicitHeight: menuContent.implicitHeight + 40
-    radius: Theme.materialActive ? 24 : Theme.glassEnabled ? 18 : 8
+    radius: Theme.popupRadius
     base: Theme.glassPanelStrong
     edge: Theme.glassBorderStrong
     readingSurface: true
