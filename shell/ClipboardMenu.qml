@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "Clipboard.js" as Clipboard
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
@@ -34,94 +35,65 @@ PanelWindow {
         function toggle(): void { root.visible = !root.visible }
     }
 
-    function loadItems() {
+    property string pending: ""
+    property bool failed: false
+
+    function refresh(action = "list", id = "") {
+        if (listProc.running) return
+        pending = ""
+        failed = false
+        const helper = String(Qt.resolvedUrl("tools/clipboard.py")).replace(/^file:\/\//, "")
+        listProc.command = ["python3", helper, action, id]
         listProc.running = true
     }
 
     function filterItems(query) {
-        if (!query || query.length === 0) {
-            filteredItems = items
-            return
-        }
-        var q = query.toLowerCase()
-        filteredItems = items.filter(function(item) {
-            return item.text.toLowerCase().includes(q)
-        })
+        filteredItems = Clipboard.matches(items, query)
+        itemsList.contentY = 0
     }
 
     function copyItem(id) {
-        copyProc.command = ["bash", "-c", "setsid -f nohup sh -c 'cliphist decode " + id + " | wl-copy' >/dev/null 2>&1"]
-        copyProc.running = true
+        const command = Clipboard.copy(id)
+        if (command) Quickshell.execDetached(command)
         root.visible = false
-    }
-
-    function deleteItem(id) {
-        delProc.command = ["bash", "-c", "echo " + id + " | cliphist delete"]
-        delProc.running = true
-        refetchTimer.running = true
-    }
-
-    function clearAll() {
-        clearProc.running = true
-        refetchTimer.running = true
     }
 
     Process {
         id: listProc
-        command: ["bash", "-c", "cliphist list | head -100"]
-        running: false
-
         stdout: StdioCollector {
             onStreamFinished: {
-                var lines = this.text.trim().split("\n")
-                var result = []
-                for (let i = 0; i < lines.length; i++) {
-                    let line = lines[i]
-                    if (line === "") continue
-                    let tabIdx = line.indexOf("\t")
-                    if (tabIdx === -1) continue
-                    let id = line.substring(0, tabIdx)
-                    let preview = line.substring(tabIdx + 1)
-                    result.push({ id: id, text: preview })
-                }
-                root.items = result
+                if (!root.visible) return
+                const data = JSON.parse(this.text || "null")
+                root.failed = !data
+                root.items = data || []
                 root.filterItems(root.searchText)
             }
         }
     }
 
-    Process {
-        id: copyProc
-        command: ["bash", "-c", "echo"]
-        running: false
-    }
-
-    Process {
-        id: delProc
-        command: ["bash", "-c", "echo"]
-        running: false
-    }
-
-    Process {
-        id: clearProc
-        command: ["cliphist", "wipe"]
-        running: false
-    }
-
-    Timer {
-        id: refetchTimer
-        interval: 300
-        repeat: false
-        onTriggered: root.loadItems()
-    }
-
     onVisibleChanged: {
+        pending = ""
+        searchField.text = ""
+        items = []
+        filteredItems = []
         if (visible) {
-            root.loadItems()
-            searchField.text = ""
-            root.searchText = ""
-            root.filterItems("")
+            root.refresh()
             searchField.forceActiveFocus()
+        }
+    }
+
+    component ActionLabel: Text {
+        signal triggered()
+        color: hit.containsMouse ? Theme.accent : Theme.fgMuted
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(11 * FontConfig.scale)
+        MouseArea {
+            id: hit
+            anchors.fill: parent
+            anchors.margins: -3
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: parent.triggered()
         }
     }
 
@@ -188,21 +160,30 @@ PanelWindow {
                     font.bold: true
                 }
 
-                Text {
-                    text: "󰆴"
-                    color: clearArea.containsMouse ? Theme.red : Theme.overlay
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((15) * FontConfig.scale)
-                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                ActionLabel {
+                    visible: root.pending === "" && root.items.length > 50
+                    text: I18n.t("Оставить 50 + ★", "Keep 50 + ★")
+                    onTriggered: root.pending = "trim"
+                }
 
-                    MouseArea {
-                        id: clearArea
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.clearAll()
-                    }
+                ActionLabel {
+                    visible: root.pending === "" && root.items.length > 0
+                    text: I18n.t("Удалить всё", "Clear all")
+                    onTriggered: root.pending = "wipe"
+                }
+
+                ActionLabel {
+                    visible: root.pending !== ""
+                    text: root.pending === "wipe" ? I18n.t("Удалить всё, включая ★?", "Delete all including ★?")
+                                                 : I18n.t("Удалить старые без ★?", "Delete older unpinned?")
+                    color: Theme.red
+                    onTriggered: root.refresh(root.pending)
+                }
+
+                ActionLabel {
+                    visible: root.pending !== ""
+                    text: I18n.t("Отмена", "Cancel")
+                    onTriggered: root.pending = ""
                 }
 
                 Text {
@@ -243,6 +224,7 @@ PanelWindow {
                     focus: true
                     selectByMouse: true
 
+                    onAccepted: if (root.filteredItems.length) root.copyItem(root.filteredItems[0].id)
                     onTextChanged: {
                         root.searchText = text
                         root.filterItems(text)
@@ -303,8 +285,20 @@ PanelWindow {
                                 Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                 Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
+                                ActionLabel {
+                                    z: 2
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.margins: 7
+                                    text: clipTile.modelData.pinned ? "★" : "☆"
+                                    color: clipTile.modelData.pinned ? Theme.accent : Theme.fgMuted
+                                    font.pixelSize: Math.round(15 * FontConfig.scale)
+                                    onTriggered: root.refresh("toggle", clipTile.modelData.id)
+                                }
+
                                 Text {
                                     id: deleteGlyph
+                                    z: 2
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.top: parent.top
                                     anchors.topMargin: 6
@@ -320,7 +314,7 @@ PanelWindow {
                                         anchors.margins: -6
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.deleteItem(clipTile.modelData.id)
+                                        onClicked: root.refresh("delete", clipTile.modelData.id)
                                     }
                                 }
 
@@ -331,7 +325,9 @@ PanelWindow {
                                     width: 158
                                     height: 38
                                     horizontalAlignment: Text.AlignHCenter
+                                    textFormat: Text.PlainText
                                     text: {
+                                        if (clipTile.modelData.hidden) return I18n.t("Скрыто", "Sensitive • hidden")
                                         var t = clipTile.modelData.text
                                         if (t.length > 150) return t.substring(0, 150) + "..."
                                         return t
@@ -362,8 +358,8 @@ PanelWindow {
                     visible: root.filteredItems.length === 0
                     maxWidth: 300
                     icon: "󰅇"
-                    title: root.searchText === "" ? I18n.t("История пуста", "History is empty") : I18n.t("Ничего не найдено", "No results")
-                    hint: root.searchText === "" ? I18n.t("Скопируйте что-нибудь — записи появятся здесь", "Copy something to see it here") : I18n.t("Измените запрос или очистите поиск", "Change or clear your search")
+                    title: root.failed ? I18n.t("Ошибка истории", "History unavailable") : root.searchText === "" ? I18n.t("История пуста", "History is empty") : I18n.t("Ничего не найдено", "No results")
+                    hint: root.failed ? I18n.t("Проверьте cliphist", "Check cliphist") : root.searchText === "" ? I18n.t("Скопируйте что-нибудь — записи появятся здесь", "Copy something to see it here") : I18n.t("Измените запрос или очистите поиск", "Change or clear your search")
                 }
             }
         }

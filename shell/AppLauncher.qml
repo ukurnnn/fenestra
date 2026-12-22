@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "Clipboard.js" as Clipboard
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
@@ -658,23 +659,18 @@ PanelWindow {
     }
 
     function clipboardResults(query) {
-        var q = launcher.norm(query)
-        if (q === "") return []
-        var tokens = q.split(/\s+/)
         var out = []
-        for (let i = 0; i < launcher.clipboardItems.length; i++) {
-            let it = launcher.clipboardItems[i]
-            let hay = launcher.norm(it.text)
-            if (!launcher.tokenMatch(hay, tokens)) continue
+        for (let it of Clipboard.matches(launcher.clipboardItems, query)) {
+            if (it.hidden || it.text.startsWith("[[ binary data")) continue
             let preview = launcher.clipPreview(it.text)
             if (preview.length > 120) preview = preview.substring(0, 120) + "…"
             out.push({
-                type: "clip", icon: "󰅇", badge: I18n.t("БУФ", "CLIP"),
+                type: "clip", icon: "󰅇", badge: it.pinned ? "★" : I18n.t("БУФ", "CLIP"),
                 title: preview,
                 subtitle: I18n.t("Буфер обмена", "Clipboard"),
                 clipId: it.id
             })
-            if (out.length >= 4) break
+            if (out.length >= launcher.maxSearchResults) break
         }
         return out
     }
@@ -700,6 +696,15 @@ PanelWindow {
         var query = raw || ""
         searchText = query
         var t = query
+
+        if (t.startsWith("@")) {
+            if (mode !== "clipboard") clipListProc.running = true
+            mode = "clipboard"
+            displayItems = clipboardResults(t.substring(1))
+            resultsList.currentIndex = 0
+            return
+        }
+        clipboardItems = []
 
         if (t.startsWith(":")) {
             mode = "settings"
@@ -780,9 +785,6 @@ PanelWindow {
         var calcItem = computeCalc(query, false)
         if (calcItem) combined.push(calcItem)
 
-        var clips = clipboardResults(query)
-        for (let ci = 0; ci < clips.length; ci++) combined.push(clips[ci])
-
         displayItems = combined.slice(0, launcher.maxSearchResults)
         resultsList.currentIndex = 0
     }
@@ -820,11 +822,8 @@ PanelWindow {
             return
         }
         if (item.type === "clip") {
-            let clipId = String(item.clipId === undefined ? "" : item.clipId).replace(/[^0-9]/g, "")
-            if (clipId !== "") {
-                clipCopyProc.command = ["bash", "-c", "setsid -f nohup sh -c 'cliphist decode " + clipId + " | wl-copy' >/dev/null 2>&1"]
-                clipCopyProc.running = true
-            }
+            const command = Clipboard.copy(item.clipId)
+            if (command) Quickshell.execDetached(command)
             launcher.visible = false
             return
         }
@@ -848,38 +847,13 @@ PanelWindow {
     }
 
     Process {
-        id: clipCopyProc
-        command: ["true"]
-        running: false
-    }
-
-    function loadClipboard() {
-        clipListProc.running = false
-        clipListProc.running = true
-    }
-
-    Process {
         id: clipListProc
-        command: ["bash", "-c", "cliphist list 2>/dev/null | head -n 80"]
-        running: false
+        command: ["python3", launcher.repoDir + "/tools/clipboard.py"]
         stdout: StdioCollector {
             onStreamFinished: {
-                var lines = (this.text || "").split("\n")
-                var out = []
-                for (let i = 0; i < lines.length; i++) {
-                    let line = lines[i]
-                    if (line === "") continue
-                    let tab = line.indexOf("\t")
-                    if (tab === -1) continue
-                    let id = line.substring(0, tab).trim()
-                    let text = line.substring(tab + 1)
-                    if (id === "" || text === "") continue
-                    if (text.indexOf("[[ binary data") === 0) continue
-                    out.push({ id: id, text: text })
-                }
-                launcher.clipboardItems = out
-                if (launcher.visible && (launcher.mode === "search" || launcher.mode === "apps"))
-                    launcher.filterApps(launcher.searchText || "")
+                if (!launcher.visible || launcher.mode !== "clipboard") return
+                launcher.clipboardItems = JSON.parse(this.text || "null") || []
+                launcher.filterApps(launcher.searchText)
             }
         }
     }
@@ -959,8 +933,8 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.leftMargin: 10
                         anchors.rightMargin: 10
-                        placeholderText: I18n.t("Поиск  ·  : настройки  ·  = кальк.  ·  > ком.  ·  ? веб  ·  / файлы",
-                                                "Search  ·  : settings  ·  = calc  ·  > cmd  ·  ? web  ·  / files")
+                        placeholderText: I18n.t("Поиск  ·  @ буфер  ·  : настройки  ·  = кальк.  ·  > ком.  ·  ? веб  ·  / файлы",
+                                                "Search  ·  @ clips  ·  : settings  ·  = calc  ·  > cmd  ·  ? web  ·  / files")
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg
                         font.family: FontConfig.family
@@ -1066,6 +1040,7 @@ PanelWindow {
                                     spacing: 6
                                     Text {
                                         Layout.fillWidth: true
+                                        textFormat: Text.PlainText
                                         text: resultItem.isApp ? (resultItem.modelData.app.name || "") : (resultItem.modelData.title || "")
                                         color: resultItem.index === resultsList.currentIndex ? Theme.accentInk : Theme.fg
                                         font.family: FontConfig.family
@@ -1126,8 +1101,10 @@ PanelWindow {
             searchField.forceActiveFocus()
             loadUsage()
             refreshRunningApps()
-            loadClipboard()
         } else {
+            clipboardItems = []
+            displayItems = []
+            searchField.text = ""
             mode = "apps"
         }
     }
