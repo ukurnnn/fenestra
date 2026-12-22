@@ -612,7 +612,9 @@ ShellRoot {
             Row {
                 id: wsRow
                 anchors.centerIn: parent
-                spacing: BarConfig.style === "dynamic" ? 4 : 6
+                // Crowded strips retain the widest bold numeral metrics; tighten
+                // only the gaps so the scroll viewport can still expose all cells.
+                spacing: BarConfig.style === "dynamic" || wsRepeater.count > 12 ? 4 : 6
 
                 Repeater {
                     id: wsRepeater
