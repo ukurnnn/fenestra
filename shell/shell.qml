@@ -411,7 +411,7 @@ ShellRoot {
                 onActionRequested: (module, alternate) => {
                     switch (module) {
                     case "window": overviewLoader.toggle(); break
-                    case "clock": if (alternate) weatherPopup.visible = !weatherPopup.visible
+                    case "clock": if (alternate) weatherPopup.togglePanel()
                                   else calendarPopup.toggleFromBar(); break
                     case "mpris": if (alternate && mprisContent.player?.canTogglePlaying) mprisContent.player.togglePlaying()
                                   else playerPopup.visible = !playerPopup.visible; break
@@ -421,7 +421,7 @@ ShellRoot {
                     case "layout": CompositorService.nextLayout(); break
                     case "network": networkPopup.visible = !networkPopup.visible; break
                     case "power": if (alternate) powerButton.cycleProfile()
-                                  else powerMenu.visible = !powerMenu.visible; break
+                                  else powerMenu.togglePanel(); break
                     case "recording": ScreenshotService.stopRecording(); break
                     case "timer": dynamicActivities.activate("timer"); break
                     case "dnd": dynamicActivities.activate("dnd"); break
@@ -1112,8 +1112,25 @@ ShellRoot {
         }
     }
 
-    // Only one fullscreen overlay can own exclusive keyboard focus.
-    // Apply this to all entry points, including notifications and in-shell clicks.
+    // Centralize focus handoff for both IPC and bar entry points. Passive
+    // notifications and the OSD never own the keyboard.
+    readonly property var interactiveWindows: [appLauncher, controlCenter, overviewLoader.item,
+        calendarPopup, weatherPopup, powerMenu, clipboardMenu, themeMenu, audioPopup,
+        networkPopup, playerPopup, sysPopup]
+    Instantiator {
+        model: rootShell.interactiveWindows
+        delegate: Connections {
+            required property var modelData
+            target: modelData
+            function onVisibleChanged() {
+                if (!target?.visible) return
+                for (const other of rootShell.interactiveWindows) {
+                    if (other && other !== target && other.visible) other.visible = false
+                }
+            }
+        }
+    }
+
     AppLauncher {
         id: appLauncher
         property string invokedOutput: ""
@@ -1174,10 +1191,11 @@ ShellRoot {
 
     CalendarPopup {
         id: calendarPopup
+        triggerItem: sideRailLoader.item?.itemFor("clock") ?? clockText
         property string invokedOutput: ""
         function toggleFromBar() {
             if (!visible) invokedOutput = mainPanel.screen?.name ?? ""
-            visible = !visible
+            togglePanel()
         }
         screen: rootShell.invocationScreen(invokedOutput)
         onVisibleChanged: if (!visible) invokedOutput = ""
@@ -1186,6 +1204,7 @@ ShellRoot {
 
     WeatherPopup {
         id: weatherPopup
+        triggerItem: sideRailLoader.item?.itemFor("clock") ?? weatherModule
         screen: mainPanel.screen ?? CompositorService.focusedScreen
         weatherModule: weatherModule
     }

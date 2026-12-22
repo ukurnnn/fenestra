@@ -4,22 +4,13 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PanelWindow {
+PopupPanel {
     id: root
     readonly property string barEdge: BarConfig.edgeOn(root.screen)
     readonly property int barInset: barEdge ? BarConfig.panelThickness : 0
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    visible: false
+    property Item triggerItem: null
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-weather"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? popupBox : null; radius: popupBox.radius }
@@ -29,7 +20,7 @@ PanelWindow {
 
     IpcHandler {
         target: "weather"
-        function toggle(): void { root.visible = !root.visible }
+        function toggle(): void { root.togglePanel() }
     }
 
     function weatherIcon(cond) {
@@ -64,26 +55,11 @@ PanelWindow {
 
     CloseHandler { target: root }
 
-    GlassSurface {
+    BarPopupSurface {
         id: popupBox
-        x: root.barEdge === "left" ? root.barInset + 8 : root.barEdge === "right" ? parent.width - width - root.barInset - 8 : (parent.width - width) / 2
-        width: 360
-        radius: 16
-        base: Theme.glassPanel
-        edge: Theme.glassBorderStrong
-        borderWidth: 1
-        highlight: true
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.97
-        transformOrigin: Item.Top
-        animateColor: true
-        implicitHeight: contentCol.implicitHeight + 32
-
-        y: (root.barEdge === "left" || root.barEdge === "right") ? Math.max(8, (parent.height - height) / 2) : root.barEdge === "bottom" ? (root.visible ? parent.height - height - root.barInset - 8 : parent.height + 20) : (root.visible ? root.barInset + 4 : -height - 20)
-
-        Behavior on y { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+        host: root
+        preferredWidth: 360
+        preferredHeight: contentCol.implicitHeight + 32
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -92,7 +68,7 @@ PanelWindow {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 16
+            anchors.margins: Theme.popupInset
             spacing: 12
 
             RowLayout {
@@ -116,7 +92,7 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    implicitWidth: 28; implicitHeight: 28; radius: 8
+                    implicitWidth: 32; implicitHeight: 32; radius: 8
                     color: refreshArea.containsMouse ? Theme.chipFill : "transparent"
                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Text {
@@ -134,7 +110,7 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    implicitWidth: 28; implicitHeight: 28; radius: 8
+                    implicitWidth: 32; implicitHeight: 32; radius: 8
                     color: closeArea.containsMouse ? Theme.chipFill : "transparent"
                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                     Text {
@@ -147,7 +123,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.visible = false
+                        onClicked: root.dismiss()
                     }
                 }
             }

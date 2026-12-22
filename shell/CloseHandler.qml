@@ -8,6 +8,12 @@ Item {
     property var target: null
     property int clickCount: 0
 
+    function dismiss() {
+        if (!target) return
+        if (target instanceof PopupPanel) target.dismiss()
+        else target.visible = false
+    }
+
     Timer {
         id: resetTimer
         interval: 300
@@ -24,7 +30,7 @@ Item {
             if (root.clickCount >= 2) {
                 root.clickCount = 0
                 resetTimer.stop()
-                if (root.target) root.target.visible = false
+                root.dismiss()
             } else {
                 resetTimer.restart()
             }
@@ -37,7 +43,7 @@ Item {
         focus: true
         Keys.onPressed: (event) => {
             if (event.key === Qt.Key_Escape) {
-                if (root.target) root.target.visible = false
+                root.dismiss()
                 event.accepted = true
             }
         }

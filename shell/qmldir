@@ -74,3 +74,6 @@ ExtensionWidgetPanel 1.0 ExtensionWidgetPanel.qml
 singleton ExtensionService 1.0 ExtensionService.qml
 singleton AutomationService 1.0 AutomationService.qml
 ProfileDockRules 1.0 ProfileDockRules.qml
+
+PopupPanel 1.0 PopupPanel.qml
+BarPopupSurface 1.0 BarPopupSurface.qml

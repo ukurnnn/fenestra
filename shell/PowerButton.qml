@@ -47,7 +47,10 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: (mouse) => {
             if (mouse.button === Qt.RightButton) { root.cycleProfile(); return }
-            if (root.target) root.target.visible = !root.target.visible
+            if (root.target) {
+                if (root.target instanceof PopupPanel) root.target.togglePanel()
+                else root.target.visible = !root.target.visible
+            }
         }
     }
 }
