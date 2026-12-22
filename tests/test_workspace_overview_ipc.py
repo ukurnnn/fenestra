@@ -93,7 +93,7 @@ class WorkspaceOverviewIpcTests(unittest.TestCase):
                 return call("workspaceoverview", "isOpen")
 
             def keys(*args):
-                subprocess.run(["wtype", *args], env=env, cwd=home, check=True,
+                subprocess.run(["wtype", "-s", "150", *args, "-s", "100"], env=env, cwd=home, check=True,
                                capture_output=True, timeout=5)
 
             def actions():
