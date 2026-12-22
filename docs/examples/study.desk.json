@@ -1,0 +1,10 @@
+{
+  "apiVersion": 1,
+  "id": "study.desk",
+  "name": "Reading desk",
+  "description": "A shorter route to font settings.",
+  "capabilities": ["launcher.alias"],
+  "aliases": [
+    {"id": "type", "title": "Reading type", "page": "fonts", "keywords": ["reading", "шрифт"]}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "apiVersion": 1,
+  "id": "fenestra.studio",
+  "name": "Studio shortcuts",
+  "description": "Open the theme and layout studios from the launcher.",
+  "capabilities": ["launcher.alias"],
+  "aliases": [
+    {"id": "palette", "title": "Palette desk", "page": "studio", "keywords": ["theme", "palette", "палитра"]},
+    {"id": "layout", "title": "Layout desk", "page": "layoutstudio", "keywords": ["panel", "layout", "раскладка"]}
+  ]
+}
