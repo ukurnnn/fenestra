@@ -1,107 +1,139 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import ".."
 
 Item {
     id: root
-    implicitWidth: 112
-    implicitHeight: 112
+    implicitWidth: 232 * FontConfig.scale
+    implicitHeight: 104 * FontConfig.scale
     property bool showSeconds: true
+    property color readingFill: Theme.bg
+    readonly property color ink: Theme.readableInk(Theme.fg, root.readingFill)
+    readonly property color secondary: Theme.readableInk(Theme.fgMuted, root.readingFill)
+    readonly property color accent: Theme.readableInk(Theme.accent, root.readingFill)
 
     SystemClock {
         id: clock
-        precision: SystemClock.Seconds
+        precision: root.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
-    readonly property real dialSize: Math.min(root.width, root.height) - 6
-    readonly property real hoursAngle: (clock.date.getHours() % 12) * 30 + clock.date.getMinutes() * 0.5
-    readonly property real minutesAngle: clock.date.getMinutes() * 6 + clock.date.getSeconds() * 0.1
-    readonly property real secondsAngle: clock.date.getSeconds() * 6
-
-    Rectangle {
+    // One face on the plate, not a second bordered card inside it. The four
+    // cardinal numbers give the smaller eight indices a clear spatial anchor.
+    Item {
         id: dial
-        anchors.centerIn: parent
-        width: root.dialSize
-        height: root.dialSize
-        radius: width / 2
-        color: Theme.surface
-        border.color: Theme.surface1
-        border.width: 1
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.min(root.height, 104 * FontConfig.scale)
+        height: width
 
         Repeater {
             model: 12
-            delegate: Item {
-                id: tick
+            Item {
+                id: mark
                 required property int index
-                anchors.centerIn: parent
-                rotation: tick.index * 30
+                anchors.fill: parent
+                rotation: index * 30
+                visible: index % 3 !== 0
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.top
-                    anchors.bottomMargin: tick.parent.width / 2 - 11
-                    width: tick.index % 3 === 0 ? 3 : 2
-                    height: tick.index % 3 === 0 ? 8 : 5
-                    radius: 1
-                    color: tick.index % 3 === 0 ? Theme.fgMuted : Theme.surface1
+                    y: dial.height * 0.055
+                    width: 2 * FontConfig.scale
+                    height: 5 * FontConfig.scale
+                    radius: width / 2
+                    color: root.secondary
                 }
             }
         }
 
-        Item {
-            anchors.centerIn: parent
-            rotation: root.hoursAngle
-            z: 1
-            Behavior on rotation { RotationAnimation { direction: RotationAnimation.Shortest; duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
-
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.top
-                width: 4
-                height: root.dialSize * 0.25
-                radius: 2
-                color: Theme.fg
+        Repeater {
+            model: 4
+            Text {
+                required property int index
+                text: index === 0 ? "12" : String(index * 3)
+                color: root.ink
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(13 * FontConfig.scale)
+                font.weight: Font.DemiBold
+                x: dial.width * (0.5 + 0.404 * Math.sin(index * Math.PI / 2)) - width / 2
+                y: dial.height * (0.5 - 0.404 * Math.cos(index * Math.PI / 2)) - height / 2
             }
         }
 
-        Item {
-            anchors.centerIn: parent
-            rotation: root.minutesAngle
-            z: 2
-            Behavior on rotation { RotationAnimation { direction: RotationAnimation.Shortest; duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+        component Hand: Item {
+            id: hand
+            required property real length
+            required property real thickness
+            required property color ink
+            property real tail: 0
 
+            anchors.fill: parent
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.top
-                width: 3
-                height: root.dialSize * 0.35
-                radius: 2
-                color: Theme.fg
+                y: hand.height / 2 - hand.length
+                width: hand.thickness
+                height: hand.length + hand.tail
+                radius: width / 2
+                color: hand.ink
             }
         }
-
-        Item {
-            anchors.centerIn: parent
-            rotation: root.secondsAngle
+        Hand {
+            rotation: (clock.date.getHours() % 12) * 30 + clock.date.getMinutes() / 2
+            length: dial.width * 0.23
+            thickness: 5 * FontConfig.scale
+            ink: root.ink
+        }
+        Hand {
+            rotation: clock.date.getMinutes() * 6 + (root.showSeconds ? clock.date.getSeconds() / 10 : 0)
+            length: dial.width * 0.33
+            thickness: 3 * FontConfig.scale
+            ink: root.ink
+        }
+        Hand {
+            rotation: clock.date.getSeconds() * 6
             visible: root.showSeconds
-            z: 3
-
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.top
-                width: 2
-                height: root.dialSize * 0.41
-                color: Theme.accent
-            }
+            length: dial.width * 0.40
+            tail: dial.width * 0.09
+            thickness: Math.max(1, 1.5 * FontConfig.scale)
+            ink: root.accent
         }
-
         Rectangle {
             anchors.centerIn: parent
-            width: 7
-            height: 7
-            radius: 4
-            color: Theme.accent
-            z: 4
+            width: 6 * FontConfig.scale
+            height: width
+            radius: width / 2
+            color: root.showSeconds ? root.accent : root.ink
+        }
+    }
+
+    Column {
+        anchors.left: dial.right
+        anchors.leftMargin: 20 * FontConfig.scale
+        anchors.verticalCenter: parent.verticalCenter
+
+        Text {
+            text: I18n.weekdaysFull[clock.date.getDay()]
+            color: root.secondary
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(13 * FontConfig.scale)
+            font.weight: Font.Medium
+        }
+        Text {
+            text: String(clock.date.getDate())
+            color: root.ink
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(38 * FontConfig.scale)
+            font.weight: Font.DemiBold
+            font.letterSpacing: -1 * FontConfig.scale
+            font.features: ({ "tnum": 1 })
+        }
+        Text {
+            text: I18n.monthsGenitive[clock.date.getMonth()]
+            color: root.secondary
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(13 * FontConfig.scale)
+            font.weight: Font.Medium
         }
     }
 }

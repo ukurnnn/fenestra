@@ -1,82 +1,82 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import ".."
 
-// Минимальные часы: только текст, без фона, рамки и иконок — как на
-// экране входа. Мягкая тень вместо подложки для читаемости на любых обоях.
+// Bare desktop type. A contrasting one-pixel keyline around the glyphs stays
+// readable on patches of mixed wallpaper; no full-size blur layer or opacity
+// animation is needed each minute. It does not sample the user's screen.
 Item {
     id: root
-
+    implicitWidth: 352 * unit
+    implicitHeight: 132 * unit
     property bool alignRight: false
+    property bool showSeconds: true
     property real uiScale: 1
-
-    readonly property real textWidth: Math.max(timeText.implicitWidth, dateText.implicitWidth)
-
-    // Маска ввода: только текстовый блок, клики мимо него идут сквозь.
-    readonly property alias maskArea: maskItem
+    readonly property real unit: uiScale * FontConfig.scale
+    readonly property color ink: Theme.readableInk(Theme.fg, Theme.bg)
+    readonly property color keyline: Theme.glassTint(Theme.readableInk(Theme.bg, root.ink), 0.88)
+    readonly property alias maskArea: textBlock
 
     SystemClock {
         id: clock
-        precision: SystemClock.Minutes
+        precision: root.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
-    Column {
-        id: textCol
+    Item {
+        id: textBlock
+        // Actual painted group, not the width of the transparent desktop tile:
+        // clicks beside either alignment pass through.
+        width: Math.max(timeLine.width, dateText.implicitWidth)
+        height: timeLine.height + dateText.implicitHeight
+        x: root.alignRight ? root.width - width : 0
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
-        anchors.right: parent.right
-        spacing: 6
 
-        // Тень вместо подложки: текст рендерится через layer, MultiEffect
-        // добавляет мягкую чёрную тень (паддинг под блюр — автоматически).
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowBlur: 0.9
-            blurMax: 24
-            shadowColor: Qt.rgba(0, 0, 0, 0.5)
-            shadowHorizontalOffset: 0
-            shadowVerticalOffset: 2
-        }
+        Item {
+            id: timeLine
+            width: timeText.implicitWidth + (root.showSeconds ? secondsText.implicitWidth + 3 * root.unit : 0)
+            height: timeText.implicitHeight
+            x: root.alignRight ? textBlock.width - width : 0
 
-        Text {
-            id: timeText
-            width: textCol.width
-            horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
-            text: Qt.formatDateTime(clock.date, "HH:mm")
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((Math.round(80 * root.uiScale)) * FontConfig.scale)
-            font.bold: true
-
-            SequentialAnimation {
-                id: timeChangeAnim
-                NumberAnimation { target: timeText; property: "opacity"; to: 0; duration: 70; easing.type: Easing.OutCubic }
-                NumberAnimation { target: timeText; property: "opacity"; to: 1; duration: 130; easing.type: Easing.OutCubic }
+            Text {
+                id: timeText
+                text: I18n.time(clock.date)
+                color: root.ink
+                style: Text.Outline
+                styleColor: root.keyline
+                font.family: FontConfig.family
+                font.pixelSize: Math.max(1, Math.round(76 * root.unit))
+                font.weight: Font.DemiBold
+                font.letterSpacing: -3 * root.unit
+                font.features: ({ "tnum": 1 })
             }
-
-            onTextChanged: if (Theme.motionEnabled) timeChangeAnim.restart()
+            Text {
+                id: secondsText
+                anchors.left: timeText.right
+                anchors.leftMargin: 3 * root.unit
+                anchors.baseline: timeText.baseline
+                visible: root.showSeconds
+                text: ":" + I18n.pad2(clock.date.getSeconds())
+                color: root.ink
+                style: Text.Outline
+                styleColor: root.keyline
+                font.family: FontConfig.family
+                font.pixelSize: Math.max(1, Math.round(27 * root.unit))
+                font.weight: Font.Medium
+                font.features: ({ "tnum": 1 })
+            }
         }
-
         Text {
             id: dateText
-            width: textCol.width
-            horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
+            anchors.top: timeLine.bottom
+            x: root.alignRight ? textBlock.width - width : 0
             text: I18n.dateFull(clock.date)
-            color: Theme.fg
-            opacity: 0.8
+            color: root.ink
+            style: Text.Outline
+            styleColor: root.keyline
             font.family: FontConfig.family
-            font.pixelSize: Math.round((Math.round(20 * root.uiScale)) * FontConfig.scale)}
-    }
-
-    // Плотная область под текстами (без пустых полей) для маски ввода.
-    Item {
-        id: maskItem
-        x: root.alignRight ? root.width - root.textWidth : 0
-        y: textCol.y
-        width: root.textWidth
-        height: textCol.implicitHeight
+            font.pixelSize: Math.max(1, Math.round(17 * root.unit))
+            font.weight: Font.Medium
+        }
     }
 }

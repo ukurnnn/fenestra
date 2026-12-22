@@ -24,9 +24,12 @@ PanelWindow {
         if (p === "custom") return WidgetConfig.clockX > 0.5
         return p === "top-right" || p === "bottom-right"
     }
-    readonly property int cardWidth: root.minimal ? 340 : (WidgetConfig.clockStyle === "analog" ? 120 : 184)
-    readonly property int cardHeight: root.minimal ? 170 : (WidgetConfig.clockStyle === "analog" ? 120 : 112)
-    readonly property int pad: 12
+    readonly property bool analog: WidgetConfig.clockStyle === "analog"
+    // Size the frame with the type, then fit that frame to this output. A 150%
+    // font must not spill out of a plate designed around its 100% metrics.
+    readonly property int cardWidth: Math.ceil((root.minimal ? 352 : root.analog ? 232 : 220) * FontConfig.scale)
+    readonly property int cardHeight: Math.ceil((root.minimal ? 132 : root.analog ? 104 : 84) * FontConfig.scale)
+    readonly property int pad: Math.ceil((root.minimal ? 6 : 16) * FontConfig.scale)
     readonly property int baseSurfaceWidth: root.cardWidth + root.pad * 2
     readonly property int baseSurfaceHeight: root.cardHeight + root.pad * 2
     readonly property real maxFitScale: Geometry.fit(width, height, baseSurfaceWidth, baseSurfaceHeight, reserves)
@@ -147,13 +150,19 @@ PanelWindow {
         item: root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
     }
 
-    // Фон панели — общий GlassSurface по текущему стилю темы (стекло/
-    // классика/Material UI) + композитный blur. Локальный фон не рисуем.
-    readonly property bool showGlass: !(root.minimal && !WidgetConfig.editMode)
+    readonly property bool showPlate: !root.minimal || WidgetConfig.editMode
+    readonly property color plateTone: Theme.materialActive ? Theme.solidSurface : Theme.bg
+    readonly property color plateFill: Theme.glassEnabled
+        ? Theme.glassTint(root.plateTone, 0.78 + 0.12 * Theme.glassDensity) : root.plateTone
+    // Actual wallpaper pixels are unavailable here. Contrast-test against the
+    // most adverse backdrop (white behind dark glass; black behind light).
+    readonly property color inkReference: Theme.glassEnabled
+        ? Qt.tint(Theme.luminance(Theme.fg) > Theme.luminance(root.plateTone) ? "white" : "black", root.plateFill)
+        : root.plateTone
 
     BackgroundEffect.blurRegion: Region {
         radius: surface.radius
-        item: Theme.glassEnabled && Theme.glassBlur && root.showGlass
+        item: Theme.glassEnabled && Theme.glassBlur && root.showPlate
               && root.shown ? surface : null
     }
 
@@ -167,18 +176,12 @@ PanelWindow {
         height: root.surfaceHeight
         x: root.resolveX()
         y: root.resolveY()
-        radius: 18
-        color: "transparent"
-
-        GlassSurface {
-            id: backdrop
-            anchors.fill: parent
-            visible: root.showGlass
-            radius: surface.radius
-            base: Theme.glassPanel
-            edge: WidgetConfig.editMode ? Theme.accent : Theme.glassEdge
-            borderWidth: WidgetConfig.editMode ? 2 : 1
-        }
+        radius: Math.min(width / 2, height / 2,
+            (Theme.materialActive ? 22 : Theme.glassEnabled ? 20 : 12) * root.effectiveScale)
+        color: root.showPlate ? root.plateFill : "transparent"
+        border.width: !root.showPlate ? 0 : WidgetConfig.editMode ? 2 : Theme.materialActive ? 0 : 1
+        border.color: WidgetConfig.editMode ? Theme.accent : Theme.glassEnabled
+            ? Theme.glassTint(Theme.fg, 0.16) : Theme.surface1
 
         Component {
             id: digitalClock
@@ -186,6 +189,7 @@ PanelWindow {
                 width: root.cardWidth
                 height: root.cardHeight
                 showSeconds: WidgetConfig.clockShowSeconds
+                readingFill: root.inkReference
             }
         }
 
@@ -195,6 +199,7 @@ PanelWindow {
                 width: root.cardWidth
                 height: root.cardHeight
                 showSeconds: WidgetConfig.clockShowSeconds
+                readingFill: root.inkReference
             }
         }
 
@@ -203,6 +208,7 @@ PanelWindow {
             MinimalClockWidget {
                 width: root.cardWidth
                 height: root.cardHeight
+                showSeconds: WidgetConfig.clockShowSeconds
                 alignRight: root.minimalRight
                 uiScale: root.effectiveScale
             }
@@ -217,7 +223,7 @@ PanelWindow {
 
             Loader {
                 anchors.centerIn: parent
-                active: !root.minimal
+                active: !root.minimal && (root.shown || root.visible)
                 sourceComponent: WidgetConfig.clockStyle === "analog" ? analogClock : digitalClock
             }
         }
@@ -226,11 +232,10 @@ PanelWindow {
         // не угнаться за трансформом): масштаб запечён в размеры шрифта.
         Loader {
             id: minimalLoader
-            active: root.minimal
+            active: root.minimal && (root.shown || root.visible)
             visible: root.minimal
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.right: parent.right
+            anchors.fill: parent
+            anchors.margins: root.pad * root.effectiveScale
             sourceComponent: root.minimal ? minimalClock : null
         }
 
