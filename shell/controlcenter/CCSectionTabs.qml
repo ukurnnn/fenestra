@@ -42,9 +42,12 @@ Rectangle {
             id: tab
             required property int index
             required property var modelData
-            width: tabsBar.cell
+            // The animated capsule has a visual inset, not an input inset.
+            // Make adjacent segments cover the full painted control, including
+            // the ends, with stable boundaries while the pill is moving.
+            width: tabsBar.width / Math.max(1, tabsBar.tabs.length)
             height: tabsBar.height
-            x: 3 + index * width
+            x: index * width
             Accessible.role: Accessible.PageTab
             Accessible.name: modelData.label
             Accessible.selected: index === tabsBar.activeIndex

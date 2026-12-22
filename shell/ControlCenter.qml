@@ -1702,6 +1702,10 @@ PanelWindow {
 
         RowLayout {
             id: contentRow
+            // z is scoped to siblings. Place the whole content above the
+            // drag strip: a high z on a nested header cannot beat its sibling.
+            // Non-interactive title/padding still lets the drag area receive input.
+            z: 3
             anchors.fill: parent
             anchors.margins: 12
             spacing: 12
@@ -2107,9 +2111,6 @@ PanelWindow {
 
                     RowLayout {
                         id: headerRow
-                        // Keep the header (including the close button) above
-                        // the drag strip, which otherwise swallows its clicks.
-                        z: 3
                         width: parent.width
                         spacing: 8
 
