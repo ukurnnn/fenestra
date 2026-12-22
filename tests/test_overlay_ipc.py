@@ -118,6 +118,29 @@ class OverlayIpcTests(unittest.TestCase):
                             state(False, True)
                             self.assertEqual(call("controlcenter", "current"), page)
 
+                        # Layout Studio navigates from the launcher and uses the existing
+                        # config files. Test in this isolated XDG directory only.
+                        assert_settings_route(": layout studio", "layoutstudio")
+                        dock_path = shell / "dock-config.json"
+                        widgets_path = shell / "widget-config.json"
+                        bar_path = shell / "bar-config.json"
+                        baseline_bar = bar_path.read_bytes() if bar_path.exists() else None
+                        baseline_widgets = widgets_path.read_bytes() if widgets_path.exists() else None
+                        baseline_dock = json.loads(dock_path.read_text())["enabled"] if dock_path.exists() else False
+                        keys("-s", "250", "-k", "Right", "-k", "Home", "-k", "Return", "-s", "100")
+                        deadline = time.monotonic() + 4
+                        while time.monotonic() < deadline:
+                            if dock_path.exists() and json.loads(dock_path.read_text())["enabled"] != baseline_dock:
+                                break
+                            time.sleep(0.05)
+                        self.assertNotEqual(json.loads(dock_path.read_text())["enabled"], baseline_dock)
+                        self.assertEqual(bar_path.read_bytes() if bar_path.exists() else None, baseline_bar)
+                        self.assertEqual(widgets_path.read_bytes() if widgets_path.exists() else None, baseline_widgets)
+                        keys("-k", "Home", "-k", "Return", "-s", "250")
+                        self.assertEqual(json.loads(dock_path.read_text())["enabled"], baseline_dock)
+                        keys("-k", "End", "-k", "Return", "-s", "200")
+                        self.assertEqual(call("controlcenter", "current"), "widgets")
+
                         # Check shell-level focus handoff and real key delivery in all styles.
                         for style_name, query, page in (
                             ("glass", ": шрифт", "fonts"),

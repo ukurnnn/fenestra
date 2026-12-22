@@ -48,6 +48,16 @@ Control Center's aliases. Results only navigate: they do not change a setting,
 start an update, or perform a power action. The existing `=`, `>`, `?`, and
 `/` modes are unchanged.
 
+## Layout Studio
+
+Open Control Center → Layout Studio, use `qs ipc call controlcenter open layoutstudio`,
+or search for `: layout studio` in the launcher. The desktop diagram follows the
+existing bar module order, dock edge and normalized widget positions. Toggle the dock,
+clock or monitor, or select a bar module to move it, reorder it or change its visibility.
+These controls use the same settings as the original editors and apply immediately.
+For pinning apps, changing the bar style or dragging and resizing the actual widgets,
+open the detailed Bar, Dock or Widgets editor from the same page.
+
 ## Niri keybinds (example)
 
 Replace `qs` with an absolute path if needed. If the shell is not the default Quickshell configuration, pass `-p /path/to/quickshell` before `ipc` in every binding.
