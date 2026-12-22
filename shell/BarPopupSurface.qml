@@ -12,7 +12,7 @@ GlassSurface {
     readonly property int inset: host.barInset
     readonly property var button: host.triggerItem
     readonly property point originPoint: {
-        if (!host.visible || !button || !button.visible || !button.Window.window)
+        if (!side || !host.visible || !button || !button.visible || !button.Window.window)
             return Qt.point(parent.width / 2, parent.height / 2)
         return button.mapToItem(button.Window.window.contentItem, button.width / 2, button.height / 2)
     }

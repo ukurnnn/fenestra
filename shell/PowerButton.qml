@@ -48,7 +48,7 @@ Item {
         onClicked: (mouse) => {
             if (mouse.button === Qt.RightButton) { root.cycleProfile(); return }
             if (root.target) {
-                if (root.target instanceof PopupPanel) root.target.togglePanel()
+                if (typeof root.target.toggleFromBar === "function") root.target.toggleFromBar()
                 else root.target.visible = !root.target.visible
             }
         }
