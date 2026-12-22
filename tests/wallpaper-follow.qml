@@ -44,6 +44,11 @@ ShellRoot {
                     return
                 }
                 if (root.namedTicks > 65) {
+                    if (center.themeApplyStatus !== "" || center.themeApplyMessage !== "" || center.themeWallpaperPath !== "") {
+                        console.error("WALLPAPER_FAIL stale wallpaper path or apply banner")
+                        Qt.quit()
+                        return
+                    }
                     console.log("WALLPAPER_ALL_OK")
                     Qt.quit()
                     return

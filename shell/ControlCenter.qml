@@ -1444,7 +1444,10 @@ PanelWindow {
             } else {
                 root.themeApplyStatus = "error"
                 let msg = I18n.t("Ошибка применения", "Could not apply")
-                if (matugenApplyProc.automaticRefresh) root.wallpaperRetryAfter = Date.now() + 30000
+                // A wallpaper that changed mid-generation is not a broken
+                // source. Retry the current image on the next normal probe.
+                if (matugenApplyProc.automaticRefresh)
+                    root.wallpaperRetryAfter = code === 7 ? 0 : Date.now() + 30000
                 if (code === 2) msg = I18n.t("Не найдены текущие обои", "Current wallpaper not found")
                 else if (code === 7) msg = I18n.t("Обои сменились, повтори автоподбор", "Wallpaper changed; retry automatic colors")
                 else if (code === 3) msg = I18n.t("Matugen не смог создать палитру", "Matugen could not generate a palette")
@@ -1496,7 +1499,7 @@ PanelWindow {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                root.themeWallpaperPath = (this.text || "").trim()
+                root.themeWallpaperPath = root.activeColorPreset === "wallpaper" ? (this.text || "").trim() : ""
             }
         }
     }
@@ -1504,7 +1507,11 @@ PanelWindow {
         id: themeStatusTimer
         interval: 5000
         repeat: false
-        onTriggered: { if (!root.themeApplyBusy) root.themeApplyStatus = "" }
+        onTriggered: {
+            if (root.themeApplyBusy) return
+            root.themeApplyStatus = ""
+            root.themeApplyMessage = ""
+        }
     }
     FileView {
         id: colorPresetWriteView

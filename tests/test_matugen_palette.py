@@ -153,7 +153,16 @@ class MatugenTests(unittest.TestCase):
     def test_unified_color_mode(self):
         self.run_ui_fixture("color-mode.qml", "COLOR_MODE_ALL_OK 28", "COLOR_MODE_FAIL")
 
-    def run_ui_fixture(self, fixture_name, success, failure):
+    @unittest.skipUnless(shutil.which("matugen") and shutil.which("qs") and
+                         (importlib.util.find_spec("PIL") or shutil.which("ffmpeg")) and
+                         __import__("os").environ.get("FENESTRA_TEST_IPC") == "1",
+                         "requires a thumbnail decoder, Matugen and isolated Wayland/Quickshell")
+    def test_control_center_muted_wallpaper_modes(self):
+        row = bytes.fromhex("ece2d9") * 99 + bytes.fromhex("00d918")
+        self.run_ui_fixture("matugen-controls.qml", "MATUGEN_OK light", "MATUGEN_FAIL",
+                            b"P6\n100 100\n255\n" + row * 100, "#ece2d9")
+
+    def run_ui_fixture(self, fixture_name, success, failure, pixels=None, seed="#1454bf"):
         import os
         from qml_fixture import stage_fixture
         home = self.root / "home"
@@ -162,12 +171,13 @@ class MatugenTests(unittest.TestCase):
         fixture = stage_fixture(shell, fixture_name)
         waypaper = config / "waypaper"
         waypaper.mkdir()
-        image = home / "blue gradient.ppm"
-        image.write_bytes(b"P6\n64 64\n255\n" + bytes([20, 84, 191]) * (64 * 64))
+        image = home / "wallpaper.ppm"
+        image.write_bytes(pixels or b"P6\n64 64\n255\n" + bytes([20, 84, 191]) * (64 * 64))
         (waypaper / "config.ini").write_text(f"[Settings]\nwallpaper = {image}\n")
         env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(config),
                    XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
-                   XDG_DATA_HOME=str(home / ".local/share"), FENESTRA_NIRI_GLASS="0")
+                   XDG_DATA_HOME=str(home / ".local/share"), FENESTRA_NIRI_GLASS="0",
+                   FENESTRA_TEST_SOURCE_COLOR=seed)
         proc = subprocess.run(["qs", "-p", str(fixture)], env=env, cwd=home, capture_output=True,
                               text=True, timeout=55)
         log = proc.stdout + proc.stderr
