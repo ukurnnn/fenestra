@@ -122,6 +122,7 @@ Flickable {
             text: monitor.wide ? I18n.t("Карта рабочего стола", "Desktop map")
                 : I18n.t("Карта: ", "Map: ") + studio.where(studio.previewScreen)
                     + "  ·  " + monitor.ow + " × " + monitor.oh
+                    + (monitor.gridPreview ? I18n.t(" · эскиз сетки", " · grid preview") : "")
         }
         Actions {
             id: outputs

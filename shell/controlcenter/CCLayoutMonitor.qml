@@ -21,10 +21,12 @@ Rectangle {
     readonly property bool clockHere: same(output, controller?.clockWidgetScreen) && WidgetConfig.clocksEnabled
     readonly property bool statsHere: same(output, controller?.statsWidgetScreen) && WidgetConfig.statsEnabled
     readonly property var safe: {
-        if (same(output, controller?.clockWidgetScreen) && controller?.clockWidgetSafeRect)
-            return controller.clockWidgetSafeRect
-        if (same(output, controller?.statsWidgetScreen) && controller?.statsWidgetSafeRect)
-            return controller.statsWidgetSafeRect
+        const clockSafe = controller?.clockWidgetSafeRect
+        const statsSafe = controller?.statsWidgetSafeRect
+        if (clockHere && clockSafe?.width > 0 && clockSafe?.height > 0)
+            return clockSafe
+        if (statsHere && statsSafe?.width > 0 && statsSafe?.height > 0)
+            return statsSafe
         const dock = dockEdge ? Math.round(DockConfig.effectiveIconSize * 1.9) + 8 : 0
         const r = Geometry.insets(ow, oh, barEdge, BarConfig.panelThickness, dockEdge, dock)
         return Qt.rect(r.left, r.top, Math.max(0, ow - r.left - r.right), Math.max(0, oh - r.top - r.bottom))
@@ -35,6 +37,7 @@ Rectangle {
     border.color: Theme.glassBorderStrong
     radius: Theme.tileRadius
     clip: true
+    readonly property bool gridPreview: (clockHere || statsHere) && WidgetConfig.gridVisible
     readonly property color ink: controller?.labelInk ?? Theme.fg
     readonly property color secondaryInk: controller?.detailInk ?? Theme.fg
     readonly property bool wide: width >= 426 * FontConfig.scale
@@ -55,7 +58,7 @@ Rectangle {
 
         Item {
             id: lattice
-            visible: WidgetConfig.gridVisible
+            visible: plan.gridPreview
             x: plan.safe.x * plan.ratio
             y: plan.safe.y * plan.ratio
             width: plan.safe.width * plan.ratio
@@ -234,6 +237,7 @@ Rectangle {
         Text {
             width: parent.width; wrapMode: Text.Wrap
             text: plan.ow + " × " + plan.oh
+                + (plan.gridPreview ? I18n.t(" · сетка (эскиз)", " · grid preview") : "")
             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
             color: plan.secondaryInk
         }
