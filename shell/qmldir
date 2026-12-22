@@ -77,3 +77,4 @@ ProfileDockRules 1.0 ProfileDockRules.qml
 
 PopupPanel 1.0 PopupPanel.qml
 BarPopupSurface 1.0 BarPopupSurface.qml
+BarPopupWindow 1.0 BarPopupWindow.qml

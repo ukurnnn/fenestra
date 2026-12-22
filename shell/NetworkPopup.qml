@@ -5,35 +5,15 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PopupWindow {
+BarPopupWindow {
     id: root
-
-    anchor.window: panelWindow
-    anchor.gravity: BarConfig.effectivePosition === "right" ? Edges.Bottom | Edges.Left
-                    : BarConfig.effectivePosition === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
-    anchor.rect.x: BarConfig.effectivePosition === "left" ? (panelWindow?.width || 0)
-                   : BarConfig.effectivePosition === "right" ? 0
-                   : (anchorItem && panelWindow
-        ? Math.max(8, Math.min(panelWindow.width - width - 8,
-            anchorItem.mapToItem(panelWindow.contentItem, 0, 0).x + anchorItem.width / 2 - width / 2))
-        : (panelWindow ? (panelWindow.width - width) / 2 : 0))
-    anchor.rect.y: BarConfig.vertical ? Math.max(0, Math.min((panelWindow?.height || 0) - height,
-        anchorItem && panelWindow ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0).y : 0))
-        : BarConfig.effectivePosition === "bottom" ? 0 : (panelWindow?.height || 48)
-    anchor.rect.width: 1
-    anchor.rect.height: 1
-
-    implicitWidth: 360
-    implicitHeight: Math.min(contentCol.implicitHeight + 28, 460)
-    visible: false
-    color: "transparent"
+    naturalWidth: 360
+    naturalHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 460 * Theme.popupWidthScale)
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
     }
 
-    property var panelWindow: null
-    property var anchorItem: null
     property string connType: "none"
     property string ssid: ""
     property int signal: -1
@@ -249,24 +229,22 @@ PopupWindow {
     GlassSurface {
         id: card
         anchors.fill: parent
-        radius: 20
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        opacity: root.visible ? 1 : 0
+        opacity: root.progress
         scale: root.visible ? 1 : 0.96
         animateColor: true
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         Flickable {
             id: flick
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.margins: Theme.popupInset
             clip: true
             contentWidth: width
             contentHeight: contentCol.implicitHeight
