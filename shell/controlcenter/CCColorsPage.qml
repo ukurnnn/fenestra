@@ -484,7 +484,7 @@ Flickable {
                                                         Layout.fillWidth: true
                                                         text: pageColors.cc.activeColorPreset === dynamicTile.modelData.id && Theme.matugenColors.sourceColor
                                                             ? "Matugen Fidelity · " + Theme.matugenColors.sourceColor.toUpperCase()
-                                                            : "Waypaper · Matugen Fidelity"
+                                                            : "Live wallpaper · Matugen Fidelity"
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 2
                                                         elide: Text.ElideRight
