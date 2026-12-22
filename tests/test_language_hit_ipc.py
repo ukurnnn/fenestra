@@ -71,11 +71,14 @@ class LanguageHitTests(unittest.TestCase):
             return json.loads(call('state'))
         with fixture.shell_session():
             fixture.call('open', 'colors', target='controlcenter')
+            call('configure', 'material', '1')
+            # Skip the entire pointer test on CI images without QtTest, not
+            # individual matrix cases (which would continue into the drag test).
+            if not state()['pointer']:
+                self.skipTest('QtTest required for simulated real pointer input')
             for style, scale in itertools.product(('material', 'classic', 'glass'), (1, 1.5)):
                 with self.subTest(style=style, scale=scale):
                     call('configure', style, str(scale))
-                    if not state()['pointer']:
-                        self.skipTest('QtTest required for simulated real pointer input')
                     display.until(state, lambda s: s['ready'] and s['style'] == style and s['scale'] == scale, 'stable header')
                     for edge, top in itertools.product((False, True), (True, False)):
                         before = state()
