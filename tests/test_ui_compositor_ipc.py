@@ -15,6 +15,17 @@ import test_bar_edges_ipc as display
 HOOK = """
     IpcHandler {
         target: "portableuiqa"
+        function glassWithoutPatch(): bool {
+            // Give the native patch every prerequisite except the supported compositor.
+            Theme.uiStyle = "glass"
+            Theme.glassBlur = true
+            Theme.fg = "white"
+            return Theme.glassEnabled && !Theme.controlCenterRefraction
+        }
+        function moveAcknowledged(): bool {
+            const view = overviewLoader.item
+            return !!view && view.moveId === null && !view.pendingAction && view.errorMessage === ""
+        }
         function snapshot(): string {
             return JSON.stringify({backend:CompositorService.compositorId, logout:powerMenu.actions[1].cmd,
                 connected:CompositorService.streamConnected, bar:mainPanel.visible, refraction:Theme.controlCenterRefraction,
@@ -41,6 +52,7 @@ class PortableUiIpcTests(unittest.TestCase):
         shell.env.update(XDG_CURRENT_DESKTOP="sway", FENESTRA_NIRI_GLASS="1")
 
         with shell.shell_session():
+            self.assertEqual(shell.call("glassWithoutPatch", target="portableuiqa"), "true")
             shell.call("open", "diagnostics", target="controlcenter")
             self.assertEqual(shell.call("current", target="controlcenter"), "diagnostics")
             shell.call("toggle", target="launcher")
@@ -119,6 +131,8 @@ class PortableUiIpcTests(unittest.TestCase):
             keys("-s", "350", "Portable Notes", "-M", "ctrl", "-k", "m", "-m", "ctrl", "-s", "100", "-k", "Return")
             display.until(lambda: list(log), lambda v: bool(v), "Overview move")
             self.assertEqual(log, [f"/dispatch movetoworkspacesilent 4,address:{address}"])
+            display.until(lambda: shell.call("moveAcknowledged", target="portableuiqa"),
+                          lambda v: v == "true", "Overview acknowledged the successful move")
             self.assertEqual(shell.call("isOpen", target="workspaceoverview"), "true")
             shell.call("toggle", target="launcher")
             self.assertEqual(shell.call("isOpen", target="launcher"), "true")
