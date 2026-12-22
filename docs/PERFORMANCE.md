@@ -5,6 +5,7 @@ opening a window on your normal desktop. It runs the complete shell and exercise
 the same Control Center IPC as a shortcut. It is not a GPU benchmark, a battery
 measurement, a physical hotplug or a claim that one theme is faster.
 
+For the separate opt-in real-GPU test, see [AMD Polaris idle resources and panel opening latency](benchmarks/efficiency-polaris-2026-12-23.md).
 For work specific to the media bar, see the [CAVA timer and Canvas comparison](benchmarks/cava-idle-2026-12-23.md).
 
 ## Reproduce
