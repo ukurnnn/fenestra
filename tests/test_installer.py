@@ -1,0 +1,249 @@
+"""Black-box install.sh tests. All writes, tools, services and config are isolated."""
+import errno
+import fcntl
+import os
+import pty
+import re
+import shlex
+import shutil
+import struct
+import subprocess as sp
+import tempfile
+import termios
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class InstallerTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name)
+        self.home = self.base / 'home'
+        self.home.mkdir()
+        self.target = self.home / 'config' / 'quickshell'
+        self.bin = self.base / 'bin'
+        self.bin.mkdir()
+        # Copy the actual entry point and runtime, but never link to the real checkout.
+        self.repo = self.base / 'checkout with spaces'
+        self.repo.mkdir()
+        shutil.copy2(ROOT / 'install.sh', self.repo)
+        shutil.copytree(ROOT / 'shell', self.repo / 'shell', ignore=shutil.ignore_patterns('__pycache__'))
+        # Only allowlisted local utilities: no real package manager, network, sudo,
+        # user credentials, compositor, system D-Bus or Quickshell entry point.
+        for name in ('bash', 'sh', 'env', 'dirname', 'basename', 'realpath', 'readlink',
+                     'cat', 'awk', 'sed', 'grep', 'date', 'mkdir', 'cp', 'mv', 'ln', 'rm',
+                     'git', 'python3', 'tput', 'stty', 'mktemp', 'locale', 'id', 'tr', 'sort',
+                     'cut', 'wc', 'head', 'uname', 'stat', 'chmod', 'rmdir'):
+            path = shutil.which(name)
+            if path:
+                (self.bin / name).symlink_to(path)
+        self.log = self.base / 'unexpected-commands'
+        for name in ('sudo', 'systemctl', 'pkexec', 'pacman', 'yay', 'paru', 'qs', 'niri'):
+            self.stub(name, 'printf "%s\\n" "$0 $*" >> "$CALL_LOG"; exit 97')
+        self.env = dict(PATH=str(self.bin), HOME=str(self.home), XDG_CONFIG_HOME=str(self.home / 'config'),
+                        XDG_DATA_HOME=str(self.home / 'data'), XDG_STATE_HOME=str(self.home / 'state'),
+                        XDG_CACHE_HOME=str(self.home / 'cache'), XDG_RUNTIME_DIR=str(self.home / 'runtime'),
+                        CALL_LOG=str(self.log), GIT_CONFIG_NOSYSTEM='1', TERM='dumb', LC_ALL='C',
+                        PYTHONDONTWRITEBYTECODE='1')
+
+    def stub(self, name, body):
+        path = self.bin / name
+        path.unlink(missing_ok=True)
+        path.write_text('#!/bin/sh\n' + body + '\n')
+        path.chmod(0o755)
+
+    def install(self, *args, succeeds=True, reply=''):
+        result = sp.run([str(self.repo / 'install.sh'), *args], cwd=self.repo, env=self.env,
+                        input=reply, capture_output=True, text=True, timeout=15)
+        output = result.stdout + result.stderr
+        if succeeds:
+            self.assertEqual(result.returncode, 0, output)
+        else:
+            self.assertNotEqual(result.returncode, 0, output)
+        self.assertFalse(self.log.exists(), self.log.read_text() if self.log.exists() else '')
+        return output
+
+    def test_feature_check_is_read_only_and_distinguishes_optional(self):
+        output = self.install('--plain', '--check')  # Optional tools deliberately absent
+        self.assertIn('checkupdates', output)
+        self.assertIn('matugen', output.lower())
+        self.assertNotIn('\x1b', output)
+        self.assertEqual(list(self.home.iterdir()), [])
+        (self.bin / 'niri').unlink()
+        self.assertIn('niri', self.install('--plain', '--check', succeeds=False).lower())
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_runtime_packages_are_in_printed_groups(self):
+        output = self.install('--print-deps')
+        for package in ('quickshell', 'niri', 'wireplumber', 'bluez-utils', 'pacman-contrib',
+                        'ffmpeg', 'xdg-utils', 'cliphist', 'matugen', 'wf-recorder', 'wl-screenrec'):
+            with self.subTest(package=package):
+                self.assertIn(package, output)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_batch_requires_an_action_and_rejects_bad_arguments(self):
+        for args in ((), ('--yes',), ('--copy', '--link'), ('--copy', '--update'),
+                     ('--target',), ('--aur-helper',), ('--not-an-option',)):
+            with self.subTest(args=args):
+                self.install(*args, succeeds=False)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_dry_runs_do_not_modify_the_destination(self):
+        self.target.mkdir(parents=True)
+        (self.target / 'shell.qml').write_text('previous')
+        (self.target / 'BarConfig.qml').write_text('previous')
+        expected = sorted(self.home.rglob('*'))
+        for action in ('--copy', '--link', '--update'):
+            with self.subTest(action=action):
+                self.install(action, '--dry-run', '--yes', '--plain')
+                self.assertEqual(sorted(self.home.rglob('*')), expected)
+                self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+
+    def test_copy_and_link_back_up_only_the_entry_not_its_referent(self):
+        previous = self.base / 'separate checkout'
+        previous.mkdir()
+        file = previous / 'untouched'
+        file.write_text('keep')
+        for action in ('--copy', '--link'):
+            with self.subTest(action=action):
+                target = self.home / f'config {action[2:]}'
+                target.symlink_to(previous, target_is_directory=True)
+                self.install(action, '--yes', '--target', str(target))
+                self.assertEqual(file.read_text(), 'keep')
+                self.assertEqual([x.name for x in previous.iterdir()], ['untouched'])
+                backups = list(self.home.glob(target.name + '.bak.*'))
+                self.assertEqual(len(backups), 1)
+                self.assertTrue(backups[0].is_symlink())
+                self.assertEqual(backups[0].resolve(), previous)
+                self.assertEqual(target.is_symlink(), action == '--link')
+                if action == '--link':
+                    self.assertEqual(target.resolve(), self.repo / 'shell')
+                self.assertEqual((target / 'shell.qml').read_bytes(), (self.repo / 'shell/shell.qml').read_bytes())
+
+    def test_never_installs_into_source_or_its_children(self):
+        for action in ('--copy', '--link'):
+            for target in (self.repo, self.repo / 'shell', self.repo / 'shell/nested/target'):
+                with self.subTest(action=action, target=target.name):
+                    self.install(action, '--target', str(target), '--yes', succeeds=False)
+        self.assertFalse((self.repo / 'shell/nested').exists())
+        self.assertTrue((self.repo / 'install.sh').is_file())
+
+    def test_update_preserves_settings_and_recovers_previous_install(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest('GNU mv with atomic exchange unavailable')
+        self.target.mkdir(parents=True)
+        (self.target / 'shell.qml').write_text('previous')
+        (self.target / 'BarConfig.qml').touch()
+        (self.target / 'profiles').mkdir()
+        saved = {'profiles/work.json': b'{"version":1}\n', 'language.json': b'{"language":"ru"}\n',
+                 '.last-wallpaper-path': b'/example/wallpaper.png\n'}
+        for name, data in saved.items():
+            (self.target / name).write_bytes(data)
+        self.install('--update', '--yes')
+        self.assertEqual((self.target / 'shell.qml').read_bytes(), (self.repo / 'shell/shell.qml').read_bytes())
+        slots = list(self.target.parent.glob('fenestra-recovery-*'))
+        self.assertEqual(len(slots), 1)
+        self.assertEqual((slots[0] / 'quickshell/shell.qml').read_text(), 'previous')
+        for name, data in saved.items():
+            self.assertEqual((self.target / name).read_bytes(), data, name)
+        recovery = sp.run(['python3', '-B', str(self.repo / 'shell/tools/maintenance.py'),
+                           'rollback', slots[0].name], env=self.env, capture_output=True, text=True)
+        self.assertEqual(recovery.returncode, 0, recovery.stderr)
+        self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+
+    def menu(self, *args, columns=80, extra_env=None):
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 24, columns, 0, 0))
+        try:
+            process = sp.Popen([str(self.repo / 'install.sh'), *args], cwd=self.repo,
+                               env={**self.env, 'TERM':'xterm-256color', 'LC_ALL':'C.UTF-8',
+                                    'COLUMNS':str(columns), **(extra_env or {})},
+                               stdin=slave, stdout=slave, stderr=slave)
+        finally:
+            os.close(slave)
+        try:
+            os.write(master, b'0\n')
+            self.assertEqual(process.wait(timeout=5), 0)
+        finally:
+            if process.poll() is None:
+                process.kill(); process.wait()
+        output = b''
+        while True:
+            try:
+                data = os.read(master, 8192)
+            except OSError as exc:
+                if exc.errno == errno.EIO:
+                    break
+                raise
+            if not data:
+                break
+            output += data
+        self.assertEqual(list(self.home.iterdir()), [])
+        self.assertFalse(self.log.exists())
+        return output.decode()
+
+    def test_tty_menu_in_wide_utf8_terminal_can_exit_without_changes(self):
+        menu = self.menu()
+        self.assertRegex(menu, '[╭┌╔]')
+        lines = re.sub(r'\x1b\[[0-9;]*m', '', menu).splitlines()
+        frame = [line for line in lines if line.startswith(('╭','│','╰','┌','└','╔','║','╚'))]
+        self.assertGreaterEqual(len(frame), 3)
+        self.assertEqual(len({len(line) for line in frame}), 1, frame)
+
+    def test_plain_narrow_and_no_color_terminal(self):
+        plain = self.menu('--plain')
+        self.assertIn('FENESTRA', plain.upper())
+        self.assertNotIn('\x1b', plain)
+        self.assertNotRegex(plain, '[╭┌╔]')
+        self.assertNotRegex(self.menu(columns=38), '[╭┌╔]')
+        self.assertNotIn('\x1b', self.menu(extra_env={'NO_COLOR':'1'}))
+
+    def test_fresh_copy_installs_without_creating_a_backup(self):
+        (self.repo / 'shell/language.json').write_text('{"language":"en"}')
+        (self.repo / 'shell/.last-wallpaper-path').write_text('local-only')
+        self.install('--copy')
+        self.assertFalse((self.target / 'language.json').exists())
+        self.assertFalse((self.target / '.last-wallpaper-path').exists())
+        self.assertTrue((self.target / 'shell.qml').is_file())
+        self.assertFalse(self.target.is_symlink())
+        self.assertFalse(list(self.target.parent.glob('*.bak.*')))
+        self.assertTrue((self.target / 'tools/maintenance.py').is_file())
+
+    def test_failed_stage_never_moves_the_previous_target(self):
+        self.target.mkdir(parents=True)
+        (self.target / 'shell.qml').write_text('previous')
+        self.stub('python3', 'exit 42')
+        self.install('--copy', '--yes', succeeds=False)
+        self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+        self.assertEqual(list(self.target.parent.iterdir()), [self.target])
+
+    def test_failed_publication_restores_previous_target(self):
+        self.target.mkdir(parents=True)
+        (self.target / 'shell.qml').write_text('previous')
+        # Fail only the final publish, not the backup or compensating restore.
+        self.stub('mv', 'if [ "$1" = -T ]; then exit 42; fi\nexec ' + shlex.quote(shutil.which('mv')) + ' "$@"')
+        self.install('--copy', '--yes', succeeds=False)
+        self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+        self.assertEqual(list(self.target.parent.iterdir()), [self.target])
+
+    def test_dry_run_dependency_resolution_never_installs_or_replaces_installed_alternative(self):
+        # Only metadata queries are allowed. The installed alternative should be
+        # recognized before its repository equivalent is considered for install.
+        self.stub('pacman', 'case "$1" in -Qi) [ "$2" = quickshell-git ];; -Si) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
+        output = self.install('--deps', '--dry-run', '--yes', '--no-aur')
+        planned = [shlex.split(line.split('[dry]', 1)[1]) for line in output.splitlines() if '[dry]' in line]
+        package_command, = [cmd for cmd in planned if 'pacman' in cmd and '-S' in cmd]
+        self.assertIn('pacman-contrib', package_command)
+        self.assertNotIn('quickshell', package_command)
+        self.assertNotIn('quickshell-git', package_command)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+
+
+if __name__ == '__main__':
+    unittest.main()
