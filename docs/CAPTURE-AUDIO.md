@@ -15,8 +15,11 @@ uses `slurp` + `grim` on either compositor. On other Wayland compositors,
 one named output and grim supports its capture protocol.
 
 The last successful capture **in this shell session** stays on the page with
-its path, preview, **Open** and **Copy**. PNGs are also copied automatically
-when available. Copying a video puts a local file URI on the clipboard, not the
+its filename, dimensions, preview, **Open** and **Copy**. A canceled region
+selection (Esc), unavailable capture mode, or failed capture never replaces
+that result. If the file is removed, the previous preview and actions no
+longer pretend the file exists. PNGs are also copied automatically when
+available. Copying a video puts a local file URI on the clipboard, not the
 entire video in memory; paste it in a file manager. Clipboard buttons require
 `wl-copy`. The file is already saved independently of clipboard success. Use
 **Folders…** to change the locations in General. Capture keeps no persistent
