@@ -64,7 +64,9 @@ The Pacman page checks system packages with `checkupdates` when available, other
 
 ### Fenestra
 
-The Fenestra updates page independently compares the installed shell revision with the public repository's master branch, shows the available commits and status, and links to the repository. It does not update Pacman, modify your checkout, or download/install changes automatically. If the installed revision cannot be determined, it reports that rather than claiming the shell is current.
+The Fenestra updates page independently compares the installed shell revision with the public repository's master branch and lists commits. **Check Fenestra** remains read-only. **Update Fenestra** is a separate, explicitly confirmed action available for a known, unmodified copied installation in the default XDG configuration directory. Linked checkouts and custom config paths must be updated manually. The updater does not update Pacman, modify Niri or change the wallpaper.
+
+The updater fetches the exact confirmed master commit using Git (no credentials or sudo). If master moves, the local code was edited, or recording/locking is active, it refuses the update. After validating the snapshot it stops only that Quickshell instance, copies runtime preferences and profiles, and atomically exchanges directories. It restarts and checks the new shell's IPC; if launch fails, it attempts to restore and restart the previous copy. **Roll back version** restores the latest retained recovery copy and settings; settings changed since the update remain in the exchanged backup. A restart check does not guarantee that all future UI behavior is correct. The recovery directory name is displayed in the updates page. See [update and rollback](FENESTRA-2.md#update-and-rollback) for terminal recovery if the shell cannot open.
 
 For copied installations, preserve the commit revision when updating from a checkout by archiving the commit rather than its subtree (this also preserves local runtime settings in the existing configuration directory):
 

@@ -4,6 +4,11 @@ The original Fenestra 2.0 preview was based on `codex/fenestra-next` at `d181c55
 
 ## Update and rollback
 
+The Fenestra updates page has separate Check, Update and Roll back actions. A confirmed update of a copied default config downloads the reviewed master commit, checks the local code, stages it, preserves current settings and restarts Quickshell. It tests the new shell through IPC and restores the previous copy if startup fails. This does not update the compositor or system packages. The UI disables self-update for linked/custom configs, unknown revisions or unsupported atomic exchange tools.
+
+If a failed or interrupted update leaves the shell unavailable, use a separate checkout with `shell/tools/maintenance.py`. The recovery directory is recorded in `${XDG_STATE_HOME:-$HOME/.local/state}/fenestra/shell-update.json` (the `recovery.name` field), and displayed in the updates page. Stop only the Fenestra instance and use the recorded name in the rollback command below. Do not delete the recovery directory until the new shell works.
+
+
 Use a separate checkout and stop the installed Quickshell instance through its usual launcher before exchanging files. Keep the old source checkout if the installation is a symlink. Verify that GNU mv supports both flags and that the destination filesystem supports rename exchange. Run as the desktop user.
 
 ```sh

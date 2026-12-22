@@ -5,12 +5,32 @@ import ".."
 Flickable {
     id: shellPage
     property var cc: null
+    property string pendingAction: ""
+    property string expectedRevision: ""
+    property string requestedRevision: ""
+    function cancelConfirmation() { pendingAction = ""; expectedRevision = ""; requestedRevision = "" }
+    function prepareUpdate() {
+        if (!ShellUpdatesService.canInstall) return
+        pendingAction = "update"
+        expectedRevision = ShellUpdatesService.installed
+        requestedRevision = ShellUpdatesService.remote
+    }
+    function prepareRollback() {
+        if (!ShellUpdatesService.canRollback) return
+        pendingAction = "rollback"
+        expectedRevision = ShellUpdatesService.localRevision
+    }
+    function confirmAction() {
+        if (pendingAction === "update") ShellUpdatesService.startUpdate(expectedRevision, requestedRevision)
+        else if (pendingAction === "rollback") ShellUpdatesService.startRollback(expectedRevision)
+        cancelConfirmation()
+    }
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: shellPage
-        groups: [[checkButton, historyButton], changes]
+        groups: [[checkButton, historyButton], [updateButton, rollbackButton], changes]
     }
     readonly property bool selected: !!cc && cc.visible && cc.currentPage === "shellupdates"
-    onSelectedChanged: if (selected) ShellUpdatesService.ensureFresh()
+    onSelectedChanged: if (selected) ShellUpdatesService.ensureFresh(); else cancelConfirmation()
     Component.onCompleted: if (selected) ShellUpdatesService.ensureFresh()
     anchors.fill: parent
     clip: true
@@ -90,7 +110,7 @@ Flickable {
                 width: (parent.width - parent.spacing) / 2
                 height: Math.round(48 * FontConfig.scale)
                 text: I18n.t("Проверить Fenestra", "Check Fenestra")
-                enabled: !ShellUpdatesService.checking && !ShellUpdatesService.disabled
+                enabled: !ShellUpdatesService.checking && !ShellUpdatesService.disabled && !ShellUpdatesService.updating && !shellPage.pendingAction
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 0
                 onClicked: ShellUpdatesService.refresh()
             }
@@ -102,6 +122,46 @@ Flickable {
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 1
                 onClicked: Qt.openUrlExternally("https://github.com/ukurnnn/fenestra/commits/master/")
             }
+        }
+
+        Row {
+            width: parent.width
+            spacing: 8
+            CCTile {
+                id: updateButton
+                width: (parent.width - parent.spacing) / 2
+                height: checkButton.height
+                text: shellPage.pendingAction ? I18n.t("Подтвердить", "Confirm") : I18n.t("Обновить Fenestra", "Update Fenestra")
+                active: enabled
+                enabled: shellPage.pendingAction === "rollback" ? ShellUpdatesService.canRollback : ShellUpdatesService.canInstall
+                keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 2
+                onClicked: shellPage.pendingAction ? shellPage.confirmAction() : shellPage.prepareUpdate()
+            }
+            CCTile {
+                id: rollbackButton
+                width: updateButton.width
+                height: updateButton.height
+                text: shellPage.pendingAction ? I18n.t("Отмена", "Cancel") : I18n.t("Откатить версию", "Roll back version")
+                enabled: !!shellPage.pendingAction || ShellUpdatesService.canRollback
+                keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 3
+                onClicked: shellPage.pendingAction ? shellPage.cancelConfirmation() : shellPage.prepareRollback()
+            }
+        }
+        Label {
+            visible: !!shellPage.pendingAction
+            text: shellPage.pendingAction === "update"
+                ? I18n.t("Установить master ", "Install master ") + shellPage.requestedRevision.slice(0, 9)
+                    + I18n.t("? Настройки сохранятся, оболочка перезапустится. Если запуск не удастся, вернётся предыдущая версия.", "? Settings are preserved and the shell restarts. A failed launch restores the previous version.")
+                : I18n.t("Вернуть предыдущую копию? Настройки из резервной копии будут восстановлены, текущие останутся в сохранённой копии.", "Restore the previous copy? Previous settings return; current ones remain in the exchanged backup.")
+            font.bold: true
+        }
+        Label { visible: !!text; text: ShellUpdatesService.updateStateText; font.bold: true }
+        Label { visible: !!text; text: ShellUpdatesService.updateErrorText; color: shellPage.cc?.detailInk ?? Theme.fgMuted }
+        Label { visible: !!text; text: ShellUpdatesService.updateReason; color: shellPage.cc?.detailInk ?? Theme.fgMuted }
+        Label {
+            visible: !!ShellUpdatesService.updateInfo.recovery?.name
+            text: I18n.t("Резервная копия: ", "Recovery copy: ") + (ShellUpdatesService.updateInfo.recovery?.name || "")
+            font.pixelSize: Math.round(10 * FontConfig.scale)
         }
 
         Label {
@@ -136,8 +196,8 @@ Flickable {
             }
         }
         Label {
-            text: I18n.t("Проверка только читает историю Fenestra. Файлы оболочки и пакеты pacman не меняются.",
-                         "This check only reads Fenestra history. It does not change shell files or pacman packages.")
+            text: I18n.t("Проверка ничего не меняет. Обновление запускается только после подтверждения и не меняет Niri или пакеты pacman.",
+                         "Checking changes nothing. Updating requires confirmation and never changes Niri or pacman packages.")
             font.pixelSize: Math.round(10 * FontConfig.scale)
             color: shellPage.cc?.detailInk ?? Theme.fgMuted
         }
