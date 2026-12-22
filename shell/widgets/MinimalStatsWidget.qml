@@ -1,104 +1,58 @@
-pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import ".."
+import "." as Parts
 
-// Минимальная статистика CPU/RAM: только текст без фона, рамки и иконок —
-// в одном стиле с минимальными часами. Мягкая тень вместо подложки для
-// читаемости на любых обоях.
+// Real text at the requested scale, so the passive input region remains in
+// actual layer coordinates. No card, duplicated shadows or blurred texture.
 Item {
     id: root
-
     property bool alignRight: false
     property real uiScale: 1
+    property real cellWidth: 145 * FontConfig.scale
+    property real cellHeight: 88 * FontConfig.scale
+    property real gap: 24
+    property string cpuLabel: I18n.t("Процессор", "Processor")
+    property string ramLabel: I18n.t("Память", "Memory")
+    property string cpuDetail: ""
+    property string ramDetail: ""
+    property real cpuValue: SystemStats.cpuHistory.length > 1 ? SystemStats.cpuUsage : -1
+    property real ramValue: SystemStats.ramTotalMb > 0 ? SystemStats.ramUsage : -1
     readonly property bool vertical: WidgetConfig.statsOrientation === "column"
+    readonly property alias maskArea: inkBounds
 
-    readonly property string cpuValue: Math.round(SystemStats.cpuUsage) + "%"
-    readonly property string ramValue: Math.round(SystemStats.ramUsage) + "%"
-    readonly property string ramLabel: {
-        var used = SystemStats.ramUsedMb / 1024
-        var total = SystemStats.ramTotalMb / 1024
-        return I18n.t("ОЗУ ", "RAM ") + used.toFixed(1) + "/" + total.toFixed(1) + I18n.t(" ГБ", " GB")
+    // Outside edit mode, leave trailing whitespace out of the input region.
+    Item {
+        id: inkBounds
+        readonly property real firstLeft: cpu.x + (root.alignRight ? cpu.width - cpu.implicitWidth : 0)
+        readonly property real secondLeft: memory.x + (root.alignRight ? memory.width - memory.implicitWidth : 0)
+        x: metrics.x + Math.min(firstLeft, secondLeft)
+        y: metrics.y + Math.min(cpu.y, memory.y)
+        width: Math.max(firstLeft + cpu.implicitWidth, secondLeft + memory.implicitWidth) - Math.min(firstLeft, secondLeft)
+        height: Math.max(cpu.y + cpu.implicitHeight, memory.y + memory.implicitHeight) - Math.min(cpu.y, memory.y)
     }
 
-    // Маска ввода: только сам текст (у Row/Column плотные неявные размеры).
-    readonly property alias maskArea: metricsHolder
-
-    // Общая плотная ширина ячейки метрики: оба значения и подписи.
-    readonly property real cellWidth: Math.max(cpuValueText.implicitWidth, cpuLabelText.implicitWidth,
-                                               ramValueText.implicitWidth, ramLabelText.implicitWidth)
-
-    // Контент прижат к нужному краю; сам holder — плотный, служит маской.
     Item {
-        id: metricsHolder
-        readonly property real contentWidth: root.vertical
-            ? root.cellWidth
-            : root.cellWidth * 2 + 28 * root.uiScale
-        x: root.alignRight ? parent.width - contentWidth : 0
-        y: (parent.height - height) / 2
-        width: contentWidth
-        height: ramLabelText.y + ramLabelText.height
-
-        // Тень вместо подложки: контент рендерится через layer, MultiEffect
-        // добавляет мягкую чёрную тень (паддинг под блюр — автоматически).
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowBlur: 0.9
-            blurMax: 24
-            shadowColor: Qt.rgba(0, 0, 0, 0.5)
-            shadowHorizontalOffset: 0
-            shadowVerticalOffset: 2
+        id: metrics
+        width: (root.vertical ? root.cellWidth : 2 * root.cellWidth + root.gap) * root.uiScale
+        height: (root.vertical ? 2 * root.cellHeight + root.gap : root.cellHeight) * root.uiScale
+        x: root.alignRight ? parent.width - width : 0
+        anchors.verticalCenter: parent.verticalCenter
+        Parts.DesktopMetricReadout {
+            id: cpu
+            width: root.cellWidth * root.uiScale
+            y: (root.cellHeight * root.uiScale - implicitHeight) / 2
+            uiScale: root.uiScale
+            label: root.cpuLabel; detail: root.cpuDetail; value: root.cpuValue
+            onWallpaper: true; alignRight: root.alignRight
         }
-
-        Text {
-            id: cpuValueText
-            x: 0
-            y: 0
-            width: root.cellWidth
-            horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
-            text: root.cpuValue
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((Math.round(48 * root.uiScale)) * FontConfig.scale)
-            font.bold: true
+        Parts.DesktopMetricReadout {
+            id: memory
+            width: cpu.width
+            x: root.vertical ? 0 : (root.cellWidth + root.gap) * root.uiScale
+            y: cpu.y + (root.vertical ? (root.cellHeight + root.gap) * root.uiScale : 0)
+            uiScale: root.uiScale
+            label: root.ramLabel; detail: root.ramDetail; value: root.ramValue
+            onWallpaper: true; alignRight: root.alignRight
         }
-
-        Text {
-            id: cpuLabelText
-            x: 0
-            y: cpuValueText.y + cpuValueText.height + 4 * root.uiScale
-            width: root.cellWidth
-            horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
-            text: I18n.t("ЦП", "CPU")
-            color: Theme.fg
-            opacity: 0.8
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((Math.round(16 * root.uiScale)) * FontConfig.scale)}
-
-        Text {
-            id: ramValueText
-            x: root.vertical ? 0 : root.cellWidth + 28 * root.uiScale
-            y: root.vertical ? cpuLabelText.y + cpuLabelText.height + 20 * root.uiScale : 0
-            width: root.cellWidth
-            horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
-            text: root.ramValue
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((Math.round(48 * root.uiScale)) * FontConfig.scale)
-            font.bold: true
-        }
-
-        Text {
-            id: ramLabelText
-            x: ramValueText.x
-            y: ramValueText.y + ramValueText.height + 4 * root.uiScale
-            width: root.cellWidth
-            horizontalAlignment: root.alignRight ? Text.AlignRight : Text.AlignLeft
-            text: root.ramLabel
-            color: Theme.fg
-            opacity: 0.8
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((Math.round(16 * root.uiScale)) * FontConfig.scale)}
     }
 }
