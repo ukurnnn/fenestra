@@ -54,7 +54,8 @@ start an update, or perform a power action. The existing `=`, `>`, `?`, and
 Run `qs ipc call workspaceoverview toggle` to open an icon-and-title view of
 Niri's workspaces and windows. It uses the running shell's Niri IPC stream
 only; it does not capture window pixels. Select a workspace to filter the
-window list, search app IDs or titles, and use ↑/↓ then Enter to focus a window.
+window list and search app IDs or titles. Use ↑/↓ then Enter, double-click,
+or select a row and choose **Focus window** to focus it.
 Ctrl+Tab cycles workspace filters. To move a window, select it, choose
 **Move…** (or Ctrl+M), then pick a destination and explicitly confirm with
 **Move** or Enter. Esc cancels the destination picker before it closes the

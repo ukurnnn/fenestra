@@ -32,6 +32,8 @@ PanelWindow {
     property int row: 0
     property string errorMessage: ""
     property bool closeAfterRequest: false
+    property bool pendingAction: false
+    property var selectedTarget: null
 
     function workspaceLabel(space: var): string {
         if (!space)
@@ -53,26 +55,48 @@ PanelWindow {
     function changeRow(delta: int): void {
         root.row += delta
         root.refreshRow()
+        if (root.moveId !== null) {
+            const target = root.moveTargets[root.row]
+            root.selectedTarget = target ? target.id : null
+        }
     }
 
     function dispatch(payload: var, closeAfter: bool): void {
-        if (action.running)
+        if (root.pendingAction)
             return
-        if (!payload) {
+        if (!payload || !action.path) {
             root.errorMessage = I18n.t("Элемент больше недоступен", "This item is no longer available")
             return
         }
         root.errorMessage = ""
         root.closeAfterRequest = closeAfter
         action.payload = JSON.stringify(payload) + "\n"
-        action.running = true
+        root.pendingAction = true
+        replyTimeout.restart()
+        action.connected = true
+    }
+
+    function finishAction(success: bool): void {
+        if (!root.pendingAction)
+            return
+        root.pendingAction = false
+        replyTimeout.stop()
+        action.connected = false
+        if (!root.visible)
+            return
+        if (!success) {
+            root.errorMessage = I18n.t("Niri не выполнил действие", "Niri did not accept the action")
+        } else if (root.closeAfterRequest) {
+            root.visible = false
+        } else {
+            root.cancelMove()
+        }
     }
 
     function activate(index: int): void {
         if (root.moveId !== null) {
-            const target = root.moveTargets[index]
-            root.dispatch(target ? OverviewModel.moveWindow(NiriService.windows,
-                NiriService.allWorkspaces, root.moveId, target.id) : null, false)
+            root.dispatch(OverviewModel.moveWindow(NiriService.windows,
+                NiriService.allWorkspaces, root.moveId, root.selectedTarget), false)
             return
         }
         const win = root.matches[index]
@@ -101,11 +125,14 @@ PanelWindow {
             return
         root.moveId = win.id
         root.row = 0
+        const destination = root.moveTargets[0]
+        root.selectedTarget = destination ? destination.id : null
         choices.forceActiveFocus()
     }
 
     function cancelMove(): void {
         root.moveId = null
+        root.selectedTarget = null
         root.row = 0
         query.forceActiveFocus()
     }
@@ -133,28 +160,44 @@ PanelWindow {
         if (root.workspaceId !== null && !OverviewModel.lookup(root.spaces, root.workspaceId))
             root.selectSpace(null)
     }
-    onMoveTargetsChanged: if (root.visible && root.moveId !== null) root.refreshRow()
+    onMoveTargetsChanged: {
+        if (!root.visible || root.moveId === null)
+            return
+        const index = root.moveTargets.findIndex(space => space.id === root.selectedTarget)
+        if (index >= 0) {
+            root.row = index
+            root.refreshRow()
+        } else if (root.selectedTarget !== null) {
+            // Do not silently substitute a different destination after a workspace disappears.
+            root.selectedTarget = null
+            root.row = -1
+        }
+    }
 
-    Process {
+    // The Niri JSON socket is available even on versions without the raw-request CLI.
+    Socket {
         id: action
         property string payload: ""
-        command: ["niri", "msg", "raw-request"]
-        stdinEnabled: true
-        onStarted: {
-            action.write(action.payload)
-            action.stdinEnabled = false
-        }
-        onExited: (exitCode, _exitStatus) => {
-            action.stdinEnabled = true
-            if (exitCode !== 0) {
-                if (root.visible)
-                    root.errorMessage = I18n.t("Niri не выполнил действие", "Niri did not accept the action")
-                return
+        path: Quickshell.env("NIRI_SOCKET") || ""
+        onConnectedChanged: {
+            if (action.connected && root.pendingAction) {
+                action.write(action.payload)
+                action.flush()
             }
-            if (!root.visible) return
-            if (root.closeAfterRequest) root.visible = false
-            else root.cancelMove()
         }
+        onError: _error => root.finishAction(false)
+        parser: SplitParser {
+            onRead: line => {
+                try { root.finishAction(JSON.parse(line).Ok === "Handled") }
+                catch (_error) { root.finishAction(false) }
+            }
+        }
+    }
+
+    Timer {
+        id: replyTimeout
+        interval: 2000
+        onTriggered: root.finishAction(false)
     }
 
     Item {
@@ -364,8 +407,9 @@ PanelWindow {
                                 anchors.fill: parent
                                 onClicked: {
                                     root.row = choiceRow.index
-                                    if (root.moveId === null) root.activate(root.row)
+                                    if (root.moveId !== null) root.selectedTarget = choiceRow.modelData.id
                                 }
+                                onDoubleClicked: if (root.moveId === null) root.activate(choiceRow.index)
                             }
                         }
 
@@ -406,8 +450,14 @@ PanelWindow {
                         elide: Text.ElideRight
                     }
                     Button {
+                        visible: root.moveId === null && root.matches.length > 0
+                        enabled: !root.pendingAction
+                        text: I18n.t("Открыть окно", "Focus window")
+                        onClicked: root.activate(root.row)
+                    }
+                    Button {
                         visible: root.workspaceId !== null && root.moveId === null
-                        enabled: !action.running
+                        enabled: !root.pendingAction
                         text: I18n.t("Открыть пространство", "Focus workspace")
                         onClicked: root.dispatch(OverviewModel.focusWorkspace(NiriService.allWorkspaces, root.workspaceId), true)
                     }
@@ -417,8 +467,8 @@ PanelWindow {
                         onClicked: root.cancelMove()
                     }
                     Button {
-                        enabled: !action.running && (root.moveId === null
-                            ? root.matches.length > 0 && root.spaces.length > 1 : root.moveTargets.length > 0)
+                        enabled: !root.pendingAction && (root.moveId === null
+                            ? root.matches.length > 0 && root.spaces.length > 1 : root.selectedTarget !== null)
                         text: root.moveId === null ? I18n.t("Переместить…", "Move…") : I18n.t("Переместить", "Move")
                         onClicked: if (root.moveId === null) root.beginMove(); else root.activate(root.row)
                     }

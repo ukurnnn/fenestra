@@ -3,9 +3,11 @@ import json
 import os
 from pathlib import Path
 import shutil
+import socketserver
 import subprocess
 import tempfile
 import time
+import threading
 import unittest
 
 
@@ -35,12 +37,15 @@ elif arg == "event-stream":
     for msg in ({"WorkspacesChanged": {"workspaces": spaces}}, {"WindowsChanged": {"windows": windows}}):
         print(json.dumps(msg), flush=True)
     time.sleep(120)
-elif arg == "raw-request":
-    data = json.load(sys.stdin)
-    with open(os.environ["FAKE_NIRI_ACTIONS"], "a") as out:
-        print(json.dumps(data), file=out)
-    print(json.dumps({"Ok": "Handled"}))
 """
+
+
+class FakeNiriSocket(socketserver.StreamRequestHandler):
+    def handle(self):
+        data = json.loads(self.rfile.readline())
+        with self.server.action_log.open("a") as out:
+            print(json.dumps(data), file=out)
+        self.wfile.write(b'{"Ok":"Handled"}\n')
 
 
 @unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1"
@@ -60,11 +65,19 @@ class WorkspaceOverviewIpcTests(unittest.TestCase):
             fake_niri.write_text(FAKE_NIRI)
             fake_niri.chmod(0o755)
             action_log = home / "actions.jsonl"
+            socket_path = home / "niri.sock"
+            server = socketserver.UnixStreamServer(str(socket_path), FakeNiriSocket)
+            server.action_log = action_log
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(thread.join)
+            self.addCleanup(server.shutdown)
             env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config),
                        XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".state"),
                        XDG_DATA_HOME=str(home / ".local/share"),
                        PATH=str(tools) + os.pathsep + os.environ["PATH"], NO_COLOR="1",
-                       FAKE_NIRI_ACTIONS=str(action_log))
+                       NIRI_SOCKET=str(socket_path))
             for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"):
                 env.pop(key, None)
 
