@@ -166,6 +166,31 @@ class SanitizeTests(unittest.TestCase):
         self.assertTrue(out["statsEnabled"])
         self.assertEqual(out["statsPosition"], "top-left")
 
+    def test_widget_grid_roundtrip_preserves_old_geometry(self):
+        name = "widget-config.json"
+        defaults = self.defaults(name)
+        keys = ("gridVisible", "gridSnap", "gridSize")
+        old = {k: v for k, v in defaults.items() if k not in keys}
+        old.update(configVersion=6, clockStyle="analog", statsOrientation="column",
+                   clockPosition="custom", statsPosition="custom", clockX=.371, clockY=.13,
+                   statsX=.83, statsY=.216, statsScale=1.6, clockScale=.75)
+        imported = sb.sanitize(name, old, defaults)
+        self.assertEqual(imported, {**old, "configVersion": 7, "gridVisible": True,
+                                    "gridSnap": True, "gridSize": 32})
+        for size in (16, 24, 32, 48, 64):
+            for visible, snap in ((False, True), (True, False), (False, False)):
+                with self.subTest(grid=(visible, snap, size)):
+                    prefs = dict(imported, gridVisible=visible, gridSnap=snap, gridSize=size)
+                    self.assertEqual(sb.sanitize(name, dict(prefs, editMode=True), defaults), prefs)
+
+    def test_widget_grid_import_rejects_bad_types_and_sizes(self):
+        name = "widget-config.json"
+        defaults = self.defaults(name)
+        for v in ("16", 32.5, 65, True, False, None, [], {}, float("inf")):
+            with self.subTest(value=v):
+                clean = sb.sanitize(name, dict(gridSize=v, gridVisible=0, gridSnap="false"), defaults)
+                self.assertEqual(clean, defaults)
+
 
 class ModuleListTests(unittest.TestCase):
     def test_modules_match_bar_config_qml(self):
@@ -258,6 +283,9 @@ class CommandTests(unittest.TestCase):
 
     def test_import_round_trip_restores_settings(self):
         self.write(os.path.join(self.config, "dock-config.json"), {"iconSize": 40, "pinnedApps": ["kitty"]})
+        widget = dict(sb.load_defaults(REPO, "widget-config.json"), gridVisible=False,
+                      gridSnap=True, gridSize=48, clockPosition="custom", clockX=.371)
+        self.write(os.path.join(self.config, "widget-config.json"), widget)
         _, out = run_quietly(sb.cmd_export, self.config, REPO)
         backup = out.strip()
 
@@ -268,6 +296,7 @@ class CommandTests(unittest.TestCase):
             restored = json.load(f)
         self.assertEqual(restored["iconSize"], 40)
         self.assertEqual(restored["pinnedApps"], ["kitty.desktop"])
+        self.assertEqual(sb.read_json(os.path.join(other, "widget-config.json")), widget)
 
     def test_import_accepts_legacy_zabava_backup(self):
         legacy = self.write(os.path.join(self.tmp.name, "old.json"), {
