@@ -127,6 +127,8 @@ ShellRoot {
         keepOnReload: true
         actionsSupported: true
         bodyMarkupSupported: false
+        bodyHyperlinksSupported: false
+        bodyImagesSupported: false
 
         onNotification: (notif) => {
             if (ScreenshotService.shouldSuppressNiriNotification(notif)) {

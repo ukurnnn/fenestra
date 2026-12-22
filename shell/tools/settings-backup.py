@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import copy
+import importlib.util
 import fcntl
 from pathlib import Path
 import shutil
@@ -29,6 +30,14 @@ APP_ID = "fenestra"
 LEGACY_APP_IDS = ("zabava",)
 # Must match BarConfig.qml moduleMeta (tests/test_settings_backup.py checks this).
 MODULES = ["workspaces", "window", "mpris", "clock", "volume", "sysmon", "updates", "layout", "network", "tray", "power"]
+
+
+def sanitize_focus_rules(raw):
+    spec = importlib.util.spec_from_file_location("fenestra_notification_focus",
+        Path(__file__).resolve().with_name("notification_focus.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.sanitize_rules(raw)
 
 
 def read_json(path):
@@ -251,10 +260,11 @@ def sanitize(name, obj, defaults):
         values = obj.get("hiddenDockApps", [])
         out["hiddenDockApps"] = list(dict.fromkeys(
             v.strip() for v in values
-            if isinstance(v, str) and 0 < len(v.strip()) <= 128 and not re.search(r"[\\x00-\\x1f\\x7f]", v)
+            if isinstance(v, str) and 0 < len(v.strip()) <= 200 and not re.search(r"[\x00-\x1f\x7f]", v)
         ))[:32] if isinstance(values, list) else []
     elif name == "notification-config.json":
         out["configVersion"] = 3
+        out["focusRules"] = sanitize_focus_rules(obj.get("focusRules"))
         muted = obj.get("mutedApps")
         if isinstance(muted, list):
             out["mutedApps"] = list(dict.fromkeys(
