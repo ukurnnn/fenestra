@@ -12,8 +12,9 @@ HOOK = """
     property var gridTestEvent: null
     function gridTestPanel(name) { return name === "clock" ? clockPanel : statsPanel }
     function gridTestRead(p) {
+        const a = p.anchorSafeRect
         return {rect:[p.resolveX(), p.resolveY(), p.surfaceWidth, p.surfaceHeight],
-                safe:[p.leftReserve, p.topReserve, p.width-p.rightReserve, p.height-p.bottomReserve],
+                safe:[a.x, a.y, a.x+a.width, a.y+a.height],
                 size:[p.width,p.height], dragging: p.gridTestPressed, grid: p.gridInstantiated ?? false}
     }
     IpcHandler {
@@ -41,9 +42,16 @@ HOOK = """
             WidgetConfig.setGridVisible(visible); WidgetConfig.setGridSnap(snap); WidgetConfig.setGridSize(size)
         }
         function edgeScale(edge: string, scale: real): void { BarConfig.setPosition(edge); FontConfig.setScale(scale) }
+        function chrome(edge: string): void {
+            DockConfig.setEnabled(true); DockConfig.setPosition(edge); BarConfig.setPosition(edge)
+        }
+        function preset(name: string, corner: string): void {
+            if (name === "clock") WidgetConfig.setClockPosition(corner)
+            else WidgetConfig.setStatsPosition(corner)
+        }
         function state(): string {
             return JSON.stringify({edit:WidgetConfig.editMode, visible:WidgetConfig.gridVisible, snap:WidgetConfig.gridSnap,
-                step:WidgetConfig.gridSize, edge:BarConfig.position, scale:FontConfig.scale,
+                step:WidgetConfig.gridSize, edge:BarConfig.position, dockEdge:DockConfig.effectivePosition, scale:FontConfig.scale,
                 clock:rootShell.gridTestRead(clockPanel), stats:rootShell.gridTestRead(statsPanel)})
         }
     }
@@ -142,7 +150,8 @@ class WidgetGridInputTests(unittest.TestCase):
                 # Independent grid math (no dependency on production helpers).
                 # Drag deliberately off a grid intersection on both axes.
                 p = self.state()[name]
-                ox, oy, mx, my = p["safe"]
+                ox, oy = 0, 0
+                mx, my = p["size"]
                 w, h = p["rect"][2:]
                 tx, ty = (.67, .23) if name == "clock" else (.19, .63)
                 gx = ox + max(1, math.floor((mx - ox - w) * tx / step)) * step
@@ -152,7 +161,7 @@ class WidgetGridInputTests(unittest.TestCase):
             s = self.settings(False, False, 48)
             self.assertFalse(s["clock"]["grid"] or s["stats"]["grid"])
             for name in ("clock", "stats"):
-                ox, oy = self.state()[name]["safe"][:2]
+                ox, oy = 0, 0
                 dest = (ox + 205, oy + 115) if name == "clock" else (ox + 100, oy + 330)
                 self.drag(name, dest, dest)
 
@@ -161,7 +170,8 @@ class WidgetGridInputTests(unittest.TestCase):
                 self.qa("edgeScale", edge, str(scale))
                 s = self.wait(lambda s: s["edge"] == edge and s["scale"] == scale, "edge and scale updated")
                 p = s[name]
-                ox, oy, mx, my = p["safe"]
+                ox, oy = 0, 0
+                mx, my = p["size"]
                 w, h = p["rect"][2:]
                 self.drag(name, (mx - w + 15, my - h + 12), (mx - w, my - h))
                 if name == "stats":  # do not obscure the clock for the following interaction
@@ -179,3 +189,45 @@ class WidgetGridInputTests(unittest.TestCase):
                           "grid preferences restored after restart")
             self.assertFalse(s["edit"] or s["clock"]["grid"] or s["stats"]["grid"])
             self.assertTrue(all(self.near(rect, xy) for rect, xy in zip(self.positions(), final)))
+
+    def test_manual_placement_reaches_each_edge_without_changing_corner_presets(self):
+        with self.live.shell_session():
+            self.start()
+            self.settings(True, True, 32)
+            self.qa("edit", "true")
+            for edge in ("top", "bottom", "left", "right"):
+                self.qa("chrome", edge)
+                self.wait(lambda s: s["edge"] == edge and s["dockEdge"] == edge, "bar and dock moved")
+                for name in ("clock", "stats"):
+                    p = self.state()[name]
+                    sw, sh = p["size"]
+                    w, h = p["rect"][2:]
+                    left, top, right, bottom = p["safe"]
+                    horizontal = edge in ("top", "bottom")
+                    first = name == "clock"
+                    # Legacy presets remain clear of the chrome, unlike manual placement.
+                    corner = (edge + ("-left" if first else "-right") if horizontal
+                              else ("top-" if first else "bottom-") + edge)
+                    self.qa("preset", name, corner)
+                    anchor = (left if corner.endswith("left") else right - w,
+                              top if corner.startswith("top") else bottom - h)
+                    self.wait(lambda s: self.near(s[name]["rect"], anchor), "anchored preset respects chrome")
+                    fraction = .22 if first else .70
+                    if horizontal:
+                        x = 32 * round((sw - w) * fraction / 32)
+                        destination = (x, 0 if edge == "top" else sh - h)
+                    else:
+                        y = 32 * round((sh - h) * fraction / 32)
+                        destination = (0 if edge == "left" else sw - w, y)
+                    self.drag(name, destination, destination)
+                    self.assertFalse(display.within(self.state()[name]["rect"],
+                                                    [left, top, right - left, bottom - top]))
+                # A bar/dock move must not relocate either cached manual placement.
+                old = self.positions()
+                self.qa("chrome", display.OPPOSITE[edge])
+                self.wait(lambda s: s["edge"] == display.OPPOSITE[edge], "chrome switched")
+                for actual, expected in zip(self.positions(), old):
+                    self.assertTrue(self.near(actual, expected), (actual, expected))
+        with self.live.shell_session():
+            for actual, expected in zip(self.positions(), old):
+                self.assertTrue(self.near(actual, expected), "manual edge positions survived restart")
