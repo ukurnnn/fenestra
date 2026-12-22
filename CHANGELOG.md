@@ -16,6 +16,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cancel uncommitted widget drag/resize gestures when their output, dimensions or effective fractional window scale changes; keep saved placement intact.
 - Close bar popups and release their keyboard grab when the invoking output disappears, rather than moving to another monitor.
 
+### Popup design
+- Rework the media card with its source, artwork, track metadata, one seek timeline and capability-aware playback controls.
+- Rework sound and device routing around real input/output endpoints and application streams; distinguish volume, microphone, brightness and keyboard layout in OSD feedback.
+- Show a clear network connection summary, security and signal state, interface/IP and measured traffic; deduplicate nearby networks and target Wi-Fi actions at the Wi-Fi adapter even when Ethernet is active.
+- Improve notification hierarchy, timestamps, urgency and duplicate counts; expose clipboard types, pinned items and privacy-preserving controls in a readable list.
+- Explain power profiles and actions, preserve hold-to-confirm behavior, and show active palette/mode plus previews of all three interface styles.
+- Give System Monitor a resource hierarchy, actual CPU history and peak, memory values and honest thermal availability; no new polling.
+- Calendar and Weather visuals and logic remain unchanged.
+
 ### Verification
 - [AMD Polaris hardware comparison](docs/benchmarks/efficiency-polaris-2026-12-23.md) records warm and first-open timings plus idle CPU/RSS/PSS, with raw samples and reproducible isolated harness. Results are one hardware comparison, not a universal performance claim.
 
