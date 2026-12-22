@@ -1,0 +1,168 @@
+"""Small, argv-only backend for Fenestra-initiated captures. No history or polling service."""
+import base64
+import json
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess as sp
+import sys
+import time
+
+PNG_HEAD = b"\x89PNG\r\n\x1a\n"
+PNG_END = b"\0\0\0\0IEND\xaeB\x60\x82"
+
+
+def complete_png(path):
+    try:
+        with path.open("rb") as f:
+            if f.read(8) != PNG_HEAD:
+                return False
+            f.seek(-len(PNG_END), 2)
+            return f.read() == PNG_END
+    except OSError:
+        return False
+
+
+def niri_session():
+    return bool(os.environ.get("NIRI_SOCKET") and shutil.which("niri"))
+
+
+def capture(mode, path):
+    if mode == "area":
+        selection = sp.run(["slurp"], capture_output=True)
+        if selection.returncode or not selection.stdout.strip():
+            # A user cancellation is not a failed save.
+            reason = selection.stderr.strip().lower()
+            return 2 if not reason or reason == b"selection cancelled" else 1
+        argv = ["grim", "-g", os.fsdecode(selection.stdout.strip()), str(path)]
+    elif niri_session():
+        argv = ["niri", "msg", "action", "screenshot-" + mode, "--write-to-disk", "true",
+                "--show-pointer", "false", "--path", str(path)]
+    elif mode == "screen":
+        argv = ["grim", str(path)]
+    else:
+        return 6  # Never silently replace a window capture with a desktop capture.
+    if sp.run(argv, timeout=15).returncode:
+        return 1
+    # Niri replies before the PNG writer finishes; nonempty is not complete.
+    deadline = time.monotonic() + 5
+    while not complete_png(path):
+        if time.monotonic() >= deadline:
+            return 1
+        time.sleep(0.04)
+    return 0
+
+
+def record(path):
+    recorder = shutil.which("wf-recorder") or shutil.which("wl-screenrec")
+    if not recorder:
+        return 127
+    args = [recorder, "-f", str(path)]
+    if niri_session():
+        # No interactive output prompt on multi-monitor Niri. Never enable audio.
+        output = sp.run(["niri", "msg", "-j", "focused-output"], capture_output=True, timeout=5)
+        name = (json.loads(output.stdout or "null") or {}).get("name")
+        if output.returncode or not isinstance(name, str) or not name:
+            return 6
+        args += ["--output", name]
+    os.execv(recorder, args)  # SIGINT from the Stop button reaches the recorder itself.
+
+
+def finalized_mp4(path):
+    # Both supported recorders write MP4. Reject empty, truncated and unfinalized
+    # files even when ffprobe is unavailable; never read the video payload.
+    size = path.stat().st_size
+    boxes = set()
+    offset = 0
+    with path.open("rb") as f:
+        while offset < size:
+            f.seek(offset)
+            header = f.read(8)
+            if len(header) != 8:
+                return False
+            length, box = struct.unpack(">I4s", header)
+            hsize = 8
+            if length == 1:
+                extended = f.read(8)
+                if len(extended) != 8:
+                    return False
+                length, hsize = struct.unpack(">Q", extended)[0], 16
+            elif length == 0:
+                length = size - offset
+            if length < hsize or length > size - offset:
+                return False
+            if length > hsize:
+                boxes.add(box)
+            offset += length
+    return {b"ftyp", b"moov", b"mdat"} <= boxes
+
+
+def review(path):
+    if not path.is_file() or not finalized_mp4(path):
+        return 1
+    if shutil.which("ffprobe"):
+        probe = sp.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe",
+                        "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                        "-of", "json", str(path)], capture_output=True, timeout=15)
+        streams = json.loads(probe.stdout or "{}").get("streams", [])
+        if probe.returncode or not streams or not all(streams[0].get(k, 0) > 0 for k in ("width", "height")):
+            return 1
+    preview = ""
+    if shutil.which("ffmpeg"):
+        try:
+            frame = sp.run(["ffmpeg", "-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe",
+                            "-i", str(path), "-map", "0:v:0", "-an", "-frames:v", "1",
+                            "-vf", "scale=480:270:force_original_aspect_ratio=decrease",
+                            "-c:v", "mjpeg", "-threads", "1", "-f", "image2pipe", "pipe:1"],
+                           capture_output=True, timeout=8)
+            if not frame.returncode and frame.stdout.startswith(b"\xff\xd8") and len(frame.stdout) <= 256 * 1024:
+                preview = "data:image/jpeg;base64," + base64.b64encode(frame.stdout).decode("ascii")
+        except (OSError, sp.TimeoutExpired):
+            pass  # A thumbnail is optional; the validated recording is still available.
+    print(json.dumps({"preview": preview}))
+    return 0
+
+
+def copy_result(kind, path):
+    if not path.is_file():
+        return 1
+    if kind == "image" and complete_png(path):
+        with path.open("rb") as f:
+            result = sp.run(["wl-copy", "--type", "image/png"], stdin=f,
+                            stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=8)
+    elif kind == "video":
+        result = sp.run(["wl-copy", "--type", "text/uri-list"], input=(path.as_uri() + "\r\n").encode(),
+                        stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=8)
+    else:
+        return 1
+    return 0 if result.returncode == 0 else 1
+
+
+def main(args):
+    if len(args) != 2:
+        return 64
+    action, raw_path = args
+    path = Path(raw_path)
+    if not path.is_absolute():
+        return 64
+    if action in ("screen", "area", "window", "record"):
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if os.path.lexists(path):
+            return 1  # Do not overwrite an existing capture or follow a destination link.
+        return record(path) if action == "record" else capture(action, path)
+    if action == "review-video":
+        return review(path)
+    if action in ("copy-image", "copy-video"):
+        return copy_result(action[5:], path)
+    return 64
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except FileNotFoundError:
+        sys.exit(127)
+    except (OSError, ValueError, sp.TimeoutExpired):
+        sys.exit(1)

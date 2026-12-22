@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "audio" as AudioWidgets
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
+import "AudioGraph.js" as AudioGraph
 
 PopupWindow {
     id: root
@@ -176,93 +178,18 @@ PopupWindow {
         return node.description || node.nickname || node.name || "Unknown device"
     }
 
-    function isOutputNode(node) {
-        if (!node) return false
-        var t = (node.type || "").toString()
-        var n = (node.name || "").toString().toLowerCase()
-        return t.indexOf("Sink") !== -1 || n.indexOf("sink") !== -1
-    }
-
-    function isInputNode(node) {
-        if (!node) return false
-        var t = (node.type || "").toString()
-        var n = (node.name || "").toString().toLowerCase()
-        return t.indexOf("Source") !== -1 || n.indexOf("source") !== -1
-    }
-
-    function outputNodes() {
-        var out = []
-        var list = root.nodes || []
-        for (let i = 0; i < list.length; i++) {
-            let n = list[i]
-            if (isOutputNode(n) && !isInputNode(n)) out.push(n)
-        }
-        return out
-    }
-
-    function inputNodes() {
-        var out = []
-        var list = root.nodes || []
-        for (let i = 0; i < list.length; i++) {
-            let n = list[i]
-            if (isInputNode(n) && !isOutputNode(n)) out.push(n)
-        }
-        return out
-    }
-
-    function streamNodes() {
-        var out = []
-        var list = root.nodes || []
-        for (let i = 0; i < list.length; i++) {
-            let n = list[i]
-            if (!n || !n.audio || !n.isStream) continue
-            if (n.isSink || n.isSource) continue
-            let name = (n.name || "").toString().toLowerCase()
-            if (name.indexOf("monitor") !== -1) continue
-            out.push(n)
-        }
-        return out
-    }
-
-    function streamLabel(n) {
-        if (!n) return I18n.t("Приложение", "Application")
-        try {
-            if (n.properties) {
-                let p = n.properties
-                let app = p["application.name"] || p["node.name"] || ""
-                let media = p["media.name"] || ""
-                if (app !== "" && media !== "" && app !== media) return app + " · " + media
-                if (app !== "") return app
-                if (media !== "") return media
-            }
-        } catch (e) {}
-        return n.description || n.nickname || n.name || I18n.t("Приложение", "Application")
-    }
+    function outputNodes() { return AudioGraph.outputs(root.nodes) }
+    function inputNodes() { return AudioGraph.inputs(root.nodes) }
+    function streamNodes() { return AudioGraph.streams(root.nodes) }
+    function streamLabel(node) { return AudioGraph.label(node, I18n.t("Приложение", "Application")) }
 
     function setDefaultSink(node) {
-        if (!node) return
-        try {
-            if (Pipewire.preferredDefaultAudioSink !== undefined) {
-                Pipewire.preferredDefaultAudioSink = node
-                return
-            }
-        } catch (e) {}
-        try {
-            if (node.isDefault !== undefined) node.isDefault = true
-        } catch (e2) {}
+        if (node && node.audio && !node.isStream && node.isSink)
+            Pipewire.preferredDefaultAudioSink = node
     }
-
     function setDefaultSource(node) {
-        if (!node) return
-        try {
-            if (Pipewire.preferredDefaultAudioSource !== undefined) {
-                Pipewire.preferredDefaultAudioSource = node
-                return
-            }
-        } catch (e) {}
-        try {
-            if (node.isDefault !== undefined) node.isDefault = true
-        } catch (e2) {}
+        if (node && node.audio && !node.isStream && !node.isSink)
+            Pipewire.preferredDefaultAudioSource = node
     }
 
     CloseHandler {
@@ -573,7 +500,7 @@ PopupWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         if (root.sourceAudio) {
-                                            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_SOURCE@", "toggle"])
+                                            root.sourceAudio.muted = !root.sourceAudio.muted
                                         }
                                     }
                                 }
@@ -759,93 +686,13 @@ PopupWindow {
                         Repeater {
                             model: root.streamNodes()
 
-                            delegate: Column {
-                                id: streamRow
+                            delegate: AudioWidgets.StreamControl {
                                 required property var modelData
+                                required property int index
                                 width: appCol.width
-                                spacing: 4
-
-                                Row {
-                                    width: parent.width
-                                    spacing: 8
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? "󰝟" : "󰎈"
-                                        color: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? Theme.red : Theme.accent
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((14) * FontConfig.scale)
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            anchors.margins: -6
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                if (streamRow.modelData.audio) streamRow.modelData.audio.muted = !streamRow.modelData.audio.muted
-                                            }
-                                        }
-                                    }
-
-                                    Text {
-                                        width: parent.width - 70
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: root.streamLabel(streamRow.modelData)
-                                        color: Theme.fg
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((11) * FontConfig.scale)
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 40
-                                        horizontalAlignment: Text.AlignRight
-                                        text: streamRow.modelData.audio ? Math.round(streamRow.modelData.audio.volume * 100) + "%" : "--"
-                                        color: Theme.fgMuted
-                                        font.family: FontConfig.family
-                                        font.pixelSize: Math.round((11) * FontConfig.scale)}
-                                }
-
-                                Item {
-                                    width: parent.width
-                                    height: 16
-
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width
-                                        height: 5
-                                        radius: 3
-                                        color: Theme.bg
-
-                                        Rectangle {
-                                            anchors.left: parent.left
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: parent.width * Math.max(0, Math.min(1.5, streamRow.modelData.audio ? streamRow.modelData.audio.volume : 0))
-                                            height: parent.height
-                                            radius: 3
-                                            color: (streamRow.modelData.audio && streamRow.modelData.audio.muted) ? Theme.fgMuted : Theme.accent2
-                                            Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        anchors.margins: -4
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onPressed: (mouse) => {
-                                            if (streamRow.modelData.audio) streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, mouse.x / width))
-                                        }
-                                        onPositionChanged: (mouse) => {
-                                            if (pressed && streamRow.modelData.audio)
-                                                streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, mouse.x / width))
-                                        }
-                                        onWheel: (wheel) => {
-                                            if (!streamRow.modelData.audio) return
-                                            var step = 0.05
-                                            streamRow.modelData.audio.volume = Math.max(0, Math.min(1.5, streamRow.modelData.audio.volume + (wheel.angleDelta.y > 0 ? step : -step)))
-                                        }
-                                    }
-                                }
+                                height: implicitHeight
+                                node: modelData
+                                label: root.streamLabel(modelData)
                             }
                         }
                     }
