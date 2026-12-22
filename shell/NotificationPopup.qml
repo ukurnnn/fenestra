@@ -43,6 +43,7 @@ PanelWindow {
                 id: notifCard
                 required property var modelData
                 property int notifId: modelData.id
+                readonly property bool redacted: NotificationService.privateBanners
                 width: 374
                 radius: 12
                 base: Theme.glassPanelStrong
@@ -70,12 +71,14 @@ PanelWindow {
                         spacing: 6
                         Text {
                             Layout.fillWidth: true
-                            text: (notifCard.modelData.appName || I18n.appFallback) + ((notifCard.modelData.count || 1) > 1 ? " • " + notifCard.modelData.count : "")
+                            textFormat: Text.PlainText
+                            text: notifCard.redacted ? I18n.t("Уведомление", "Notification") : (notifCard.modelData.appName || I18n.appFallback) + ((notifCard.modelData.count || 1) > 1 ? " • " + notifCard.modelData.count : "")
                             color: Theme.accent
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); font.bold: true
                             elide: Text.ElideRight
                         }
                         Text {
+                            visible: !notifCard.redacted
                             text: I18n.t("Очистить", "Clear")
                             color: clearAppArea.containsMouse ? Theme.red : Theme.fgMuted
                             font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)
@@ -89,13 +92,13 @@ PanelWindow {
                         }
                     }
 
-                    Text { Layout.fillWidth: true; visible: (notifCard.modelData.summary || "") !== ""; text: notifCard.modelData.summary || ""; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
-                    Text { Layout.fillWidth: true; visible: (notifCard.modelData.body || "") !== ""; text: notifCard.modelData.body || ""; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; visible: notifCard.redacted || (notifCard.modelData.summary || "") !== ""; textFormat: Text.PlainText; text: notifCard.redacted ? I18n.t("Содержимое скрыто правилом фокуса", "Content hidden by focus rule") : (notifCard.modelData.summary || ""); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); font.bold: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                    Text { Layout.fillWidth: true; visible: !notifCard.redacted && (notifCard.modelData.body || "") !== ""; textFormat: Text.PlainText; text: notifCard.redacted ? "" : (notifCard.modelData.body || ""); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
 
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 140
-                        visible: notifCard.modelData.preview === true && (notifCard.modelData.image || "") !== ""
+                        visible: !notifCard.redacted && notifCard.modelData.preview === true && (notifCard.modelData.image || "") !== ""
                         radius: 8
                         color: Theme.chipFill
                         clip: true
@@ -104,6 +107,7 @@ PanelWindow {
                             id: previewImage
                             anchors.fill: parent
                             source: {
+                                if (notifCard.redacted || !notifCard.modelData.preview) return ""
                                 var p = notifCard.modelData.image || ""
                                 if (p === "") return ""
                                 if (p.indexOf("://") !== -1) return p
@@ -118,7 +122,7 @@ PanelWindow {
                     Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: tiles.tileRows * tiles.tileH + Math.max(0, tiles.tileRows - 1) * 10
-                        visible: (notifCard.modelData.actions || []).length > 0
+                        visible: !notifCard.redacted && (notifCard.modelData.actions || []).length > 0
 
                         GridLayout {
                             id: tiles
@@ -135,7 +139,7 @@ PanelWindow {
 
                             Repeater {
                                 id: rep
-                                model: notifCard.modelData.actions || []
+                                model: notifCard.redacted ? [] : (notifCard.modelData.actions || [])
                                 delegate: Rectangle {
                                     id: actionButton
                                     required property var modelData
@@ -156,6 +160,7 @@ PanelWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 88
                                             horizontalAlignment: Text.AlignHCenter
+                                            textFormat: Text.PlainText
                                             text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.actionFallback
                                             color: actionArea.containsMouse ? Theme.accentInk : Theme.fg
                                             font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)
