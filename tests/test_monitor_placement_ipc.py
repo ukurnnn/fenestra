@@ -47,6 +47,10 @@ HOOK = """
         function dockSize(n: int): void { DockConfig.setIconSize(n) }
         function openFromDock(): void { dock.launcherRequested() }
         function calendar(): void { calendarPopup.toggleFromBar() }
+        function calendarState(): string {
+            return JSON.stringify([calendarPopup.visible, calendarPopup.screen?.name ?? "", calendarPopup.invokedOutput,
+                calendarPopup.WlrLayershell.keyboardFocus === WlrKeyboardFocus.Exclusive])
+        }
         function overlayScreens(): string {
             return JSON.stringify([appLauncher.visible, appLauncher.screen?.name,
                                    calendarPopup.visible, calendarPopup.screen?.name])
@@ -272,23 +276,37 @@ class MonitorPlacementTest(unittest.TestCase):
 
     def test_bar_popup_releases_focus_on_unplug_and_stays_closed_on_return(self):
         def calendar():
-            value = self.call("overlayScreens")
-            return json.loads(value)[2:] if value else []
+            value = self.call("calendarState")
+            return json.loads(value) if value else []
 
         with self.shell_session():
             self.pick("bar", "target", B)
             self.close_settings()
             self.call("focusOn", A)
             self.call("calendar")
-            wait(calendar, lambda s: s == [True, B], "calendar opened on invoking monitor")
+            opened = [True, B, B, True]
+            wait(calendar, lambda s: s == opened, "calendar grabbed the keyboard on its invoking monitor")
+            # Losing or restoring the *other* monitor must not transfer/release this grab.
+            self.assertTrue(self.run_sway("output", A, "disable")[0]["success"])
+            wait(self.state, lambda s: [v[0] for v in s.get("screens", [])] == [B], "unrelated monitor gone")
+            self.assertEqual(calendar(), opened)
+            self.assertTrue(self.run_sway("output", A, "enable")[0]["success"])
+            wait(self.state, lambda s: len(s.get("screens", [])) == 2, "unrelated monitor restored")
+            self.assertEqual(calendar(), opened)
             self.assertTrue(self.run_sway("output", B, "disable")[0]["success"])
             wait(self.state, lambda s: len(s.get("screens", [])) == 1 and s["bar"][:2] == [A, "top"], "fallback monitor")
-            wait(calendar, lambda s: s and s[0] is False, "unplug releases overlay and keyboard grab")
+            wait(calendar, lambda s: s and not s[0] and s[2:] == ["", False],
+                 "unplug releases overlay and keyboard grab, rather than migrating them")
+            self.call("toggle", target="calendar")
+            wait(calendar, lambda s: s == [True, A, A, True], "new keyboard invocation uses the remaining output")
+            self.call("toggle", target="calendar")
+            wait(calendar, lambda s: s and not s[0] and not s[3], "keyboard invocation dismissed")
             self.assertTrue(self.run_sway("output", B, "enable")[0]["success"])
             wait(self.state, lambda s: len(s.get("screens", [])) == 2 and s["bar"][:2] == [B, "top"], "bar returned")
             self.assertFalse(calendar()[0], "a reconnect must not resurrect a dismissed popup")
             self.call("calendar")
-            wait(calendar, lambda s: s == [True, B], "next explicit click uses restored monitor")
+            wait(calendar, lambda s: s == opened, "next explicit click uses restored monitor")
+        self.assertNotRegex(self.shell_log.read_text(), r'CalendarPopup[^\n]*Binding loop detected for property "screen"')
 
     def test_scale_change_cancels_inflight_widget_move_and_resize(self):
         self.exercise_widget_scale_change(fixed_geometry=False)
