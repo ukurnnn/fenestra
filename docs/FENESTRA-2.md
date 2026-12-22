@@ -7,14 +7,14 @@ The original Fenestra 2.0 preview was based on `codex/fenestra-next` at `d181c55
 Use a separate checkout and stop the installed Quickshell instance through its usual launcher before exchanging files. Keep the old source checkout if the installation is a symlink. Verify that GNU mv supports both flags and that the destination filesystem supports rename exchange. Run as the desktop user.
 
 ```sh
-git clone --branch codex/fenestra-2.0 https://github.com/ukurnnn/fenestra.git ~/src/fenestra-2-preview
+git clone https://github.com/ukurnnn/fenestra.git ~/src/fenestra-2-preview
 cd ~/src/fenestra-2-preview
 mv --help | grep -E -- '--exchange|--no-copy'
 python3 -B shell/tools/maintenance.py doctor
 snapshot=$(python3 -B shell/tools/maintenance.py update) && printf '%s\n' "$snapshot"
 ```
 
-Record the printed directory name before restarting Quickshell. The new installation is a copy at `$XDG_CONFIG_HOME/quickshell` (default `~/.config/quickshell`). It inherits local JSON settings, profiles and the last wallpaper path. The original directory or link moves into the adjacent recovery directory. Local QML modifications remain there. A failed stage may leave an unused recovery directory. For a fresh install use the README installer.
+`./install.sh --update` runs the same maintenance update for the default configuration path. Record the printed directory name before restarting Quickshell. The new installation is a copy at `$XDG_CONFIG_HOME/quickshell` (default `~/.config/quickshell`). It inherits local JSON settings, profiles and the last wallpaper path. The original directory or link moves into the adjacent recovery directory. Local QML modifications remain there. A failed stage may leave an unused recovery directory. For a fresh install use the README installer.
 
 To undo the exchange, stop Quickshell again. In the same terminal run the following command, or substitute the recorded directory name for `$snapshot`, then restart Quickshell. Changes since the update remain in the exchanged directory. This does not rewind external state such as cliphist.
 

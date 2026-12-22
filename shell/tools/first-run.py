@@ -38,6 +38,7 @@ PROMPTS = {
             "islands — отдельные острова; dynamic — растёт по центру; monolithic — одна панель; full — на всю ширину"),
     "dock": ("Включить док", ("yes", "no"), "no", None),
     "edge": ("Край экрана для дока", EDGES, "bottom", None),
+    "bar_edge": ("Край экрана для статус-бара", EDGES, "top", None),
 }
 
 
@@ -76,7 +77,7 @@ def build_configs(answers, repo):
             sb.load_defaults(repo, "ui-style.json")),
         "bar-config.json": sb.sanitize(
             "bar-config.json",
-            {"style": bar, "configVersion": sb.BAR_CONFIG_VERSION},
+            {"style": bar, "position": answers.get("bar_edge", "top"), "configVersion": sb.BAR_CONFIG_VERSION},
             sb.load_defaults(repo, "bar-config.json")),
         "dock-config.json": sb.sanitize(
             "dock-config.json",
@@ -112,6 +113,8 @@ def run(config_dir, repo, force=False, input_fn=input, out=print):
         answers["edge"] = ask_choice(label, options, default, hint, input_fn, out)
     else:
         answers["edge"] = PROMPTS["edge"][2]
+    label, options, default, hint = PROMPTS["bar_edge"]
+    answers["bar_edge"] = ask_choice(label, options, default, hint, input_fn, out)
     configs = build_configs(answers, repo)
     write_configs(config_dir, configs)
     out("Готово: " + ", ".join(configs) + " записаны в " + config_dir)

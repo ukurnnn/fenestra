@@ -46,11 +46,12 @@ class FirstRunTests(unittest.TestCase):
             return json.load(f)
 
     def test_answers_are_written_and_sanitized(self):
-        code = fr.run(self.config, REPO, input_fn=scripted("classic", "monolithic", "yes", "left"), out=self.out)
+        code = fr.run(self.config, REPO, input_fn=scripted("classic", "monolithic", "yes", "left", "right"), out=self.out)
         self.assertEqual(code, 0)
         self.assertEqual(self.read("ui-style.json")["uiStyle"], "classic")
         self.assertEqual(self.read("ui-style.json")["uiStyleVersion"], sb.UI_STYLE_VERSION)
         self.assertEqual(self.read("bar-config.json")["style"], "monolithic")
+        self.assertEqual(self.read("bar-config.json")["position"], "right")
         self.assertEqual(self.read("bar-config.json")["configVersion"], sb.BAR_CONFIG_VERSION)
         dock = self.read("dock-config.json")
         self.assertTrue(dock["enabled"])
@@ -76,10 +77,11 @@ class FirstRunTests(unittest.TestCase):
         self.assertTrue(any("Нужно одно из" in line for line in self.lines))
 
     def test_dock_disabled_skips_edge_question(self):
-        # Only three answers: the edge prompt must not consume a fourth.
-        code = fr.run(self.config, REPO, input_fn=scripted("glass", "full", "no"), out=self.out)
+        # With no dock, the fourth answer selects the bar edge.
+        code = fr.run(self.config, REPO, input_fn=scripted("glass", "full", "no", "bottom"), out=self.out)
         self.assertEqual(code, 0)
         self.assertFalse(self.read("dock-config.json")["enabled"])
+        self.assertEqual(self.read("bar-config.json")["position"], "bottom")
 
     def test_refuses_to_overwrite_without_force(self):
         os.makedirs(self.config)

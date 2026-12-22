@@ -110,21 +110,26 @@ Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the
 ## 📦 Install
 
 ```bash
-git clone --branch codex/fenestra-2.0 https://github.com/ukurnnn/fenestra.git ~/src/fenestra
+git clone https://github.com/ukurnnn/fenestra.git ~/src/fenestra
 cd ~/src/fenestra
-./install.sh --all      # dependencies (pacman + yay/paru) and symlink to ~/.config/quickshell
+./install.sh             # interactive terminal setup; choose copy or link
+# or: ./install.sh --deps --copy  # recommended for an independent config
 qs                      # or: qs -p ~/.config/quickshell/shell.qml
 ```
 
 The shell lives in `shell/`; `--link` and `--copy` take that folder as the Quickshell config. Don't clone directly into `~/.config/quickshell` if you plan to use `--link`.
 
-Already installed? Use the [preview update and rollback instructions](docs/FENESTRA-2.md#update-and-rollback) from a separate checkout.
+Already installed? Use `./install.sh --update` after stopping Quickshell. It preserves settings and creates an atomic recovery copy. See [update and rollback](docs/FENESTRA-2.md#update-and-rollback).
 
 <details>
 <summary><b>Installer options</b></summary>
 
 ```bash
 ./install.sh --print-deps                 # show dependency groups
+./install.sh --check                      # read-only runtime feature report
+./install.sh --deps --copy --dry-run --yes # preview only
+./install.sh --update                     # stopped shell, default config path
+./install.sh --plain --check              # ASCII / no ANSI color
 ./install.sh --deps                       # install dependencies
 ./install.sh --link                       # symlink repo -> ~/.config/quickshell
 ./install.sh --copy                       # copy repo -> ~/.config/quickshell
@@ -133,7 +138,7 @@ Already installed? Use the [preview update and rollback instructions](docs/FENES
 ./install.sh --greeter                    # install greetd greeter (sudo, system-wide)
 ```
 
-`--link`/`--copy` back up an existing target first. Auto-install targets **Arch Linux**; elsewhere run `--print-deps` and install manually.
+`--link`/`--copy` back up an existing target first; for updates use `--update` to preserve settings. `--all` is the legacy shortcut for `--deps --link`. Auto-install targets **Arch Linux**; elsewhere run `--print-deps` and install manually. A custom `--target` is a QML location only; runtime settings still use `$XDG_CONFIG_HOME/quickshell`.
 
 </details>
 
@@ -141,12 +146,9 @@ Already installed? Use the [preview update and rollback instructions](docs/FENES
 <summary><b>Dependencies</b></summary>
 
 ```bash
-sudo pacman -S niri quickshell-git grim slurp wl-clipboard cliphist \
-  networkmanager cava brightnessctl ddcutil lm_sensors power-profiles-daemon \
-  pipewire pipewire-pulse wireplumber matugen ttf-jetbrains-mono-nerd \
-  jq python curl xdg-utils pacman-contrib
-# optional
-yay -S wf-recorder headsetcontrol waypaper
+./install.sh --print-deps   # current Arch package groups, including alternatives
+./install.sh --check        # which features are available on this machine
+# Optional wallpaper backends: use your existing awww/swww or Waypaper setup.
 ```
 
 Missing tools are detected at runtime, and you get one notification listing what to install.
