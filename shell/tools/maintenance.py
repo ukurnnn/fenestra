@@ -14,7 +14,7 @@ SOURCE = Path(__file__).resolve().parents[1]
 
 # Read only the shell's known override objects, never profiles, clipboard data, logs
 # or arbitrary JSON found next to the installation. Names below can safely enter the UI.
-CHECK_SETTINGS = ("bar-config.json", "color-presets.json", "dock-config.json", "font-config.json",
+CHECK_SETTINGS = ("automation.json", "profile-rules.json", "bar-config.json", "color-presets.json", "dock-config.json", "font-config.json",
                   "language.json", "matugen-colors.json", "notification-config.json",
                   "screenshot-config.json", "ui-style.json", "weather.json", "widget-config.json")
 CHECK_TOOLS = ("qs", "niri", "qmllint", "cliphist", "wl-copy", "wpctl", "grim", "slurp",

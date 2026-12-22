@@ -16,6 +16,19 @@ spec.loader.exec_module(maintenance)
 
 
 class DiagnosticsTests(unittest.TestCase):
+    def test_safe_mode_disables_extensions_automation_and_update_checks(self):
+        def stage(dest):
+            dest.mkdir(parents=True)
+            (dest / "ui-style.default.json").write_text('{}')
+        with patch.object(maintenance, "stage", side_effect=stage), \
+             patch.object(maintenance.subprocess, "run") as launch:
+            launch.return_value.returncode = 0
+            self.assertEqual(maintenance.safe(), 0)
+        env = launch.call_args.kwargs["env"]
+        for flag in ("FENESTRA_NO_EXTENSIONS", "FENESTRA_NO_AUTOMATION", "FENESTRA_NO_SHELL_UPDATE_CHECK"):
+            self.assertEqual(env[flag], "1")
+        self.assertEqual(env["QT_QUICK_BACKEND"], "software")
+
     def test_only_allowlisted_status_no_values_or_private_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             config = Path(tmp) / "quickshell"
