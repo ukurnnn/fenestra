@@ -1198,10 +1198,10 @@ ShellRoot {
     // Only the actual widget hitboxes rise for desktop editing. If an overlay
     // opens on this same output, its controls must be reachable over the plate.
     function widgetEditorCovered(output) {
-        const windows = [controlCenter, appLauncher, powerMenu, calendarPopup, weatherPopup,
-                         notificationPopup, clipboardMenu, themeMenu, playerPopup, audioPopup, networkPopup,
-                         sysPopup.item, overviewLoader.item]
-        return windows.some(win => win?.visible && win.screen === output)
+        return interactiveWindows.some(ref => {
+            const win = ref === sysPopup ? sysPopup.item : ref
+            return win?.visible && win.screen === output
+        })
     }
 
     // Share one passive guide on an output, even when both plates are shown.
