@@ -817,10 +817,13 @@ PanelWindow {
         id: launcherBox
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        width: Math.max(0, Math.min(600, parent.width - 80))
+        // Preserve the familiar desktop size; spend scarce width on results,
+        // not 40px gutters, on a small display or with large interface text.
+        readonly property real sideInset: parent.width >= 680 ? 40 : 12
+        width: Math.max(1, Math.min(600 * Theme.popupWidthScale, parent.width - 2 * sideInset))
         // Lay out the input and results at their final size before mapping.
         // Animate a short translation, not a repeatedly collapsing ListView.
-        height: Math.max(0, Math.min(320, parent.height - 20))
+        height: Math.max(1, Math.min(320 * Theme.popupWidthScale, parent.height - 20))
         anchors.bottomMargin: 10 - (Theme.materialActive ? 32 : 20) * (1 - reveal.progress)
 
         GlassSurface {
@@ -844,7 +847,7 @@ PanelWindow {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 34
+                    Layout.preferredHeight: Math.max(34, searchField.implicitHeight)
                     radius: 9
                     color: Theme.glassCard
                     border.color: Theme.glassBorder

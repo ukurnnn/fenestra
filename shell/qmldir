@@ -56,6 +56,7 @@ NetworkPopup 1.0 NetworkPopup.qml
 ControlCenter 1.0 ControlCenter.qml
 Osd 1.0 Osd.qml
 PopupReveal 1.0 PopupReveal.qml
+PopupFormViewport 1.0 PopupFormViewport.qml
 GlassSurface 1.0 GlassSurface.qml
 EdgeNotchSurface 1.0 EdgeNotchSurface.qml
 MiniRing 1.0 MiniRing.qml

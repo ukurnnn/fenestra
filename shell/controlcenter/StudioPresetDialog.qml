@@ -46,7 +46,7 @@ Popup {
                  font: FontConfig.family, scale: FontConfig.scale, palette: id }
     }
     function run(action, args) {
-        if (worker.running || !cc.studioEditable) return
+        if (!visible || worker.running || !cc.studioEditable) return
         requestGeneration = generation
         operation = action
         message = ""
@@ -91,6 +91,9 @@ Popup {
     onAboutToHide: generation++
     onOpened: {
         folder = ""
+        message = ""
+        error = false
+        names = []
         input.text = ""
         input.forceActiveFocus()
         run("list", [])
@@ -106,11 +109,8 @@ Popup {
         onExited: (code, status) => dialog.finish(code, reply.text)
     }
 
-    contentItem: Flickable {
-        clip: true
-        contentWidth: width
+    contentItem: PopupFormViewport {
         contentHeight: form.implicitHeight
-        boundsBehavior: Flickable.StopAtBounds
         ColumnLayout {
             id: form
             width: parent.width
@@ -176,6 +176,5 @@ Popup {
                 Button { text: I18n.t("Закрыть", "Close"); onClicked: dialog.close() }
             }
         }
-        ScrollBar.vertical: ScrollBar {}
     }
 }

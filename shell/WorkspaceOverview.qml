@@ -170,6 +170,9 @@ PanelWindow {
 
     Item {
         anchors.fill: parent
+        // The footer and Close button can also own focus after keyboard traversal.
+        // Escape must work there just as it does from search and the results list.
+        Keys.onEscapePressed: event => { root.dismiss(); event.accepted = true }
 
         MouseArea {
             anchors.fill: parent
