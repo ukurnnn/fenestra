@@ -59,6 +59,20 @@ PLAYER = r"""
     IpcHandler {
         target: "contentplayerqa"
         function source(present: bool): void { root.qaListed = present; root.updatePlayer() }
+        function narrow(): void {
+            FontConfig.setScale(1.5)
+            playerCard.preferredWidth = 212
+        }
+        function fits(): string {
+            // Vertically overflow may scroll, but no horizontal controls may
+            // disappear off the right edge at e.g. a compact HiDPI output.
+            const items = [seekBar, volumeGroup, playBtn, shuffleBtn, prevBtn, nextBtn, loopBtn]
+            const widths = items.map(i => {
+                const pt = i.mapToItem(mediaViewport.contentItem, 0, 0)
+                return [Math.round(pt.x), Math.round(pt.x + i.width)]
+            })
+            return JSON.stringify([mediaViewport.width, widths])
+        }
         function media(): string {
             return JSON.stringify([!!root.player, root.trackText, root.progress,
                 playerCard.opacity, root.revealProgress, emptyState.visible,
@@ -163,6 +177,10 @@ esac
             f.call("source", "true", target="contentplayerqa")
             playing = bar.until(state, lambda v: v[0] and v[3] == 1, "media presented")
             self.assertEqual(playing[2:6], [0.5, 1, 1, False])
+            f.call("narrow", target="contentplayerqa")
+            bar.until(lambda: self.get("contentplayerqa", "fits"),
+                      lambda s: 0 < s[0] <= 260 and all(-1 <= lo < hi <= s[0]+1 for lo, hi in s[1]),
+                      "all player controls visible horizontally")
             f.call("source", "false", target="contentplayerqa")
             stopped = bar.until(state, lambda v: not v[0] and not v[6] and not v[7], "detached media")
             self.assertEqual(stopped[1:6], ["", 0, 1, 1, True])

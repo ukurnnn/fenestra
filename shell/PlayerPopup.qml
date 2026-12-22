@@ -359,18 +359,27 @@ BarPopupWindow {
                 ColumnLayout {
                     id: infoCol
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Layout.fillHeight: true
                     spacing: 8
 
-                    RowLayout {
+                    GridLayout {
                         id: topRow
                         Layout.fillWidth: true
-                        spacing: 8
+                        Layout.minimumWidth: 0
+                        readonly property bool compact: width < 255 * FontConfig.scale
+                        columns: compact ? 1 : 3
+                        columnSpacing: 8
+                        rowSpacing: 4
 
                         ListView {
                             id: chipsRow
                             visible: root.playersList.length > 1
-                            Layout.preferredWidth: Math.max(1, Math.min(contentWidth, topRow.width - (volumeGroup.visible ? volumeGroup.width + 16 : 0)))
+                            Layout.row: 0
+                            Layout.column: 0
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            Layout.preferredWidth: Math.min(contentWidth, topRow.width)
                             Layout.preferredHeight: 24
                             implicitHeight: 24
                             orientation: ListView.Horizontal
@@ -408,9 +417,11 @@ BarPopupWindow {
                         Rectangle {
                             visible: root.playersList.length <= 1
                             implicitHeight: 24
-                            Layout.preferredWidth: Math.min(idBadge.implicitWidth + 16, 150)
-                            Layout.minimumWidth: 60
-                            Layout.maximumWidth: 150
+                            Layout.preferredWidth: Math.min(idBadge.implicitWidth + 16, topRow.compact ? topRow.width : 150)
+                            Layout.row: 0
+                            Layout.column: 0
+                            Layout.minimumWidth: 0
+                            Layout.maximumWidth: topRow.compact ? topRow.width : 150
                             radius: 12
                             clip: true
                             color: Theme.chipFill
@@ -427,14 +438,25 @@ BarPopupWindow {
                             }
                         }
 
-                        Item { Layout.fillWidth: true }
+                        Item {
+                            visible: !topRow.compact
+                            Layout.row: 0
+                            Layout.column: 1
+                            Layout.fillWidth: true
+                        }
 
-                        Row {
+                        RowLayout {
                             id: volumeGroup
+                            Layout.row: topRow.compact ? 1 : 0
+                            Layout.column: topRow.compact ? 0 : 2
+                            Layout.alignment: topRow.compact ? Qt.AlignLeft : Qt.AlignRight
+                            Layout.fillWidth: topRow.compact
+                            Layout.preferredWidth: topRow.compact ? topRow.width : volumeIcon.implicitWidth + 2 * spacing + 86 + Math.max(34, percentText.implicitWidth)
+                            Layout.minimumWidth: 0
                             spacing: 6
                             visible: root.player !== null && root.player.volumeSupported !== false
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
+                                id: volumeIcon
                                 text: root.volume <= 0.001 ? "󰝟" : (root.volume < 0.5 ? "󰖀" : "󰕾")
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -446,8 +468,10 @@ BarPopupWindow {
                             Item {
                                 id: volumeSlider
                                 property bool pressed: false
-                                width: 86; height: 22
-                                anchors.verticalCenter: parent.verticalCenter
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 16
+                                Layout.preferredWidth: 86
+                                implicitHeight: topRow.compact ? 24 : 22
                                 Rectangle {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width; height: 6; radius: 3; color: Theme.chipFill
@@ -475,8 +499,8 @@ BarPopupWindow {
                                 }
                             }
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.max(34, implicitWidth)
+                                id: percentText
+                                Layout.minimumWidth: Math.max(34, implicitWidth)
                                 horizontalAlignment: Text.AlignRight
                                 text: Math.round(root.volume * 100) + "%"
                                 color: Theme.fgMuted
@@ -486,6 +510,7 @@ BarPopupWindow {
 
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         spacing: 2
                         Text {
                             Layout.fillWidth: true
@@ -527,6 +552,7 @@ BarPopupWindow {
 
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         spacing: 4
 
                         Item {
@@ -589,7 +615,7 @@ BarPopupWindow {
                                 font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)}
                             Item { Layout.fillWidth: true }
                             Text {
-                                visible: root.length > 0
+                                visible: root.length > 0 && infoCol.width >= 225 * FontConfig.scale
                                 text: "-" + root.formatTime(Math.max(0, root.length - root.shownPos)) + "  ·  " + Math.round(root.progress * 100) + "%"
                                 color: Theme.fgMuted
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -602,8 +628,11 @@ BarPopupWindow {
                     }
 
                     RowLayout {
+                        id: transport
                         Layout.fillWidth: true
-                        spacing: 10
+                        Layout.minimumWidth: 0
+                        readonly property bool compact: width < 310
+                        spacing: compact ? 2 : 10
 
                         Rectangle {
                             implicitWidth: 34; implicitHeight: 34; radius: 17
@@ -625,7 +654,7 @@ BarPopupWindow {
                         Item { Layout.fillWidth: true }
 
                         Row {
-                            spacing: 10
+                            spacing: transport.compact ? 4 : 10
                             Rectangle {
                                 width: 40; height: 40; radius: 20
                                 anchors.verticalCenter: parent.verticalCenter
@@ -703,6 +732,7 @@ BarPopupWindow {
 
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         spacing: 3
                         Text {
                             visible: root.shuffle || root.loopState !== 0
