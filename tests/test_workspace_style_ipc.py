@@ -74,9 +74,16 @@ class WorkspaceStyleTests(unittest.TestCase):
                 for theme, zoom, edge in itertools.product(("glass", "classic", "material"), (1, 1.5), display.EDGES):
                     with self.subTest(style=style, theme=theme, zoom=zoom, edge=edge):
                         call("inputs", theme, str(zoom), edge)
-                        current = display.until(state, lambda s: s["style"] == style and s["theme"] == theme
-                            and s["edge"] == edge and s["scale"] == zoom and len(s["cells"]) == 4,
-                            "workspace delegates")
+                        # The horizontal repeater still exists while the side rail is active.
+                        # Reparenting/showing it and polishing text metrics take another frame.
+                        # Wait for the presented state, not just four (possibly hidden) objects.
+                        def presented(s):
+                            return (s["style"] == style and s["theme"] == theme
+                                    and s["edge"] == edge and s["scale"] == zoom and len(s["cells"]) == 4
+                                    and all(cell[1] == style and cell[5] == (edge in ("left", "right"))
+                                            and cell[6] and min(cell[7], cell[8]) >= 22
+                                            and cell[9] <= cell[8] and not cell[10] for cell in s["cells"]))
+                        current = display.until(state, presented, "visible, laid-out workspace delegates")
                         cells = sorted(current["cells"])
                         self.assertEqual([c[:5] for c in cells], [
                             [1,style,True,False,False], [12,style,False,True,False],
