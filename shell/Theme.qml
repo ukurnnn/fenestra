@@ -107,8 +107,12 @@ Item {
             legacyColorsFile.reload()
     }
 
+    // Keep the studio's temporary appearance separate from persisted settings.
+    property var studioDraft: null
+
     function color(name) {
-        return matugenColors[name] || fallbackColors[name] || "#cdd6f4"
+        const palette = root.studioDraft?.preset?.palette ?? root.matugenColors
+        return palette[name] || fallbackColors[name] || "#cdd6f4"
     }
 
     readonly property var fallbackColors: ({
@@ -155,8 +159,9 @@ Item {
     property color sky:       color("sky")
 
     property string uiStyle: "classic"
-    readonly property bool materialActive: root.uiStyle === "material"
-    readonly property bool glassEnabled: root.uiStyle === "glass"
+    readonly property string renderStyle: root.studioDraft?.style || root.uiStyle
+    readonly property bool materialActive: root.renderStyle === "material"
+    readonly property bool glassEnabled: root.renderStyle === "glass"
     property real glassOpacity: 0.75
     readonly property bool controlCenterRefraction: glassEnabled && glassBlur
         && fg.hslLightness > 0.5 && Quickshell.env("FENESTRA_NIRI_GLASS") === "1"

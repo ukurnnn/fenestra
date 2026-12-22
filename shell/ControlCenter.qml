@@ -141,6 +141,7 @@ PanelWindow {
         { page: "widgets", label: I18n.t("Статистика", "Statistics"), kw: "виджет stats кольца график cpu ram" },
         { page: "widgets", label: I18n.t("Размер статистики", "Statistics size"), kw: "масштаб статистики размер" },
         { page: "widgets", label: I18n.t("Сбросить положение", "Reset position"), kw: "расположение виджетов reset" },
+        { page: "studio", label: I18n.t("Студия темы", "Theme Studio"), kw: "theme studio preview live apply предпросмотр студия тема примерка" },
         { page: "colors", label: I18n.t("Тема", "Theme"), kw: "цвета палитра theme colors import export profile palette импорт экспорт профиль оформление" },
         { page: "colors", label: I18n.t("Стиль интерфейса", "Interface style"), kw: "стекло glass classic material ui материал стиль ui" },
         { page: "colors", label: I18n.t("Анимации интерфейса", "Interface animations"), kw: "motion animations движение анимации эффекты" },
@@ -342,6 +343,7 @@ PanelWindow {
         { id: "widgets", file: "CCWidgetsPage.qml", icon: "󰥔", label: I18n.t("Виджеты", "Widgets") },
         { id: "colors", file: "CCColorsPage.qml", icon: "󰏘", childIcon: "󰸌", label: I18n.t("Цвета", "Colors"), section: I18n.t("Тема", "Theme") },
         { id: "fonts", file: "CCFontsPage.qml", icon: "󰛖", label: I18n.t("Шрифты", "Fonts"), parentId: "colors" },
+        { id: "studio", file: "CCThemeStudioPage.qml", icon: "󰉼", label: I18n.t("Студия темы", "Theme Studio"), parentId: "colors" },
         { id: "power", file: "CCPowerPage.qml", icon: "󰍹", childIcon: "󰐥", label: I18n.t("Питание", "Power"), section: I18n.t("Система", "System") },
         { id: "updates", file: "CCUpdatesPage.qml", icon: "󰚰", label: I18n.t("Обновления", "Updates"), parentId: "power" },
         { id: "general", file: "CCGeneralPage.qml", icon: "󰒓", label: I18n.t("Общие", "General") }
@@ -448,6 +450,7 @@ PanelWindow {
             if (currentPage === "bluetooth") { BluetoothService.refresh(); BluetoothService.refreshDevices() }
             if (currentPage === "general") refreshDeviceInfo()
         } else {
+            root.discardStudioPreview()
             if (wifiDialogOpen) {
                 wifiDialogOpen = false
                 wifiDialogPassword = ""
@@ -468,6 +471,7 @@ PanelWindow {
     }
 
     onCurrentPageChanged: {
+        if (currentPage !== "studio") root.discardStudioPreview()
         revealPage(currentPage)
         contentFocusIndex = 0
         if (root.loadedPages[root.currentPage] !== true) {
@@ -708,7 +712,7 @@ PanelWindow {
         settingsProc.running = true
     }
     function openSettingsDialog(mode) {
-        if (root.settingsBusy || root.wifiDialogOpen) return
+        if (root.settingsBusy || root.wifiDialogOpen || root.studioPending) return
         root.themeTransfer = mode === "import-theme"
         root.settingsDialogMode = mode === "reset" ? "reset" : "import"
         root.settingsDialogError = ""
@@ -843,8 +847,69 @@ PanelWindow {
             root.refreshNetwork()
         }
     }
+    // Only palettes with ready-to-use color values can be previewed without
+    // running Matugen or writing its configuration.
+    readonly property var studioPalettes: colorPresets.filter(preset => preset.kind === "custom" && preset.palette)
+    readonly property bool studioEditable: visible && currentPage === "studio"
+        && !studioPending && !themeApplyBusy && !settingsBusy
+    property var studioPending: null
+    property bool studioSaveFailed: false
+
+    function stageStudioPreview(style, presetId) {
+        if (!root.studioEditable) return
+        const preset = root.studioPalettes.find(entry => entry.id === presetId) ?? null
+        const nextStyle = (style === "glass" || style === "classic" || style === "material")
+            && style !== Theme.uiStyle ? style : ""
+        const nextPreset = preset?.id !== root.activeColorPreset ? preset : null
+        root.studioSaveFailed = false
+        Theme.studioDraft = nextStyle || nextPreset ? { style: nextStyle, preset: nextPreset } : null
+    }
+
+    function discardStudioPreview() {
+        Theme.studioDraft = null
+        root.studioSaveFailed = false
+    }
+
+    function applyStudioPreview() {
+        if (!root.studioEditable || !Theme.studioDraft) return
+        const draft = Theme.studioDraft
+        if (!draft.preset) {
+            if (draft.style) Theme.setUiStyle(draft.style)
+            root.discardStudioPreview()
+            return
+        }
+        // Keep the staged selection until the atomic palette write completes.
+        // On failure neither the style nor the active preset is committed.
+        root.studioPending = draft
+        studioPaletteFile.setText(JSON.stringify(draft.preset.palette, null, 2) + "\n")
+    }
+
+    FileView {
+        id: studioPaletteFile
+        path: root.matugenColorsPath
+        atomicWrites: true
+        printErrors: false
+        onSaved: {
+            const draft = root.studioPending
+            if (!draft) return
+            Theme.loadMatugenText(JSON.stringify(draft.preset.palette), false)
+            root.activeColorPreset = draft.preset.id
+            root.saveColorPresets()
+            if (draft.style) Theme.setUiStyle(draft.style)
+            Theme.reloadMatugenColors()
+            root.studioPending = null
+            root.discardStudioPreview()
+        }
+        onSaveFailed: error => {
+            if (!root.studioPending) return
+            root.studioPending = null
+            root.studioSaveFailed = root.visible && root.currentPage === "studio"
+            console.warn("Could not save Theme Studio palette", error)
+        }
+    }
+
     function applyColorPreset(preset) {
-        if (!preset) return
+        if (!preset || root.studioPending) return
         root.activeColorPreset = preset.id || ""
         root.themeApplyName = preset.name || preset.id || ""
         root.themeApplyBusy = true
@@ -1433,7 +1498,10 @@ PanelWindow {
                 return
             }
             if (event.key === Qt.Key_Escape) {
-                root.visible = false
+                if (root.currentPage === "studio" && Theme.studioDraft && !root.studioPending)
+                    root.discardStudioPreview()
+                else
+                    root.visible = false
                 event.accepted = true
                 return
             }
@@ -2055,7 +2123,9 @@ PanelWindow {
                         id: escHint
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: (root.sectionTabs.length > 1 ? I18n.t("Ctrl+Tab — сменить подпункт     ", "Ctrl+Tab — next item     ") : "") + I18n.t("Esc — закрыть", "Esc — close")
+                        text: (root.sectionTabs.length > 1 ? I18n.t("Ctrl+Tab — сменить подпункт     ", "Ctrl+Tab — next item     ") : "") + (root.currentPage === "studio" && Theme.studioDraft && !root.studioPending
+                            ? I18n.t("Esc — отменить предпросмотр", "Esc — cancel preview")
+                            : I18n.t("Esc — закрыть", "Esc — close"))
                         color: root.detailInk
                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                 }

@@ -97,6 +97,12 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-~/.config}/qu
 
 Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "material"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
 
+### Theme Studio
+
+Open **Control Center → Theme → Theme Studio**, run `qs ipc call controlcenter open studio`, or type `: theme studio` in the launcher. Choose one of the three interface styles or a built-in palette with ready-to-use colors. The shell's own panels and bar show the changes live; the existing wallpaper does not change.
+
+**Apply** keeps the selected appearance. **Cancel**, **Esc**, switching to another Control Center page, and closing the panel discard the unapplied preview. The **Colors** page still handles Matugen and wallpaper-derived colors, other presets, and import/export. Font and animation settings are not part of this preview.
+
 ### Liquid Glass
 
 Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Material UI keep their solid surfaces. Run `qs ipc call style set material` for rounded controls and tonal surfaces that follow the current palette. Older Obsidian settings migrate to Material UI automatically.

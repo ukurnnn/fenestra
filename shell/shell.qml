@@ -62,6 +62,7 @@ ShellRoot {
             return Theme.uiStyle
         }
         function current(): string { return Theme.uiStyle }
+        function effective(): string { return Theme.renderStyle }
     }
 
     IpcHandler {

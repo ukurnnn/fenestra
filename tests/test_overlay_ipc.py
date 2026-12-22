@@ -62,7 +62,7 @@ class OverlayIpcTests(unittest.TestCase):
                         "launcher": "toggle isOpen",
                         "controlcenter": "toggle open search isOpen current",
                         "lock": "lock",
-                        "style": "set cycle current",
+                        "style": "set cycle current effective",
                         "dnd": "toggle enable disable set status",
                         "notifications": "open clear count",
                         "screenshot": "captureArea captureScreen captureWindow recordStart recordStop "
@@ -88,7 +88,7 @@ class OverlayIpcTests(unittest.TestCase):
                     state(False, True)
                     call("launcher", "toggle")
                     state(True, False)
-                    for page in ("bluetooth", "network", "colors", "fonts", "power", "updates", "general"):
+                    for page in ("bluetooth", "network", "colors", "fonts", "studio", "power", "updates", "general"):
                         call("controlcenter", "open", page)
                         self.assertEqual(call("controlcenter", "current"), page)
                     call("controlcenter", "open", "unknown")
@@ -147,6 +147,82 @@ class OverlayIpcTests(unittest.TestCase):
                         while call("launcher", "isOpen") == "true" and time.monotonic() < deadline:
                             time.sleep(0.05)
                         state(False, False)
+
+                        # Theme Studio uses the live shell but does not touch files
+                        # until the user activates Apply.
+                        config_paths = {
+                            key: shell / key for key in ("ui-style.json", "matugen-colors.json",
+                                                         "color-presets.json")
+                        }
+
+                        def wait_until(predicate):
+                            deadline = time.monotonic() + 4
+                            while time.monotonic() < deadline:
+                                if predicate():
+                                    return
+                                time.sleep(0.05)
+                            self.assertTrue(predicate())
+
+                        def config_bytes():
+                            return {key: path.read_bytes() if path.exists() else None
+                                    for key, path in config_paths.items()}
+
+                        def current_style_file():
+                            return json.loads(config_paths["ui-style.json"].read_text())["uiStyle"]
+
+                        def stage_material_and_palette():
+                            keys("-s", "250", "-k", "Right", "-k", "Right", "-k", "Right",
+                                 "-k", "Return", "-k", "Down", "-k", "Return", "-s", "100")
+                            wait_until(lambda: call("style", "effective") == "material")
+                            self.assertEqual(call("style", "current"), "glass")
+                            self.assertEqual(config_bytes(), baseline)
+
+                        call("style", "set", "glass")
+                        wait_until(lambda: current_style_file() == "glass")
+                        # Allow existing default config initialization to settle.
+                        time.sleep(0.25)
+                        baseline = config_bytes()
+                        assert_settings_route(": theme studio", "studio")
+                        stage_material_and_palette()
+                        keys("-s", "150", "-k", "End", "-k", "Left", "-k", "Return", "-s", "100")
+                        wait_until(lambda: call("style", "effective") == "glass")
+                        state(False, True)
+                        self.assertEqual(config_bytes(), baseline)
+
+                        call("controlcenter", "open", "studio")
+                        stage_material_and_palette()
+                        keys("-s", "150", "-k", "Escape", "-s", "100")
+                        wait_until(lambda: call("style", "effective") == "glass")
+                        state(False, True)
+                        self.assertEqual(config_bytes(), baseline)
+
+                        call("controlcenter", "open", "studio")
+                        stage_material_and_palette()
+                        call("controlcenter", "open", "fonts")
+                        wait_until(lambda: call("style", "effective") == "glass")
+                        self.assertEqual(config_bytes(), baseline)
+
+                        call("controlcenter", "open", "studio")
+                        stage_material_and_palette()
+                        call("controlcenter", "toggle")
+                        state(False, False)
+                        self.assertEqual(call("style", "effective"), "glass")
+                        self.assertEqual(config_bytes(), baseline)
+
+                        call("controlcenter", "open", "studio")
+                        stage_material_and_palette()
+                        keys("-s", "150", "-k", "End", "-k", "Return", "-s", "100")
+                        wait_until(lambda: current_style_file() == "material")
+                        wait_until(lambda: config_bytes()["color-presets.json"] != baseline["color-presets.json"])
+                        self.assertEqual(call("style", "current"), "material")
+                        self.assertEqual(call("style", "effective"), "material")
+                        self.assertEqual(json.loads(config_paths["color-presets.json"].read_text())["active"],
+                                         "kanagawa")
+                        colors = json.loads(config_paths["matugen-colors.json"].read_text())
+                        self.assertEqual(colors["bg"].lower(), "#1f1f28")
+                        call("controlcenter", "toggle")
+                        state(False, False)
+                        self.assertEqual(call("style", "effective"), "material")
                 except Exception:
                     log.seek(0)
                     print(log.read()[-4000:])

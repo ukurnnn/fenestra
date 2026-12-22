@@ -19,11 +19,11 @@ The launcher and Control Center share exclusive keyboard focus. Opening one clos
 
 | Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()`, `isOpen()`, `current()` (selected page id), `open(page)`, `search(query)` where page is a Control Center page id (`network`, `bluetooth`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
+| `controlcenter` | `toggle()`, `isOpen()`, `current()` (selected page id), `open(page)`, `search(query)` where page is a Control Center page id (`network`, `bluetooth`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `studio`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
 | `launcher` | `toggle()`, `isOpen()` | `qs ipc call launcher toggle` |
 | `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
-| `style` | `set(glass\|classic\|material)`, `cycle()`, `current()` | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
+| `style` | `set(glass\|classic\|material)`, `cycle()`, `current()` (committed style), `effective()` (displayed style, including a Theme Studio preview) | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
 | `screenshot` | `captureArea()`, `captureScreen()`, `captureWindow()`, `recordStart()`, `recordStop()`, `recordToggle()`, `status()`, `setDirectory(path)`, `setRecordingDirectory(path)` | `qs ipc call screenshot captureArea`<br>`qs ipc call screenshot recordToggle`<br>`qs ipc call screenshot status` |
 | `lock` | `lock()` | `qs ipc call lock lock` |
 | `clipboard` | `toggle()` | `qs ipc call clipboard toggle` |
