@@ -82,7 +82,8 @@ ShellRoot {
                 })
             } else if (step === 2) {
                 if (launcher.visible || center.currentPage !== "colors" || !center.activeLoader.item) return
-                if (center.sections.length !== 10 || center.sectionTabs.length !== 2) return
+                if (center.sections.length !== 11 || center.sectionTabs.map(tab => tab.id).join(",") !== "colors,fonts,studio")
+                    return fail("studio navigation")
                 if (!center.expanded.colors || center.expanded.power) return
                 center.setExpanded("colors", false)
                 if (center.expanded.colors || center.currentPage !== "colors") return
@@ -157,7 +158,7 @@ ShellRoot {
                 Theme.setGlassOpacity(0.83)
             } else if (step === 10) {
                 if (Theme.glassOpacity !== 0.83) return fail("slider")
-                FontConfig.scale = FontConfig.maxScale
+                FontConfig.setScaleDuringDrag(FontConfig.maxScale)
                 center.openSearch("а")
                 center.searchCursor = center.searchResults.length - 1
             } else if (step === 12) {

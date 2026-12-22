@@ -11,6 +11,9 @@
 
 # Local runtime/generated state (legacy repo-root paths; runtime now uses XDG dirs)
 usage.json
+language.json
+shell/profiles/
+__pycache__/
 matugen-colors.json
 bar-config.json
 color-presets.json

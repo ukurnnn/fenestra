@@ -217,8 +217,7 @@ ShellRoot {
                 let visibleIds = []
                 for (let s = 0; s < sections.length; s++) {
                     let sec = sections[s]
-                    let dorder = (BarConfig.visibleOrder(sec) || []).slice()
-                    if (sec === "right") dorder.reverse()
+                    const dorder = BarConfig.visualOrder(sec)
                     for (let k = 0; k < dorder.length; k++) {
                         let did = dorder[k]
                         let ditem = moduleItems[did]
@@ -245,26 +244,19 @@ ShellRoot {
             // Остальные стили: модули снова на панели, острова не в Row.
             for (let r = 0; r < itemIds.length; r++) {
                 let rit = moduleItems[itemIds[r]]
-                if (rit && rit.parent !== mainPanel.contentItem)
-                    rit.parent = mainPanel.contentItem
+                if (!rit) continue
+                resetItemAnchors(rit)
+                rit.parent = mainPanel.contentItem
+                rit.visible = false
             }
 
             function applySection(section, side) {
-                var order = BarConfig.visibleOrder(section) || []
-                var allIds = (BarConfig.defaultModuleOrder[section] || []).slice()
-                for (let h = 0; h < allIds.length; h++) {
-                    let hid = allIds[h]
-                    if (moduleItems[hid]) {
-                        resetItemAnchors(moduleItems[hid])
-                        moduleItems[hid].visible = false
-                    }
-                }
+                const order = BarConfig.visibleOrder(section)
                 var prev = null
                 for (let i = 0; i < order.length; i++) {
                     let id = order[i]
                     let item = moduleItems[id]
                     if (!item) continue
-                    resetItemAnchors(item)
                     item.visible = true
                     item.anchors.top = mainPanel.contentItem.top
                     item.anchors.topMargin = topMargin
@@ -285,11 +277,19 @@ ShellRoot {
                             item.anchors.rightMargin = gap
                         }
                     } else if (side === "center") {
-                        item.anchors.horizontalCenter = mainPanel.contentItem.horizontalCenter
+                        if (prev) {
+                            item.anchors.left = prev.right
+                            item.anchors.leftMargin = gap
+                        } else {
+                            item.x = Qt.binding(() => {
+                                const total = order.reduce((sum, key) => sum + moduleItems[key].width, 0)
+                                return Math.round((mainPanel.width - total - gap * (order.length - 1)) / 2)
+                            })
+                        }
                     }
                     if (prev && style === "islands") {
-                        const left = side === "left" ? prev : item
-                        const right = side === "left" ? item : prev
+                        const left = side === "right" ? item : prev
+                        const right = side === "right" ? prev : item
                         left.rightIsland = right
                         right.leftIsland = left
                     }

@@ -38,6 +38,17 @@ class DynamicIslandIpcTests(unittest.TestCase):
             UpdatesService.count = updates
             NotificationService.manualDnd = dnd
         }
+        function moveModules(): void {
+            BarConfig.style = "islands"
+            BarConfig.hiddenModules = []
+            BarConfig.moveModuleToSection("volume", "left")
+            BarConfig.moveModuleToSection("layout", "center")
+        }
+        function layoutMatches(): bool {
+            return volIsland.visible && layoutIsland.visible && centerIsland.visible
+                && layoutIsland.x >= centerIsland.x + centerIsland.width
+                && BarConfig.visualOrder("right")[0] === "power"
+        }
         function timerFinished(): bool {
             return NotificationService.history.some(item => item.appName === I18n.t("Таймер", "Timer"))
         }
@@ -91,6 +102,8 @@ class DynamicIslandIpcTests(unittest.TestCase):
                     wait_for(lambda: call("controlcenter", "isOpen", check=False), "false")
                     # Give config guards and the initial package check time to settle.
                     time.sleep(0.5)
+                    call("testisland", "moveModules")
+                    wait_for(lambda: call("testisland", "layoutMatches"), "true")
                     for style in ("glass", "material", "classic"):
                         with self.subTest(style=style):
                             self.assertEqual(call("style", "set", style), style)

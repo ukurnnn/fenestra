@@ -87,6 +87,11 @@ Item {
         return out
     }
 
+    function visualOrder(section) {
+        const items = visibleOrder(section)
+        return section === "right" ? items.reverse() : items
+    }
+
     function setModuleHidden(id, hidden) {
         var h = (root.hiddenModules || []).slice()
         var idx = h.indexOf(id)

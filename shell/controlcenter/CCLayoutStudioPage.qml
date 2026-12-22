@@ -84,8 +84,7 @@ Flickable {
                             width: Math.max(0, parent.width - 6)
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
-                            text: BarConfig.moduleOrder[group.modelData.id]
-                                .filter(id => !BarConfig.hiddenModules.includes(id))
+                            text: BarConfig.visualOrder(group.modelData.id)
                                 .map(id => BarConfig.moduleMeta[id].icon).join("  ") || "·"
                             color: studio.cc.labelInk
                             font.family: FontConfig.family
