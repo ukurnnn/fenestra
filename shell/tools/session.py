@@ -39,7 +39,9 @@ def plan(saved, current):
     by_id = {w["id"]: w for w in current["windows"]}
     by_app = {w["app"]: w for w in current["windows"]}
     spaces = {s["id"] for s in current["spaces"]}
-    named = {s["name"]: s["id"] for s in current["spaces"] if s["name"]}
+    # Duplicate names are not a safe cross-instance destination.
+    name_counts = Counter(s["name"] for s in current["spaces"] if s["name"])
+    named = {s["name"]: s["id"] for s in current["spaces"] if name_counts[s["name"]] == 1}
     for old in saved["windows"]:
         app = old["app"]
         if same:
