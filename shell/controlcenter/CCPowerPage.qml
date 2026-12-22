@@ -248,7 +248,8 @@ Flickable {
                                                 text: UpdatesService.checking ? I18n.t("Идёт проверка…", "Checking…")
                                                     : UpdatesService.errorText ? I18n.t("Проверка недоступна", "Check unavailable")
                                                     : !UpdatesService.lastCheck ? I18n.t("Ещё не проверялось", "Not checked yet")
-                                                    : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count
+                                                    : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count + (UpdatesService.source === "pacman" ? I18n.t(" (локальная база)", " (local database)") : "")
+                                                    : UpdatesService.source === "pacman" ? I18n.t("В локальной базе обновлений нет", "No updates in the local database")
                                                     : I18n.t("Все пакеты актуальны", "All packages are up to date")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family

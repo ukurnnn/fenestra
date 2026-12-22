@@ -57,7 +57,7 @@ Control Center → System → Power contains two independent update pages.
 
 ### Pacman
 
-The Pacman page checks system packages with `checkupdates` when available, otherwise shows the cached local package database via `pacman -Qu`. The bar and Dynamic Island update count refers exclusively to Pacman packages. Check only reads the update list; the update action opens a terminal for the user to confirm a full system upgrade (`sudo pacman -Syu`). Never synchronize and install individual packages using a partial upgrade. For a fresh check, install pacman-contrib as part of a full system upgrade.
+The Pacman page checks system packages with `checkupdates` when available, otherwise shows the cached local package database via `pacman -Qu`. The bar and Dynamic Island update count refers exclusively to Pacman packages. A check may synchronize a separate temporary database, never the main package database; the cached fallback is explicitly marked and may be stale. The check never installs packages; the update action opens a terminal for the user to confirm a full system upgrade (`sudo pacman -Syu`). Never synchronize and install individual packages using a partial upgrade. For a fresh check, install pacman-contrib as part of a full system upgrade.
 
 ### Fenestra
 
