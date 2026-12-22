@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Wayland
 import "dock-config.js" as DockConfigJs
@@ -39,7 +38,10 @@ PanelWindow {
     implicitWidth: 0
     implicitHeight: 0
     color: "transparent"
-    visible: DockConfig.resolvedPins.length > 0
+    screen: NiriService.focusedScreen
+    visible: DockConfig.enabled
+    signal launcherRequested()
+    readonly property bool launcherOnly: DockConfig.resolvedPins.length === 0
     exclusiveZone: 0
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -58,7 +60,32 @@ PanelWindow {
     }
 
     property bool revealed: false
-    property var runningIds: ({})
+    readonly property var runningIds: {
+        const ids = Object.create(null)
+        if (root.visible) {
+            for (const win of NiriService.windows) {
+                if (!win.app_id) continue
+                const key = DockConfig.canonicalPin(win.app_id)
+                if (!ids[key]) ids[key] = []
+                ids[key].push(win)
+            }
+        }
+        return ids
+    }
+
+    function activate(entry, newInstance) {
+        if (root.launcherOnly) {
+            root.launcherRequested()
+            return
+        }
+        const windows = root.runningIds[DockConfig.canonicalPin(entry.id)]
+        if (!newInstance && windows?.length) {
+            const next = (windows.findIndex(w => w.is_focused) + 1) % windows.length
+            Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(windows[next].id)])
+        } else {
+            entry.execute()
+        }
+    }
     property bool dragging: false
     readonly property bool hovered: stripMouse.containsMouse || dockMouse.containsMouse || dockHover.hovered
 
@@ -133,36 +160,6 @@ PanelWindow {
         onExited: Qt.callLater(root.syncHover)
     }
 
-    Process {
-        id: windowsProc
-        command: ["niri", "msg", "--json", "windows"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var ids = {}
-                try {
-                    let windows = JSON.parse(this.text || "[]")
-                    for (let i = 0; i < windows.length; i++) {
-                        let w = windows[i] || {}
-                        if (w.app_id) ids[String(w.app_id).replace(/\.desktop$/, "").toLowerCase()] = true
-                    }
-                } catch (e) {
-                    return
-                }
-                root.runningIds = ids
-            }
-        }
-    }
-
-    Timer {
-        interval: 10000
-        running: root.visible
-        repeat: true
-        onTriggered: windowsProc.running = true
-    }
-
-    Component.onCompleted: windowsProc.running = true
-
     GlassSurface {
         id: dockSurface
         x: {
@@ -214,7 +211,7 @@ PanelWindow {
 
             Repeater {
                 id: dockIcons
-                model: DockConfig.resolvedPins
+                model: root.launcherOnly ? [{id: "", icon: ""}] : DockConfig.resolvedPins
 
                 delegate: Item {
                     id: iconDelegate
@@ -236,7 +233,7 @@ PanelWindow {
                             return iconName.indexOf("file://") === 0 ? iconName : ("file://" + iconName)
                         return Quickshell.iconPath(iconName, "application-x-executable")
                     }
-                    property string normalizedId: String(entry.id || "").replace(/\.desktop$/, "").toLowerCase()
+                    property string normalizedId: DockConfig.canonicalPin(entry.id)
 
                     width: root.iconCellSize
                     height: root.iconCellSize
@@ -270,9 +267,24 @@ PanelWindow {
                             smooth: true
                         }
 
+                        Grid {
+                            anchors.centerIn: parent
+                            columns: 3
+                            spacing: Math.max(2, Math.round(root.iconCellSize / 12))
+                            Repeater {
+                                model: root.launcherOnly ? 9 : 0
+                                Rectangle {
+                                    width: Math.round(root.iconCellSize / 7)
+                                    height: width
+                                    radius: width / 2
+                                    color: Theme.fg
+                                }
+                            }
+                        }
+
                         Text {
                             anchors.centerIn: parent
-                            visible: iconDelegate.iconSource === "" || dockIcon.status === Image.Error
+                            visible: !root.launcherOnly && (iconDelegate.iconSource === "" || dockIcon.status === Image.Error)
                             text: "󰣆"
                             color: Theme.fg
                             font.family: FontConfig.family
@@ -287,19 +299,23 @@ PanelWindow {
                         height: Math.round(root.iconCellSize * 0.11)
                         radius: width / 2
                         color: Theme.accent
-                        visible: root.runningIds[iconDelegate.normalizedId] === true
+                        visible: !!root.runningIds[iconDelegate.normalizedId]
                     }
 
                     MouseArea {
                         id: iconMouse
                         anchors.fill: parent
                         hoverEnabled: false
-                        drag.target: iconDelegate
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        drag.target: root.launcherOnly ? null : iconDelegate
                         drag.axis: root.vertical ? Drag.YAxis : Drag.XAxis
                         drag.threshold: 8
                         drag.onActiveChanged: {
                             root.dragging = drag.active
-                            if (drag.active) root.cancelHide()
+                            if (drag.active) {
+                                iconDelegate.dragged = true
+                                root.cancelHide()
+                            }
                         }
                         onPressed: iconDelegate.dragged = false
                         onPositionChanged: if (drag.active) iconDelegate.dragged = true
@@ -311,7 +327,6 @@ PanelWindow {
                             if (target > dockIcons.count - 1) target = dockIcons.count - 1
                             var sourceIndex = iconDelegate.index
                             var wasDragged = iconDelegate.dragged
-                            iconDelegate.dragged = false
                             if (wasDragged && target !== sourceIndex) {
                                 DockConfig.movePinnedApp(sourceIndex, target)
                             } else {
@@ -321,9 +336,15 @@ PanelWindow {
                             root.dragging = false
                             if (!root.hovered) root.scheduleHide()
                         }
-                        onClicked: {
-                            if (iconDelegate.dragged) return
-                            try { iconDelegate.entry.execute() } catch (e) {}
+                        onCanceled: {
+                            root.dragging = false
+                            if (root.vertical) iconDelegate.y = iconDelegate.index * (root.iconCellSize + root.iconGap)
+                            else iconDelegate.x = iconDelegate.index * (root.iconCellSize + root.iconGap)
+                            root.syncHover()
+                        }
+                        onClicked: mouse => {
+                            if (!iconDelegate.dragged)
+                                root.activate(iconDelegate.entry, mouse.button === Qt.MiddleButton)
                         }
                     }
                 }

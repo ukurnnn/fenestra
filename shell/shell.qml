@@ -1017,7 +1017,10 @@ ShellRoot {
         onTriggered: overviewLoader.active = false
     }
 
-    Dock { id: dock }
+    Dock {
+        id: dock
+        onLauncherRequested: appLauncher.visible = !appLauncher.visible
+    }
 
     ClockPanel { id: clockPanel }
     StatsPanel { id: statsPanel }
@@ -1039,6 +1042,7 @@ ShellRoot {
 
     NotificationPopup {
         id: notificationPopup
+        screen: NiriService.focusedScreen
     }
 
     ClipboardMenu {
@@ -1048,6 +1052,7 @@ ShellRoot {
 
     ThemeMenu {
         id: themeMenu
+        screen: NiriService.focusedScreen
     }
 
     PlayerPopup {
@@ -1100,6 +1105,7 @@ ShellRoot {
 
     Osd {
         id: osd
+        screen: NiriService.focusedScreen
     }
 
     Connections {

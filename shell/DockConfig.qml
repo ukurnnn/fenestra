@@ -78,6 +78,7 @@ Scope {
 
     FileView {
         id: cfgFile
+        atomicWrites: true
         path: root.configPath
         preload: true
         watchChanges: true
@@ -106,28 +107,14 @@ Scope {
         onLoaded: { root.applyConfigText(defaultCfgFile.text(), true) }
     }
 
-    Process {
-        id: saveProc
-        command: ["bash", "-c", "true"]
-        running: false
-    }
-
     function save() {
-        try {
-            let obj = {
-                configVersion: root.configVersion,
-                enabled: root.enabled === true,
-                iconSize: root.iconSize,
-                position: root.position,
-                pinnedApps: (root.pinnedApps || []).slice()
-            }
-            let json = JSON.stringify(obj).replace(/'/g, "'\\''")
-            let dir = root.configDir.replace(/'/g, "'\\''")
-            let path = root.configPath.replace(/'/g, "'\\''")
-            saveProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + json + "' > '" + path + "'"]
-            saveProc.running = true
-        } catch (e) {
-        }
+        cfgFile.setText(JSON.stringify({
+            configVersion: root.configVersion,
+            enabled: root.enabled,
+            iconSize: root.iconSize,
+            position: root.position,
+            pinnedApps: root.pinnedApps
+        }, null, 2) + "\n")
     }
 
     function refreshApps() {
@@ -201,7 +188,10 @@ Scope {
             if (existing === key) { found = true; continue }
             if (existing !== "" && pins.indexOf(existing) === -1) pins.push(existing)
         }
-        if (!found) pins.push(key)
+        if (!found) {
+            pins.push(key)
+            root.enabled = true
+        }
         root.pinnedApps = pins
         save()
     }

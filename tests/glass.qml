@@ -205,7 +205,9 @@ ShellRoot {
                     if (page.id === "dock") {
                         center.contentFocusIndex = 0
                         nav.move("down")
-                        if (center.contentFocusIndex !== 1 || !nav.itemAt(1).keyboardFocused)
+                        if (center.contentFocusIndex !== 1) return fail("dock size focus")
+                        nav.move("down")
+                        if (center.contentFocusIndex !== 2 || !nav.itemAt(2).keyboardFocused)
                             return fail("dock position focus")
                     }
                 }

@@ -91,6 +91,10 @@ Switch in **Control Center → Theme → Colors**, or run `qs ipc call style set
 - **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs), lock screen (`WlSessionLock` + PAM), screenshots and screen recording
 - **🌐 System**: Wi-Fi via NetworkManager, Bluetooth, brightness, power profiles, package updates, calendar, weather (wttr.in, no API key), config guard for broken JSON
 
+### Dock controls
+
+Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge on the focused monitor. At the top, use the strip just below the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching Niri windows. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
+
 ## 📦 Install
 
 ```bash

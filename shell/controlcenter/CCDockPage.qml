@@ -11,7 +11,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: dockPage
-        groups: [[sizeCard], positionGrid, appGrid]
+        groups: [[dockSwitch], [sizeCard], positionGrid, appGrid]
     }
     readonly property var appRows: DockConfig.availableApps || []
 
@@ -26,12 +26,14 @@ Flickable {
         width: parent.width
         spacing: 14
 
-        Text {
-            text: I18n.t("Док", "Dock")
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((14) * FontConfig.scale)
-            font.bold: true
+        CCSwitch {
+            id: dockSwitch
+            width: parent.width
+            text: I18n.t("Показывать док у края экрана", "Show dock at screen edge")
+            checked: DockConfig.enabled
+            keyboardFocused: dockPage.cc?.navZone === "content" && dockPage.cc.contentFocusIndex === 0
+            onToggled: DockConfig.setEnabled(checked)
+            function activate() { DockConfig.setEnabled(!DockConfig.enabled) }
         }
 
         Text {
@@ -52,7 +54,7 @@ Flickable {
             height: 52
             radius: 14
             color: Theme.chipFill
-            border.color: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 0 ? Theme.accent2 : Theme.chipFillHover
+            border.color: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 1 ? Theme.accent2 : Theme.chipFillHover
             border.width: 1
 
             Row {
@@ -139,7 +141,7 @@ Flickable {
                     active: DockConfig.position === modelData.id
                     keyboardFocused: dockPage.cc && dockPage.cc.navZone === "content"
                                      && dockPage.cc.currentPage === "dock"
-                                     && dockPage.cc.contentFocusIndex === 1 + index
+                                     && dockPage.cc.contentFocusIndex === 2 + index
                     icon: modelData.icon
                     iconPixelSize: 24
                     text: modelData.label
@@ -187,14 +189,14 @@ Flickable {
                         const target = DockConfig.canonicalPin(modelData.id)
                         DockConfig.togglePin(modelData.id)
                         const next = dockPage.appRows.findIndex(app => DockConfig.canonicalPin(app.id) === target)
-                        if (next >= 0) dockPage.cc.contentFocusIndex = 1 + positionGrid.count + next
+                        if (next >= 0) dockPage.cc.contentFocusIndex = 2 + positionGrid.count + next
                     }
                     required property var modelData
                     required property int index
                     property bool pinned: DockConfig.isPinned(modelData.id)
                     property bool kbdFocused: dockPage.cc && dockPage.cc.navZone === "content"
                                              && dockPage.cc.currentPage === "dock"
-                                             && dockPage.cc.contentFocusIndex === 1 + positionGrid.count + index
+                                             && dockPage.cc.contentFocusIndex === 2 + positionGrid.count + index
                     property string iconName: String(modelData.icon || "")
                     property string iconSource: {
                         if (iconName === "") return ""
@@ -336,9 +338,9 @@ Flickable {
         }
 
         Text {
-            text: DockConfig.pinnedApps.length === 0
-                  ? I18n.t("Закрепите хотя бы одно приложение", "Pin at least one app")
-                  : I18n.t("Док скрыт: ни один закреплённый ID не соответствует видимому установленному приложению", "Dock hidden. No pinned apps are available.")
+            width: parent.width
+            text: I18n.t("Без доступных закреплённых приложений док показывает кнопку запуска программ.",
+                         "When no pinned apps are available, the dock shows the launcher button.")
             visible: DockConfig.resolvedPins.length === 0
             color: Theme.yellow
             font.family: FontConfig.family
