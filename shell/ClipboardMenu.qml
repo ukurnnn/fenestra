@@ -117,7 +117,9 @@ PopupPanel {
         }
     }
 
-    onVisibleChanged: {
+    onClosingChanged: if (!closing && visible) resetSession()
+    onVisibleChanged: resetSession()
+    function resetSession() {
         pending = ""
         hiddenId = ""
         resetPreview()
@@ -343,13 +345,13 @@ PopupPanel {
                         id: itemsGrid
                         anchors.top: parent.top
                         width: parent.width
-                        readonly property int tileW: 178
-                        readonly property int tileH: 82
+                        readonly property int tileW: Math.max(1, Math.min(width, Math.round(178 * Theme.popupWidthScale)))
+                        readonly property int tileH: Math.round(82 * Theme.popupWidthScale)
                         readonly property int gap: 10
                         readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
                         readonly property int tileRows: Math.ceil(rep.count / cols)
                         columns: cols
-                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                        columnSpacing: gap
                         rowSpacing: gap
 
                         Repeater {
@@ -362,9 +364,9 @@ PopupPanel {
                                 required property int index
 
                                 Layout.alignment: Qt.AlignHCenter
-                                width: 178
-                                height: 82
-                                radius: 14
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: itemsGrid.tileH
+                                radius: Theme.tileRadius
                                 color: Theme.emphasis(false, false, hoverArea.containsMouse)
                                 border.color: root.selected === index ? Theme.accent : Theme.glassBorder
                                 border.width: 1
@@ -397,7 +399,8 @@ PopupPanel {
                                 Text {
                                     id: deleteGlyph
                                     z: 2
-                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: Math.round(36 * Theme.popupWidthScale)
                                     anchors.top: parent.top
                                     anchors.topMargin: 6
                                     text: "󰆴"
@@ -420,8 +423,8 @@ PopupPanel {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.top: deleteGlyph.bottom
                                     anchors.topMargin: 4
-                                    width: 158
-                                    height: 38
+                                    width: Math.max(1, parent.width - 20)
+                                    height: Math.round(38 * Theme.popupWidthScale)
                                     horizontalAlignment: Text.AlignHCenter
                                     textFormat: Text.PlainText
                                     text: {
