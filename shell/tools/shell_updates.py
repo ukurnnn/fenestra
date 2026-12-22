@@ -19,6 +19,8 @@ API = "https://api.github.com/repos/ukurnnn/fenestra"
 LIMIT = 8
 MAX_BYTES = 4 * 1024 * 1024
 REVISION = re.compile(r"[0-9a-f]{40}")
+RELEASE_TAG = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
+RELEASE_BASE = "release-version.json"
 
 
 def git(shell, *args):
@@ -161,6 +163,59 @@ def check(shell, get=fetch):
         return dict(result, status="error", error=code)
 
 
+def valid_release(tag, sha):
+    return (isinstance(tag, str) and len(tag) <= 32 and RELEASE_TAG.fullmatch(tag)
+            and isinstance(sha, str) and REVISION.fullmatch(sha))
+
+
+def bundled_release(shell):
+    # A shipped base version is useful offline and for builds after a release.
+    # It is not proof that the currently installed revision is the tag.
+    try:
+        with (shell / RELEASE_BASE).open("rb") as fp:
+            data = json.loads(fp.read(1024))
+        tag, sha = data.get("tag"), data.get("revision")
+        if valid_release(tag, sha):
+            return tag, sha
+    except (OSError, UnicodeError, ValueError, AttributeError):
+        pass
+    return "", ""
+
+
+def release_labels(result, shell, get=fetch):
+    base_tag, base_sha = bundled_release(shell)
+    tag, release_sha = base_tag, base_sha
+    checked = False
+    if result["remote"] and result["status"] != "error":
+        try:
+            latest = get("/releases/latest")
+            candidate = latest.get("tag_name") if isinstance(latest, dict) else None
+            if (not isinstance(candidate, str) or len(candidate) > 32
+                    or not RELEASE_TAG.fullmatch(candidate) or latest.get("draft") is not False
+                    or latest.get("prerelease") is not False):
+                raise CheckError("response")
+            # target_commitish can be a moving branch. Resolve the real tag to
+            # its commit, including annotated tags, before claiming equality.
+            tagged = commit(get("/commits/" + candidate))
+            tag, release_sha = candidate, tagged["sha"]
+            checked = True
+        except CheckError:
+            pass  # release metadata must never block the revision update check
+    def exact(sha):
+        if sha and sha == release_sha:
+            return tag
+        if sha and sha == base_sha:
+            return base_tag
+        return ""
+    return dict(result, release_tag=tag, release_checked=checked,
+                installed_release=exact(result["installed"]), installed_base=base_tag,
+                remote_release=exact(result["remote"]))
+
+
+def check_with_release(shell, get=fetch):
+    return release_labels(check(shell, get), shell, get)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stamp-copy", type=Path, metavar="DEST",
@@ -175,7 +230,7 @@ def main():
     signal.signal(signal.SIGALRM, deadline)
     signal.alarm(27)
     try:
-        print(json.dumps(check(SHELL)))
+        print(json.dumps(check_with_release(SHELL)))
     finally:
         signal.alarm(0)
 

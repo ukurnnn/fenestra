@@ -82,6 +82,48 @@ class UpdateChecks(unittest.TestCase):
                 self.assertEqual((result["status"], result["error"], result["installed"]), ("error", code, A))
 
 
+class ReleaseLabels(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.shell = Path(tmp.name)
+        (self.shell / updates.RELEASE_BASE).write_text('{"tag":"v0.2.0","revision":"' + A + '"}')
+        self.result = {"installed": A, "remote": B, "status":"behind", "count":1, "dirty":False}
+        self.calls = []
+
+    def get(self, path):
+        self.calls.append(path)
+        if path == "/releases/latest":
+            return {"tag_name":"v0.3.0", "target_commitish":"master", "draft":False, "prerelease":False}
+        self.assertEqual(path, "/commits/v0.3.0")
+        return row(B)
+
+    def test_exact_tag_is_resolved_and_revision_state_unchanged(self):
+        result = updates.release_labels(self.result, self.shell, self.get)
+        self.assertEqual(result["installed_release"], "v0.2.0")
+        self.assertEqual(result["remote_release"], "v0.3.0")
+        self.assertTrue(result["release_checked"])
+        self.assertEqual(self.calls, ["/releases/latest", "/commits/v0.3.0"])
+        self.assertEqual({k:result[k] for k in self.result}, self.result)
+
+    def test_unreleased_build_uses_base_without_claiming_exact_release(self):
+        result = updates.release_labels(dict(self.result, installed="c"*40, remote="d"*40), self.shell, self.get)
+        self.assertEqual((result["installed_release"], result["remote_release"], result["installed_base"]), ("", "", "v0.2.0"))
+
+    def test_release_failure_does_not_block_updates(self):
+        def fail(_): raise updates.CheckError("network")
+        result = updates.release_labels(self.result, self.shell, fail)
+        self.assertEqual((result["status"], result["release_tag"], result["release_checked"], result["installed_release"]),
+                         ("behind", "v0.2.0", False, "v0.2.0"))
+        result = updates.release_labels(dict(self.result, status="error", remote=""), self.shell, self.get)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(result["release_tag"], "v0.2.0")
+
+    def test_malformed_remote_tag_is_not_used_to_form_url(self):
+        result = updates.release_labels(self.result, self.shell, lambda path: {"tag_name":"../../fake", "draft":False, "prerelease":False})
+        self.assertEqual((result["release_tag"], result["release_checked"], result["status"]), ("v0.2.0", False, "behind"))
+
+
 @unittest.skipUnless(shutil.which("git"), "requires git")
 class InstallationIdentity(unittest.TestCase):
     def setUp(self):

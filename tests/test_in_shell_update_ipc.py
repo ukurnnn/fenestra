@@ -123,7 +123,14 @@ UI_HOOK = '''
         target: "updateqa"
         function state(): string {
             const p = controlCenter.activePage
-            return JSON.stringify({page:controlCenter.currentPage, pending:p?.pendingAction ?? "",
+            function find(item, name) {
+                if (!item) return null
+                if (item.objectName === name) return item
+                for (const child of item.children ?? []) { const match = find(child, name); if (match) return match }
+                return null
+            }
+            return JSON.stringify({header:find(p, "releaseHeader")?.text ?? "", summary:find(p, "releaseRevisionSummary")?.text ?? "",
+                page:controlCenter.currentPage, pending:p?.pendingAction ?? "",
                 canUpdate:ShellUpdatesService.canInstall, canRollback:ShellUpdatesService.canRollback,
                 phase:ShellUpdatesService.updateInfo.phase ?? "", updating:ShellUpdatesService.updating})
         }
@@ -148,7 +155,7 @@ class UpdateUiTests(unittest.TestCase):
         shell.env.pop("FENESTRA_NO_SHELL_UPDATE_CHECK", None)
         old, new = "a" * 40, "b" * 40
         (target / "tools/shell_updates.py").write_text(
-            "import json\nprint(json.dumps(" + repr({"status":"behind","installed":old,"remote":new,"count":1,"commits":[],"dirty":False}) + "))\n")
+            "import json\nprint(json.dumps(" + repr({"status":"behind","installed":old,"remote":new,"count":1,"commits":[],"dirty":False,"release_tag":"v0.3.0","release_checked":True,"installed_release":"v0.2.0","installed_base":"v0.2.0","remote_release":"v0.3.0"}) + "))\n")
         (target / "tools/in_shell_update.py").write_text('''import json, sys, os
 from pathlib import Path
 trace = Path(os.environ['HOME']) / 'actions.json'
@@ -167,6 +174,10 @@ else:
         with shell.shell_session():
             shell.call("open", "shellupdates", target="controlcenter")
             display.until(state, lambda s: s.get("canUpdate"), "updater available")
+            self.assertIn("v0.2.0", state()["header"])
+            self.assertNotIn("master", state()["header"])
+            self.assertIn("v0.3.0", state()["summary"])
+            self.assertIn(new[:9], state()["summary"])
             self.assertEqual(call("click", "2"), "true")
             self.assertEqual(state()["pending"], "update")
             self.assertFalse(trace.exists())

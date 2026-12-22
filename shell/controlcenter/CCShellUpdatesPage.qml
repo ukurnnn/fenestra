@@ -54,7 +54,8 @@ Flickable {
         bottomPadding: 16
 
         Label {
-            text: "Fenestra · ukurnnn/fenestra · master"
+            objectName: "releaseHeader"
+            text: "Fenestra · ukurnnn/fenestra · " + (ShellUpdatesService.installedVersion || I18n.t("версия неизвестна", "version unknown"))
             font.bold: true
         }
 
@@ -81,9 +82,18 @@ Flickable {
                     color: shellPage.cc?.detailInk ?? Theme.fgMuted
                 }
                 Label {
+                    objectName: "releaseRevisionSummary"
                     text: I18n.t("Установлено: ", "Installed: ") + (ShellUpdatesService.installed.slice(0, 9) || "—")
                           + (ShellUpdatesService.dirty ? I18n.t(" (локальные изменения)", " (local changes)") : "")
-                          + "  ·  master: " + (ShellUpdatesService.remote.slice(0, 9) || "—")
+                          + I18n.t("  ·  Доступно: ", "  ·  Available: ")
+                          + (ShellUpdatesService.availableVersion ? ShellUpdatesService.availableVersion + " · " : "")
+                          + (ShellUpdatesService.remote.slice(0, 9) || "—")
+                }
+                Label {
+                    visible: !!ShellUpdatesService.latestRelease
+                    text: I18n.t("Последний релиз: ", "Latest release: ") + ShellUpdatesService.latestRelease
+                          + (!ShellUpdatesService.releaseChecked ? I18n.t(" (из сборки)", " (bundled)") : "")
+                    color: shellPage.cc?.detailInk ?? Theme.fgMuted
                 }
                 Label {
                     visible: ShellUpdatesService.status === "unknown"
@@ -150,7 +160,7 @@ Flickable {
         Label {
             visible: !!shellPage.pendingAction
             text: shellPage.pendingAction === "update"
-                ? I18n.t("Установить master ", "Install master ") + shellPage.requestedRevision.slice(0, 9)
+                ? I18n.t("Установить ", "Install ") + (ShellUpdatesService.availableVersion ? ShellUpdatesService.availableVersion + " · " : "") + shellPage.requestedRevision.slice(0, 9)
                     + I18n.t("? Настройки сохранятся, оболочка перезапустится. Если запуск не удастся, вернётся предыдущая версия.", "? Settings are preserved and the shell restarts. A failed launch restores the previous version.")
                 : I18n.t("Вернуть предыдущую копию? Настройки из резервной копии будут восстановлены, текущие останутся в сохранённой копии.", "Restore the previous copy? Previous settings return; current ones remain in the exchanged backup.")
             font.bold: true

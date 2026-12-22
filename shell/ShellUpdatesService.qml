@@ -68,6 +68,11 @@ QtObject {
     readonly property string status: disabled ? "disabled" : errorCode ? "error" : snapshot.status || "idle"
     readonly property string installed: snapshot.installed || ""
     readonly property string remote: snapshot.remote || ""
+    readonly property string latestRelease: snapshot.release_tag || ""
+    readonly property bool releaseChecked: snapshot.release_checked === true
+    readonly property string installedVersion: snapshot.installed_release
+        || (snapshot.installed_base ? snapshot.installed_base + " · " + I18n.t("сборка", "build") : "")
+    readonly property string availableVersion: snapshot.remote_release || (remote ? I18n.t("сборка", "build") : "")
     readonly property bool dirty: snapshot.dirty === true
     readonly property int count: snapshot.count || 0
     readonly property bool hasUpdates: status === "behind" && count > 0
@@ -86,10 +91,10 @@ QtObject {
     readonly property string statusText: {
         if (checking) return I18n.t("Проверка GitHub…", "Checking GitHub…")
         switch (status) {
-        case "behind": return I18n.t("Новые коммиты в master: ", "New commits on master: ") + count
-        case "current": return dirty ? I18n.t("Ревизия master с локальными изменениями", "Master revision with local changes")
-                                     : I18n.t("Установлена текущая ревизия master", "Installed revision matches master")
-        case "ahead": return I18n.t("Установленная версия опережает master", "Installed revision is ahead of master")
+        case "behind": return I18n.t("Доступно новых коммитов: ", "New commits available: ") + count
+        case "current": return dirty ? I18n.t("Актуальная ревизия с локальными изменениями", "Current revision with local changes")
+                                     : I18n.t("Установлена актуальная ревизия", "Installed revision is current")
+        case "ahead": return I18n.t("Установленная сборка новее доступной", "Installed build is ahead of the available revision")
         case "diverged": return I18n.t("Истории установленной версии и master разошлись", "Installed revision and master have diverged")
         case "unknown": return I18n.t("Ревизия установленной копии неизвестна", "Installed revision is unknown")
         case "unrelated": return I18n.t("GitHub не может сопоставить эту ревизию с master", "GitHub could not compare this revision with master")
