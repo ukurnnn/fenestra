@@ -156,7 +156,7 @@ PanelWindow {
         { page: "updates", label: I18n.t("Обновления Pacman", "Pacman updates"), kw: "система updates пакеты pacman обновить" },
         { page: "updates", label: I18n.t("Проверить пакеты", "Check packages"), kw: "checkupdates проверка список пакетов" },
         { page: "updates", label: I18n.t("Обновить систему", "Update system"), kw: "upgrade pacman -Syu установка" },
-        { page: "shellupdates", label: I18n.t("Обновления Fenestra", "Fenestra updates"), kw: "shell update version git github master release changelog оболочка обновление фенестра версия журнал изменений" },
+        { page: "shellupdates", label: I18n.t("Обновления Fenestra", "Fenestra updates"), kw: "shell updates fenestra updates version git github master release changelog оболочка обновления оболочки обновление фенестра обновления фенестры версия журнал изменений" },
         { page: "power", label: I18n.t("Профиль питания", "Power profile"), kw: "система system power profile производительность эконом" },
         { page: "power", label: I18n.t("Блокировка", "Lock screen"), kw: "lock экран заблокировать" },
         { page: "power", label: I18n.t("Выход и перезагрузка", "Sign out and restart"), kw: "logout reboot shutdown выключить" },
