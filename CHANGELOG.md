@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Read sysfs backlight status directly rather than spawning a shell and `cat` every polling interval, preserving the existing refresh rate and write ordering.
+- Stop CAVA animation scheduling when the waveform has settled or decayed to silence; continue the normal animation on changing input and recolor settled bars on theme changes.
+- Run a one-shot MPRIS metadata grace period instead of a repeating paused-player heartbeat.
+
+### Fixed
+- Preserve track labels across short metadata gaps without changing player selection.
+- Recover the CAVA reader after rapid pause/play or hide/show while the previous reader is still stopping; do not loop on ordinary failure.
+- Cancel uncommitted widget drag/resize gestures when their output, dimensions or effective fractional window scale changes; keep saved placement intact.
+- Close bar popups and release their keyboard grab when the invoking output disappears, rather than moving to another monitor.
+
+### Verification
+- [AMD Polaris hardware comparison](docs/benchmarks/efficiency-polaris-2026-12-23.md) records warm and first-open timings plus idle CPU/RSS/PSS, with raw samples and reproducible isolated harness. Results are one hardware comparison, not a universal performance claim.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

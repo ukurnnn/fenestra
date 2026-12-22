@@ -19,37 +19,71 @@ Item {
     readonly property bool toolAvailable: Dependencies.available("cava")
     visible: active && toolAvailable
 
-    onActiveChanged: {
-        if (active && toolAvailable) {
-            writeCfg.running = true   // перезапишет конфиг и запустит cava по выходу
-        } else {
-            cavaProc.running = false
-        }
-    }
+    readonly property bool requested: active && toolAvailable
+    property bool animating: false
+    property bool stoppingReader: false
+    property string lastFrame: ""
 
-    // ==== СГЛАЖИВАНИЕ + ПИКИ ====
+    function resetEnvelope() {
+        animating = false
+        lastFrame = ""
+        bars = Array(barCount).fill(0)
+        smoothed = Array(barCount).fill(0)
+        peaks = Array(barCount).fill(0)
+        repaintIfShown()
+    }
+    function repaintIfShown() {
+        if (requested && visible && canvas.available) canvas.requestPaint()
+    }
+    function updateReader() {
+        if (!requested) {
+            if (cavaProc.running && !stoppingReader) {
+                stoppingReader = true
+                cavaProc.running = false
+            }
+            return
+        }
+        if (!stoppingReader && !cavaProc.running && !writeCfg.running) writeCfg.running = true
+    }
+    // Moving modules between parents can toggle visibility more than once in
+    // one layout pass. Only the final visible/playing state owns the reader.
+    onRequestedChanged: Qt.callLater(updateReader)
+    Component.onCompleted: Qt.callLater(updateReader)
+
+    // Preserve the original 16 ms attack, release and peak hold during music.
+    // Once settled, stop the animation clock; a changed CAVA frame wakes it.
     Timer {
-        interval: 16   // ~60 fps
-        running: root.active && root.toolAvailable && cavaProc.running
+        interval: 16
+        running: root.requested && cavaProc.running && root.animating
         repeat: true
 
         onTriggered: {
-            var changed = false
+            let moving = false, changed = false
             for (let i = 0; i < root.barCount; i++) {
-                let target = root.bars[i] / 255
-                // быстрый подъём, плавное падение
-                let s = root.smoothed[i]
-                root.smoothed[i] = target > s ? s + (target - s) * 0.55 : s + (target - s) * 0.22
-                // пик-шапка падает медленно
-                root.peaks[i] = Math.max(root.smoothed[i], root.peaks[i] - 0.02)
-                if (Math.abs(root.smoothed[i] - s) > 0.01 || root.peaks[i] > 0.01) changed = true
+                const target = root.bars[i] / 255, previous = root.smoothed[i], oldPeak = root.peaks[i]
+                const delta = target - previous
+                // Less than 0.03 logical px at this Canvas height.
+                const next = Math.abs(delta) < 1 / 1024 ? target : previous + delta * (delta > 0 ? 0.55 : 0.22)
+                const peak = Math.max(next, oldPeak - 0.02)
+                root.smoothed[i] = next
+                root.peaks[i] = peak
+                changed = changed || next !== previous || peak !== oldPeak
+                moving = moving || next !== target || peak > next
             }
             if (changed) canvas.requestPaint()
+            root.animating = moving
         }
     }
 
-    // Отдельный таймер «шума» не нужен: сглаживание выше само просит
-    // перерисовку, пока значения меняются, и молчит в тишине.
+    // A held tone no longer gives the Canvas incidental repaints. Recolor
+    // right away on a theme change without waking the audio animation.
+    Connections {
+        target: Theme
+        function onAccentChanged() { root.repaintIfShown() }
+        function onMauveChanged() { root.repaintIfShown() }
+        function onRedChanged() { root.repaintIfShown() }
+        function onFgChanged() { root.repaintIfShown() }
+    }
 
     Process {
         id: writeCfg
@@ -74,8 +108,8 @@ Item {
             "channels = mono\n" +
             "CFG"
         ]
-        running: root.toolAvailable
-        onExited: if (root.active && root.toolAvailable) cavaProc.running = true
+        running: false
+        onExited: (code, status) => { if (code === 0 && root.requested) cavaProc.running = true }
     }
 
     Process {
@@ -83,15 +117,31 @@ Item {
         command: ["cava", "-p", "/tmp/qs-cava/cava.ini"]
         running: false
 
+        onExited: {
+            const stoppedByUs = root.stoppingReader
+            root.stoppingReader = false
+            root.resetEnvelope()
+            // SIGTERM is asynchronous. A play/show request may already have
+            // arrived while the outgoing process still reported running.
+            // Never retry an ordinary process failure.
+            if (stoppedByUs && root.requested) Qt.callLater(root.updateReader)
+        }
         stdout: SplitParser {
             onRead: line => {
-                var parts = line.replace(/\n$/, "").split(";")
-                if (parts.length >= root.barCount) {
-                    let newBars = []
-                    for (let i = 0; i < root.barCount; i++) {
-                        newBars.push(Math.min(parseInt(parts[i]) || 0, 255))
-                    }
-                    root.bars = newBars
+                if (!root.requested || line === root.lastFrame) return
+                root.lastFrame = line
+                const parts = line.split(";")
+                if (parts.length < root.barCount) return
+                const next = []
+                let changed = false
+                for (let i = 0; i < root.barCount; i++) {
+                    const value = Math.max(0, Math.min(parseInt(parts[i], 10) || 0, 255))
+                    next.push(value)
+                    changed = changed || value !== root.bars[i]
+                }
+                if (changed) {
+                    root.bars = next
+                    root.animating = true
                 }
             }
         }

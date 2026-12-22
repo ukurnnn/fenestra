@@ -35,10 +35,13 @@ Item {
     }
 
     function refreshCurrent() {
-        if (!available || root._writing || root._pendingWrite || readProc.running) return
+        if (!available || root._writing || root._pendingWrite || readProc.running || sysfsRead.busy) return
         var cmd = "true"
         if (backend === "sysfs" && devicePath !== "") {
-            cmd = "if [ -f '" + devicePath + "/brightness' ]; then cat '" + devicePath + "/brightness'; fi"
+            // The common backlight backend exposes a tiny file. Read it on
+            // Quickshell's I/O worker; a status tick needs no shell or cat.
+            sysfsRead.sample(devicePath + "/brightness")
+            return
         } else if (backend === "brightnessctl" && device !== "") {
             let dev = device.replace(/'/g, "'\\''")
             cmd = "brightnessctl -m -d '" + dev + "' 2>/dev/null | awk -F, '{print $3}'"
@@ -196,6 +199,41 @@ Item {
         }
     }
 
+    function acceptRead(value, revision, deviceKey) {
+        const sample = parseFloat(String(value).trim())
+        if (!isNaN(sample) && revision === root._writeRevision
+                && deviceKey === root._deviceKey && root.available)
+            root.current = Math.round(sample)
+    }
+
+    FileView {
+        id: sysfsRead
+        preload: true
+        printErrors: false
+        property bool busy: false
+        property int revision: -1
+        property string deviceKey: ""
+
+        function sample(filename) {
+            revision = root._writeRevision
+            deviceKey = root._deviceKey
+            busy = true
+            if (path === filename) reload()
+            else path = filename // preload starts the first read
+        }
+        function finish(value) {
+            if (!busy) return
+            busy = false
+            root.acceptRead(value, revision, deviceKey)
+            // A write may have finished while this older read was in flight.
+            if ((revision !== root._writeRevision || deviceKey !== root._deviceKey)
+                    && !root._writing && !root._pendingWrite)
+                Qt.callLater(root.refreshCurrent)
+        }
+        onLoaded: finish(text())
+        onLoadFailed: finish("")
+    }
+
     Process {
         id: readProc
         property int revision: -1
@@ -206,12 +244,7 @@ Item {
         command: ["bash", "-c", "true"]
         running: false
         stdout: StdioCollector {
-            onStreamFinished: {
-                var v = parseFloat((this.text || "").trim())
-                if (!isNaN(v) && readProc.revision === root._writeRevision
-                        && readProc.deviceKey === root._deviceKey && root.available)
-                    root.current = Math.round(v)
-            }
+            onStreamFinished: root.acceptRead(this.text, readProc.revision, readProc.deviceKey)
         }
     }
 

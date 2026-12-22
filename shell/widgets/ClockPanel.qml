@@ -55,6 +55,8 @@ PanelWindow {
         kind: "clock"
         safeRect: root.safeRect
         anchorRect: root.anchorSafeRect
+        outputScreen: root.screen
+        outputScale: root.devicePixelRatio
         outputWidth: root.width; outputHeight: root.height
         baseWidth: root.baseSurfaceWidth; baseHeight: root.baseSurfaceHeight
         surfaceWidth: root.surfaceWidth; surfaceHeight: root.surfaceHeight
