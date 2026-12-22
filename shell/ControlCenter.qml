@@ -1660,7 +1660,7 @@ PanelWindow {
         width: Math.min(860, parent.width - 40)
         height: Math.min(640, parent.height - 40,
                          Math.max(contentRow.implicitHeight, root.sidebarMinHeight - 24) + 24)
-        radius: 20
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1

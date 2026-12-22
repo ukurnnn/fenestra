@@ -28,7 +28,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: launcher.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur ? launcherBox : null; radius: 14 }
+        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur ? launcherBox : null; radius: Theme.popupRadius }
     }
 
     property var allApps: []
@@ -825,7 +825,7 @@ PanelWindow {
 
         GlassSurface {
             anchors.fill: parent
-            radius: 14
+            radius: Theme.popupRadius
             base: Theme.glassPanel
             edge: Theme.glassBorderStrong
             highlight: true
