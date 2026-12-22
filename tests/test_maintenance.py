@@ -24,6 +24,8 @@ class MaintenanceTests(unittest.TestCase):
                 (old / "shell.qml").write_text("previous")
                 (old / "BarConfig.qml").touch()
                 (old / "language.json").write_text('{"language":"ru"}')
+                old_release = '{"tag":"v0.1.0","revision":"old"}\n'
+                (old / "release-version.json").write_text(old_release)
                 widget = '{"configVersion":6,"clockPosition":"custom","clockX":0.371}'
                 (old / "widget-config.json").write_text(widget)
                 (old / "profiles").mkdir()
@@ -32,11 +34,15 @@ class MaintenanceTests(unittest.TestCase):
                     with self.assertRaises(OSError):
                         maintenance.update(target)
                 self.assertEqual((target / "shell.qml").read_text(), "previous")
+                self.assertEqual((target / "release-version.json").read_text(), old_release)
                 slot = maintenance.update(target)
                 self.assertEqual((target / "profiles/work.json").read_text(), "{}")
                 self.assertEqual((target / "language.json").read_text(), '{"language":"ru"}')
                 self.assertEqual((target / "widget-config.json").read_text(), widget)
+                self.assertEqual((target / "release-version.json").read_bytes(),
+                                 (maintenance.SOURCE / "release-version.json").read_bytes())
                 self.assertFalse(target.is_symlink())
                 maintenance.rollback(target, slot)
                 self.assertEqual(target.is_symlink(), linked)
                 self.assertEqual((target / "shell.qml").read_text(), "previous")
+                self.assertEqual((target / "release-version.json").read_text(), old_release)
