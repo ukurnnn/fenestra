@@ -62,6 +62,14 @@ Full displays from a separate Niri-glass session with Kitty running Git, Layout 
 | :---: | :---: |
 | [![Control Center page for configuring bar layout and modules](docs/screenshots/showcase/fenestra-bar.webp)](docs/screenshots/showcase/fenestra-bar.webp) | [![Control Center font and interface scaling settings](docs/screenshots/showcase/fenestra-fonts.webp)](docs/screenshots/showcase/fenestra-fonts.webp) |
 
+### Four-edge bar placement
+
+| Left rail · Bar settings | Bottom bar · Layout Studio |
+| :---: | :---: |
+| [![Vertical status bar at the left edge](docs/screenshots/showcase/fenestra-bar-left.webp)](docs/screenshots/showcase/fenestra-bar-left.webp) | [![Bottom status bar and desktop layout diagram](docs/screenshots/showcase/fenestra-bar-bottom.webp)](docs/screenshots/showcase/fenestra-bar-bottom.webp) |
+
+New full-display captures (1920 × 1080) from an isolated virtual Niri session with demo background and system data.
+
 ### Three interface styles
 
 | Glass | Material UI | Classic |
