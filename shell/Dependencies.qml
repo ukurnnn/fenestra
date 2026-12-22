@@ -21,18 +21,24 @@ Item {
     // all: true — нужны все команды, иначе достаточно любой из списка.
     readonly property var specs: [
         { id: "network", cmds: ["nmcli"], title: I18n.t("сеть (NetworkManager)", "network (NetworkManager)"), pkgs: ["networkmanager"], report: true },
-        { id: "bluetooth", cmds: ["bluetoothctl"], title: "Bluetooth", pkgs: ["bluez-utils"], report: true },
+        { id: "bluetooth", cmds: ["bluetoothctl"], title: "Bluetooth", pkgs: ["bluez", "bluez-utils"], report: true },
         { id: "screenshots", cmds: ["grim", "slurp"], title: I18n.t("скриншоты", "screenshots"), pkgs: ["grim", "slurp"], report: true, all: true },
         { id: "record", cmds: ["wf-recorder", "wl-screenrec"], title: I18n.t("запись экрана", "screen recording"), pkgs: ["wf-recorder"], report: true },
         { id: "cava", cmds: ["cava"], title: I18n.t("визуализатор", "visualizer"), pkgs: ["cava"], report: true },
         { id: "niri", cmds: ["niri"], title: "Niri", pkgs: ["niri"], report: CompositorService.compositorId === "niri" },
-        { id: "clipboard", cmds: ["wl-copy"], title: I18n.t("буфер обмена", "clipboard"), pkgs: ["wl-clipboard"], report: false },
+        { id: "clipboard", cmds: ["wl-copy", "wl-paste", "cliphist"], all: true, title: I18n.t("буфер обмена", "clipboard"), pkgs: ["wl-clipboard", "cliphist"], report: false },
         { id: "fd", cmds: ["fd"], title: I18n.t("быстрый поиск файлов", "fast file search"), pkgs: ["fd"], report: false },
         { id: "sensors", cmds: ["sensors"], title: I18n.t("датчики", "sensors"), pkgs: ["lm_sensors"], report: false },
         { id: "brightnessctl", cmds: ["brightnessctl"], title: I18n.t("яркость", "brightness"), pkgs: ["brightnessctl"], report: false },
         { id: "ddcutil", cmds: ["ddcutil"], title: I18n.t("яркость DDC/CI", "DDC/CI brightness"), pkgs: ["ddcutil"], report: false },
         { id: "powerprofilesctl", cmds: ["powerprofilesctl"], title: I18n.t("профили питания", "power profiles"), pkgs: ["power-profiles-daemon"], report: false },
         { id: "headsetcontrol", cmds: ["headsetcontrol"], title: I18n.t("гарнитуры", "headsets"), pkgs: ["headsetcontrol"], report: false },
+        { id: "audioTools", cmds: ["wpctl", "pactl"], all: true, title: "Audio CLI", pkgs: ["wireplumber", "libpulse"], report: false },
+        { id: "gpuInfo", cmds: ["lspci"], title: "PCI", pkgs: ["pciutils"], report: false },
+        { id: "openFile", cmds: ["xdg-open"], title: "Open file", pkgs: ["xdg-utils"], report: false },
+        { id: "videoPreview", cmds: ["ffmpeg", "ffprobe"], all: true, title: "Video previews", pkgs: ["ffmpeg"], report: false },
+        { id: "wallpaper", cmds: ["matugen"], title: "Wallpaper palette", pkgs: ["matugen"], report: false },
+        { id: "light", cmds: ["light"], title: "Backlight", pkgs: ["light"], report: false },
         { id: "updates", cmds: ["pacman", "checkupdates"], title: I18n.t("обновления", "updates"), pkgs: ["pacman-contrib"], report: false }
     ]
 
@@ -91,10 +97,15 @@ Item {
     Process {
         id: checkProc
         // Inspect the shell process's PATH, not a login profile from another session.
-        command: ["bash", "-c",
-            "for c in nmcli bluetoothctl grim slurp wf-recorder wl-screenrec cava wl-copy fd sensors brightnessctl light ddcutil powerprofilesctl headsetcontrol pacman checkupdates " +
-            (CompositorService.compositorId === "niri" ? "niri" : "") + "; do " +
-            "command -v \"$c\" >/dev/null 2>&1 && echo \"$c\"; done; true"]
+        command: {
+            const names = []
+            for (const spec of root.specs) {
+                if (spec.id === "niri" && !spec.report) continue
+                for (const cmd of spec.cmds) if (names.indexOf(cmd) < 0) names.push(cmd)
+            }
+            return ["/bin/sh", "-c", 'for c do command -v "$c" >/dev/null 2>&1 && echo "$c"; done; exit 0',
+                "fenestra-dependencies"].concat(names)
+        }
         running: true
         stdout: StdioCollector {
             onStreamFinished: {

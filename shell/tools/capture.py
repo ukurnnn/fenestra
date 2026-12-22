@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -18,17 +19,31 @@ PNG_HEAD = b"\x89PNG\r\n\x1a\n"
 PNG_END = b"\0\0\0\0IEND\xaeB\x60\x82"
 
 
-def complete_png(path):
+def identity(path):
+    """Session-only file identity; do not act on a different file at the old name."""
+    try:
+        st = path.stat()
+        return f"{st.st_dev}:{st.st_ino}:{st.st_size}:{st.st_mtime_ns}"
+    except OSError:
+        return None
+
+
+def png_size(path):
+    """Read the actual pixel dimensions; a thumbnail or Wayland geometry can be scaled."""
     try:
         with path.open("rb") as f:
             header = f.read(24)
-            if (len(header) != 24 or header[:8] != PNG_HEAD or header[8:16] != b"\0\0\0\rIHDR"
-                    or not all(struct.unpack(">II", header[16:24]))):
-                return False
+            if len(header) != 24 or header[:8] != PNG_HEAD or header[8:16] != b"\0\0\0\rIHDR":
+                return None
+            size = struct.unpack(">II", header[16:24])
             f.seek(-len(PNG_END), 2)
-            return f.read() == PNG_END
+            return size if all(size) and f.read() == PNG_END else None
     except OSError:
-        return False
+        return None
+
+
+def complete_png(path):
+    return png_size(path) is not None
 
 
 def _output_name(value):
@@ -53,12 +68,19 @@ def _focused_output(backend, fallback):
 def capture(mode, path, fallback_output=None):
     backend = hypr_ipc.selected_backend()
     if mode == "area":
-        selection = sp.run(["slurp"], capture_output=True)
+        # A shell launcher may have a live stdin pipe. slurp treats it as a
+        # list of preset rectangles and waits for EOF before reading pointer input.
+        selection = sp.run(["slurp", "-d"], stdin=sp.DEVNULL, capture_output=True)
         if selection.returncode or not selection.stdout.strip():
             # A user cancellation is not a failed save.
             reason = selection.stderr.strip().lower()
             return 2 if not reason or reason == b"selection cancelled" else 1
-        argv = ["grim", "-g", os.fsdecode(selection.stdout.strip()), str(path)]
+        # Only accept the rectangle syntax emitted by slurp. Abort on a broken
+        # selector result; it must never be treated as an unscoped capture.
+        geometry = selection.stdout.strip()
+        if not re.fullmatch(rb"-?\d+,-?\d+ [1-9]\d*x[1-9]\d*", geometry):
+            return 1
+        argv = ["grim", "-g", os.fsdecode(geometry), str(path)]
     elif backend == "niri":
         argv = ["niri", "msg", "action", "screenshot-" + mode, "--write-to-disk", "true",
                 "--show-pointer", "false", "--path", str(path)]
@@ -82,10 +104,11 @@ def capture(mode, path, fallback_output=None):
         return 1
     # Niri replies before the PNG writer finishes; nonempty is not complete.
     deadline = time.monotonic() + 5
-    while not complete_png(path):
+    while not (size := png_size(path)):
         if time.monotonic() >= deadline:
             return 1
         time.sleep(0.04)
+    print(json.dumps({"width": size[0], "height": size[1], "identity": identity(path)}))
     return 0
 
 
@@ -172,14 +195,31 @@ def review(path):
                 preview = "data:image/jpeg;base64," + base64.b64encode(frame.stdout).decode("ascii")
         except (OSError, sp.TimeoutExpired):
             pass  # A thumbnail is optional; the validated recording is still available.
-    print(json.dumps({"preview": preview}))
+    print(json.dumps({"preview": preview, "identity": identity(path)}))
     return 0
 
 
+def available_result(kind, path):
+    return path.is_file() and (complete_png(path) if kind == "image" else finalized_mp4(path))
+
+
+def open_result(kind, path):
+    if not available_result(kind, path):
+        return 3
+    # xdg-open can stay attached to the viewer until the user closes it.
+    # Reap the short-lived helper separately; do not block additional captures.
+    viewer = sp.Popen(["xdg-open", str(path)], stdin=sp.DEVNULL, stdout=sp.DEVNULL,
+                      stderr=sp.DEVNULL, start_new_session=True)
+    try:
+        return 0 if viewer.wait(timeout=0.4) == 0 else 1
+    except sp.TimeoutExpired:
+        return 0  # The viewer was launched; it need not close before returning.
+
+
 def copy_result(kind, path):
-    if not path.is_file():
-        return 1
-    if kind == "image" and complete_png(path):
+    if not available_result(kind, path):
+        return 3
+    if kind == "image":
         with path.open("rb") as f:
             result = sp.run(["wl-copy", "--type", "image/png"], stdin=f,
                             stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=8)
@@ -192,15 +232,24 @@ def copy_result(kind, path):
 
 
 def main(args):
-    if len(args) not in (2, 3) or (len(args) == 3 and args[0] not in ("screen", "record")):
+    if len(args) not in (2, 3):
         return 64
     action, raw_path = args[:2]
     fallback = args[2] if len(args) == 3 else None
-    if fallback is not None and not _output_name(fallback):
-        return 64
     path = Path(raw_path)
     if not path.is_absolute():
         return 64
+    if fallback is not None:
+        if action in ("screen", "record"):
+            if not _output_name(fallback):
+                return 64
+        elif action in ("check-image", "check-video", "open-image", "open-video", "copy-image", "copy-video"):
+            if not re.fullmatch(r"[0-9]+:[0-9]+:[0-9]+:-?[0-9]+", fallback):
+                return 64
+            if identity(path) != fallback:
+                return 3
+        else:
+            return 64
     if action in ("screen", "area", "window", "record"):
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         if os.path.lexists(path):
@@ -208,6 +257,10 @@ def main(args):
         return record(path, fallback) if action == "record" else capture(action, path, fallback)
     if action == "review-video":
         return review(path)
+    if action in ("check-image", "check-video"):
+        return 0 if available_result(action[6:], path) else 3
+    if action in ("open-image", "open-video"):
+        return open_result(action[5:], path)
     if action in ("copy-image", "copy-video"):
         return copy_result(action[5:], path)
     return 64

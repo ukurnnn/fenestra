@@ -24,6 +24,8 @@ class MaintenanceTests(unittest.TestCase):
                 (old / "shell.qml").write_text("previous")
                 (old / "BarConfig.qml").touch()
                 (old / "language.json").write_text('{"language":"ru"}')
+                widget = '{"configVersion":6,"clockPosition":"custom","clockX":0.371}'
+                (old / "widget-config.json").write_text(widget)
                 (old / "profiles").mkdir()
                 (old / "profiles/work.json").write_text("{}")
                 with patch.object(maintenance, "exchange", side_effect=OSError):
@@ -33,6 +35,7 @@ class MaintenanceTests(unittest.TestCase):
                 slot = maintenance.update(target)
                 self.assertEqual((target / "profiles/work.json").read_text(), "{}")
                 self.assertEqual((target / "language.json").read_text(), '{"language":"ru"}')
+                self.assertEqual((target / "widget-config.json").read_text(), widget)
                 self.assertFalse(target.is_symlink())
                 maintenance.rollback(target, slot)
                 self.assertEqual(target.is_symlink(), linked)

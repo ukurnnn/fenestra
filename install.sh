@@ -8,6 +8,7 @@ TARGET_DIR="$DEFAULT_TARGET"
 
 # Options
 DO_DEPS=0
+DO_APPS=0
 DO_LINK=0
 DO_COPY=0
 DO_GREETER=0
@@ -62,12 +63,13 @@ Usage:
 
 Options:
   -h, --help            Show this help
-  -d, --deps            Install dependencies
+  -d, --deps            Install shell dependencies
+      --apps            Optional starter apps for missing roles (terminal, files, images)
   -l, --link            Symlink this repo to the target config dir
   -c, --copy            Copy this repo to the target config dir
   -g, --greeter         Install the greetd greeter (requires sudo)
   -a, --all             Install deps and link config (legacy shortcut)
-  -y, --yes             Assume "yes" for prompts where safe
+  -y, --yes             Skip Fenestra prompts; package-manager confirmations stay on
   -n, --dry-run         Show actions without making changes
       --no-aur          Do not use an AUR helper (Arch)
       --aur-helper CMD  Use a specific AUR helper (yay/paru)
@@ -80,6 +82,7 @@ Options:
 Examples:
   ./install.sh --all
   ./install.sh --deps --link
+  ./install.sh --apps --dry-run
   ./install.sh --deps --yes --aur-helper yay
   ./install.sh --greeter
   ./install.sh --check
@@ -128,13 +131,13 @@ DEPS_CORE=(
 )
 # Audio / media
 DEPS_AUDIO=(
-  pipewire pipewire-pulse wireplumber
+  pipewire pipewire-audio pipewire-pulse "wireplumber|pipewire-media-session"
   libpulse
   cava
 )
 # Network
 DEPS_NETWORK=(
-  networkmanager bluez-utils
+  networkmanager bluez bluez-utils
 )
 # Clipboard
 DEPS_CLIPBOARD=(
@@ -164,8 +167,31 @@ DEPS_FONTS=(
 DEPS_OPTIONAL=(
   upower headsetcontrol playerctl nm-connection-editor polkit
   brightnessctl ddcutil lm_sensors power-profiles-daemon
-  pacman-contrib fd python-pillow
+  pacman-contrib fd python-pillow python-gobject pciutils
 )
+
+# The app bundle is opt-in. Prefer existing apps (including Flatpak MIME
+# handlers); never launch an app, choose a default, or modify MIME associations.
+STARTER_APPS=(kitty thunar swayimg)
+starter_role_present() {
+  local role="$1" mime="" cmd handler
+  local candidates=()
+  case "$role" in
+    kitty)
+      # Direct fallbacks used by the package updater, plus common desktop terminals.
+      candidates=(kitty foot alacritty konsole xterm ghostty wezterm kgx gnome-terminal xfce4-terminal ptyxis cosmic-term)
+      if [[ -n "${TERMINAL:-}" ]] && command -v -- "$TERMINAL" >/dev/null 2>&1; then return 0; fi ;;
+    thunar) candidates=(thunar nautilus dolphin nemo pcmanfm pcmanfm-qt caja); mime=inode/directory ;;
+    swayimg) candidates=(imv-wayland loupe eog eom gwenview ristretto feh swayimg qview); mime=image/png ;;
+    *) return 1 ;;
+  esac
+  for cmd in "${candidates[@]}"; do command -v "$cmd" >/dev/null 2>&1 && return 0; done
+  if [[ -n "$mime" ]] && command -v xdg-mime >/dev/null 2>&1; then
+    handler=$(xdg-mime query default "$mime" 2>/dev/null) || handler=""
+    [[ -n "$handler" && "$handler" == *.desktop ]] && return 0
+  fi
+  return 1
+}
 
 print_deps() {
   local group
@@ -173,6 +199,7 @@ print_deps() {
     local -n packages="DEPS_$group"
     printf '\n[%s] %s\n' "$group" "${packages[*]}"
   done
+  printf '\n[STARTER APPS / --apps only] %s\n' "${STARTER_APPS[*]}"
   cat <<'EOF'
 
 [SESSION] Use your own Niri (niri) or Hyprland (hyprland) session.
@@ -182,6 +209,9 @@ Python 3.10+ and Qt/Quickshell are needed for profiles, Studio, extensions and m
 Recording is silent; ffmpeg provides video previews and ffprobe validation.
 Matugen follows the existing awww/swww wallpaper daemon, with Waypaper as fallback.
 An existing wallpaper manager is not replaced or started by this installer.
+Bluetooth uses bluez (daemon) AND bluez-utils (bluetoothctl); the installer does not start the service or power on devices.
+Native sound controls need PipeWire audio nodes, not a particular external mixer. Existing PulseAudio is not replaced. Fresh Arch audio packages may enable their own user sockets.
+--apps adds kitty (terminal), thunar (files), swayimg (images) only for missing roles; no browser, MIME or terminal defaults are changed.
 Optional: Bluetooth service, brightness/DDC hardware, active PipeWire/WirePlumber,
 checkupdates (pacman-contrib), clipboard watcher and a Nerd Font. Distro package names vary.
 EOF
@@ -224,10 +254,20 @@ check_features() {
     fi
   fi
   section 02 'Feature availability (commands only; not active services)'
-  check_feature 'Sound mixer' optional wpctl pactl
+  check_feature 'Native sound backend (not a device check)' optional pipewire
+  check_feature 'Sound diagnostics' optional wpctl
+  check_feature 'Pulse-compatible headset metadata' optional pactl
   check_feature 'Audio visualizer' optional cava
   check_feature 'Network' optional nmcli
-  check_feature 'Bluetooth' optional bluetoothctl
+  check_feature 'Bluetooth client (Arch: bluez-utils)' optional bluetoothctl
+  if command -v bluetoothd >/dev/null 2>&1 || [[ -x /usr/lib/bluetooth/bluetoothd || -x /usr/libexec/bluetooth/bluetoothd || -x /usr/libexec/bluetoothd ]]; then
+    ok 'BlueZ daemon (service state not checked)'
+  else
+    warn 'Bluetooth daemon not found in standard paths (Arch: bluez, separate from bluez-utils)'
+  fi
+  if ! command -v busctl >/dev/null 2>&1 && ! python3 -B -c 'from gi.repository import Gio' 2>/dev/null; then
+    warn 'Bluetooth status needs busctl or Python GIO (Arch: python-gobject).'
+  fi
   check_feature 'Clipboard history' optional wl-copy wl-paste cliphist
   check_feature 'Screenshots' optional grim slurp
   check_feature 'Video recording' optional 'wf-recorder|wl-screenrec'
@@ -237,11 +277,16 @@ check_features() {
   check_feature 'Waypaper config fallback (optional)' optional waypaper
   check_feature 'Display brightness / DDC' optional 'brightnessctl|light|ddcutil'
   check_feature 'System sensors' optional sensors
+  check_feature 'GPU information (Arch: pciutils)' optional lspci
+  check_feature 'Advanced connection editor' optional nm-connection-editor
+  check_feature 'System actions' optional systemctl
+  check_feature 'Pacman upgrade terminal' optional 'xdg-terminal-exec|kitty|foot|alacritty|konsole|xterm'
   check_feature 'Power profiles' optional powerprofilesctl
   check_feature 'Fresh Pacman updates' optional checkupdates
   check_feature 'Fast file search' optional fd
   if command -v python3 >/dev/null 2>&1 && python3 -B -c 'import PIL' 2>/dev/null; then ok "Image previews / album-art colors"; else warn "Image previews / album-art colors: missing Python Pillow"; fi
   check_feature 'Headset battery' optional 'headsetcontrol|upower'
+  info 'Optional desktop apps (terminal, files, images): preview with --apps --dry-run.'
   if [[ "$CHECK_FAILED" -eq 0 ]]; then ok 'Core command checks passed'; else error 'Core runtime incomplete'; fi
   return "$CHECK_FAILED"
 }
@@ -251,6 +296,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     -d|--deps) DO_DEPS=1; shift ;;
+    --apps) DO_APPS=1; shift ;;
     -l|--link) DO_LINK=1; shift ;;
     -c|--copy) DO_COPY=1; shift ;;
     -g|--greeter) DO_GREETER=1; shift ;;
@@ -280,15 +326,15 @@ if [[ "$CHECK_ONLY" -eq 1 ]]; then
   banner; check_features; exit $?
 fi
 
-if [[ $((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE)) -eq 0 ]]; then
+if [[ $((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE + DO_APPS)) -eq 0 ]]; then
   [[ -t 0 && "$ASSUME_YES" -eq 0 ]] || die "Select an explicit action (see --help)"
   banner
   section 00 'Choose installation mode'
-  printf '%s\n' '  [1] Install dependencies + copy (recommended for local config)'     '  [2] Install dependencies + link (developer checkout)'     '  [3] Update existing copy, preserve settings (stop Quickshell first)'     '  [4] Check system only' '  [5] Greeter (system-wide; separate confirmation)' '  [0] Exit without changes'
+  printf '%s\n' '  [1] Install dependencies + copy (recommended for local config)'     '  [2] Install dependencies + link (developer checkout)'     '  [3] Update existing copy, preserve settings (stop Quickshell first)'     '  [4] Check system only' '  [5] Greeter (system-wide; separate confirmation)' '  [6] Optional desktop apps: terminal, file manager, image viewer' '  [0] Exit without changes'
   read -r -p '  Select [0]: ' selection || selection=0
   case "$selection" in
     1) DO_DEPS=1; DO_COPY=1;; 2) DO_DEPS=1; DO_LINK=1;;
-    3) DO_UPDATE=1;; 4) check_features; exit $?;; 5) DO_GREETER=1;;
+    3) DO_UPDATE=1;; 4) check_features; exit $?;; 5) DO_GREETER=1;; 6) DO_APPS=1;;
     0|'') exit 0;; *) die 'Invalid selection';;
   esac
 else
@@ -311,7 +357,7 @@ pacman_install() {
   local pkgs=("$@")
   [[ ${#pkgs[@]} -eq 0 ]] && return 0
   local cmd=(sudo pacman -S --needed)
-  [[ "$ASSUME_YES" -eq 1 ]] && cmd+=(--noconfirm)
+  # --yes covers Fenestra prompts, not package replacements or conflict resolution.
   cmd+=("${pkgs[@]}")
   run "${cmd[@]}"
 }
@@ -321,7 +367,7 @@ aur_install() {
   local pkgs=("$@")
   [[ ${#pkgs[@]} -eq 0 ]] && return 0
   local cmd=("$helper" -S --needed)
-  [[ "$ASSUME_YES" -eq 1 ]] && cmd+=(--noconfirm)
+  # --yes covers Fenestra prompts, not package replacements or conflict resolution.
   cmd+=("${pkgs[@]}")
   run "${cmd[@]}"
 }
@@ -336,7 +382,7 @@ resolve_group_arch() {
       local chosen=""
       local a
       for a in "${alts[@]}"; do
-        if pacman -Qi "$a" >/dev/null 2>&1; then chosen="$a"; break; fi
+        if pacman -T "$a" >/dev/null 2>&1; then chosen="$a"; break; fi
       done
       if [[ -z "$chosen" ]]; then
         for a in "${alts[@]}"; do
@@ -357,7 +403,7 @@ split_repo_aur_arch() {
   _repo=(); _aur=()
   local p
   for p in "$@"; do
-    if pacman -Qi "$p" >/dev/null 2>&1; then
+    if pacman -T "$p" >/dev/null 2>&1; then
       continue
     elif pacman -Si "$p" >/dev/null 2>&1; then
       _repo+=("$p")
@@ -369,6 +415,7 @@ split_repo_aur_arch() {
 
 install_deps_arch() {
   info "Detected Arch Linux (pacman)."
+  info 'Fresh Arch audio packages may enable upstream user sockets; Fenestra itself does not start or enable services.'
   info "Using pacman --needed (no -Sy/-Syu). If packages are not found, run: sudo pacman -Syu"
 
   local helper=""
@@ -379,11 +426,20 @@ install_deps_arch() {
 
   local groups=(DEPS_CORE DEPS_AUDIO DEPS_NETWORK DEPS_CLIPBOARD DEPS_SCREENSHOT DEPS_THEMING DEPS_FONTS DEPS_OPTIONAL)
   local all_pkgs=()
-  local g
+  local g p
   for g in "${groups[@]}"; do
     local -n arr="$g"
     local resolved=()
-    mapfile -t resolved < <(resolve_group_arch "${arr[@]}")
+    if [[ "$g" == DEPS_AUDIO ]] && pacman -T pulse-native-provider >/dev/null 2>&1 && ! pacman -T pipewire-pulse >/dev/null 2>&1; then
+      info 'Existing PulseAudio-compatible server kept. The Fenestra native mixer requires a PipeWire audio session; changing audio stacks is a separate choice.'
+      resolved=(libpulse cava)
+    elif [[ "$g" == DEPS_AUDIO ]] && pacman -T pipewire-session-manager >/dev/null 2>&1; then
+      # Real package names are not exhaustive (e.g. custom policy managers).
+      # pipewire-pulse already accepts any provider of this virtual dependency.
+      for p in "${arr[@]}"; do [[ "$p" == 'wireplumber|pipewire-media-session' ]] || resolved+=("$p"); done
+    else
+      mapfile -t resolved < <(resolve_group_arch "${arr[@]}")
+    fi
     all_pkgs+=("${resolved[@]}")
   done
 
@@ -409,6 +465,23 @@ install_deps_arch() {
   fi
 
   if [[ "$DRY_RUN" -eq 0 ]]; then check_features || die "Core commands missing after dependency installation"; else info "Dry run: no packages were installed."; fi
+}
+
+install_starter_apps() {
+  local missing=() pkg
+  for pkg in "${STARTER_APPS[@]}"; do
+    if starter_role_present "$pkg"; then info "Existing app for $pkg role kept."
+    else missing+=("$pkg"); fi
+  done
+  if [[ ${#missing[@]} -eq 0 ]]; then ok 'All starter roles are already covered.'; return 0; fi
+  if ! command -v pacman >/dev/null 2>&1; then
+    warn "Install equivalent starter apps manually for these roles: ${missing[*]}"; return 0
+  fi
+  for pkg in "${missing[@]}"; do
+    pacman -Si "$pkg" >/dev/null 2>&1 || die "No repository candidate for $pkg. Check your Arch mirrors and full system update; nothing installed."
+  done
+  info "Starter apps for missing roles only: ${missing[*]}"
+  pacman_install "${missing[@]}" || die 'Starter app installation failed.'
 }
 
 install_deps_generic() {
@@ -583,9 +656,10 @@ EOF
 }
 
 main() {
-  local stage=0 total=$((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE))
+  local stage=0 total=$((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE + DO_APPS))
   if [[ "$DRY_RUN" -eq 1 ]]; then warn 'DRY RUN - no changes'; fi
   if [[ "$DO_DEPS" -eq 1 ]]; then section "$((++stage))/$total" 'Dependencies'; install_deps; fi
+  if [[ "$DO_APPS" -eq 1 ]]; then section "$((++stage))/$total" 'Optional desktop apps'; install_starter_apps; fi
   if [[ "$DO_LINK" -eq 1 ]]; then section "$((++stage))/$total" 'Link shell'; link_config; fi
   if [[ "$DO_COPY" -eq 1 ]]; then section "$((++stage))/$total" 'Copy shell'; copy_config; fi
   if [[ "$DO_UPDATE" -eq 1 ]]; then section "$((++stage))/$total" 'Update with recovery'; update_config; fi

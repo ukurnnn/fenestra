@@ -41,6 +41,13 @@ ShellRoot {
         target: "studiotest"
         function open(page: string): void { cc.openPage(page) }
         function click(n: int): void { harness.activate(n) }
+        function clickControl(id: string): bool {
+            const nav = cc.gridNavigation
+            for (let i=0; nav && i<nav.count; ++i) {
+                if (nav.itemAt(i)?.objectName === id) { harness.activate(i); return true }
+            }
+            return false
+        }
         function showShelf(): void { harness.activate(cc.gridNavigation.count - 3) }
         function save(name: string): void { const d = cc.activePage.recipes; d.run("save", [name, JSON.stringify(d.recipe())]) }
         function load(path: string): void { cc.activePage.recipes.run("import", [path]) }
@@ -52,7 +59,7 @@ ShellRoot {
             return JSON.stringify({ route: cc.currentPage, loaded: !!p, count: cc.gridNavigation?.count ?? 0,
                 folder: d?.folder ?? "", busy: d?.busy ?? false, shelf: d?.opened ?? false, message: d?.message ?? "", error: d?.error ?? false,
                 dirty: Theme.studioDraft !== null, style:Theme.renderStyle, font:FontConfig.family, scale:FontConfig.scale,
-                editing:WidgetConfig.editMode, clock:WidgetConfig.clockScale, stats:WidgetConfig.statsScale })
+                centerVisible:cc.visible, editing:WidgetConfig.editMode, clock:WidgetConfig.clockScale, stats:WidgetConfig.statsScale })
         }
         function panelCheck(): bool {
             for (const p of [clockPanel, statsPanel]) {
@@ -159,13 +166,15 @@ ShellRoot {
                     call("open", "widgets")
                     wait(route="widgets", loaded=True, clock=1, stats=1)
                     call("click", "0")
-                    wait(editing=True)
-                    call("click", "3")  # clock +5%; leaves stats alone
+                    wait(editing=True, centerVisible=False)  # Arrange hands pointer input to the desktop.
+                    call("open", "widgets")
+                    wait(editing=True, centerVisible=True)
+                    self.assertEqual(call("clickControl", "widget-clock-size-increase"), "true")  # clock +5%; leaves stats alone
                     wait(clock=1.05, stats=1)
-                    call("click", "5")  # stats -5%
+                    self.assertEqual(call("clickControl", "widget-stats-size-decrease"), "true")  # stats -5%
                     wait(clock=1.05, stats=.95)
                     self.assertEqual(json.loads(watch[4].read_text())["statsScale"], .95)
-                    call("click", "4")  # reset clock only
+                    self.assertEqual(call("clickControl", "widget-clock-size-reset"), "true")  # reset clock only
                     wait(clock=1, stats=.95)
                     self.assertFalse(json.loads(watch[4].read_text()).get("editMode"))
                     self.assertEqual(call("panelCheck"), "true")
@@ -174,6 +183,8 @@ ShellRoot {
                     call("dragClock")
                     self.assertEqual(call("panelCheck"), "true")
                     self.assertEqual(json.loads(watch[4].read_text())["clockPosition"], "custom")
+                    call("click", "0")  # Done locks widgets without dismissing the center.
+                    wait(editing=False, centerVisible=True)
                     self.assertNotRegex(path.read_text(), r"(?:StudioPresetDialog|CCThemeStudioPage|CCWidgetsPage|WidgetConfig)\.qml:\d+: (?:TypeError|ReferenceError|Binding loop|Cannot assign)")
                 finally:
                     process.terminate()

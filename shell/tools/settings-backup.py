@@ -152,7 +152,7 @@ def sanitize(name, obj, defaults):
             if isinstance(value, str) and re.fullmatch(r"#[a-fA-F0-9]{6}(?:[a-fA-F0-9]{2})?", value):
                 out[key] = value
     elif name == "widget-config.json":
-        out["configVersion"] = 6
+        out["configVersion"] = 7
         positions = ("top-left", "top-right", "bottom-left", "bottom-right")
         # Старая совмещённая схема виджетов (enabled/variant/position/...).
         if "enabled" in obj:
@@ -172,9 +172,12 @@ def sanitize(name, obj, defaults):
             out["statsOrientation"] = obj["orientation"]
 
         # Новые ключи имеют приоритет над миграцией.
-        for key in ("clocksEnabled", "clockShowSeconds", "statsEnabled"):
+        for key in ("clocksEnabled", "clockShowSeconds", "statsEnabled", "gridVisible", "gridSnap"):
             if isinstance(obj.get(key), bool):
                 out[key] = obj[key]
+        size = obj.get("gridSize")
+        if type(size) in (int, float) and size in (16, 24, 32, 48, 64):
+            out["gridSize"] = int(size)
         if obj.get("clockStyle") in ("digital", "analog", "minimal"):
             out["clockStyle"] = obj["clockStyle"]
         if obj.get("statsMode") in ("rings", "graph", "minimal"):

@@ -1195,8 +1195,29 @@ ShellRoot {
         }
     }
 
-    ClockPanel { id: clockPanel }
-    StatsPanel { id: statsPanel }
+    // Only the actual widget hitboxes rise for desktop editing. If an overlay
+    // opens on this same output, its controls must be reachable over the plate.
+    function widgetEditorCovered(output) {
+        return interactiveWindows.some(ref => {
+            const win = ref === sysPopup ? sysPopup.item : ref
+            return win?.visible && win.screen === output
+        })
+    }
+
+    // Share one passive guide on an output, even when both plates are shown.
+    ClockPanel {
+        id: clockPanel
+        editorCovered: WidgetConfig.editMode && rootShell.widgetEditorCovered(screen)
+        peerManipulating: statsPanel.manipulating && screen === statsPanel.screen
+        peerWidgetRect: WidgetConfig.statsEnabled && screen === statsPanel.screen
+                        ? statsPanel.widgetRect : Qt.rect(0, 0, 0, 0)
+    }
+    StatsPanel {
+        id: statsPanel
+        editorCovered: WidgetConfig.editMode && rootShell.widgetEditorCovered(screen)
+        peerManipulating: clockPanel.manipulating && screen === clockPanel.screen
+        gridOwner: !WidgetConfig.clocksEnabled || screen !== clockPanel.screen
+    }
     ExtensionWidgetPanel { id: extensionWidgetPanel; screen: clockPanel.screen ?? CompositorService.focusedScreen }
 
     PowerMenu {
@@ -1271,6 +1292,12 @@ ShellRoot {
         id: controlCenter
         readonly property var clockWidgetScreen: clockPanel.screen
         readonly property var statsWidgetScreen: statsPanel.screen
+        readonly property rect clockWidgetRect: clockPanel.widgetRect
+        readonly property rect statsWidgetRect: statsPanel.widgetRect
+        readonly property rect clockWidgetSafeRect: clockPanel.safeRect
+        readonly property rect statsWidgetSafeRect: statsPanel.safeRect
+        readonly property rect clockWidgetAnchorSafeRect: clockPanel.anchorSafeRect
+        readonly property rect statsWidgetAnchorSafeRect: statsPanel.anchorSafeRect
         property string invokedOutput: ""
         function openFrom(output, page) {
             invokedOutput = output?.name ?? ""

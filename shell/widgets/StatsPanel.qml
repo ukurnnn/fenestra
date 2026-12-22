@@ -10,13 +10,26 @@ PanelWindow {
 
     readonly property string dockEdge: DockConfig.edgeOn(root.screen)
     readonly property int dockThickness: dockEdge ? Math.round(DockConfig.effectiveIconSize * 1.9) + 8 : 0
-    readonly property var reserves: Geometry.insets(width, height, BarConfig.edgeOn(root.screen),
+    readonly property var anchorReserves: Geometry.insets(width, height, BarConfig.edgeOn(root.screen),
         BarConfig.panelThickness, dockEdge, dockThickness)
+    readonly property var reserves: placement.freePlacement ? ({left:0, top:0, right:0, bottom:0}) : anchorReserves
     readonly property int topReserve: reserves.top
     readonly property int bottomReserve: reserves.bottom
     readonly property int leftReserve: reserves.left
     readonly property int rightReserve: reserves.right
-    readonly property real snapRadius: 12
+    readonly property rect anchorSafeRect: Qt.rect(anchorReserves.left, anchorReserves.top,
+        Math.max(0, width - anchorReserves.left - anchorReserves.right),
+        Math.max(0, height - anchorReserves.top - anchorReserves.bottom))
+    readonly property rect safeRect: Qt.rect(0, 0, width, height)
+    readonly property bool manipulating: placement.dragging || placement.resizing
+    property bool peerManipulating: false
+    property bool editorCovered: false
+    onEditorCoveredChanged: if (editorCovered) { placement.cancelDrag(); placement.cancelResize() }
+    readonly property rect widgetRect: Qt.rect(surface.x, surface.y, surface.width, surface.height)
+    property rect peerWidgetRect: Qt.rect(0, 0, 0, 0)
+    property bool gridOwner: true
+    readonly property bool gridActive: gridOwner && WidgetConfig.statsEnabled && WidgetConfig.editMode && WidgetConfig.gridVisible
+    readonly property bool gridInstantiated: !!editGrid.item
 
     readonly property bool graphMode: WidgetConfig.statsMode === "graph"
     readonly property bool minimal: WidgetConfig.statsMode === "minimal"
@@ -69,93 +82,29 @@ PanelWindow {
     readonly property int baseSurfaceWidth: root.gridWidth + root.pad * 2
     readonly property int baseSurfaceHeight: root.gridHeight + root.pad * 2
     readonly property real maxFitScale: Geometry.fit(width, height, baseSurfaceWidth, baseSurfaceHeight, reserves)
-    readonly property real effectiveScale: Math.min(WidgetConfig.statsScale, root.maxFitScale)
+    readonly property real effectiveScale: placement.effectiveScale
     readonly property int surfaceWidth: root.baseSurfaceWidth * root.effectiveScale
     readonly property int surfaceHeight: root.baseSurfaceHeight * root.effectiveScale
 
-    property bool dragging: false
-    property real dragMouseX: 0
-    property real dragMouseY: 0
-    property real dragOriginX: 0
-    property real dragOriginY: 0
-    property bool resizing: false
-    property string resizeCorner: ""
-    property real resizeStartScale: 1
-    property real resizeStartX: 0
-    property real resizeStartY: 0
-
-    function snapTo(value, target) {
-        return Math.abs(value - target) <= root.snapRadius ? target : value
+    WidgetPlacement {
+        id: placement
+        kind: "stats"
+        safeRect: root.safeRect
+        anchorRect: root.anchorSafeRect
+        outputWidth: root.width; outputHeight: root.height
+        baseWidth: root.baseSurfaceWidth; baseHeight: root.baseSurfaceHeight
+        surfaceWidth: root.surfaceWidth; surfaceHeight: root.surfaceHeight
+        fitScale: root.maxFitScale
     }
-    function clampTo(value, min, max) {
-        return Math.max(min, Math.min(Math.max(min, max), value))
-    }
-    function resolveX() {
-        var x = WidgetConfig.statsPosition === "custom"
-            ? WidgetConfig.statsX * root.width
-            : (WidgetConfig.statsPosition === "top-left" || WidgetConfig.statsPosition === "bottom-left"
-               ? root.leftReserve : root.width - root.rightReserve - root.surfaceWidth)
-        x = root.snapTo(x, root.leftReserve)
-        x = root.snapTo(x, root.width - root.rightReserve - root.surfaceWidth)
-        return root.clampTo(x, root.leftReserve, root.width - root.rightReserve - root.surfaceWidth)
-    }
-    function resolveY() {
-        var y = WidgetConfig.statsPosition === "custom"
-            ? WidgetConfig.statsY * root.height
-            : (WidgetConfig.statsPosition === "top-left" || WidgetConfig.statsPosition === "top-right"
-               ? root.topReserve : root.height - root.bottomReserve - root.surfaceHeight)
-        y = root.snapTo(y, root.topReserve)
-        y = root.snapTo(y, root.height - root.bottomReserve - root.surfaceHeight)
-        return root.clampTo(y, root.topReserve, root.height - root.bottomReserve - root.surfaceHeight)
-    }
-
-    function beginDrag(mx, my) {
-        root.dragging = true
-        root.dragMouseX = mx
-        root.dragMouseY = my
-        root.dragOriginX = surface.x
-        root.dragOriginY = surface.y
-    }
-    function moveDrag(mx, my) {
-        if (!root.dragging || root.width <= 0 || root.height <= 0) return
-        var x = root.dragOriginX + mx - root.dragMouseX
-        var y = root.dragOriginY + my - root.dragMouseY
-        x = root.clampTo(root.snapTo(root.snapTo(x, root.leftReserve),
-                                    root.width - root.rightReserve - root.surfaceWidth),
-                         root.leftReserve, root.width - root.rightReserve - root.surfaceWidth)
-        y = root.clampTo(root.snapTo(root.snapTo(y, root.topReserve),
-                                    root.height - root.bottomReserve - root.surfaceHeight),
-                         root.topReserve, root.height - root.bottomReserve - root.surfaceHeight)
-        WidgetConfig.previewCustomPosition("stats", x / root.width, y / root.height)
-    }
-    function endDrag() {
-        if (!root.dragging) return
-        root.dragging = false
-        WidgetConfig.setCustomPosition("stats", WidgetConfig.statsX, WidgetConfig.statsY)
-    }
-
-    function beginResize(corner, mx, my) {
-        root.resizing = true
-        root.resizeCorner = corner
-        root.resizeStartScale = root.effectiveScale
-        root.resizeStartX = mx
-        root.resizeStartY = my
-    }
-    function moveResize(mx, my) {
-        if (!root.resizing) return
-        var dx = mx - root.resizeStartX
-        var dy = my - root.resizeStartY
-        var horizontal = root.resizeCorner.indexOf("r") !== -1 ? dx : -dx
-        var vertical = root.resizeCorner.indexOf("b") !== -1 ? dy : -dy
-        var change = (horizontal / root.baseSurfaceWidth + vertical / root.baseSurfaceHeight) / 2
-        var next = Math.max(0.7, Math.min(1.8, root.maxFitScale, root.resizeStartScale + change))
-        WidgetConfig.previewScale("stats", next)
-    }
-    function endResize() {
-        if (!root.resizing) return
-        root.resizing = false
-        WidgetConfig.setStatsScale(WidgetConfig.statsScale)
-    }
+    // Keep the panel's placement API for the mouse handlers and shell tests.
+    function resolveX() { return placement.x }
+    function resolveY() { return placement.y }
+    function beginDrag(mx, my) { placement.beginDrag(mx, my) }
+    function moveDrag(mx, my) { placement.moveDrag(mx, my) }
+    function endDrag() { placement.endDrag() }
+    function beginResize(corner, mx, my) { placement.beginResize(corner, mx, my) }
+    function moveResize(mx, my) { placement.moveResize(mx, my) }
+    function endResize() { placement.endResize() }
 
     anchors { top: true; bottom: true; left: true; right: true }
     implicitWidth: 0
@@ -163,11 +112,21 @@ PanelWindow {
     visible: WidgetConfig.statsEnabled
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Bottom
+    // A manually placed plate can be entirely inside the bar/dock footprint.
+    // Expose its own hitbox during edit, including repeat grabs from the edge;
+    // ordinary desktop widgets and ones behind an open shell dialog stay low.
+    WlrLayershell.layer: WidgetConfig.editMode && !root.editorCovered && !root.peerManipulating
+                         ? WlrLayer.Overlay : WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop-stats"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    mask: Region { item: root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface }
+    mask: Region {
+        // Moving the input region out from under a pressed pointer cancels
+        // the implicit grab on Hyprland. The stable region exists only while
+        // this window owns an actual gesture; release/cancel restores pass-through.
+        item: placement.dragging || placement.resizing ? root.contentItem
+            : root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
+    }
 
     // The unfurnished face has no background or compositor blur outside edit mode.
     readonly property bool showGlass: !(root.minimal && !WidgetConfig.editMode)
@@ -175,6 +134,19 @@ PanelWindow {
     BackgroundEffect.blurRegion: Region {
         radius: surface.radius
         item: Theme.glassEnabled && Theme.glassBlur && root.showGlass ? surface : null
+    }
+
+    // Keep guides on the desktop even when Hyprland lifts a captured plate.
+    LazyLoader {
+        id: editGrid
+        active: root.gridActive
+        WidgetEditGrid {
+            screen: root.screen
+            safeRect: root.safeRect
+            ownRect: root.widgetRect
+            peerRect: root.peerWidgetRect
+            step: WidgetConfig.gridSize
+        }
     }
 
     Rectangle {
@@ -252,6 +224,7 @@ PanelWindow {
 
         MouseArea {
             id: moveArea
+            preventStealing: true
             anchors.fill: parent
             enabled: WidgetConfig.editMode
             z: 10
@@ -265,7 +238,7 @@ PanelWindow {
                 root.moveDrag(scene.x, scene.y)
             }
             onReleased: root.endDrag()
-            onCanceled: root.endDrag()
+            onCanceled: placement.cancelDrag()
         }
 
         Repeater {
@@ -286,6 +259,7 @@ PanelWindow {
 
                 MouseArea {
                     id: handleMouse
+                    preventStealing: true
                     anchors.fill: parent
                     cursorShape: resizeHandle.modelData === "tl" || resizeHandle.modelData === "br"
                                 ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
@@ -298,7 +272,7 @@ PanelWindow {
                         root.moveResize(scene.x, scene.y)
                     }
                     onReleased: root.endResize()
-                    onCanceled: root.endResize()
+                    onCanceled: placement.cancelResize()
                 }
             }
         }

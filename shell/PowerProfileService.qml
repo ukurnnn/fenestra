@@ -44,7 +44,7 @@ Item {
         if (!available || !p || busy) return
         busy = true
         if (backend === "powerprofilesctl") {
-            setProc.command = ["bash", "-lc", "command -v powerprofilesctl >/dev/null 2>&1 && powerprofilesctl set " + p]
+            setProc.command = ["bash", "-c", "command -v powerprofilesctl >/dev/null 2>&1 && powerprofilesctl set " + p]
         } else if (backend === "governor") {
             let gov = "schedutil"
             if (p === "power-saver") gov = "powersave"
@@ -64,7 +64,7 @@ Item {
                 "if [ \"$fail\" -ne 0 ] && command -v pkexec >/dev/null 2>&1; then " +
                 "  pkexec sh -c 'g=\"$1\"; for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor; do [ -f \"$f\" ] && echo \"$g\" > \"$f\"; done' sh \"$gov\"; " +
                 "fi"
-            setProc.command = ["bash", "-lc", script]
+            setProc.command = ["bash", "-c", script]
         } else {
             busy = false
             return
@@ -74,7 +74,7 @@ Item {
 
     Process {
         id: detectProc
-        command: ["bash", "-lc",
+        command: ["bash", "-c",
             "if command -v powerprofilesctl >/dev/null 2>&1; then " +
             "  cur=$(powerprofilesctl get 2>/dev/null | tr -d '\\n'); " +
             "  profs=$(powerprofilesctl list 2>/dev/null | awk '/^[[:space:]]*[* ]?[[:space:]]*(power-saver|balanced|performance):/{gsub(/^[*[:space:]]+/,\"\",$1); sub(/:$/, \"\", $1); print $1}' | paste -sd, -); " +

@@ -72,7 +72,7 @@ BarPopupWindow {
 
     Process {
         id: batteryProc
-        command: ["bash", "-lc",
+        command: ["bash", "-c",
             "out=''; " +
             "def_sink=$(pactl get-default-sink 2>/dev/null || pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}'); " +
             "out=$(pactl list sinks 2>/dev/null | awk -v def=\"$def_sink\" ' " +
@@ -327,6 +327,11 @@ BarPopupWindow {
                         font.pixelSize: Math.round((15) * FontConfig.scale)
                         font.bold: true
                     }
+                }
+
+                AudioWidgets.AudioAvailability {
+                    width: parent.width
+                    hasEndpoints: !!root.sink || !!root.source || root.outputNodes().length > 0 || root.inputNodes().length > 0
                 }
 
                 // Output volume

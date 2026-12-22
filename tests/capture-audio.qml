@@ -58,8 +58,19 @@ ShellRoot {
             tile.clicked()
             return true
         }
+        function language(code: string): void { I18n.select(code) }
+        function revealCapture(): bool { controller.visible = true; return controller.visible }
+        function reopenDuringCountdown(): bool {
+            if (!press(0)) return false
+            // Synchronously emulate a user interrupt, not two qs CLI startup delays.
+            controller.visible = true
+            controller.visible = false
+            return true
+        }
         function state(): string {
             return JSON.stringify({kind: ScreenshotService.lastKind, path: ScreenshotService.lastPath,
+                mode: ScreenshotService.lastMode, width: ScreenshotService.lastPixelWidth,
+                height: ScreenshotService.lastPixelHeight, available: ScreenshotService.lastAvailable,
                 message: ScreenshotService.message, previewReady: captureLoader.item?.previewReady ?? false, preview: ScreenshotService.lastPreview.slice(0, 27),
                 recording: ScreenshotService.recording, finalizing: ScreenshotService.finalizing,
                 visible: controller.visible, route: controller.currentPage})

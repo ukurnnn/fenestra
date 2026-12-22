@@ -10,7 +10,8 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageWidgets
-        groups: [pageWidgets.editActions, clockSize.actions, statsSize.actions, clockStyleGrid, statsModeGrid, clockPosGrid, statsPosGrid, orientationGrid, visibilityGrid]
+        groups: [editGrid, gridSwitches, spacingGrid, clockSize.actions, statsSize.actions,
+                 clockStyleGrid, statsModeGrid, clockPosGrid, statsPosGrid, orientationGrid, visibilityGrid]
     }
 
     anchors.fill: parent
@@ -23,7 +24,32 @@ Flickable {
         return pageWidgets.gridNavigation.isFocused(grid, idx)
     }
 
-    readonly property var editActions: [editTile, resetTile]
+
+    function togglePlacement() {
+        const entering = !WidgetConfig.editMode
+        WidgetConfig.setEditMode(entering)
+        // The Control Center covers the draggable panels; remove it from the
+        // input path. On return, "Done" only leaves edit mode.
+        if (entering && pageWidgets.cc) pageWidgets.cc.visible = false
+    }
+
+    component SectionTitle: Text {
+        width: parent.width
+        wrapMode: Text.Wrap
+        color: Theme.fg
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(14 * FontConfig.scale)
+        font.bold: true
+        Accessible.role: Accessible.Heading
+    }
+
+    component Hint: Text {
+        width: parent.width
+        wrapMode: Text.Wrap
+        color: Theme.fgMuted
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(11 * FontConfig.scale)
+    }
 
     component SizeRow: Column {
         id: sizeRow
@@ -50,6 +76,7 @@ Flickable {
             spacing: 6
             CCTile {
                 id: smaller
+                objectName: "widget-" + sizeRow.which + "-size-decrease"
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 40
                 text: "−"
@@ -75,6 +102,7 @@ Flickable {
             }
             CCTile {
                 id: larger
+                objectName: "widget-" + sizeRow.which + "-size-increase"
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 40
                 text: "+"
@@ -85,6 +113,7 @@ Flickable {
             }
             CCTile {
                 id: resetSize
+                objectName: "widget-" + sizeRow.which + "-size-reset"
                 Layout.preferredWidth: Math.round(64 * FontConfig.scale)
                 Layout.preferredHeight: 40
                 text: "100%"
@@ -102,35 +131,116 @@ Flickable {
         spacing: 12
         bottomPadding: 16
 
-        Text {
-            text: I18n.t("Часы на рабочем столе", "Desktop clock")
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((14) * FontConfig.scale)
-            font.bold: true
+        SectionTitle { text: I18n.t("Расстановка виджетов", "Arrange widgets") }
+        Hint {
+            text: WidgetConfig.editMode
+                ? I18n.t("Режим расстановки включён. Нажми «Готово», чтобы зафиксировать виджеты.",
+                         "Placement is active. Select Done to lock the widgets.")
+                : I18n.t("«Расставить» закроет центр. Перетащи часы и статистику на рабочем столе, затем вернись в «Виджеты» и нажми «Готово».",
+                         "Select Arrange to close the center. Drag the clock and statistics on the desktop, then return to Widgets and select Done.")
         }
-
-        RowLayout {
+        GridLayout {
+            id: editGrid
             width: parent.width
+            columns: width < Math.round(245 * FontConfig.scale) ? 1 : 2
+            columnSpacing: 8
+            rowSpacing: 6
+            readonly property int count: 2
+            function itemAt(index) { return index === 0 ? editTile : resetTile }
             CCTile {
                 id: editTile
+                objectName: "widget-placement"
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(42, Math.round(42 * FontConfig.scale))
-                text: WidgetConfig.editMode ? I18n.t("Завершить редактирование", "Finish editing") : I18n.t("Редактировать виджеты", "Edit widgets")
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: Math.max(44, Math.round(39 * FontConfig.scale))
+                text: WidgetConfig.editMode ? I18n.t("Готово", "Done") : I18n.t("Расставить", "Arrange")
                 active: WidgetConfig.editMode
-                keyboardFocused: pageWidgets.isFocused(pageWidgets.editActions, 0)
-                onClicked: WidgetConfig.setEditMode(!WidgetConfig.editMode)
+                Accessible.name: WidgetConfig.editMode ? I18n.t("Завершить расстановку виджетов", "Finish arranging widgets")
+                    : I18n.t("Закрыть центр и расставить виджеты", "Close the center and arrange widgets")
+                keyboardFocused: pageWidgets.isFocused(editGrid, 0)
+                onClicked: pageWidgets.togglePlacement()
             }
             CCTile {
                 id: resetTile
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(42, Math.round(42 * FontConfig.scale))
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: Math.max(44, Math.round(39 * FontConfig.scale))
                 text: I18n.t("Сбросить положение", "Reset positions")
-                keyboardFocused: pageWidgets.isFocused(pageWidgets.editActions, 1)
+                keyboardFocused: pageWidgets.isFocused(editGrid, 1)
                 onClicked: WidgetConfig.resetPositions()
             }
         }
 
+        Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
+        SectionTitle { text: I18n.t("Сетка выравнивания", "Alignment grid") }
+        Hint {
+            text: I18n.t("Сетка видна только при расстановке. Привязка выравнивает верхний левый угол при перемещении. Изменение шага не сдвигает виджеты.",
+                         "The grid is visible only while arranging. Snapping aligns the top-left corner when you move a widget. Changing the spacing leaves widgets in place.")
+        }
+        CCTileGrid {
+            id: gridSwitches
+            width: parent.width
+            height: implicitHeight
+            spacing: 8
+            maxColumns: 2
+            minTileWidth: Math.round(158 * Math.max(1, FontConfig.scale))
+            model: ["visible", "snap"]
+            tileDelegate: CCSwitch {
+                id: gridSwitch
+                required property string modelData
+                required property int index
+                objectName: "widget-grid-" + modelData
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: Math.floor(gridSwitches.tileWidth)
+                Layout.preferredHeight: implicitHeight
+                text: modelData === "visible" ? I18n.t("Показать сетку", "Show grid") : I18n.t("Привязка к сетке", "Snap to grid")
+                checked: modelData === "visible" ? WidgetConfig.gridVisible : WidgetConfig.gridSnap
+                Accessible.name: text
+                Accessible.checkable: true
+                Accessible.checked: checked
+                keyboardFocused: pageWidgets.isFocused(gridSwitches, index)
+                onToggled: {
+                    if (modelData === "visible") WidgetConfig.setGridVisible(checked)
+                    else WidgetConfig.setGridSnap(checked)
+                }
+                function activate() { gridSwitch.click() }
+            }
+        }
+        Column {
+            width: parent.width
+            spacing: 5
+            Hint { text: I18n.t("Шаг сетки (пиксели)", "Grid spacing (pixels)") }
+            CCTileGrid {
+                id: spacingGrid
+                width: parent.width
+                height: implicitHeight
+                maxColumns: 5
+                spacing: 6
+                minTileWidth: Math.round(47 * Math.max(1, FontConfig.scale))
+                tileHeight: Math.max(42, Math.round(34 * FontConfig.scale))
+                model: WidgetConfig.gridSizes
+                tileDelegate: CCTile {
+                    required property int modelData
+                    required property int index
+                    objectName: "widget-grid-step-" + modelData
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.preferredWidth: Math.floor(spacingGrid.tileWidth)
+                    Layout.preferredHeight: spacingGrid.tileHeight
+                    text: String(modelData)
+                    active: WidgetConfig.gridSize === modelData
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checkable: true
+                    Accessible.checked: active
+                    Accessible.name: I18n.t("Шаг сетки: ", "Grid spacing: ") + modelData + I18n.t(" пкс", " px")
+                    keyboardFocused: pageWidgets.isFocused(spacingGrid, index)
+                    onClicked: WidgetConfig.setGridSize(modelData)
+                }
+            }
+        }
+        Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
+        SectionTitle { text: I18n.t("Размер виджетов", "Widget size") }
         SizeRow { id: clockSize; which: "clock"; label: I18n.t("Размер часов", "Clock size") }
         SizeRow { id: statsSize; which: "stats"; label: I18n.t("Размер статистики", "Statistics size") }
         Text {
@@ -144,12 +254,14 @@ Flickable {
                          "On a small display, widgets shrink to fit the free space. Your preferred size is kept.")
         }
 
+        SectionTitle { text: I18n.t("Часы на рабочем столе", "Desktop clock") }
         Item {
             width: parent.width
             height: clockStyleGrid.implicitHeight
 
             CCTileGrid {
                 id: clockStyleGrid
+                objectName: "widget-clock-styles"
                 anchors.top: parent.top
                 width: parent.width
                 minTileWidth: 110
@@ -346,6 +458,7 @@ Flickable {
 
             CCTileGrid {
                 id: visibilityGrid
+                objectName: "widget-visibility"
                 anchors.top: parent.top
                 width: parent.width
                 minTileWidth: 96

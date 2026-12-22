@@ -165,6 +165,12 @@ Flickable {
                                     }
                                 }
 
+                                AudioWidgets.AudioAvailability {
+                                    width: parent.width
+                                    hasEndpoints: !!pageAudio.cc && (!!pageAudio.cc.sink || !!pageAudio.cc.source
+                                        || pageAudio.cc.outputNodes().length > 0 || pageAudio.cc.inputNodes().length > 0)
+                                }
+
                                 Rectangle {
                                     id: outputCard
                                     function activate() { if (pageAudio.cc.sinkAudio) pageAudio.cc.sinkAudio.muted = !pageAudio.cc.sinkAudio.muted }
@@ -187,7 +193,7 @@ Flickable {
                                             }
                                             Column {
                                                 width: parent.width - 70; spacing: 2
-                                                Text { width: parent.width; text: pageAudio.cc.nodeName(pageAudio.cc.sink); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight }
+                                                Text { width: parent.width; text: pageAudio.cc.sink ? pageAudio.cc.nodeName(pageAudio.cc.sink) : I18n.t("Нет устройства вывода", "No output device"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight }
                                                 Text { text: I18n.t("Вывод", "Output"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             }
                                             Text { anchors.verticalCenter: parent.verticalCenter; text: (pageAudio.cc && pageAudio.cc.sinkAudio) ? Math.round(pageAudio.cc.sinkAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}
@@ -296,7 +302,7 @@ Flickable {
                                             }
                                             Column {
                                                 width: parent.width - 70; spacing: 2
-                                                Text { width: parent.width; text: pageAudio.cc.nodeName(pageAudio.cc.source); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight }
+                                                Text { width: parent.width; text: pageAudio.cc.source ? pageAudio.cc.nodeName(pageAudio.cc.source) : I18n.t("Нет устройства ввода", "No input device"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight }
                                                 Text { text: I18n.t("Микрофон", "Microphone"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                                             }
                                             Text { anchors.verticalCenter: parent.verticalCenter; text: (pageAudio.cc && pageAudio.cc.sourceAudio) ? Math.round(pageAudio.cc.sourceAudio.volume * 100) + "%" : "--"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)}

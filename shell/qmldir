@@ -17,6 +17,8 @@ singleton FontConfig 1.0 FontConfig.qml
 singleton UpdatesService 1.0 UpdatesService.qml
 singleton ShellUpdatesService 1.0 ShellUpdatesService.qml
 singleton SystemStats 1.0 SystemStats.qml
+WidgetPlacement 1.0 widgets/WidgetPlacement.qml
+WidgetEditGrid 1.0 widgets/WidgetEditGrid.qml
 ClockPanel 1.0 widgets/ClockPanel.qml
 StatsPanel 1.0 widgets/StatsPanel.qml
 DigitalClockWidget 1.0 widgets/DigitalClockWidget.qml

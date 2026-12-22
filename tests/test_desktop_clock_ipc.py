@@ -36,10 +36,11 @@ PANEL_HOOK = """
 SHELL_HOOK = """
     IpcHandler {
         target: "clocktest"
-        function select(group: int, id: string): bool {
+        function select(group: string, id: string): bool {
             const page = controlCenter.activePage
             if (controlCenter.currentPage !== "widgets" || !page) return false
-            const tiles = page.gridNavigation.groups[group]
+            const tiles = page.gridNavigation.groups.find(g => g.objectName === group)
+            if (!tiles) return false
             for (let i=0; i<tiles.count; ++i) {
                 const tile = tiles.itemAt(i)
                 if (tile?.modelData === id) { tile.clicked(); return true }
@@ -116,9 +117,9 @@ class ClockWidgetTests(unittest.TestCase):
         with fixture.shell_session():
             for mode in ("digital", "analog", "minimal"):
                 fixture.call("open", "widgets", target="controlcenter")
-                select(3, mode)
+                select("widget-clock-styles", mode)
                 for flag in (False, True):
-                    select(8, "seconds")
+                    select("widget-visibility", "seconds")
                     state = display.until(read, lambda s:s["style"]==mode and s["precision"]==[flag], "seconds precision")
                     self.assertEqual(state["seconds"], flag)
                     if mode != "analog":
@@ -156,15 +157,15 @@ class ClockWidgetTests(unittest.TestCase):
             palette_path.write_text(json.dumps(light))
             fixture.call("open", "widgets", target="controlcenter")
             for mode in ("minimal","analog","digital"):
-                select(3, mode)
+                select("widget-clock-styles", mode)
                 call("settings","glass","1","1","ru")
                 state = display.until(read,lambda f:f["light"] and f["style"]==mode and f["scale"]==1.
                                       and f["labels"], "light palette " + mode)
                 if mode!="minimal":
                     self.assertGreaterEqual(min(l["contrast"] for l in state["labels"]), 4.5)
-            select(8, "clocks")
+            select("widget-visibility", "clocks")
             display.until(read,lambda f:not f["precision"], "disabled clock unloads its timer")
-            select(8, "clocks")
+            select("widget-visibility", "clocks")
             display.until(read,lambda f:f["precision"]==[True], "clock resumes on re-enable")
             self.assertNotRegex(fixture.log.read_text(),
                 r"(?:AnalogClockWidget|DigitalClockWidget|MinimalClockWidget|ClockPanel)\.qml:\d+:\d*:?.*(?:TypeError|ReferenceError|Binding loop|Cannot assign)")

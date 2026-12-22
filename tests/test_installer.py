@@ -326,15 +326,51 @@ class InstallerTests(unittest.TestCase):
     def test_dry_run_dependency_resolution_never_installs_or_replaces_installed_alternative(self):
         # Only metadata queries are allowed. The installed alternative should be
         # recognized before its repository equivalent is considered for install.
-        self.stub('pacman', 'case "$1" in -Qi) [ "$2" = quickshell-git ];; -Si) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -T) [ "$2" = quickshell-git ];; -Si) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
         output = self.install('--deps', '--dry-run', '--yes', '--no-aur')
         planned = [shlex.split(line.split('[dry]', 1)[1]) for line in output.splitlines() if '[dry]' in line]
         package_command, = [cmd for cmd in planned if 'pacman' in cmd and '-S' in cmd]
-        self.assertIn('pacman-contrib', package_command)
+        for name in ('pacman-contrib', 'bluez', 'bluez-utils', 'pciutils', 'pipewire-audio', 'python-gobject'):
+            self.assertIn(name, package_command)
+        self.assertTrue({'kitty', 'thunar', 'swayimg'}.isdisjoint(package_command))
+        self.assertNotIn('--noconfirm', package_command)
         self.assertNotIn('quickshell', package_command)
         self.assertNotIn('quickshell-git', package_command)
         self.assertNotIn('niri', package_command)
         self.assertNotIn('hyprland', package_command)
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_preserve_existing_pulse_server_and_pipewire_session_manager(self):
+        for installed in ('pulse-native-provider', 'pipewire-session-manager'):
+            with self.subTest(installed=installed):
+                self.stub('pacman', f'case "$1" in -T) [ "$2" = {installed} ] || [ "$2" = power-profiles-daemon ];; -Si) exit 0;; *) exit 97;; esac')
+                out = self.install('--all', '--dry-run', '--yes', '--no-aur')
+                args, = [shlex.split(s.split('[dry]', 1)[1]) for s in out.splitlines()
+                         if '[dry]' in s and 'pacman -S' in s]
+                self.assertNotIn('power-profiles-daemon', args)  # satisfied by virtual provider
+                self.assertNotIn('wireplumber', args)  # would replace a selected provider
+                self.assertTrue({'kitty', 'thunar', 'swayimg'}.isdisjoint(args))
+                if installed == 'pulse-native-provider':
+                    self.assertNotIn('pipewire-pulse', args)
+                    self.assertNotIn('pipewire-audio', args)
+                    self.assertIn('Existing PulseAudio-compatible server kept', out)
+
+    def test_starter_apps_plan_respects_other_apps_and_desktop_handlers(self):
+        self.stub('pacman', 'case "$1" in -Si) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
+        self.stub('imv', 'echo renameutils >> "$CALL_LOG"; exit 97')  # ambiguous: interactive move, not always an image viewer
+        out = self.install('--apps', '--dry-run')
+        self.assertIn('sudo pacman -S --needed kitty thunar swayimg', out)
+        # Existence only: the installer must not launch these or change MIME defaults.
+        self.stub('foot', 'echo launched >> "$CALL_LOG"; exit 97')
+        self.stub('xdg-mime', 'case "$1 $2 $3" in "query default image/png") echo org.example.Viewer.desktop;; "query default inode/directory") :;; *) echo changed >> "$CALL_LOG"; exit 97;; esac')
+        out = self.install('--apps', '--dry-run')
+        self.assertIn('sudo pacman -S --needed thunar', out)
+        self.assertNotIn('sudo pacman -S --needed kitty', out)
+        self.assertNotIn('thunar swayimg', out)
+        self.stub('dolphin', 'echo launched >> "$CALL_LOG"; exit 97')
+        out = self.install('--apps', '--dry-run')
+        self.assertIn('already covered', out)
+        self.assertNotIn('sudo pacman', out)
         self.assertEqual(list(self.home.iterdir()), [])
 
 

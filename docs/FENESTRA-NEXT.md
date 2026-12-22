@@ -11,9 +11,17 @@ configuration.
 - **Theme Studio:** use `: theme studio` to preview a style, a built-in palette,
   font or UI scale. Nothing is written during preview. Apply saves; Cancel,
   Esc and leaving the page discard the draft.
-- **Layout Studio:** use `: layout studio` to see the current bar, dock and
-  widget layout, move and reorder bar modules, and jump to detailed editors.
-  Unlike Theme Studio, its direct controls apply immediately.
+- **Layout Studio:** use `: layout studio` to inspect the selected output and
+  adjust the bar, dock and built-in widget placement. Direct controls apply
+  immediately; use the detailed editors for additional settings.
+- **Widget placement:** open Widgets or Layout Studio and choose Arrange.
+  Drag the desktop clock and resource widget; return to the editor and choose
+  Done to leave edit mode. Grid visibility and snapping are independent, with
+  a 16, 24, 32, 48 or 64 logical-pixel step. The grid appears only while editing,
+  and changing grid preferences does not rearrange existing widgets. Manually
+  placed widgets can use the full output, including the space occupied by the
+  bar and dock; automatic corner presets retain their panel-aware spacing. Extension cards
+  are passive and use their configured shelves, not the draggable grid.
 - **Dynamic Island:** shows recording, pending updates and Do Not Disturb
   where applicable, alongside the existing media controls.
 - **Workspace Overview:** use `qs ipc call workspaceoverview toggle` to browse

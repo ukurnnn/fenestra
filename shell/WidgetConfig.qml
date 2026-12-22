@@ -19,7 +19,13 @@ Item {
     property string statsOrientation: "row"
     property string statsPosition: "top-left"
 
-    // Transient while editing; geometry below is persisted in normalized screen coordinates.
+    // These are edit preferences; changing them never repositions existing widgets.
+    property bool gridVisible: true
+    property bool gridSnap: true
+    property int gridSize: 32
+    readonly property var gridSizes: [16, 24, 32, 48, 64]
+
+    // Edit mode is transient; geometry is persisted in normalized screen coordinates.
     property bool editMode: false
     property bool saveFailed: false
     property real clockX: 0.8
@@ -42,7 +48,7 @@ Item {
     readonly property string configDir: configHome + "/quickshell"
     readonly property string configPath: configDir + "/widget-config.json"
     readonly property string defaultConfigPath: repoDir + "/widget-config.default.json"
-    readonly property int configVersion: 6
+    readonly property int configVersion: 7
 
     function clamp01(v) { return Math.max(0, Math.min(1, v)) }
     function clampScale(v) { return Math.max(0.7, Math.min(1.8, v)) }
@@ -66,6 +72,15 @@ Item {
         if (root.positions.indexOf(v) !== -1) { root.statsPosition = v; save() }
     }
     function setEditMode(v) { root.editMode = v === true }
+    function setGridVisible(v) {
+        if (typeof v === "boolean" && root.gridVisible !== v) { root.gridVisible = v; save() }
+    }
+    function setGridSnap(v) {
+        if (typeof v === "boolean" && root.gridSnap !== v) { root.gridSnap = v; save() }
+    }
+    function setGridSize(v) {
+        if (root.gridSizes.indexOf(v) !== -1 && root.gridSize !== v) { root.gridSize = v; save() }
+    }
 
     function previewCustomPosition(which, nx, ny) {
         if (which === "clock") {
@@ -149,6 +164,12 @@ Item {
             if (typeof obj.clockScale === "number") root.clockScale = root.clampScale(obj.clockScale)
             if (typeof obj.statsScale === "number") root.statsScale = root.clampScale(obj.statsScale)
 
+            // A v6 config has no grid preferences. Invalid values use the same
+            // defaults on startup and on an external config replacement.
+            root.gridVisible = typeof obj.gridVisible === "boolean" ? obj.gridVisible : true
+            root.gridSnap = typeof obj.gridSnap === "boolean" ? obj.gridSnap : true
+            root.gridSize = root.gridSizes.indexOf(obj.gridSize) !== -1 ? obj.gridSize : 32
+
             if (fromDefault) save()
             return true
         } catch (e) {
@@ -187,6 +208,9 @@ Item {
     function save() {
         cfgFile.setText(JSON.stringify({
             configVersion: root.configVersion,
+            gridVisible: root.gridVisible,
+            gridSnap: root.gridSnap,
+            gridSize: root.gridSize,
             clocksEnabled: root.clocksEnabled,
             clockStyle: root.clockStyle,
             clockPosition: root.clockPosition,

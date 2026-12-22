@@ -220,10 +220,35 @@ ShellRoot {
                     }
                     if (page.id === "widgets") {
                         // Edit and reset; three size controls per widget; styles,
-                        // positions, orientations and the three visibility controls.
+                        // positions, orientations, grid switches + spacings and visibility.
                         const total = 2 + 6 + WidgetConfig.clockStyles.length + WidgetConfig.statsModes.length
                             + 2 * WidgetConfig.positions.length + WidgetConfig.orientations.length + 3
+                            + 2 + WidgetConfig.gridSizes.length
                         if (nav.count !== total) return fail("widget count: " + nav.count + " != " + total)
+                        const placed = () => JSON.stringify([WidgetConfig.clockPosition, WidgetConfig.clockX, WidgetConfig.clockY,
+                                                            WidgetConfig.statsPosition, WidgetConfig.statsX, WidgetConfig.statsY])
+                        const before = placed()
+                        function gridChoice(name) {
+                            for (let i = 0; i < nav.count; ++i) {
+                                const target = nav.itemAt(i)
+                                if (target?.objectName !== name) continue
+                                center.contentFocusIndex = i
+                                if (!target.keyboardFocused || !target.Accessible.name) return false
+                                center.activateFocused()
+                                return true
+                            }
+                            return false
+                        }
+                        const wasVisible = WidgetConfig.gridVisible, wasSnap = WidgetConfig.gridSnap
+                        if (!gridChoice("widget-grid-visible") || WidgetConfig.gridVisible === wasVisible
+                                || WidgetConfig.gridSnap !== wasSnap) return fail("independent grid visibility")
+                        if (!gridChoice("widget-grid-snap") || WidgetConfig.gridSnap === wasSnap
+                                || WidgetConfig.gridVisible === wasVisible) return fail("independent snapping")
+                        for (const step of WidgetConfig.gridSizes) {
+                            if (!gridChoice("widget-grid-step-" + step) || WidgetConfig.gridSize !== step
+                                    || !nav.itemAt(center.contentFocusIndex).Accessible.checked) return fail("grid spacing " + step)
+                        }
+                        if (before !== placed() || WidgetConfig.editMode) return fail("grid settings moved or unlocked widgets")
                         const minimal = []
                         for (let i = 0; i < nav.count; ++i) if (nav.itemAt(i)?.modelData === "minimal") minimal.push(i)
                         if (minimal.length !== 2) return fail("clock and statistics minimal choices")

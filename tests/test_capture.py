@@ -66,12 +66,40 @@ class CaptureBackendTests(unittest.TestCase):
         with mock.patch.object(capture.sp, "run", side_effect=clipboard):
             self.assertEqual(capture.main(["copy-image", str(self.image)]), 0)
             video = self.image.with_suffix(".mp4")
-            video.touch()
+            track = box(b"trak", box(b"mdia", box(b"hdlr", b"\0" * 8 + b"vide")))
+            video.write_bytes(box(b"ftyp", b"isom\0\0\0\0") + box(b"mdat", b"data") + box(b"moov", track))
             self.assertEqual(capture.main(["copy-video", str(video)]), 0)
         self.assertEqual(calls[0], (["wl-copy", "--type", "image/png"], PNG))
         self.assertEqual(calls[1], (["wl-copy", "--type", "text/uri-list"], (video.as_uri()+"\r\n").encode()))
         self.assertIn(b"%23", calls[1][1])
-        self.assertEqual(capture.main(["copy-image", str(self.root / "removed.png")]), 1)
+        self.assertEqual(capture.main(["copy-image", str(self.root / "removed.png")]), 3)
+
+    def test_size_geometry_and_no_viewer_or_clipboard_for_stale_files(self):
+        self.image.write_bytes(PNG)
+        self.assertEqual(capture.png_size(self.image), (1, 1))
+        token = capture.identity(self.image)
+        self.assertEqual(capture.main(["check-image", str(self.image), token]), 0)
+        replacement = self.image.with_suffix(".new")
+        replacement.write_bytes(PNG)
+        replacement.replace(self.image)
+        with mock.patch.object(capture.sp, "Popen") as viewer, mock.patch.object(capture.sp, "run") as copy:
+            for action in ("check-image", "open-image", "copy-image"):
+                self.assertEqual(capture.main([action, str(self.image), token]), 3)
+            viewer.assert_not_called()
+            copy.assert_not_called()
+        self.image.write_bytes(PNG[:-7])
+        self.assertIsNone(capture.png_size(self.image))
+        with mock.patch.object(capture.sp, "Popen") as viewer, mock.patch.object(capture.sp, "run") as copy:
+            for action in ("check-image", "open-image", "copy-image", "open-video", "copy-video"):
+                self.assertEqual(capture.main([action, str(self.image)]), 3)
+            viewer.assert_not_called()
+            copy.assert_not_called()
+        self.image.unlink()
+        for malformed in (b"0,0 0x40", b"entire desktop", b"0,0 20x10\n1,2 40x40"):
+            with mock.patch.object(capture.sp, "run", return_value=sp.CompletedProcess([], 0, malformed, b"")) as run:
+                self.assertEqual(capture.main(["area", str(self.image)]), 1)
+                self.assertEqual(run.call_args_list, [mock.call(["slurp", "-d"], stdin=sp.DEVNULL, capture_output=True)])
+            self.assertFalse(self.image.exists())
 
     def test_finalization_rejects_empty_truncated_or_unfinalized_mp4(self):
         video = self.root / "video.mp4"
