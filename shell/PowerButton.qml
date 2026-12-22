@@ -47,7 +47,10 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: (mouse) => {
             if (mouse.button === Qt.RightButton) { root.cycleProfile(); return }
-            if (root.target) root.target.visible = !root.target.visible
+            if (root.target) {
+                if (typeof root.target.toggleFromBar === "function") root.target.toggleFromBar()
+                else root.target.visible = !root.target.visible
+            }
         }
     }
 }

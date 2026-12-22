@@ -7,37 +7,15 @@ import Quickshell.Services.Mpris
 import Quickshell.Io
 import "player-selection.js" as PlayerSelection
 
-PopupWindow {
+BarPopupWindow {
     id: root
-    required property var panelWindow
-
-    anchor.window: root.panelWindow
-    anchor.gravity: BarConfig.effectivePosition === "right" ? Edges.Bottom | Edges.Left
-                    : BarConfig.effectivePosition === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
-    anchor.rect.x: BarConfig.effectivePosition === "left" ? (panelWindow?.width || 0)
-                   : BarConfig.effectivePosition === "right" ? 0
-                   : (Math.max(8, Math.min(root.panelWindow.width - width - 8,
-        (root.anchorCenterX >= 0 ? root.anchorCenterX : fallbackCenterX()) - width / 2)))
-    anchor.rect.y: BarConfig.vertical ? Math.max(0, Math.min((panelWindow?.height || 0) - height,
-        anchorItem && panelWindow ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0).y : 0))
-        : BarConfig.effectivePosition === "bottom" ? 0 : (panelWindow?.height || 48)
-    anchor.rect.width: 1
-    anchor.rect.height: 1
-
-    implicitWidth: 660
-    implicitHeight: player ? 272 : 210
-    visible: false
-    color: "transparent"
+    naturalWidth: 660
+    naturalHeight: (player ? 272 : 210) * Theme.popupWidthScale
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? playerCard : null; radius: playerCard.radius }
     }
 
-    property var anchorItem: null
-    // Центр острова плеера в координатах панели (задаётся из shell.qml).
-    // Явное число вместо mapToItem: позиция попапа должна пересчитываться,
-    // когда остров меняет ширину/сдвигается. -1 — вычислить по anchorItem.
-    property real anchorCenterX: -1
     property var player: null
     property var playersList: []
     property string pinnedId: ""
@@ -69,12 +47,6 @@ PopupWindow {
     IpcHandler {
         target: "playerpopup"
         function toggle(): void { root.visible = !root.visible }
-    }
-
-    function fallbackCenterX() {
-        if (!root.anchorItem) return root.panelWindow.width / 2
-        var p = root.anchorItem.mapToItem(root.panelWindow.contentItem, 0, 0)
-        return p.x + root.anchorItem.width / 2
     }
 
     function formatTime(sec) {
@@ -172,9 +144,10 @@ PopupWindow {
 
     Component.onCompleted: updatePlayer()
 
+    onPlayerChanged: dragging = false
     onTrackTextChanged: {
-        if (Theme.motionEnabled) trackPulse.restart()
-        if (trackText !== "") retryTimer2.restart()
+        if (root.visible && Theme.motionEnabled) trackPulse.restart()
+        if (root.visible && trackText !== "") retryTimer2.restart()
     }
 
     onVisibleChanged: {
@@ -183,6 +156,12 @@ PopupWindow {
             retryTimer1.restart()
             retryTimer2.restart()
             keyCatcher.forceActiveFocus()
+        } else {
+            root.dragging = false
+            retryTimer1.stop()
+            retryTimer2.stop()
+            trackPulse.stop()
+            infoCol.opacity = 1
         }
     }
 
@@ -247,22 +226,20 @@ PopupWindow {
     GlassSurface {
         id: playerCard
         anchors.fill: parent
-        radius: 24
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: root.player && root.player.isPlaying ? (Theme.mediaAccentActive ? Theme.mediaAccent : Theme.accent) : Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
 
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.96
-        transformOrigin: Item.Center
+        opacity: root.revealProgress
+        scale: 1 - (1 - root.revealProgress) * (Theme.materialActive ? 0.06 : 0.025)
+        transformOrigin: root.pivot
         animateColor: true
         sheen: true
         sheenActive: root.visible
         sheenOpacity: 0.7
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         Item {
             id: keyCatcher
@@ -307,6 +284,7 @@ PopupWindow {
 
             Rectangle {
                 id: coverBox
+                visible: playerCard.width >= 560
                 Layout.preferredWidth: 196
                 Layout.preferredHeight: 196
                 Layout.alignment: Qt.AlignVCenter
@@ -494,9 +472,10 @@ PopupWindow {
                             }
                             MouseArea {
                                 id: volumeArea
-                                anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onPressed: (mouse) => { volumeSlider.pressed = true; root.volume = Math.max(0, Math.min(1, mouse.x / volumeSlider.width)); if (root.player) root.player.volume = root.volume }
                                 onPositionChanged: (mouse) => { if (pressed) { root.volume = Math.max(0, Math.min(1, mouse.x / volumeSlider.width)); if (root.player) root.player.volume = root.volume } }
+                                onCanceled: volumeSlider.pressed = false
                                 onReleased: volumeSlider.pressed = false
                                 onWheel: (wheel) => { if (!root.player) return; root.volume = Math.max(0, Math.min(1, root.volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))); root.player.volume = root.volume }
                             }
@@ -591,13 +570,15 @@ PopupWindow {
                         MouseArea {
                             id: seekArea
                             anchors.fill: parent
-                            anchors.margins: -6
+                            anchors.topMargin: -6
+                            anchors.bottomMargin: -6
+                            onCanceled: root.dragging = false
                             hoverEnabled: true
                             enabled: root.canSeekNow
                             cursorShape: root.canSeekNow ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onPressed: (mouse) => { if (!root.canSeekNow) return; root.dragging = true; root.dragPos = Math.max(0, Math.min(root.length, (mouse.x / seekBar.width) * root.length)) }
                             onPositionChanged: (mouse) => { if (pressed && root.canSeekNow) root.dragPos = Math.max(0, Math.min(root.length, (mouse.x / seekBar.width) * root.length)) }
-                            onReleased: { if (root.dragging) { root.seekTo(root.dragPos / root.length); root.dragging = false } }
+                            onReleased: { if (root.dragging && root.canSeekNow && root.length > 0) root.seekTo(root.dragPos / root.length); root.dragging = false }
                             onWheel: (wheel) => { if (!root.canSeekNow) return; var delta = wheel.angleDelta.y > 0 ? 0.03 : -0.03; root.seekTo(Math.max(0, Math.min(1, root.progress + delta))) }
                         }
                     }

@@ -5,35 +5,15 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PopupWindow {
+BarPopupWindow {
     id: root
-
-    anchor.window: panelWindow
-    anchor.gravity: BarConfig.effectivePosition === "right" ? Edges.Bottom | Edges.Left
-                    : BarConfig.effectivePosition === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
-    anchor.rect.x: BarConfig.effectivePosition === "left" ? (panelWindow?.width || 0)
-                   : BarConfig.effectivePosition === "right" ? 0
-                   : (anchorItem && panelWindow
-        ? Math.max(8, Math.min(panelWindow.width - width - 8,
-            anchorItem.mapToItem(panelWindow.contentItem, 0, 0).x + anchorItem.width / 2 - width / 2))
-        : (panelWindow ? (panelWindow.width - width) / 2 : 0))
-    anchor.rect.y: BarConfig.vertical ? Math.max(0, Math.min((panelWindow?.height || 0) - height,
-        anchorItem && panelWindow ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0).y : 0))
-        : BarConfig.effectivePosition === "bottom" ? 0 : (panelWindow?.height || 48)
-    anchor.rect.width: 1
-    anchor.rect.height: 1
-
-    implicitWidth: 360
-    implicitHeight: Math.min(contentCol.implicitHeight + 28, 460)
-    visible: false
-    color: "transparent"
+    naturalWidth: 360
+    naturalHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 460 * Theme.popupWidthScale)
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
     }
 
-    property var panelWindow: null
-    property var anchorItem: null
     property string connType: "none"
     property string ssid: ""
     property int signal: -1
@@ -85,7 +65,19 @@ PopupWindow {
         return "󰤯"
     }
 
+    property string sampledDevice: ""
+    property bool refreshQueued: false
+    function flushRefresh() {
+        if (refreshQueued && !statusProc.running && !scanProc.running) refresh()
+    }
+
     function refresh() {
+        if (!root.visible) return
+        if (scanProc.running || statusProc.running) {
+            refreshQueued = true
+            return
+        }
+        refreshQueued = false
         if (!root.toolAvailable) { root.scanning = false; return }
         statusProc.running = true
         scanProc.running = true
@@ -100,11 +92,15 @@ PopupWindow {
                 refresh()
                 speedProc.running = true
             }
+        } else {
+            refreshQueued = false
+            sampledDevice = ""
         }
     }
 
     Process {
         id: statusProc
+        onExited: Qt.callLater(root.flushRefresh)
         command: ["bash", "-c",
             "nmcli -t -f TYPE,DEVICE,CONNECTION,STATE dev status | awk -F: '$4==\"connected\"{print $1\":\"$2\":\"$3; exit}'; " +
             "echo '---'; " +
@@ -150,6 +146,7 @@ PopupWindow {
 
     Process {
         id: scanProc
+        onExited: Qt.callLater(root.flushRefresh)
         command: ["bash", "-c",
             "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan auto 2>/dev/null | head -n 12"]
         running: false
@@ -210,8 +207,10 @@ PopupWindow {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
+                if (!root.visible) return
                 var txt = (this.text || "").trim()
                 if (txt === "") {
+                    root.sampledDevice = ""
                     root.rxSpeed = 0; root.txSpeed = 0
                     root.pushSpeedSample(0, 0)
                     return
@@ -222,13 +221,16 @@ PopupWindow {
                 var tx = parseFloat(p[2] || "-1")
                 if (dev !== "") root.device = dev
                 if (isNaN(rx) || isNaN(tx)) return
-                if (root.rxBytes >= 0 && root.txBytes >= 0) {
+                if (root.sampledDevice === dev && root.rxBytes >= 0 && root.txBytes >= 0) {
                     root.rxSpeed = Math.max(0, rx - root.rxBytes)
                     root.txSpeed = Math.max(0, tx - root.txBytes)
                     root.pushSpeedSample(root.rxSpeed, root.txSpeed)
                 } else {
+                    root.rxSpeed = 0
+                    root.txSpeed = 0
                     root.pushSpeedSample(0, 0)
                 }
+                root.sampledDevice = dev
                 root.rxBytes = rx
                 root.txBytes = tx
             }
@@ -249,24 +251,23 @@ PopupWindow {
     GlassSurface {
         id: card
         anchors.fill: parent
-        radius: 20
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.96
+        opacity: root.revealProgress
+        scale: 1 - (1 - root.revealProgress) * (Theme.materialActive ? 0.06 : 0.025)
+        transformOrigin: root.pivot
         animateColor: true
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         Flickable {
             id: flick
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.margins: Theme.popupInset
             clip: true
             contentWidth: width
             contentHeight: contentCol.implicitHeight
@@ -528,13 +529,13 @@ PopupWindow {
                             id: tiles
                             anchors.top: parent.top
                             width: parent.width
-                            readonly property int tileW: 150
-                            readonly property int tileH: 80
+                            readonly property int tileW: Math.max(1, Math.min(width, Math.round(150 * Theme.popupWidthScale)))
+                            readonly property int tileH: Math.round(80 * Theme.popupWidthScale)
                             readonly property int gap: 10
                             readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
                             readonly property int tileRows: Math.ceil(rep.count / cols)
                             columns: cols
-                            columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                            columnSpacing: gap
                             rowSpacing: gap
 
                             Repeater {
@@ -544,9 +545,9 @@ PopupWindow {
                                 delegate: Rectangle {
                                     id: networkTile
                                     required property var modelData
-                                    width: 150
-                                    height: 80
-                                    radius: 14
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: tiles.tileH
+                                    radius: Theme.tileRadius
                                     color: modelData.inUse ? Theme.emphasis(true, false, false) : (netMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                     border.color: (modelData.inUse || netMouse.containsMouse) ? Theme.accent : Theme.chipFillHover
                                     border.width: 1
@@ -555,7 +556,7 @@ PopupWindow {
 
                                     Column {
                                         anchors.centerIn: parent
-                                        width: 134
+                                        width: Math.max(1, parent.width - 16)
                                         spacing: 2
 
                                         Text {
@@ -567,7 +568,7 @@ PopupWindow {
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 134
+                                            width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             text: networkTile.modelData.ssid
                                             color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fg
@@ -578,7 +579,7 @@ PopupWindow {
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 134
+                                            width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             text: networkTile.modelData.security && networkTile.modelData.security !== "--" ? networkTile.modelData.security : I18n.openNetwork
                                             color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
@@ -589,7 +590,7 @@ PopupWindow {
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 134
+                                            width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             text: networkTile.modelData.inUse ? I18n.t("Подключено", "Connected") : networkTile.modelData.signal + "%"
                                             color: (networkTile.modelData.inUse || netMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
@@ -601,6 +602,7 @@ PopupWindow {
 
                                     MouseArea {
                                         id: netMouse
+                                        enabled: !actionProc.running && !wifiToggleProc.running
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
@@ -657,6 +659,7 @@ PopupWindow {
 
                     MouseArea {
                         id: settingsMouse
+                        enabled: !wifiToggleProc.running && !actionProc.running
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor

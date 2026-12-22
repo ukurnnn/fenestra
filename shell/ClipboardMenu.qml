@@ -7,20 +7,9 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PanelWindow {
+PopupPanel {
     id: root
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    visible: false
-    exclusiveZone: 0
-    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-clipboard"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? clipboardBox : null; radius: clipboardBox.radius }
@@ -32,7 +21,7 @@ PanelWindow {
 
     IpcHandler {
         target: "clipboard"
-        function toggle(): void { root.visible = !root.visible }
+        function toggle(): void { root.togglePanel() }
     }
 
     readonly property int retentionDays: {
@@ -108,7 +97,7 @@ PanelWindow {
         }
         const command = Clipboard.copy(row.id, row.hidden)
         if (command) Quickshell.execDetached(command)
-        root.visible = false
+        root.dismiss()
     }
     function confirmPending() {
         if (pending === "copyHidden") copyItem(items.find(it => it.id === hiddenId && it.hidden), true)
@@ -128,7 +117,9 @@ PanelWindow {
         }
     }
 
-    onVisibleChanged: {
+    onClosingChanged: if (!closing && visible) resetSession()
+    onVisibleChanged: resetSession()
+    function resetSession() {
         pending = ""
         hiddenId = ""
         resetPreview()
@@ -166,38 +157,23 @@ PanelWindow {
         anchors.bottom: parent.bottom
 
         width: Math.max(0, Math.min(600, parent.width - 16))
-        height: root.visible ? Math.min(420, parent.height - 16) : 0
-
-        anchors.bottomMargin: root.visible ? 12 : -height - 20
-
-        radius: 16
+        height: Math.max(1, Math.min(420 * Theme.popupWidthScale, parent.height - 24))
+        anchors.bottomMargin: 12
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
         animateColor: true
-        opacity: root.visible ? 1 : 0
-
-        Behavior on height {
-            NumberAnimation {
-                duration: Theme.motionLayout
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Behavior on anchors.bottomMargin {
-            NumberAnimation {
-                duration: Theme.motionLayout
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
+        opacity: root.progress
+        scale: root.popupScale
+        transformOrigin: Item.Bottom
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: Theme.popupInset
             spacing: 12
 
             RowLayout {
@@ -261,7 +237,7 @@ PanelWindow {
                         anchors.margins: -6
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.visible = false
+                        onClicked: root.dismiss()
                     }
                 }
             }
@@ -308,7 +284,7 @@ PanelWindow {
                         } else if (event.key === Qt.Key_Escape) {
                             if (root.pending) root.pending = ""
                             else if (root.imageId) root.resetPreview()
-                            else root.visible = false
+                            else root.dismiss()
                             event.accepted = true
                         }
                     }
@@ -369,13 +345,13 @@ PanelWindow {
                         id: itemsGrid
                         anchors.top: parent.top
                         width: parent.width
-                        readonly property int tileW: 178
-                        readonly property int tileH: 82
+                        readonly property int tileW: Math.max(1, Math.min(width, Math.round(178 * Theme.popupWidthScale)))
+                        readonly property int tileH: Math.round(82 * Theme.popupWidthScale)
                         readonly property int gap: 10
                         readonly property int cols: Math.max(1, Math.min(rep.count, Math.floor((width + gap) / (tileW + gap))))
                         readonly property int tileRows: Math.ceil(rep.count / cols)
                         columns: cols
-                        columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                        columnSpacing: gap
                         rowSpacing: gap
 
                         Repeater {
@@ -388,9 +364,9 @@ PanelWindow {
                                 required property int index
 
                                 Layout.alignment: Qt.AlignHCenter
-                                width: 178
-                                height: 82
-                                radius: 14
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: itemsGrid.tileH
+                                radius: Theme.tileRadius
                                 color: Theme.emphasis(false, false, hoverArea.containsMouse)
                                 border.color: root.selected === index ? Theme.accent : Theme.glassBorder
                                 border.width: 1
@@ -423,7 +399,8 @@ PanelWindow {
                                 Text {
                                     id: deleteGlyph
                                     z: 2
-                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: Math.round(36 * Theme.popupWidthScale)
                                     anchors.top: parent.top
                                     anchors.topMargin: 6
                                     text: "󰆴"
@@ -446,8 +423,8 @@ PanelWindow {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.top: deleteGlyph.bottom
                                     anchors.topMargin: 4
-                                    width: 158
-                                    height: 38
+                                    width: Math.max(1, parent.width - 20)
+                                    height: Math.round(38 * Theme.popupWidthScale)
                                     horizontalAlignment: Text.AlignHCenter
                                     textFormat: Text.PlainText
                                     text: {

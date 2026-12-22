@@ -8,35 +8,15 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "AudioGraph.js" as AudioGraph
 
-PopupWindow {
+BarPopupWindow {
     id: root
-
-    anchor.window: panelWindow
-    anchor.gravity: BarConfig.effectivePosition === "right" ? Edges.Bottom | Edges.Left
-                    : BarConfig.effectivePosition === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
-    anchor.rect.x: BarConfig.effectivePosition === "left" ? (panelWindow?.width || 0)
-                   : BarConfig.effectivePosition === "right" ? 0
-                   : (anchorItem && panelWindow
-        ? Math.max(8, Math.min(panelWindow.width - width - 8,
-            anchorItem.mapToItem(panelWindow.contentItem, 0, 0).x + anchorItem.width / 2 - width / 2))
-        : (panelWindow ? (panelWindow.width - width) / 2 : 0))
-    anchor.rect.y: BarConfig.vertical ? Math.max(0, Math.min((panelWindow?.height || 0) - height,
-        anchorItem && panelWindow ? anchorItem.mapToItem(panelWindow.contentItem, 0, 0).y : 0))
-        : BarConfig.effectivePosition === "bottom" ? 0 : (panelWindow?.height || 48)
-    anchor.rect.width: 1
-    anchor.rect.height: 1
-
-    implicitWidth: 360
-    implicitHeight: Math.min(contentCol.implicitHeight + 28, 420)
-    visible: false
-    color: "transparent"
+    naturalWidth: 360
+    naturalHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 420 * Theme.popupWidthScale)
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
     }
 
-    property var panelWindow: null
-    property var anchorItem: null
     property var osd: null
     property var sink: Pipewire.defaultAudioSink
     property var sinkAudio: sink ? sink.audio : null
@@ -199,24 +179,23 @@ PopupWindow {
     GlassSurface {
         id: card
         anchors.fill: parent
-        radius: 20
+        radius: Theme.popupRadius
         base: Theme.glassPanel
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.96
+        opacity: root.revealProgress
+        scale: 1 - (1 - root.revealProgress) * (Theme.materialActive ? 0.06 : 0.025)
+        transformOrigin: root.pivot
         animateColor: true
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         Flickable {
             id: flick
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.margins: Theme.popupInset
             clip: true
             contentWidth: width
             contentHeight: contentCol.implicitHeight
@@ -327,13 +306,15 @@ PopupWindow {
                                     height: parent.height
                                     radius: 3
                                     color: root.sinkAudio && root.sinkAudio.muted ? Theme.fgMuted : Theme.accent
-                                    Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
+                                    Behavior on width { enabled: !outSlider.dragging; NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
                                 }
                             }
 
                             MouseArea {
                                 anchors.fill: parent
-                                anchors.margins: -4
+                                anchors.topMargin: -4
+                                anchors.bottomMargin: -4
+                                preventStealing: true
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onPressed: (mouse) => {
@@ -344,6 +325,7 @@ PopupWindow {
                                     if (pressed && root.sinkAudio)
                                         root.sinkAudio.volume = Math.max(0, Math.min(1, mouse.x / outSlider.width))
                                 }
+                                onCanceled: outSlider.dragging = false
                                 onReleased: outSlider.dragging = false
                                 onWheel: (wheel) => {
                                     if (!root.sinkAudio) return
@@ -407,13 +389,13 @@ PopupWindow {
                                     id: outTiles
                                     anchors.top: parent.top
                                     width: parent.width
-                                    readonly property int tileW: 100
-                                    readonly property int tileH: 64
+                                    readonly property int tileW: Math.max(1, Math.min(width, Math.round(100 * Theme.popupWidthScale)))
+                                    readonly property int tileH: Math.round(64 * Theme.popupWidthScale)
                                     readonly property int gap: 10
                                     readonly property int cols: Math.max(1, Math.min(outRep.count, Math.floor((width + gap) / (tileW + gap))))
                                     readonly property int tileRows: Math.ceil(outRep.count / cols)
                                     columns: cols
-                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                    columnSpacing: gap
                                     rowSpacing: gap
 
                                     Repeater {
@@ -423,9 +405,9 @@ PopupWindow {
                                         delegate: Rectangle {
                                             id: sinkTile
                                             required property var modelData
-                                            width: 100
-                                            height: 64
-                                            radius: 14
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: outTiles.tileH
+                                            radius: Theme.tileRadius
                                             color: (root.sink && root.sink === sinkTile.modelData) ? Theme.emphasis(true, false, false) : (devMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
@@ -434,7 +416,7 @@ PopupWindow {
 
                                             Column {
                                                 anchors.centerIn: parent
-                                                width: 88
+                                                width: Math.max(1, parent.width - 12)
                                                 spacing: 4
 
                                                 Text {
@@ -446,7 +428,7 @@ PopupWindow {
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    width: 88
+                                                    width: parent.width
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(sinkTile.modelData)
                                                     color: ((root.sink && root.sink === sinkTile.modelData) || devMouse.containsMouse) ? Theme.accentInk : Theme.fg
@@ -536,6 +518,7 @@ PopupWindow {
 
                         Item {
                             id: inSlider
+                            property bool dragging: false
                             width: parent.width
                             height: 18
 
@@ -553,16 +536,21 @@ PopupWindow {
                                     height: parent.height
                                     radius: 3
                                     color: root.sourceAudio && root.sourceAudio.muted ? Theme.fgMuted : Theme.green
-                                    Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
+                                    Behavior on width { enabled: !inSlider.dragging; NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
                                 }
                             }
 
                             MouseArea {
                                 anchors.fill: parent
-                                anchors.margins: -4
+                                anchors.topMargin: -4
+                                anchors.bottomMargin: -4
+                                preventStealing: true
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onCanceled: inSlider.dragging = false
+                                onReleased: inSlider.dragging = false
                                 onPressed: (mouse) => {
+                                    inSlider.dragging = true
                                     if (root.sourceAudio) root.sourceAudio.volume = Math.max(0, Math.min(1, mouse.x / inSlider.width))
                                 }
                                 onPositionChanged: (mouse) => {
@@ -590,13 +578,13 @@ PopupWindow {
                                     id: inTiles
                                     anchors.top: parent.top
                                     width: parent.width
-                                    readonly property int tileW: 100
-                                    readonly property int tileH: 64
+                                    readonly property int tileW: Math.max(1, Math.min(width, Math.round(100 * Theme.popupWidthScale)))
+                                    readonly property int tileH: Math.round(64 * Theme.popupWidthScale)
                                     readonly property int gap: 10
                                     readonly property int cols: Math.max(1, Math.min(inRep.count, Math.floor((width + gap) / (tileW + gap))))
                                     readonly property int tileRows: Math.ceil(inRep.count / cols)
                                     columns: cols
-                                    columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                    columnSpacing: gap
                                     rowSpacing: gap
 
                                     Repeater {
@@ -606,9 +594,9 @@ PopupWindow {
                                         delegate: Rectangle {
                                             id: sourceTile
                                             required property var modelData
-                                            width: 100
-                                            height: 64
-                                            radius: 14
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: inTiles.tileH
+                                            radius: Theme.tileRadius
                                             color: (root.source && root.source === sourceTile.modelData) ? Theme.emphasis(true, false, false) : (inDevMouse.containsMouse ? Theme.hoverButton() : Theme.chipFillHover)
                                             border.color: Theme.chipFillHover
                                             border.width: 1
@@ -617,7 +605,7 @@ PopupWindow {
 
                                             Column {
                                                 anchors.centerIn: parent
-                                                width: 88
+                                                width: Math.max(1, parent.width - 12)
                                                 spacing: 4
 
                                                 Text {
@@ -629,7 +617,7 @@ PopupWindow {
 
                                                 Text {
                                                     anchors.horizontalCenter: parent.horizontalCenter
-                                                    width: 88
+                                                    width: parent.width
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: root.nodeName(sourceTile.modelData)
                                                     color: ((root.source && root.source === sourceTile.modelData) || inDevMouse.containsMouse) ? Theme.accentInk : Theme.fg

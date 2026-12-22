@@ -6,22 +6,13 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 
-PanelWindow {
+PopupPanel {
     id: root
     readonly property string barEdge: BarConfig.edgeOn(root.screen)
     readonly property int barInset: barEdge ? BarConfig.panelThickness : 0
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    visible: false
+    property Item triggerItem: null
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-calendar"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? calendarBox : null; radius: calendarBox.radius }
@@ -107,44 +98,29 @@ PanelWindow {
 
     IpcHandler {
         target: "calendar"
-        function toggle(): void { root.visible = !root.visible }
+        function toggle(): void { root.togglePanel() }
     }
 
     CloseHandler {
         target: root
     }
 
-    GlassSurface {
+    BarPopupSurface {
         id: calendarBox
-        x: root.barEdge === "left" ? root.barInset + 8 : root.barEdge === "right" ? parent.width - width - root.barInset - 8 : (parent.width - width) / 2
-        width: 336
-        height: 420
-        radius: 16
-        base: Theme.glassPanel
-        edge: Theme.glassBorderStrong
-        borderWidth: 1
-        highlight: true
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.97
-        transformOrigin: Item.Top
-        animateColor: true
-
-        y: (root.barEdge === "left" || root.barEdge === "right") ? Math.max(8, (parent.height - height) / 2) : root.barEdge === "bottom" ? (root.visible ? parent.height - height - root.barInset - 8 : parent.height + 20) : (root.visible ? root.barInset + 4 : -height - 20)
-
-        Behavior on y {
-            NumberAnimation {
-                duration: Theme.motionLayout
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+        host: root
+        focus: true
+        Keys.onLeftPressed: root.prevMonth()
+        Keys.onRightPressed: root.nextMonth()
+        Keys.onPressed: event => { if (event.key === Qt.Key_Home) { root.goToday(); event.accepted = true } }
+        Keys.onEscapePressed: root.dismiss()
+        preferredWidth: 336
+        preferredHeight: 420 * Theme.popupWidthScale
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: Theme.popupInset
             spacing: 10
 
             RowLayout {
@@ -168,8 +144,8 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    implicitWidth: 28
-                    implicitHeight: 28
+                    implicitWidth: 32
+                    implicitHeight: 32
                     radius: 8
                     color: prevArea.containsMouse ? Theme.chipFill : "transparent"
 
@@ -190,8 +166,8 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    implicitWidth: 28
-                    implicitHeight: 28
+                    implicitWidth: 32
+                    implicitHeight: 32
                     radius: 8
                     color: nextArea.containsMouse ? Theme.chipFill : "transparent"
 
@@ -224,6 +200,7 @@ PanelWindow {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 7
+                uniformCellWidths: true
                 columnSpacing: 2
                 rowSpacing: 4
 
@@ -248,6 +225,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 columns: 7
+                uniformCellWidths: true
                 columnSpacing: 2
                 rowSpacing: 2
 
@@ -256,7 +234,7 @@ PanelWindow {
 
                     delegate: Item {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 30
+                        Layout.preferredHeight: Math.round(32 * Theme.popupWidthScale)
                     }
                 }
 
@@ -269,7 +247,7 @@ PanelWindow {
                         property bool isCurrentDay: root.isToday(dayNum)
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 30
+                        Layout.preferredHeight: Math.round(32 * Theme.popupWidthScale)
                         radius: 8
                         color: isCurrentDay ? Theme.emphasis(true, false, false) : (dayArea.containsMouse ? Theme.chipFill : "transparent")
 
@@ -334,7 +312,7 @@ PanelWindow {
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: 120
-                Layout.preferredHeight: 30
+                Layout.preferredHeight: Math.round(32 * Theme.popupWidthScale)
                 radius: 8
                 color: todayArea.containsMouse ? Theme.hoverButton() : Theme.chipFill
                 Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
