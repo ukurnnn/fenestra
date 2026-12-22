@@ -52,7 +52,7 @@ Stored at `${XDG_CONFIG_HOME:-~/.config}/quickshell/bar-config.json` (defaults: 
 
 Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`, `volume`, `sysmon`, `updates`, `layout`, `network`, `tray`, `power`.
 
-Choose the bar edge in **Control Center → Bar → Bar edge**. The Layout Studio diagram follows the selected edge. Bottom/side popups open toward the usable display area. The Dock reveal strip moves inside the bar if they share an edge.
+Choose the bar edge in **Control Center → Bar → Bar edge**. With **Dynamic Island**, the notch meets the selected screen edge; only its silhouette turns, so labels, media controls, and workspaces stay upright. The notch stays in place while overflowing modules scroll. The Layout Studio diagram follows the selected edge. Bottom/side popups open toward the usable display area. The Dock reveal strip moves inside the bar if they share an edge.
 
 ## Updates
 
