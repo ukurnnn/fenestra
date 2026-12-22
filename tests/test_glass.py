@@ -85,7 +85,7 @@ class GlassTests(unittest.TestCase):
             shell = shutil.copytree(GLASS.parent, config / "quickshell")
             # Never run session or power commands, even if the keyboard guard regresses.
             power = shell / "controlcenter/CCPowerPage.qml"
-            source, count = re.subn(r"cmd: \[[^\]]+\]", 'cmd: ["/bin/false"]', power.read_text())
+            source, count = re.subn(r"cmd: (?:\[[^\]]+\]|CompositorService\.logoutCommand)", 'cmd: ["/bin/false"]', power.read_text())
             self.assertEqual(count, 5)
             power.write_text(source)
             script = stage_fixture(shell, "glass.qml")
