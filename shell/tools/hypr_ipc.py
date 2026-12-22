@@ -208,12 +208,42 @@ def _act(kind, payload, expected, env=None):
             raise ValueError("Invalid move payload")
         move_window(addr, ref, env, expected=expected, pid=pid, stable_id=extra[0] if extra else None)
     elif kind == "layout":
-        if _request("/switchxkblayout current next", env, expected) != "ok":
+        keyboard, _ = _active_keymap(query("devices", env))
+        if keyboard is None:
+            raise RuntimeError("No usable keyboard layout")
+        name = keyboard.get("name")
+        if isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9_.-]+", name) and name not in ("main", "active", "current", "all"):
+            target = name
+        elif keyboard.get("main"):
+            target = "current"
+        else:
+            raise RuntimeError("Cannot address fallback keyboard")
+        if _request("/switchxkblayout " + target + " next", env, expected) != "ok":
             raise RuntimeError("Keyboard layout change failed")
     elif kind == "logout":
         _dispatch("exit", "hl.dsp.exit()", env, expected)
     else:
         raise ValueError("Unsupported action")
+
+
+def _active_keymap(devices):
+    # A virtual keyboard may temporarily be main but report the sentinel
+    # "error" (seen with wtype). Prefer a usable main, then a usable fallback.
+    fallback = (None, "")
+    for keyboard in devices.get("keyboards") or []:
+        if not isinstance(keyboard, dict):
+            continue
+        label = keyboard.get("active_keymap") or keyboard.get("activeKeymap")
+        if not isinstance(label, str):
+            continue
+        label = label.strip()
+        if label.casefold() in ("", "error", "[error]", "none"):
+            continue
+        if keyboard.get("main"):
+            return keyboard, label
+        if fallback[0] is None:
+            fallback = keyboard, label
+    return fallback
 
 
 def snapshot(data):
@@ -238,11 +268,7 @@ def snapshot(data):
         windows.append(dict(address=address, pid=w.get("pid"), stableId=w.get("stableId"), app_id=w.get("class") or w.get("initialClass") or "",
                             title=w.get("title") or "", workspace_ref=workspace_ref(w.get("workspace")),
                             is_focused=address == active_window))
-    kb = data["devices"].get("keyboards") or []
-    main = next((k for k in kb if k.get("main")), kb[0] if kb else {})
-    label = main.get("active_keymap") or main.get("activeKeymap") or ""
-    if not isinstance(label, str):
-        label = ""
+    _, label = _active_keymap(data["devices"])
     if label.startswith("English"):
         label = "EN"
     elif label.startswith("Russian"):

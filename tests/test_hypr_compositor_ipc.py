@@ -115,6 +115,23 @@ class SocketFixture(unittest.TestCase):
         self.assertEqual(view["windows"], [{"address": ADDR, "pid": 42, "stableId": "ca55", "app_id": "demo",
                                              "title": "demo", "workspace_ref": 1, "is_focused": True}])
 
+    def test_virtual_main_keyboard_never_replaces_real_layout_or_receives_its_switch(self):
+        actual = {"name": "wl_keyboard", "active_keymap": "English (US)", "main": False}
+        virtual = {"name": "hl-virtual-keyboard-wtype", "active_keymap": "error", "main": True}
+        for devices in ([actual, virtual], [virtual, actual]):
+            self.data["devices"]["keyboards"] = devices
+            self.assertEqual(ipc.snapshot(self.data)["layout"], "EN")
+            ipc._act("layout", None, self.instance, self.env)
+            self.assertEqual(self.commands[-1], "/switchxkblayout wl_keyboard next")
+        virtual["active_keymap"] = "Russian"
+        self.assertEqual(ipc.snapshot(self.data)["layout"], "RU", "a usable main still wins")
+        self.data["devices"]["keyboards"] = [dict(virtual, active_keymap="[ERROR]"), {"active_keymap": None}]
+        self.assertEqual(ipc.snapshot(self.data)["layout"], "—")
+        previous = sum(c.startswith("/switchxkblayout") for c in self.commands)
+        with self.assertRaises(RuntimeError):
+            ipc._act("layout", None, self.instance, self.env)
+        self.assertEqual(previous, sum(c.startswith("/switchxkblayout") for c in self.commands))
+
     def test_lua_and_legacy_actions_acknowledge_and_target_original_identity(self):
         ipc._act("window", [ADDR, 42, "ca55"], self.instance, self.env)
         self.assertEqual(self.commands[-1], '/dispatch hl.dsp.focus({window="address:' + ADDR + '"})')
@@ -225,6 +242,13 @@ class SocketFixture(unittest.TestCase):
         self.dispatch = "refused"
         self.assertEqual(call("move", wid, ws[1]), "true")
         state(lambda v: v["ack"] == 0)
+        # Exact devices list from Hyprland 0.57.2 while wtype is active.
+        self.data["devices"]["keyboards"] = [{"name":"wl_keyboard", "main":False, "active_keymap":"English (US)"},
+                                               {"name":"hl-virtual-keyboard-wtype", "main":True, "active_keymap":"error"}]
+        self.data["clients"][0]["title"] = "post-virtual-keyboard"
+        stream.sendall(b"activelayout>>wtype,error\nwindowtitlev2>>x,new title\n")
+        transition = state(lambda v: v["windows"][0]["title"] == "post-virtual-keyboard")
+        self.assertEqual((transition["layout"], transition["changes"]), ("EN", 0))
         self.data["devices"]["keyboards"][0]["active_keymap"] = "Russian"
         stream.sendall(b"activelayout>>main,Russian\n")
         changed = state(lambda v: v["changes"] == 1 and v["layout"] == "RU")
