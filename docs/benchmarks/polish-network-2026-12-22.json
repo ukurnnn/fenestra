@@ -1,0 +1,332 @@
+{
+  "before": {
+    "smoke": [
+      {
+        "kind": "setup",
+        "logical_cpus": 8,
+        "host_load_1m_5m_15m": [
+          9.2431640625,
+          5.921875,
+          4.15625
+        ],
+        "revision": "2cd946f4742e725d65fc90d9dc1210ca11ab52ef",
+        "version": 1,
+        "qs": "Quickshell 0.3.2 (revision 9b0f339b19057f4731bf3b48293307d7ef241671, distributed by AUR (package: quickshell-git))",
+        "niri": "niri 26.04 (v26.04-modified)",
+        "cpu_model": "Intel(R) Xeon(R) CPU E3-1230 V2 @ 3.30GHz",
+        "tick_hz": 100,
+        "has_gpu_device": false,
+        "idle_seconds": 2.0,
+        "navigation_count": 6,
+        "spacing_seconds": 0.3,
+        "repeats": 1,
+        "smoke": true,
+        "lifecycle": false,
+        "qt": "6.12.1",
+        "latency": "IPC start to observed ready page, includes CLI and polling"
+      },
+      {
+        "kind": "output",
+        "size": [
+          936,
+          1000
+        ],
+        "refresh_mhz": 60000,
+        "compositor_renderer": "llvmpipe (LLVM 23.1.7, 256 bits)"
+      },
+      {
+        "kind": "trial",
+        "size": [
+          936,
+          1000
+        ],
+        "style": "glass",
+        "scale": 1.0,
+        "repeat": 1,
+        "idle": {
+          "seconds": 2.0,
+          "cpu_pct_one_core": 30.5,
+          "rss_mib": 760.09,
+          "pss_mib": 577.89,
+          "qt_submissions": 9
+        },
+        "active": {
+          "seconds": 1.801,
+          "cpu_pct_one_core": 73.85,
+          "rss_mib": 754.92,
+          "pss_mib": 585.81,
+          "qt_submissions": 23
+        },
+        "route_ready_ms": [
+          102.19,
+          118.95,
+          69.83,
+          71.9,
+          88.01,
+          78.73
+        ],
+        "qs_renderer": "llvmpipe (LLVM 23.1.7, 256 bits)",
+        "host_load_1m_5m_15m": [
+          9.2236328125,
+          5.97314453125,
+          4.1826171875
+        ]
+      }
+    ],
+    "lifecycle": [
+      {
+        "kind": "setup",
+        "logical_cpus": 8,
+        "host_load_1m_5m_15m": [
+          8.72509765625,
+          5.92333984375,
+          4.17578125
+        ],
+        "revision": "2cd946f4742e725d65fc90d9dc1210ca11ab52ef",
+        "version": 1,
+        "qs": "Quickshell 0.3.2 (revision 9b0f339b19057f4731bf3b48293307d7ef241671, distributed by AUR (package: quickshell-git))",
+        "niri": "niri 26.04 (v26.04-modified)",
+        "cpu_model": "Intel(R) Xeon(R) CPU E3-1230 V2 @ 3.30GHz",
+        "tick_hz": 100,
+        "has_gpu_device": false,
+        "idle_seconds": 2.0,
+        "navigation_count": 6,
+        "spacing_seconds": 0.3,
+        "repeats": 1,
+        "smoke": false,
+        "lifecycle": true,
+        "qt": "6.12.1",
+        "latency": "IPC start to observed ready page, includes CLI and polling"
+      },
+      {
+        "kind": "output",
+        "size": [
+          936,
+          1000
+        ],
+        "refresh_mhz": 60000,
+        "compositor_renderer": "llvmpipe (LLVM 23.1.7, 256 bits)"
+      },
+      {
+        "kind": "lifecycle",
+        "cold_process_ipc_ms": 1643.05,
+        "cycles": 8,
+        "before": {
+          "seconds": 2.0,
+          "cpu_pct_one_core": 21.0,
+          "rss_mib": 609.33,
+          "pss_mib": 454.67
+        },
+        "immediate": {
+          "rss_mib": 636.98,
+          "pss_mib": 482.08
+        },
+        "after": {
+          "seconds": 2.0,
+          "cpu_pct_one_core": 13.5,
+          "rss_mib": 547.08,
+          "pss_mib": 387.53
+        },
+        "observed_after_s": 15.55,
+        "initial_state": {
+          "centerOpen": false,
+          "centerPages": 1,
+          "overviewOpen": false,
+          "overviewLoaded": false,
+          "fixtureWindows": 1
+        },
+        "immediate_state": {
+          "centerOpen": false,
+          "centerPages": 3,
+          "overviewOpen": false,
+          "overviewLoaded": true,
+          "fixtureWindows": 1
+        },
+        "final_state": {
+          "centerOpen": false,
+          "centerPages": 1,
+          "overviewOpen": false,
+          "overviewLoaded": false,
+          "fixtureWindows": 1
+        },
+        "size": [
+          936,
+          1000
+        ],
+        "style": "material",
+        "scale": 1.0,
+        "qs_renderer": "llvmpipe (LLVM 23.1.7, 256 bits)",
+        "host_load_1m_5m_15m": [
+          6.81005859375,
+          5.689453125,
+          4.14453125
+        ]
+      }
+    ]
+  },
+  "after": {
+    "smoke": [
+      {
+        "kind": "setup",
+        "logical_cpus": 8,
+        "host_load_1m_5m_15m": [
+          5.1328125,
+          5.443359375,
+          4.1650390625
+        ],
+        "revision": "c4d5f256baac62bff3510af1bd9d02938b2951dc",
+        "version": 1,
+        "qs": "Quickshell 0.3.2 (revision 9b0f339b19057f4731bf3b48293307d7ef241671, distributed by AUR (package: quickshell-git))",
+        "niri": "niri 26.04 (v26.04-modified)",
+        "cpu_model": "Intel(R) Xeon(R) CPU E3-1230 V2 @ 3.30GHz",
+        "tick_hz": 100,
+        "has_gpu_device": false,
+        "idle_seconds": 2.0,
+        "navigation_count": 6,
+        "spacing_seconds": 0.3,
+        "repeats": 1,
+        "smoke": true,
+        "lifecycle": false,
+        "qt": "6.12.1",
+        "latency": "IPC start to observed ready page, includes CLI and polling"
+      },
+      {
+        "kind": "output",
+        "size": [
+          936,
+          1000
+        ],
+        "refresh_mhz": 60000,
+        "compositor_renderer": "llvmpipe (LLVM 23.1.7, 256 bits)"
+      },
+      {
+        "kind": "trial",
+        "size": [
+          936,
+          1000
+        ],
+        "style": "glass",
+        "scale": 1.0,
+        "repeat": 1,
+        "idle": {
+          "seconds": 2.0,
+          "cpu_pct_one_core": 24.5,
+          "rss_mib": 765.71,
+          "pss_mib": 604.95,
+          "qt_submissions": 8
+        },
+        "active": {
+          "seconds": 1.801,
+          "cpu_pct_one_core": 89.94,
+          "rss_mib": 749.44,
+          "pss_mib": 586.89,
+          "qt_submissions": 26
+        },
+        "route_ready_ms": [
+          83.21,
+          87.95,
+          89.06,
+          81.36,
+          214.51,
+          102.76
+        ],
+        "qs_renderer": "llvmpipe (LLVM 23.1.7, 256 bits)",
+        "host_load_1m_5m_15m": [
+          5.37841796875,
+          5.4794921875,
+          4.1904296875
+        ]
+      }
+    ],
+    "lifecycle": [
+      {
+        "kind": "setup",
+        "logical_cpus": 8,
+        "host_load_1m_5m_15m": [
+          5.37841796875,
+          5.4794921875,
+          4.1904296875
+        ],
+        "revision": "c4d5f256baac62bff3510af1bd9d02938b2951dc",
+        "version": 1,
+        "qs": "Quickshell 0.3.2 (revision 9b0f339b19057f4731bf3b48293307d7ef241671, distributed by AUR (package: quickshell-git))",
+        "niri": "niri 26.04 (v26.04-modified)",
+        "cpu_model": "Intel(R) Xeon(R) CPU E3-1230 V2 @ 3.30GHz",
+        "tick_hz": 100,
+        "has_gpu_device": false,
+        "idle_seconds": 2.0,
+        "navigation_count": 6,
+        "spacing_seconds": 0.3,
+        "repeats": 1,
+        "smoke": false,
+        "lifecycle": true,
+        "qt": "6.12.1",
+        "latency": "IPC start to observed ready page, includes CLI and polling"
+      },
+      {
+        "kind": "output",
+        "size": [
+          936,
+          1000
+        ],
+        "refresh_mhz": 60000,
+        "compositor_renderer": "llvmpipe (LLVM 23.1.7, 256 bits)"
+      },
+      {
+        "kind": "lifecycle",
+        "cold_process_ipc_ms": 1620.66,
+        "cycles": 8,
+        "before": {
+          "seconds": 2.003,
+          "cpu_pct_one_core": 19.97,
+          "rss_mib": 606.15,
+          "pss_mib": 439.6
+        },
+        "immediate": {
+          "rss_mib": 653.09,
+          "pss_mib": 485.69
+        },
+        "after": {
+          "seconds": 2.0,
+          "cpu_pct_one_core": 13.0,
+          "rss_mib": 547.23,
+          "pss_mib": 383.3
+        },
+        "observed_after_s": 15.53,
+        "initial_state": {
+          "centerOpen": false,
+          "centerPages": 1,
+          "overviewOpen": false,
+          "overviewLoaded": false,
+          "fixtureWindows": 1
+        },
+        "immediate_state": {
+          "centerOpen": false,
+          "centerPages": 3,
+          "overviewOpen": false,
+          "overviewLoaded": true,
+          "fixtureWindows": 1
+        },
+        "final_state": {
+          "centerOpen": false,
+          "centerPages": 1,
+          "overviewOpen": false,
+          "overviewLoaded": false,
+          "fixtureWindows": 1
+        },
+        "size": [
+          936,
+          1000
+        ],
+        "style": "material",
+        "scale": 1.0,
+        "qs_renderer": "llvmpipe (LLVM 23.1.7, 256 bits)",
+        "host_load_1m_5m_15m": [
+          3.7412109375,
+          5.08642578125,
+          4.09375
+        ]
+      }
+    ]
+  }
+}

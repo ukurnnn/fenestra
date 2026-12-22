@@ -66,6 +66,39 @@ The booted kernel still supplies global CPU/memory counters through procfs.
   CPU/memory, first observed IPC readiness, and post-cycle process memory.
   This proves specific QML objects were released, not absence of heap leaks.
 
+## Network-indicator polish: bounded work, not a whole-shell speedup
+
+The visible network tile samples every three seconds. On the old bar, one
+sample started a shell, two `nmcli` calls and five filters (two each of
+`grep` and `head`, one `cut`). Even Ethernet/offline samples enumerated Wi-Fi
+access points with automatic scanning. The revised bar executes only one
+`nmcli device status` for wired/offline, or two direct commands for Wi-Fi
+(the second reads cached signal for the chosen interface with `--rescan no`).
+It doesn't change the sampling interval or the explicit scan in the popup.
+
+The real-bar IPC regression uses deterministic device responses instead of
+the host network. The baseline recorded both a device read and a Wi-Fi read
+while offline, and a visible left bar stopped sampling altogether. The revised
+bar recorded just the device read while offline/on Ethernet, two reads for
+active Wi-Fi, and zero for one full three-second interval while hidden.
+It displayed the new signal on the left rail without opening a popup. This
+tests demand and command counts, not a physical network or battery drain.
+
+Matched single runs (`--smoke` and `--lifecycle`, 936×1000, 100%, same
+shared host, Quickshell 0.3.2/Niri 26.04, llvmpipe):
+
+| Shell | Cold IPC (s) | Six warm route observations, median (ms) | After eviction: CPU (% of one core), RSS/PSS (MiB) |
+|---|---:|---:|---|
+| Before, `2cd946f` | 1.64 | 83.4 | 13.5%, 547.1 / 387.5 |
+| After, `c4d5f25` | 1.62 | 88.5 | 13.0%, 547.2 / 383.3 |
+
+Both runs released the Overview and two cached Control Center pages after eight
+open/close cycles. [Raw records](benchmarks/polish-network-2026-12-22.json)
+include both active and idle results. The bench stubs system commands and
+doesn't count helper CPU; under varying concurrent load the small timing/memory
+differences aren't attributable to this patch. The supported gain is avoiding
+the unnecessary processes and automatic Wi-Fi scans, not faster rendering.
+
 ## Final integration smoke
 
 After integrating the monitor, automation and extension features, `--smoke` completed on
