@@ -26,7 +26,7 @@ Item {
     }
     readonly property string configDir: configHome + "/quickshell"
     readonly property string weatherConfigPath: configDir + "/weather.json"
-    readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
+    readonly property string repoDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, ""))
     readonly property string defaultWeatherConfigPath: repoDir + "/weather.default.json"
 
     function refresh() {

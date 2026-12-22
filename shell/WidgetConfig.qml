@@ -40,7 +40,7 @@ Item {
     readonly property var orientations: ["row", "column"]
     readonly property var positions: ["top-left", "top-right", "bottom-left", "bottom-right"]
 
-    readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
+    readonly property string repoDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, ""))
     readonly property string configHome: {
         var xdg = Quickshell.env("XDG_CONFIG_HOME")
         return (xdg && xdg !== "") ? xdg : (Quickshell.env("HOME") + "/.config")

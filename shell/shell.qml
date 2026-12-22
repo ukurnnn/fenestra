@@ -18,7 +18,7 @@ ShellRoot {
         return (name ? Quickshell.screens.find(s => s.name === name) : null) ?? CompositorService.focusedScreen
     }
 
-    readonly property string repoDir: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "")
+    readonly property string repoDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, ""))
     readonly property string lockScreenPath: (repoDir.charAt(repoDir.length - 1) === "/" ? repoDir : repoDir + "/") + "LockScreen.qml"
 
     Process {
