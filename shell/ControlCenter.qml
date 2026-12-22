@@ -938,54 +938,25 @@ PanelWindow {
     }
 
     function applyColorPreset(preset) {
-        if (!preset || root.studioPending) return
-        root.activeColorPreset = preset.id || ""
+        if (!preset || root.studioPending || root.themeApplyBusy || root.settingsBusy) return
+        matugenApplyProc.pendingId = preset.id || ""
         root.themeApplyName = preset.name || preset.id || ""
         root.themeApplyBusy = true
         root.themeApplyStatus = ""
         root.themeApplyMessage = I18n.t("Применение: ", "Applying: ") + root.themeApplyName + "..."
-        var out = root.matugenColorsPath
-        if (preset.kind === "custom" && preset.palette) {
-            root.themeWallpaperPath = ""
-            try {
-                let jsonPal = JSON.stringify(preset.palette).replace(/'/g, "'\\''")
-                let dir = root.configDir.replace(/'/g, "'\\''")
-                let outPath = out.replace(/'/g, "'\\''")
-                matugenApplyProc.command = ["bash", "-lc", "mkdir -p '" + dir + "' && printf '%s' '" + jsonPal + "' > '" + outPath + "'"]
-                matugenApplyProc.running = true
-            } catch (e) {
-                root.themeApplyBusy = false
-                root.themeApplyStatus = "error"
-                root.themeApplyMessage = I18n.t("Ошибка подготовки палитры", "Could not prepare palette")
-            }
-        } else if (preset.kind === "wallpaper") {
-            let mode = root.wallpaperColorMode || "dark"
-            root.themeWallpaperPath = ""
-            let cmdStr = "set -e; cfg=\"$HOME/.config/waypaper/config.ini\"; wp=''; " +
-                         "if [ -f \"$cfg\" ]; then " +
-                         "  wp=$(awk -F= 'BEGIN{IGNORECASE=1} /^[[:space:]]*wallpaper[[:space:]]*=/{val=substr($0,index($0,\"=\")+1); gsub(/^[ \\t\\r]+|[ \\t\\r]+$/, \"\", val); print val}' \"$cfg\" 2>/dev/null | tail -n1); " +
-                         "fi; " +
-                         "if [ -n \"$wp\" ]; then wp=\"${wp/#\\~/$HOME}\"; fi; " +
-                         "if [ -z \"$wp\" ] || [ ! -f \"$wp\" ]; then " +
-                         "  wp=$(find \"$HOME/Pictures/wallpapers\" \"$HOME/Pictures/Wallpapers\" \"$HOME/Загрузки/Wallpapers\" \"$HOME/wallpapers\" -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) 2>/dev/null | head -n 1); " +
-                         "fi; " +
-                         "if [ -n \"$wp\" ] && [ -f \"$wp\" ]; then " +
-                         "  printf '%s' \"$wp\" > \"$HOME/.config/quickshell/.last-wallpaper-path\"; " +
-                         "  matugen image \"$wp\" -m " + mode + " --source-color-index 0; " +
-                         "else " +
-                         "  echo 'no wallpaper found' >&2; exit 2; " +
-                         "fi"
-            matugenApplyProc.command = ["bash", "-lc", cmdStr]
-            matugenApplyProc.running = true
-            themeWallpaperReadProc.running = true
-        } else {
-            root.themeWallpaperPath = ""
-            let cmd = ["matugen", "color", "hex", preset.seed, "-m", (preset.mode || "dark")]
-            if (preset.type) cmd = cmd.concat(["-t", preset.type])
-            matugenApplyProc.command = cmd
-            matugenApplyProc.running = true
+        let cmd = ["python3", root.repoDir + "/tools/matugen-palette.py",
+                   "--config-dir", root.configDir, "--mode",
+                   preset.kind === "wallpaper" ? root.wallpaperColorMode : (preset.mode || "dark")]
+        if (preset.kind === "custom" && preset.palette)
+            cmd = cmd.concat(["--custom-json", JSON.stringify(preset.palette)])
+        else if (preset.kind === "wallpaper")
+            cmd = cmd.concat(["--wallpaper", "--waypaper-config", root.configHome + "/waypaper/config.ini"])
+        else {
+            cmd = cmd.concat(["--seed", preset.seed])
+            if (preset.type) cmd = cmd.concat(["--scheme", preset.type])
         }
-        saveColorPresets()
+        matugenApplyProc.command = cmd
+        matugenApplyProc.running = true
     }
 
     function saveColorPresets() {
@@ -1407,7 +1378,7 @@ PanelWindow {
         try {
             let obj = JSON.parse(text)
             if (obj && obj.active) root.activeColorPreset = obj.active
-            if (obj && obj.wallpaperMode) root.wallpaperColorMode = obj.wallpaperMode
+            if (obj && (obj.wallpaperMode === "dark" || obj.wallpaperMode === "light")) root.wallpaperColorMode = obj.wallpaperMode
             if (fromDefault) saveColorPresets()
             return true
         } catch (e) { return false }
@@ -1444,29 +1415,38 @@ PanelWindow {
 
     Process {
         id: matugenApplyProc
+        property string pendingId: ""
         command: ["true"]
         running: false
         onStarted: { root.themeApplyBusy = true }
         onExited: (code, status) => {
-            Theme.reloadMatugenColors()
             root.themeApplyBusy = false
             if (code === 0) {
+                Theme.reloadMatugenColors()
+                root.activeColorPreset = matugenApplyProc.pendingId
+                root.saveColorPresets()
                 root.themeApplyStatus = "ok"
                 root.themeApplyMessage = I18n.t("Применено: ", "Applied: ") + (root.themeApplyName || I18n.t("тема", "theme"))
             } else {
                 root.themeApplyStatus = "error"
                 let msg = I18n.t("Ошибка применения", "Could not apply")
-                if (code === 2) msg = I18n.t("Обои не найдены (waypaper/config)", "Wallpaper not found (waypaper/config)")
+                if (code === 2) msg = I18n.t("Выбранные обои не найдены (Waypaper)", "Selected wallpaper not found (Waypaper)")
+                else if (code === 3) msg = I18n.t("Matugen не смог создать палитру", "Matugen could not generate a palette")
+                else if (code === 4) msg = I18n.t("Некорректная палитра Matugen", "Invalid Matugen palette")
+                else if (code === 5) msg = I18n.t("Не удалось сохранить палитру", "Could not save palette")
                 else msg = I18n.t("Ошибка применения (код ", "Could not apply (code ") + code + ")"
                 root.themeApplyMessage = msg
             }
             themeStatusTimer.restart()
-            themeWallpaperReadProc.running = true
+            if (root.activeColorPreset === "wallpaper")
+                themeWallpaperReadProc.running = true
+            else
+                root.themeWallpaperPath = ""
         }
     }
     Process {
         id: themeWallpaperReadProc
-        command: ["bash", "-lc", "cat \"$HOME/.config/quickshell/.last-wallpaper-path\" 2>/dev/null || true"]
+        command: ["cat", root.configDir + "/.last-wallpaper-path"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {

@@ -132,23 +132,32 @@ Item {
     function tone(light, dark, saturation) {
         return Qt.hsla(materialSeed.hslHue, saturation, materialLight ? light : dark, 1)
     }
-    readonly property color solidBg: tone(0.984, 0.072, 0.18)
-    readonly property color solidSurface: tone(0.949, 0.118, 0.16)
-    readonly property color solidSurface1: tone(0.907, 0.173, 0.16)
-    readonly property color solidBorder: tone(0.813, 0.30, 0.12)
-    readonly property color solidBorderStrong: tone(0.48, 0.62, 0.10)
-    readonly property color primaryContainer: tone(0.88, 0.254, 0.46)
-    readonly property color containerInk: tone(0.18, 0.917, 0.56)
-    readonly property color materialPrimary: tone(0.265, 0.803, Math.min(0.7, materialSeed.hslSaturation))
+    // Generated palettes retain perceptual Material roles. Older and custom
+    // palettes keep their existing HSL-derived Material styling.
+    readonly property var activePalette: root.studioDraft?.preset?.palette ?? root.matugenColors
+    readonly property bool nativeMaterialRoles: ["materialBorder", "materialPrimaryContainer",
+        "materialOnPrimaryContainer", "materialOnPrimary", "bg", "surface", "surface1", "fg",
+        "fgMuted", "accent", "accent2", "overlay"].every(k => /^#[0-9a-fA-F]{6}$/.test(activePalette[k] || ""))
+    function materialRole(name, fallback) {
+        return nativeMaterialRoles ? activePalette[name] : fallback
+    }
+    readonly property color solidBg: materialRole("bg", tone(0.984, 0.072, 0.18))
+    readonly property color solidSurface: materialRole("surface", tone(0.949, 0.118, 0.16))
+    readonly property color solidSurface1: materialRole("surface1", tone(0.907, 0.173, 0.16))
+    readonly property color solidBorder: materialRole("materialBorder", tone(0.813, 0.30, 0.12))
+    readonly property color solidBorderStrong: materialRole("overlay", tone(0.48, 0.62, 0.10))
+    readonly property color primaryContainer: materialRole("materialPrimaryContainer", tone(0.88, 0.254, 0.46))
+    readonly property color containerInk: materialRole("materialOnPrimaryContainer", tone(0.18, 0.917, 0.56))
+    readonly property color materialPrimary: materialRole("accent", tone(0.265, 0.803, Math.min(0.7, materialSeed.hslSaturation)))
 
     property color bg:        materialActive ? solidBg : paletteBg
     property color surface:   materialActive ? solidSurface : color("surface")
     property color surface1:  materialActive ? solidSurface1 : color("surface1")
     property color overlay:   materialActive ? solidBorderStrong : color("overlay")
-    property color fg:        materialActive ? tone(0.12, 0.925, 0.12) : color("fg")
-    property color fgMuted:   materialActive ? tone(0.326, 0.762, 0.10) : color("fgMuted")
+    property color fg:        materialActive ? materialRole("fg", tone(0.12, 0.925, 0.12)) : color("fg")
+    property color fgMuted:   materialActive ? materialRole("fgMuted", tone(0.326, 0.762, 0.10)) : color("fgMuted")
     property color accent:    materialActive ? materialPrimary : paletteAccent
-    property color accent2:   materialActive ? tone(0.31, 0.765, 0.25) : color("accent2")
+    property color accent2:   materialActive ? materialRole("accent2", tone(0.31, 0.765, 0.25)) : color("accent2")
     property color green:     color("green")
     property color yellow:    color("yellow")
     property color orange:    color("orange")
@@ -412,7 +421,7 @@ Item {
 
     // Цвет текста/иконки на акцентной заливке: в классике тёмный на сплошном
     // акценте, в стекле — светлый (заливка полупрозрачная).
-    readonly property color accentInk: root.glassEnabled ? root.fg : root.bg
+    readonly property color accentInk: root.glassEnabled ? root.fg : root.materialRole("materialOnPrimary", root.bg)
 
     // Полупрозрачный цвет для стеклянных заливок (акцент, опасные действия).
     function glassTint(c, alpha) {
