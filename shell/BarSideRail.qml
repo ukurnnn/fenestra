@@ -33,6 +33,8 @@ Item {
         case "updates": return "󰚰"
         case "recording": return "󰑋"
         case "timer": return "󰔛"
+        case "devices": return "󰂯"
+        case "operation": return "󰑓"
         case "dnd": return "󰂛"
         default: return BarConfig.moduleMeta[id]?.icon || "󰓃"
         }
@@ -49,6 +51,9 @@ Item {
         case "network": return networkSource.signal >= 0 ? networkSource.signal + "%" : ""
         case "power": return PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current || "balanced") : ""
         case "recording": return I18n.t("Стоп", "Stop")
+        case "timer": return activities.timerText
+        case "devices": return String(activities.deviceCount)
+        case "operation": return activities.operationKind === "capture" ? I18n.t("Запись", "Video") : activities.operationKind === "packages" ? "Pacman" : "Fenestra"
         default: return ""
         }
     }
@@ -260,7 +265,10 @@ Item {
                 modules: BarConfig.visualOrder("right").concat(
                     ScreenshotService.recording ? ["recording"] : [],
                     BarConfig.style === "dynamic" && rail.activities.timerShown ? ["timer"] : [],
-                    BarConfig.style === "dynamic" && rail.activities.dndShown ? ["dnd"] : [])
+                    BarConfig.style === "dynamic" && rail.activities.dndShown ? ["dnd"] : [],
+                    BarConfig.style === "dynamic" && rail.activities.devicesShown ? ["devices"] : [],
+                    BarConfig.style === "dynamic" && rail.activities.operationShown ? ["operation"] : [],
+                    BarConfig.style === "dynamic" && rail.activities.updatesShown ? ["updates"] : [])
             }
         }
     }

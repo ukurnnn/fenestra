@@ -115,6 +115,7 @@ ShellRoot {
         }
         function status(): string {
             if (ScreenshotService.recording) return "recording"
+            if (ScreenshotService.finalizing) return "finalizing"
             if (ScreenshotService.busy) return "busy"
             return "idle"
         }
@@ -366,6 +367,8 @@ ShellRoot {
                     case "recording": ScreenshotService.stopRecording(); break
                     case "timer": dynamicActivities.activate("timer"); break
                     case "dnd": dynamicActivities.activate("dnd"); break
+                    case "devices": dynamicActivities.activate("devices"); break
+                    case "operation": dynamicActivities.activate("operation"); break
                     }
                 }
             }
@@ -564,7 +567,7 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: { if (typeof NiriService.focusWorkspaceById === "function") NiriService.focusWorkspaceById(wsDot.modelData.id); else NiriService.focusWorkspace(wsDot.modelData.idx) }
+                            onClicked: NiriService.focusWorkspaceById(wsDot.modelData.id)
                         }
                     }
                 }

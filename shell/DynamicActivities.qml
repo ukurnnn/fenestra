@@ -31,6 +31,8 @@ Row {
     }
     readonly property bool dndShown: active && NotificationService.dnd
     readonly property bool timerShown: active && countdown.status !== "idle"
+    readonly property string timerText: countdown.formatted()
+    readonly property bool railTimerVisible: active && BarConfig.vertical && timerShown
     visible: recordingShown || updatesShown || dndShown || timerShown || devicesShown || operationShown
     spacing: 4
 
@@ -62,7 +64,7 @@ Row {
                 })
                 return
             }
-            interval = root.visible ? ((ms - 1) % 1000) + 1 : ms
+            interval = (root.visible || root.railTimerVisible) ? ((ms - 1) % 1000) + 1 : ms
             start()
         }
 
@@ -77,6 +79,7 @@ Row {
     }
 
     onVisibleChanged: if (countdown.deadline) countdown.refresh()
+    onRailTimerVisibleChanged: if (countdown.deadline) countdown.refresh()
 
     IpcHandler {
         id: timerIpc
