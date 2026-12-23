@@ -23,7 +23,7 @@ PROBE = """
             return JSON.stringify({order: BarConfig.moduleOrder, hidden: BarConfig.hiddenModules,
                 dragged:b.dragged, section:b.targetLane?.section || "", slot:b.targetSlot, selected:b.selected,
                 ids:b.lanes.map(l=>l.ids), writes:BarConfig.qaSaves, scroll:p.contentY,
-                bounds:b.lanes.every(l=>l.width <= p.width+1 && Array.from({length:l.count},
+                searchFocus:controlCenter.searchFocused, bounds:b.lanes.every(l=>l.width <= p.width+1 && Array.from({length:l.count},
                     (_,i)=>l.itemAt(i)).every(c=>c.x>=0 && c.x+c.width <= l.width+1)),
                 language:I18n.language, scale:FontConfig.scale, edge:BarConfig.effectivePosition})
         }
@@ -53,6 +53,7 @@ PROBE = """
             if(action==="move") return mouse.mouseMove(p,pos.x,pos.y,0,Qt.LeftButton,Qt.NoModifier)
             return mouse.mouseRelease(p,pos.x,pos.y,Qt.LeftButton,Qt.NoModifier,0)
         }
+        function searchKey(): bool { return rootShell.boardMouse.keyClick(Qt.Key_F,Qt.ControlModifier,0) && controlCenter.searchFocused }
         function cancelKey(): bool { return rootShell.boardMouse.keyClick(Qt.Key_Escape,Qt.NoModifier,0) }
         function focus(name: string): bool {
             const p=controlCenter.activePage, nav=p.gridNavigation
@@ -130,6 +131,16 @@ class BarModuleDragTests(unittest.TestCase):
             self.point("release","mpris","after")
             self.assertEqual(self.frame()["writes"],base["writes"])
             self.assertEqual(self.frame()["dragged"],"")
+            # A user can leave the sidebar search focused before picking a grip.
+            self.assertEqual(self.c("searchKey"),"true")
+            self.point("press","workspaces","grip")
+            self.point("move","mpris","after")
+            self.assertEqual(self.c("cancelKey"),"true")
+            self.point("release","mpris","after")
+            self.assertEqual(self.frame()["writes"],base["writes"])
+            self.assertTrue(self.frame()["searchFocus"])
+            self.assertEqual(self.c("cancelKey"),"true")  # normal Escape leaves the empty search
+            self.assertFalse(self.frame()["searchFocus"])
             self.point("press","workspaces","grip")
             self.point("move","outside","")
             self.point("release","outside","")
