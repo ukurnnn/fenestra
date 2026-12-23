@@ -17,7 +17,8 @@ PICKER = """
                  rowSize: pinRows.count ? [pinRows.itemAt(0).removeButton.width,pinRows.itemAt(0).removeButton.height] : [],
                  empty: emptyText.visible, filterPlaceholder: search.placeholderText,
                  style: Theme.renderStyle, language: I18n.language, scale: FontConfig.scale,
-                 fits: !catalogGrid.count || catalogGrid.itemAt(0).width <= picker.width,
+                 fits: !!catalogGrid.itemAt(0) && catalogGrid.itemAt(0).width > 0
+                     && catalogGrid.itemAt(0).width <= picker.width && catalogGrid.itemAt(0).height >= 40,
                  rendered: catalogGrid.count, hasMore: more.visible }
     }
     function testControl(key) {
@@ -96,7 +97,7 @@ class DockAppPickerTests(unittest.TestCase):
             self.assertEqual(call("click", action), "true", action)
         with session.shell_session():
             call("init")
-            state = wait(lambda s: len(s["pins"]) == 2, "pinned desktop entries")
+            state = wait(lambda s: len(s["pins"]) == 2 and s["rowSize"] and min(s["rowSize"]) >= 40, "pinned desktop entries")
             self.assertEqual(state["saved"], recorded)
             self.assertTrue(all(v >= 40 for v in state["rowSize"]), state)
             call("find")
@@ -110,7 +111,7 @@ class DockAppPickerTests(unittest.TestCase):
             wait(lambda s: s["pins"][0].startswith("x-aurora"), "actual move-later button")
             self.assertIn("x-missing.desktop", json.loads(config.read_text())["pinnedApps"])
             click("catalog")
-            state = wait(lambda s: not s["order"] and len(s["catalog"]) == len(samples), "catalog")
+            state = wait(lambda s: not s["order"] and len(s["catalog"]) == len(samples) and s["fits"], "catalog")
             self.assertGreater(state["size"][0], 120)
             self.assertGreaterEqual(state["size"][1], 40)
             self.assertTrue(state["hasMore"])
