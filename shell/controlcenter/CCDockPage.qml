@@ -164,6 +164,10 @@ Flickable {
 
     // Works from anywhere on this page, not only after scrolling to the catalog.
     Shortcut {
+        // Some layer-shell backends do not mark the keyboard-interactive
+        // overlay as Qt's active window. The route and visibility gate below
+        // still confine this shortcut to the open Dock page.
+        context: Qt.ApplicationShortcut
         sequences: [ StandardKey.Find ]
         enabled: !!dockPage.cc?.visible && dockPage.cc.activePage === dockPage && !dockPage.cc.inlineDialogOpen
         onActivated: apps.startSearch()
