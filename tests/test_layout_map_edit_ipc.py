@@ -35,7 +35,8 @@ HOOK = """
         function state(): string {
             const p = controlCenter.activePage
             if (!p?.qaMarker || !p.qaRatio()) return "{}"
-            const s = {visible:controlCenter.visible, selected:p.widget, scroll:p.contentY,
+            const s = {visible:controlCenter.visible, ready:controlCenter.activeLoader?.reveal === 1,
+                       selected:p.widget, scroll:p.contentY,
                        ratio:p.qaRatio(), snap:WidgetConfig.gridSnap, output:p.previewScreen.name,
                        outputs:Quickshell.screens.map(s => s.name)}
             for (const id of ["clock","stats"]) {
@@ -76,7 +77,7 @@ class MapEditTests(unittest.TestCase):
 
     def start(self):
         self.assertEqual(self.live.call("prepare", target="testlayoutinspector"), "true")
-        self.wait(lambda s: s["visible"] and s["stats"]["active"] and s["stats"]["rect"][2] > 4, "live map")
+        self.wait(lambda s: s["visible"] and s["ready"] and s["stats"]["active"] and s["stats"]["rect"][2] > 4, "live map")
         self.qa("snap", "true")
         display.until(lambda: json.loads(self.file.read_bytes()) if self.file.exists() else {},
                       lambda j: j.get("gridSnap") and j.get("gridSize")==32, "initial settings")
