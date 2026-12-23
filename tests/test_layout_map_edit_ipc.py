@@ -35,7 +35,13 @@ HOOK = """
         function state(): string {
             const p = controlCenter.activePage
             if (!p?.qaMarker || !p.qaRatio()) return "{}"
-            const s = {visible:controlCenter.visible, ready:controlCenter.activeLoader?.reveal === 1,
+            // The page can be fully revealed while the surrounding Control Center is
+            // still animating its height. That changes the map projection between the
+            // coordinate query and pointer press, or legitimately cancels a held grab.
+            const s = {visible:controlCenter.visible,
+                       ready:controlCenter.activeLoader?.reveal === 1
+                             && p.height === controlCenter.pageAreaHeight,
+                       pageHeight:p.height, targetHeight:controlCenter.pageAreaHeight,
                        selected:p.widget, scroll:p.contentY,
                        ratio:p.qaRatio(), snap:WidgetConfig.gridSnap, output:p.previewScreen.name,
                        outputs:Quickshell.screens.map(s => s.name)}
