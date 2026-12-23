@@ -55,6 +55,19 @@ SHELL = """
             p.contentY = Math.max(0, Math.min(top - p.height / 2, p.contentHeight - p.height))
             return rootShell.dockTestEvent.mouseClick(item, item.width/2,item.height/2, Qt.LeftButton, Qt.NoModifier,5)
         }
+        function icon(key: string): string {
+            const tile=controlCenter.activePage.testPicker.testControl("entry:"+key)
+            function read(item) {
+                if (!item) return null
+                if (typeof item.testIcon === "function") return item.testIcon()
+                for (const child of item.children ?? []) {
+                    const value=read(child)
+                    if (value) return value
+                }
+                return null
+            }
+            return JSON.stringify(read(tile))
+        }
         function edit(value: string): void { controlCenter.activePage.testPicker.testControl("search").text=value }
         function find(): bool { return rootShell.dockTestEvent.keyClick(Qt.Key_F, Qt.ControlModifier, 5) }
         function key(key: int): bool { return rootShell.dockTestEvent.keyClick(key, Qt.NoModifier, 5) }
@@ -76,13 +89,24 @@ class DockAppPickerTests(unittest.TestCase):
         display.inject(shell.parent / "controlcenter/CCDockPage.qml", "    id: dockPage\n",
                        "    property alias testPicker: apps\n")
         display.inject(shell.parent / "controlcenter/DockAppPicker.qml", "    id: picker\n", PICKER)
+        display.inject(shell.parent / "controlcenter/DockAppPicker.qml", "    component AppIcon: Item {\n",
+                       "        function testIcon() { return [String(image.source), image.visible, initial.visible, initial.text] }\n")
         apps = Path(session.env["XDG_DATA_HOME"]) / "applications"
         apps.mkdir(parents=True)
         samples = [("x-aurora", "Blue Editor"), ("x-tides", "Blue Music"), ("x-console", "Терминал")]
         samples.extend((f"x-demo-{n:03}", f"Demo {n:03}") for n in range(56))
+        svg = apps / "fixture.svg"
+        svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="13" fill="#227799"/></svg>')
+        theme = apps.parent / "icons/hicolor"
+        (theme / "scalable/apps").mkdir(parents=True)
+        (theme / "index.theme").write_text("[Icon Theme]\nName=Hicolor\nDirectories=scalable/apps\n"
+                                         "[scalable/apps]\nSize=32\nType=Scalable\nMinSize=8\nMaxSize=512\nContext=Applications\n")
+        (theme / "scalable/apps/fenestra-valid-dock-fixture.svg").write_bytes(svg.read_bytes())
         for key, name in samples:
+            icon = {"x-aurora":str(svg), "x-tides":"fenestra-test-nonexistent-icon-cc",
+                    "x-demo-000":"fenestra-valid-dock-fixture"}.get(key, "")
             (apps / (key + ".desktop")).write_text(
-                f"[Desktop Entry]\nType=Application\nName={name}\nExec=/bin/true\n")
+                f"[Desktop Entry]\nType=Application\nName={name}\nExec=/bin/true\nIcon={icon}\n")
         # No machine-specific applications affect this fixture.
         session.env["XDG_DATA_DIRS"] = session.env["XDG_DATA_HOME"]
         config = shell.parent / "dock-config.json"
@@ -114,6 +138,12 @@ class DockAppPickerTests(unittest.TestCase):
             state = wait(lambda s: not s["order"] and len(s["catalog"]) == len(samples) and s["fits"], "catalog")
             self.assertGreater(state["size"][0], 120)
             self.assertGreaterEqual(state["size"][1], 40)
+            display.until(lambda: json.loads(call("icon","x-aurora.desktop")),
+                          lambda a: a and a[0]==svg.as_uri() and a[1] and not a[2], "valid local SVG paints normally")
+            display.until(lambda: json.loads(call("icon","x-tides.desktop")),
+                          lambda a: a==["",False,True,"B"], "missing theme icon paints its initial, not a checkerboard")
+            display.until(lambda: json.loads(call("icon","x-demo-000.desktop")),
+                          lambda a: a and a[0] and a[1] and not a[2], "valid icon name found in local XDG theme")
             self.assertTrue(state["hasMore"])
             self.assertEqual(state["rendered"],48)
             click("more")

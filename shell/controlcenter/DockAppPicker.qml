@@ -368,12 +368,15 @@ Column {
         IconImage {
             id: image
             anchors.fill: parent
+            // The unchecked provider can return a *successful* checkerboard
+            // image when a named icon does not exist in the current theme.
             source: !parent.icon ? "" : parent.icon.startsWith("/") ? "file://" + parent.icon
-                : parent.icon.startsWith("file://") ? parent.icon : Quickshell.iconPath(parent.icon, "application-x-executable")
+                : parent.icon.startsWith("file://") ? parent.icon : Quickshell.iconPath(parent.icon, true)
             asynchronous: true
-            visible: !!parent.icon && status !== Image.Error
+            visible: String(source) !== "" && status === Image.Ready
         }
         Text {
+            id: initial
             anchors.centerIn: parent
             visible: !image.visible
             text: String(parent.entry?.name || "?").charAt(0)
