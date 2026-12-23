@@ -22,6 +22,7 @@ CCSwitch 1.0 CCSwitch.qml
 CCGridNavigation 1.0 CCGridNavigation.qml
 CCSearchResult 1.0 CCSearchResult.qml
 CCThemeStudioPage 1.0 CCThemeStudioPage.qml
+StudioLookPreview 1.0 StudioLookPreview.qml
 CCLayoutStudioPage 1.0 CCLayoutStudioPage.qml
 
 CCCapturePage 1.0 CCCapturePage.qml

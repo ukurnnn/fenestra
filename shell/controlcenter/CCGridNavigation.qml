@@ -7,6 +7,9 @@ QtObject {
     id: nav
     required property Item page
     property ListView listView: null
+    // A page may use a fixed action bar beside its scrollable editor.
+    // Default pages are their own Flickable and keep the original behaviour.
+    property Flickable viewport: null
     required property var groups
     readonly property var controller: page.cc
     readonly property bool focused: controller && controller.activePage === page && controller.navZone === "content"
@@ -69,11 +72,17 @@ QtObject {
         }
         const item = itemAt(controller.contentFocusIndex)
         if (!item) return
-        const top = page.contentItem.mapFromItem(item, 0, 0).y
+        const view = viewport || page
+        if (viewport) {
+            let ancestor = item
+            while (ancestor && ancestor !== view) ancestor = ancestor.parent
+            if (!ancestor) return  // fixed action already visible; do not jump the editor
+        }
+        const top = view.contentItem.mapFromItem(item, 0, 0).y
         const bottom = top + item.height
-        if (top < page.contentY + 4) page.contentY = Math.max(0, top - 4)
-        else if (bottom > page.contentY + page.height - 4)
-            page.contentY = Math.min(Math.max(0, page.contentHeight - page.height), bottom - page.height + 4)
+        if (top < view.contentY + 4) view.contentY = Math.max(0, top - 4)
+        else if (bottom > view.contentY + view.height - 4)
+            view.contentY = Math.min(Math.max(0, view.contentHeight - view.height), bottom - view.height + 4)
     }
 
     onFocusedChanged: if (focused) Qt.callLater(reveal)
@@ -83,7 +92,7 @@ QtObject {
         function onContentFocusIndexChanged() { nav.reveal() }
     }
     readonly property Connections layoutEvents: Connections {
-        target: nav.page
+        target: nav.viewport || nav.page
         function onContentHeightChanged() { if (nav.focused) Qt.callLater(nav.reveal) }
         function onHeightChanged() { if (nav.focused) Qt.callLater(nav.reveal) }
     }
