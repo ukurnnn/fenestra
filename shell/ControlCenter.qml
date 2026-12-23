@@ -540,6 +540,12 @@ PanelWindow {
         navZone = "sidebar"
     }
 
+    // Pointer gestures may start while the sidebar search still owns key focus.
+    function cancelPageInteraction() {
+        const p = root.activePage
+        return p && typeof p.cancelInteraction === "function" && p.cancelInteraction()
+    }
+
     function activateFocused() {
         const item = gridNavigation?.itemAt(contentFocusIndex)
         if (!item || !item.enabled) return
@@ -1627,6 +1633,11 @@ PanelWindow {
                 return
             }
             if (event.key === Qt.Key_Escape) {
+                // A local drag is cancelled before Escape dismisses the entire window.
+                if (root.cancelPageInteraction()) {
+                    event.accepted = true
+                    return
+                }
                 if (root.currentPage === "studio" && Theme.studioDraft && !root.studioPending)
                     root.discardStudioPreview()
                 else
@@ -1849,8 +1860,10 @@ PanelWindow {
                                 onActiveFocusChanged: root.searchFocused = activeFocus
                                 Keys.onPressed: (event) => {
                                     if (event.key === Qt.Key_Escape) {
-                                        if (text !== "") { text = ""; root.searchQuery = "" }
-                                        else keyHandler.forceActiveFocus(Qt.ShortcutFocusReason)
+                                        if (!root.cancelPageInteraction()) {
+                                            if (text !== "") { text = ""; root.searchQuery = "" }
+                                            else keyHandler.forceActiveFocus(Qt.ShortcutFocusReason)
+                                        }
                                         event.accepted = true
                                     } else if (event.key === Qt.Key_Down && root.searchResults.length > 0) {
                                         root.searchCursor = (root.searchCursor + 1) % root.searchResults.length

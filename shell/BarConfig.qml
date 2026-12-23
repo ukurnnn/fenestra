@@ -148,6 +148,26 @@ Item {
         save()
     }
 
+    // Slot is a gap in the unmodified destination list: 0 before its first item,
+    // length after its last. Commit exactly once; a cancelled/no-op drag never saves.
+    function moveModuleAt(id, section, slot) {
+        const sections = ["left", "center", "right"]
+        const order = root.moduleOrder
+        if (!order || !sections.includes(section) || !Array.isArray(order[section])
+            || !Number.isInteger(slot) || slot < 0 || slot > order[section].length) return false
+        const src = sections.find(s => Array.isArray(order[s]) && order[s].includes(id))
+        if (!src) return false
+        const from = order[src].indexOf(id)
+        const to = slot - (src === section && from < slot ? 1 : 0)
+        if (src === section && from === to) return false
+        const next = cloneOrder(order)
+        next[src].splice(from, 1)
+        next[section].splice(to, 0, id)
+        root.moduleOrder = next
+        save()
+        return true
+    }
+
     function moveModule(id, direction) {
         ensureModuleOrder()
         var sections = ["left", "center", "right"]

@@ -32,11 +32,89 @@ Rectangle {
     readonly property bool gridPreview: (clockHere || statsHere) && WidgetConfig.gridVisible
     readonly property color ink: controller?.labelInk ?? Theme.fg
     readonly property color secondaryInk: controller?.detailInk ?? Theme.fg
-    readonly property bool wide: width >= 426 * FontConfig.scale
+    readonly property bool wide: width >= 426 * FontConfig.scale && height >= 120 * FontConfig.scale
     readonly property real pad: Math.min(12 * FontConfig.scale, width / 10)
     readonly property real viewportWidth: Math.max(1, (wide ? width * 0.62 : width) - 2 * pad)
     readonly property real ratio: Math.max(0, Math.min(viewportWidth / ow, (height - 2 * pad) / oh))
 
+    readonly property string helpText: !clockHere && !statsHere
+        ? I18n.t("На этом экране нет виджетов. Выбери другой монитор или включи виджет ниже.",
+                 "No widgets on this output. Choose another monitor or enable a widget below.")
+        : I18n.t("Тяни виджет, чтобы переместить. Потяни за угол, чтобы изменить размер. Esc отменяет.",
+                                              "Drag a widget to move it. Drag its corner to resize. Esc cancels.")
+    property var gesture: null
+    property bool pastThreshold: false
+    function owner(part) {
+        return part === "clock" ? controller?.clockMapPlacement : controller?.statsMapPlacement
+    }
+    function start(part, corner, from, mx, my) {
+        cancelGesture()
+        picked(part)
+        const widget = owner(part)
+        if (!widget || widget.outputScreen !== output || !ratio || widget.dragging || widget.resizing
+            || !(part === "clock" ? clockHere : statsHere)) return false
+        const pt = from.mapToItem(screenFrame, mx, my)
+        pastThreshold = false
+        gesture = {part:part, widget:widget, corner:corner, press:pt}
+        if (corner) widget.beginResize(corner, pt.x / ratio, pt.y / ratio)
+        else widget.beginDrag(pt.x / ratio, pt.y / ratio)
+        return true
+    }
+    function move(from, mx, my) {
+        const g = gesture
+        if (!g) return
+        // The shared placement invalidates gestures on hotplug, logical-size
+        // or fractional-DPR changes. Never resume one from stale coordinates.
+        if (!g.widget || !(g.corner ? g.widget.resizing : g.widget.dragging)
+            || g.widget.outputScreen !== output || !ratio) { cancelGesture(); return }
+        const pt = from.mapToItem(screenFrame, mx, my)
+        if (!pastThreshold && Math.max(Math.abs(pt.x-g.press.x), Math.abs(pt.y-g.press.y)) < 3) return
+        pastThreshold = true
+        if (g.corner) g.widget.moveResize(pt.x / ratio, pt.y / ratio)
+        else g.widget.moveDrag(pt.x / ratio, pt.y / ratio)
+    }
+    function end(from, mx, my) {
+        move(from, mx, my)
+        const g = gesture
+        if (!g) return
+        if (!pastThreshold) { cancelGesture(); return }
+        gesture = null
+        if (g.corner) g.widget.endResize()
+        else g.widget.endDrag()
+    }
+    function cancelGesture() {
+        const g = gesture
+        gesture = null
+        if (!g?.widget) return
+        if (g.corner) g.widget.cancelResize()
+        else g.widget.cancelDrag()
+    }
+    onOutputChanged: cancelGesture()
+    onRatioChanged: cancelGesture()
+    onClockHereChanged: if (!clockHere && gesture?.part === "clock") cancelGesture()
+    onStatsHereChanged: if (!statsHere && gesture?.part === "stats") cancelGesture()
+    onSelectionChanged: if (gesture && gesture.part !== selection) cancelGesture()
+    onVisibleChanged: if (!visible) cancelGesture()
+    Component.onDestruction: cancelGesture()
+    Connections {
+        target: plan.gesture?.widget ?? null
+        function onDraggingChanged() {
+            if (plan.gesture && !plan.gesture.corner && !plan.gesture.widget.dragging) plan.cancelGesture()
+        }
+        function onResizingChanged() {
+            if (plan.gesture?.corner && !plan.gesture.widget.resizing) plan.cancelGesture()
+        }
+    }
+    Connections {
+        target: plan.controller
+        function onVisibleChanged() { if (!plan.controller?.visible) plan.cancelGesture() }
+    }
+    Shortcut {
+        sequence: "Escape"
+        enabled: plan.gesture !== null
+        context: Qt.WindowShortcut
+        onActivated: plan.cancelGesture()
+    }
     Rectangle {
         id: screenFrame
         x: plan.wide ? (plan.width * 0.62 - width) / 2 : (plan.width - width) / 2
@@ -172,11 +250,66 @@ Rectangle {
             }
         }
         component WidgetMark: Mark {
+            id: marker
             required property var bounds
+            readonly property var placement: plan.owner(part)
+            readonly property string gripCorner: {
+                if (plan.gesture?.part === part && plan.gesture.corner) return plan.gesture.corner
+                const a = placement?.anchor ?? ""
+                if (a !== "custom")
+                    return (a.startsWith("top") ? "b" : "t") + (a.endsWith("right") ? "l" : "r")
+                // Point into the screen, even for custom widgets flush with an edge.
+                return (bounds.y + bounds.height/2 < plan.oh/2 ? "b" : "t")
+                     + (bounds.x + bounds.width/2 < plan.ow/2 ? "r" : "l")
+            }
+            hotspot: false
+            z: selected ? 3 : 2
             x: bounds.x * plan.ratio
             y: bounds.y * plan.ratio
             width: bounds.width * plan.ratio
             height: bounds.height * plan.ratio
+            MouseArea {
+                id: mover
+                anchors.fill: parent
+                preventStealing: true
+                hoverEnabled: true
+                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                onPressed: e => { e.accepted = plan.start(marker.part, "", mover, e.x, e.y) }
+                onPositionChanged: e => { if (pressed) plan.move(mover, e.x, e.y) }
+                onReleased: e => plan.end(mover, e.x, e.y)
+                onCanceled: plan.cancelGesture()
+            }
+            Item {
+                id: handle
+                objectName: "layoutMapResizeHandle"
+                visible: marker.selected
+                readonly property bool onRight: marker.gripCorner.endsWith("r")
+                readonly property bool onBottom: marker.gripCorner.startsWith("b")
+                // Keep the full hit target inside the marker so a flush
+                // edge stays interactive, with room in the centre to move.
+                width: Math.max(5, Math.min(15, marker.width * 0.46, marker.height * 0.7))
+                height: Math.min(width, marker.height)
+                x: onRight ? marker.width - width : 0
+                y: onBottom ? marker.height - height : 0
+                z: 2
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Math.min(10, parent.width); height: width; radius: 2
+                    border.color: plan.ink; border.width: 1
+                    color: Theme.accent
+                }
+                MouseArea {
+                    id: grip
+                    anchors.fill: parent
+                    preventStealing: true
+                    hoverEnabled: true
+                    cursorShape: handle.onRight === handle.onBottom ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+                    onPressed: e => { e.accepted = plan.start(marker.part, marker.gripCorner, grip, e.x, e.y) }
+                    onPositionChanged: e => { if (pressed) plan.move(grip, e.x, e.y) }
+                    onReleased: e => plan.end(grip, e.x, e.y)
+                    onCanceled: plan.cancelGesture()
+                }
+            }
         }
         WidgetMark {
             id: stats
@@ -229,7 +362,7 @@ Rectangle {
         Text {
             width: parent.width; wrapMode: Text.Wrap
             text: plan.ow + " × " + plan.oh
-                + (plan.gridPreview ? I18n.t(" · сетка (эскиз)", " · grid preview") : "")
+                + (plan.gridPreview ? " · " + I18n.t("сетка ", "grid ") + WidgetConfig.gridSize : "")
             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
             color: plan.secondaryInk
         }
@@ -239,13 +372,17 @@ Rectangle {
             readonly property string name: plan.selection === "clock" ? I18n.t("Часы", "Clock")
                 : plan.selection === "stats" ? I18n.t("Мониторинг", "System monitor")
                 : plan.selection === "bar" ? I18n.t("Панель", "Bar") : I18n.t("Док", "Dock")
-            text: I18n.t("Выбрано: ", "Selected: ") + name
+            readonly property var rectForSelection: plan.selection === "clock" && plan.clockHere ? plan.clockRect
+                : plan.selection === "stats" && plan.statsHere ? plan.statsRect : null
+            text: name + (rectForSelection && plan.height >= 160 * FontConfig.scale
+                ? "\n" + Math.round(rectForSelection.width) + " × " + Math.round(rectForSelection.height)
+                  + "   ·   x " + Math.round(rectForSelection.x) + ", y " + Math.round(rectForSelection.y) : "")
             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
             color: plan.ink
         }
         Text {
             width: parent.width; wrapMode: Text.WordWrap
-            text: I18n.t("Нажми на элемент схемы, чтобы настроить его.", "Select an item on the map to edit it.")
+            text: plan.helpText
             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
             color: plan.secondaryInk
         }

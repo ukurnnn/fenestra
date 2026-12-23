@@ -48,6 +48,13 @@ ShellRoot {
             }
             return false
         }
+        function scrollToLastSetting(): void {
+            const p = cc.activePage
+            if (cc.currentPage === "studio") {
+                const view = p.gridNavigation.viewport
+                view.contentY = Math.max(0, view.contentHeight - view.height)
+            }
+        }
         function showShelf(): void { harness.activate(cc.gridNavigation.count - 3) }
         function save(name: string): void { const d = cc.activePage.recipes; d.run("save", [name, JSON.stringify(d.recipe())]) }
         function load(path: string): void { cc.activePage.recipes.run("import", [path]) }
@@ -56,7 +63,17 @@ ShellRoot {
         function state(): string {
             const p = cc.activePage
             const d = cc.currentPage === "studio" ? p?.recipes : null
-            return JSON.stringify({ route: cc.currentPage, loaded: !!p, count: cc.gridNavigation?.count ?? 0,
+            const studio = cc.currentPage === "studio" && p
+            const action = studio ? p.actions[2] : null
+            return JSON.stringify({ route: cc.currentPage, loaded: !!p,
+                savedLook: studio ? p.savedLook : "", previewLook: studio ? p.previewLook : "",
+                scroll: studio ? p.gridNavigation.viewport.contentY : 0,
+                // Both points are in the page loader's space: the entire toolbar is
+                // visible and outside the scroll viewport even at the last setting.
+                actionTop: action ? Math.round(action.mapToItem(p.parent, 0, 0).y) : 0,
+                actionBottom: action ? Math.round(action.mapToItem(p.parent, 0, action.height).y) : 0,
+                viewportBottom: studio ? Math.round(p.gridNavigation.viewport.mapToItem(p.parent, 0, p.gridNavigation.viewport.height).y) : 0,
+                pageBottom: studio ? Math.round(p.parent.height) : 0, count: cc.gridNavigation?.count ?? 0,
                 folder: d?.folder ?? "", busy: d?.busy ?? false, shelf: d?.opened ?? false, message: d?.message ?? "", error: d?.error ?? false,
                 dirty: Theme.studioDraft !== null, style:Theme.renderStyle, font:FontConfig.family, scale:FontConfig.scale,
                 centerVisible:cc.visible, editing:WidgetConfig.editMode, clock:WidgetConfig.clockScale, stats:WidgetConfig.statsScale })
@@ -120,9 +137,22 @@ ShellRoot {
                     wait(loaded=True)
                     self.assertEqual(call("geometry"), "true")  # 400 viewport/edge combinations
                     call("open", "studio")
-                    wait(route="studio", loaded=True, style="classic", count=lambda c: c >= 20)
+                    clean = wait(route="studio", loaded=True, style="classic", count=lambda c: c >= 20)
+                    self.assertEqual(clean["savedLook"], clean["previewLook"])
+                    for value in ("Stone Trio", "JetBrains Mono", "100%"):
+                        self.assertIn(value, clean["savedLook"])
+                    self.assertGreaterEqual(clean["actionTop"], clean["viewportBottom"])
+                    self.assertLessEqual(clean["actionBottom"], clean["pageBottom"] + 1)
+                    self.assertGreater(clean["actionBottom"], clean["actionTop"])
+                    call("scrollToLastSetting")
+                    scrolled = wait(scroll=lambda y: y > 0)
+                    self.assertEqual(scrolled["actionTop"], clean["actionTop"])
                     call("stage")
-                    wait(dirty=True, style="glass", font="Hack Nerd Font", scale=1.3)
+                    draft = wait(dirty=True, style="glass", font="Hack Nerd Font", scale=1.3)
+                    self.assertEqual(draft["savedLook"], clean["savedLook"])
+                    for value in ("Nord", "Hack", "130%"):
+                        self.assertIn(value, draft["previewLook"])
+                    self.assertLessEqual(draft["actionBottom"], draft["pageBottom"] + 1)
                     call("showShelf")
                     wait(shelf=True, busy=False, folder=bool)
                     call("save", "День")
@@ -152,7 +182,9 @@ ShellRoot {
                     call("read", "День")
                     state = wait(shelf=False, dirty=True)
                     call("click", str(state["count"]-1))  # Apply
-                    wait(dirty=False, style="glass", scale=1.3)
+                    committed = wait(dirty=False, style="glass", scale=1.3)
+                    self.assertEqual(committed["savedLook"], draft["previewLook"])
+                    self.assertEqual(committed["previewLook"], committed["savedLook"])
                     # The UI commits immediately after the palette save; its separate
                     # atomic font/preset writes may finish on the next event-loop turn.
                     deadline = time.monotonic() + 8

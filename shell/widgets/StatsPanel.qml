@@ -21,6 +21,8 @@ PanelWindow {
         Math.max(0, width - anchorReserves.left - anchorReserves.right),
         Math.max(0, height - anchorReserves.top - anchorReserves.bottom))
     readonly property rect safeRect: Qt.rect(0, 0, width, height)
+    // Layout Studio edits the same placement transaction as desktop handles.
+    readonly property var mapPlacement: placement
     readonly property bool manipulating: placement.dragging || placement.resizing
     property bool peerManipulating: false
     property bool editorCovered: false

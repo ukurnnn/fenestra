@@ -2,8 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Widgets
 import ".."
 
 Flickable {
@@ -11,9 +9,8 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: dockPage
-        groups: [[dockSwitch], [sizeCard], positionGrid, outputChooser.targets, outputChooser.options, appGrid]
+        groups: [[dockSwitch], [sizeCard], positionGrid, outputChooser.targets, outputChooser.options].concat(apps.navigationGroups)
     }
-    readonly property var appRows: DockConfig.availableApps || []
 
     anchors.fill: parent
     clip: true
@@ -158,200 +155,21 @@ Flickable {
             navigation: dockPage.gridNavigation
         }
 
-        Text {
-            text: I18n.t("Приложения и порядок в доке", "Dock applications and order")
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((12) * FontConfig.scale)
-            font.bold: true
-        }
-
-        Text {
-            text: I18n.t("Клик — закрепить или убрать · стрелки — порядок иконок в доке", "Click to pin or remove. Use arrows to reorder.")
-            color: Theme.fgMuted
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((10) * FontConfig.scale)}
-
-        Item {
-            id: appGridHost
+        DockAppPicker {
+            id: apps
             width: parent.width
-            readonly property int maxColumns: Math.max(1, Math.min(
-                Math.floor((appGridHost.width + 10) / 130),
-                Math.max(1, dockPage.appRows.length)))
-            height: appGrid.implicitHeight
-
-            CCTileGrid {
-                id: appGrid
-                anchors.top: parent.top
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width, appGridHost.maxColumns * 120 + (appGridHost.maxColumns - 1) * 10)
-                minTileWidth: 120
-                tileHeight: 108
-                spacing: 10
-                maxColumns: appGridHost.maxColumns
-                model: dockPage.appRows
-
-                tileDelegate: Rectangle {
-                    id: appTile
-                    function activate() {
-                        const target = DockConfig.canonicalPin(modelData.id)
-                        DockConfig.togglePin(modelData.id)
-                        const next = dockPage.appRows.findIndex(app => DockConfig.canonicalPin(app.id) === target)
-                        if (next >= 0) dockPage.cc.contentFocusIndex = 2 + positionGrid.count + outputChooser.targets.count + outputChooser.options.count + next
-                    }
-                    required property var modelData
-                    required property int index
-                    property bool pinned: DockConfig.isPinned(modelData.id)
-                    property bool kbdFocused: dockPage.gridNavigation.isFocused(appGrid, index)
-                    property string iconName: String(modelData.icon || "")
-                    property string iconSource: {
-                        if (iconName === "") return ""
-                        if (iconName.indexOf("/") !== -1 || iconName.indexOf("file://") === 0)
-                            return iconName.indexOf("file://") === 0 ? iconName : ("file://" + iconName)
-                        return Quickshell.iconPath(iconName, "application-x-executable")
-                    }
-
-                    Layout.preferredWidth: appGrid.tileWidth
-                    Layout.preferredHeight: appGrid.tileHeight
-                    width: appGrid.tileWidth
-                    height: appGrid.tileHeight
-                    radius: 14
-                    color: (pinned || kbdFocused || appMouse.containsMouse) ? Theme.emphasis(pinned, kbdFocused, appMouse.containsMouse) : Theme.chipFill
-                    border.color: kbdFocused ? Theme.accent2 : Theme.chipFillHover
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                    ToolTip.text: String(appTile.modelData.name || appTile.modelData.id || "")
-                    ToolTip.visible: appMouse.containsMouse
-                    ToolTip.delay: 400
-                    ToolTip.timeout: 4000
-
-                    MouseArea {
-                        id: appMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: DockConfig.togglePin(appTile.modelData.id)
-                    }
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: 4
-
-                        Item {
-                            width: Math.round(appGrid.tileHeight * 0.35)
-                            height: Math.round(appGrid.tileHeight * 0.35)
-                            anchors.horizontalCenter: parent.horizontalCenter
-
-                            IconImage {
-                                id: appIcon
-                                anchors.fill: parent
-                                source: appTile.iconSource
-                                visible: appTile.iconSource !== "" && status !== Image.Error
-                                asynchronous: true
-                                mipmap: true
-                                smooth: true
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                visible: appTile.iconSource === "" || appIcon.status === Image.Error
-                                text: "󰣆"
-                                color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.accentInk : Theme.fg
-                                font.family: FontConfig.family
-                                font.pixelSize: Math.round((Math.round(appGrid.tileHeight * 0.22)) * FontConfig.scale)}
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: Math.max(20, appGrid.tileWidth - 16)
-                            horizontalAlignment: Text.AlignHCenter
-                            text: String(appTile.modelData.name || appTile.modelData.id || "")
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.accentInk : Theme.fg
-                            font.family: FontConfig.family
-                            font.pixelSize: Math.round((11) * FontConfig.scale)
-                            elide: Text.ElideRight
-                        }
-
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 2
-
-                            Rectangle {
-                                visible: appTile.pinned
-                                width: 24
-                                height: 22
-                                radius: 6
-                                color: orderLeftMouse.containsMouse ? Theme.chipFillHover : "transparent"
-                                opacity: appTile.index > 0 ? 1 : 0.3
-                                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰁍"
-                                    color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.accentInk : Theme.fg
-                                    font.family: FontConfig.family
-                                    font.pixelSize: Math.round((12) * FontConfig.scale)}
-
-                                MouseArea {
-                                    id: orderLeftMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    enabled: appTile.pinned && appTile.index > 0
-                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                    onClicked: DockConfig.movePinnedApp(appTile.index, appTile.index - 1)
-                                }
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: appTile.pinned ? "󰅒" : "󰅓"
-                                color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.accentInk : (appTile.pinned ? Theme.accent : Theme.fgMuted)
-                                font.family: FontConfig.family
-                                font.pixelSize: Math.round((14) * FontConfig.scale)}
-
-                            Rectangle {
-                                visible: appTile.pinned
-                                width: 24
-                                height: 22
-                                radius: 6
-                                color: orderRightMouse.containsMouse ? Theme.chipFillHover : "transparent"
-                                opacity: appTile.index < DockConfig.resolvedPins.length - 1 ? 1 : 0.3
-                                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰁔"
-                                    color: (appTile.pinned || appTile.kbdFocused || appMouse.containsMouse) ? Theme.accentInk : Theme.fg
-                                    font.family: FontConfig.family
-                                    font.pixelSize: Math.round((12) * FontConfig.scale)}
-
-                                MouseArea {
-                                    id: orderRightMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    enabled: appTile.pinned && appTile.index < DockConfig.resolvedPins.length - 1
-                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                    onClicked: DockConfig.movePinnedApp(appTile.index, appTile.index + 1)
-                                }
-                            }
-                        }
-                    }
-
-                }
-            }
+            page: dockPage
         }
+    }
 
-        Text {
-            width: parent.width
-            text: I18n.t("Без доступных закреплённых приложений док показывает кнопку запуска программ.",
-                         "When no pinned apps are available, the dock shows the launcher button.")
-            visible: DockConfig.resolvedPins.length === 0
-            color: Theme.yellow
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((10) * FontConfig.scale)
-            wrapMode: Text.Wrap
-        }
+    // Works from anywhere on this page, not only after scrolling to the catalog.
+    Shortcut {
+        // Some layer-shell backends do not mark the keyboard-interactive
+        // overlay as Qt's active window. The route and visibility gate below
+        // still confine this shortcut to the open Dock page.
+        context: Qt.ApplicationShortcut
+        sequences: [ StandardKey.Find ]
+        enabled: !!dockPage.cc?.visible && dockPage.cc.activePage === dockPage && !dockPage.cc.inlineDialogOpen
+        onActivated: apps.startSearch()
     }
 }

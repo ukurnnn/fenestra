@@ -70,12 +70,19 @@ Flickable {
         default: return I18n.t("Вручную", "Custom")
         }
     }
+    function cancelInteraction() {
+        if (!monitor.gesture) return false
+        monitor.cancelGesture()
+        return true
+    }
     function selectPart(part) {
         if (part === "clock" || part === "stats") {
             widget = part
             tab = "widgets"
-        } else tab = part
-        // A map pick is a shortcut into the inspector, not a settings write.
+            return // Keep the map under the pointer throughout a gesture.
+        }
+        tab = part
+        // The panel and dock still open their detailed inspectors.
         Qt.callLater(() => { contentY = Math.max(0, Math.min(tabs.y - 6, contentHeight - height)) })
     }
     function selectOutput(name) {
@@ -140,7 +147,7 @@ Flickable {
             text: monitor.wide ? I18n.t("Карта рабочего стола", "Desktop map")
                 : I18n.t("Карта: ", "Map: ") + studio.where(studio.previewScreen)
                     + "  ·  " + monitor.ow + " × " + monitor.oh
-                    + (monitor.gridPreview ? I18n.t(" · эскиз сетки", " · grid preview") : "")
+                    + (monitor.gridPreview ? " · " + I18n.t("сетка ", "grid ") + WidgetConfig.gridSize : "")
         }
         Actions {
             id: outputs
@@ -158,6 +165,10 @@ Flickable {
             controller: studio.cc
             selection: studio.tab === "widgets" ? studio.widget : studio.tab
             onPicked: part => studio.selectPart(part)
+        }
+        Label {
+            visible: !monitor.wide
+            text: monitor.helpText
         }
         Heading { text: I18n.t("Видимость", "Visibility") }
         Actions {
@@ -209,8 +220,8 @@ Flickable {
             text: WidgetConfig.editMode
                 ? I18n.t("Расстановка включена. Перетащи часы или мониторинг на рабочем столе. Здесь можно её завершить.",
                          "Editing is on. Drag the clock or system monitor on the desktop, then finish here.")
-                : I18n.t("Перетащи часы и мониторинг на рабочем столе или выбери угол ниже. Чтобы закончить, вернись сюда.",
-                         "Arrange the clock and system monitor on the desktop, or pick a corner below. Return here to finish.")
+                : I18n.t("На карте можно двигать и менять размер виджетов. Для расстановки в натуральную величину перейди на рабочий стол.",
+                         "Move or resize widgets on the map above. For full-size placement, switch to desktop editing.")
         }
         Heading {
             visible: studio.tab === "widgets"
@@ -244,8 +255,8 @@ Flickable {
         }
         Label {
             visible: studio.tab === "widgets" && studio.widgetHere
-            text: I18n.t("Готовые углы обходят панель и док. Вручную доступен весь экран, в том числе место под ними.",
-                         "Corner presets avoid the bar and dock. On the desktop you can use the whole screen, including the space behind them.")
+            text: I18n.t("Готовые углы обходят панель и док. На карте можно поставить виджет прямо под ними.",
+                         "Corner presets avoid the bar and dock. Drag on the map to use the whole screen, including the space behind them.")
         }
         Heading {
             visible: studio.tab === "widgets"

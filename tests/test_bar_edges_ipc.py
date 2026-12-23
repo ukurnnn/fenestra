@@ -171,6 +171,9 @@ class BarEdgesTests(unittest.TestCase):
                         XDG_STATE_HOME=str(home / ".state"), XDG_CACHE_HOME=str(home / ".cache"),
                         XDG_DATA_HOME=str(home / ".local/share"), PATH=f"{stubs}:{os.environ['PATH']}",
                         NO_COLOR="1", FENESTRA_NO_SHELL_UPDATE_CHECK="1",
+                        # A failing fixture must not leave an interactive crash dialog
+                        # over subsequent tests on the shared headless display.
+                        QS_DISABLE_CRASH_HANDLER="1",
                         DBUS_SYSTEM_BUS_ADDRESS=f"unix:path={home}/no-system-bus")
         for key in ("QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"):
             self.env.pop(key, None)

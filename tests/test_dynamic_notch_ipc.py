@@ -10,6 +10,8 @@ import unittest
 import test_bar_edges_ipc as bar
 
 
+BACKDROP = bytes.fromhex("b30977")
+
 PROBE = """
     IpcHandler {
         target: "testnotch"
@@ -63,9 +65,9 @@ PROBE = """
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "fenestra-test-solid-background"
         mask: Region {}
-        color: "#b30977"
+        color: "#%s"
     }
-"""
+""" % BACKDROP.hex()
 
 
 def frame(output, env):
@@ -128,6 +130,8 @@ class DynamicNotchTests(unittest.TestCase):
             return int(x+w-1-v), int(y+u)
 
         bg = pix(sw//2, sh//2)
+        self.assertLessEqual(max(abs(c-b) for c, b in zip(bg, BACKDROP)), 6,
+                             f"Private backdrop is obscured at screen center: {bg}, expected {tuple(BACKDROP)}")
         depth = w if vertical else h
         length = h if vertical else w
         for u, v, filled in ((length//2, 0, True), (length//2, depth+2, False),

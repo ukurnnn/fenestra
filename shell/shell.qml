@@ -1293,6 +1293,8 @@ ShellRoot {
         id: controlCenter
         readonly property var clockWidgetScreen: clockPanel.screen
         readonly property var statsWidgetScreen: statsPanel.screen
+        readonly property var clockMapPlacement: clockPanel.mapPlacement
+        readonly property var statsMapPlacement: statsPanel.mapPlacement
         readonly property rect clockWidgetRect: clockPanel.widgetRect
         readonly property rect statsWidgetRect: statsPanel.widgetRect
         readonly property rect clockWidgetSafeRect: clockPanel.safeRect
