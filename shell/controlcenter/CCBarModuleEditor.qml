@@ -207,7 +207,8 @@ Column {
                 readonly property bool concealed: BarConfig.isModuleHidden(modelData)
                 readonly property var meta: BarConfig.moduleMeta[modelData]
                 readonly property color ink: Theme.tileInk(chosen, pad.containsMouse, false, color)
-                property alias gripArea: grip
+                // Qt 6.8 crashes while resolving an alias inside an inline type's delegate.
+                readonly property MouseArea gripArea: grip
                 objectName: "barModule-" + modelData
                 x: 8 + (index % lane.columns) * (lane.cell + editor.tileGap)
                 y: lane.chipsY + Math.floor(index / lane.columns) * (editor.tileHeight + editor.tileGap)
