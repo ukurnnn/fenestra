@@ -18,7 +18,8 @@ Column {
     readonly property int selectionIndex: selectionLane ? selectionLane.ids.indexOf(selected) : -1
     property string armed: ""
     property string dragged: ""
-    property point origin
+    property point pressInScene
+    property point cursorInScene
     property point pointer
     property var targetLane: null
     property int targetSlot: -1
@@ -41,16 +42,18 @@ Column {
         selected = id
         viewport.cancelFlick()
         armed = id
-        origin = viewport.mapFromItem(grip, x, y)
+        pressInScene = grip.mapToItem(null, x, y)
+        cursorInScene = pressInScene
     }
     function track(id, grip, x, y) {
         if (armed !== id) return
-        pointer = viewport.mapFromItem(grip, x, y)
-        if (!dragged && Math.hypot(pointer.x - origin.x, pointer.y - origin.y) >= Qt.styleHints.startDragDistance)
+        cursorInScene = grip.mapToItem(null, x, y)
+        if (!dragged && Math.hypot(cursorInScene.x - pressInScene.x, cursorInScene.y - pressInScene.y) >= Qt.styleHints.startDragDistance)
             dragged = id
         if (dragged) updateTarget()
     }
     function updateTarget() {
+        pointer = viewport.mapFromItem(null, cursorInScene.x, cursorInScene.y)
         let lane = null, slot = -1
         if (pointer.x >= 0 && pointer.x < viewport.width && pointer.y >= 0 && pointer.y < viewport.height) {
             for (const candidate of lanes) {
@@ -75,7 +78,10 @@ Column {
     Connections {
         target: editor.viewport
         function onWidthChanged() { editor.cancel() }
-        function onHeightChanged() { editor.cancel() }
+        // The CC animates the viewport height while opening or scaling. This
+        // changes its clipping, not chip order. Preserve a grab at the same
+        // scene position; a width reflow or actual order change still cancels.
+        function onHeightChanged() { if (editor.dragged) editor.updateTarget() }
     }
     Connections {
         target: BarConfig
@@ -87,6 +93,8 @@ Column {
         repeat: true
         running: editor.dragged !== ""
         onTriggered: {
+            // The centered panel can move under a stationary pointer.
+            editor.updateTarget()
             const view = editor.viewport, p = editor.pointer
             if (p.x < 0 || p.x >= view.width || p.y < 0 || p.y >= view.height) return
             const edge = Math.min(42, view.height / 5)

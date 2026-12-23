@@ -34,6 +34,11 @@ PROBE = """
             p.contentY = Math.max(0, Math.min(p.contentHeight-p.height,
                 p.contentItem.mapFromItem(item,0,0).y - (lane ? 40 : 0)))
         }
+        function adjustClip(px: real): bool {
+            const p=controlCenter.activePage, old=p.height
+            p.anchors.bottomMargin=px
+            return Math.abs(old-p.height)>0.01
+        }
         function pointer(action: string, name: string, part: string): bool {
             const p=controlCenter.activePage, b=p?.qaBoard, mouse=rootShell.boardMouse
             if (!b || !mouse) return false
@@ -122,7 +127,11 @@ class BarModuleDragTests(unittest.TestCase):
             base=self.frame()
             self.assertEqual(self.c("invalid"),"true")
             self.point("press","workspaces","grip")
+            # The panel animates viewport height during initial layout and scaling.
+            # Even fractional clip changes must not cancel an armed or active grab.
+            self.assertEqual(self.c("adjustClip","0.5"),"true")
             self.point("move","mpris","after")
+            self.assertEqual(self.c("adjustClip","0"),"true")
             held=self.frame()
             self.assertEqual((held["dragged"],held["section"],held["slot"]),("workspaces","left",3))
             self.assertEqual(held["order"],base["order"])
