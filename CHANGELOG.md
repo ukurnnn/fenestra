@@ -25,6 +25,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Give System Monitor a resource hierarchy, actual CPU history and peak, memory values and honest thermal availability; no new polling.
 - Calendar and Weather visuals and logic remain unchanged.
 
+### Control Center usability
+- Separate the ordered Dock pins from a searchable application catalog, with explicit controls to pin, remove and reorder apps. Search by name and desktop ID, including apps beyond the initial result page.
+- Make Theme Studio a live appearance editor with a representative desktop preview, saved-versus-draft comparison and persistent Apply/Cancel actions.
+- Drag bar modules directly into insertion slots within and across sections, while retaining keyboard controls and cancellation without saving.
+- Move and resize desktop widgets directly on the Layout Studio map using the existing placement, snapping and output-change safeguards.
+- Redesign the Sound page with responsive endpoint rows, a media card, and application mixer; show active routes and preserve capability-aware controls.
+
 ### Verification
 - [AMD Polaris hardware comparison](docs/benchmarks/efficiency-polaris-2026-12-23.md) records warm and first-open timings plus idle CPU/RSS/PSS, with raw samples and reproducible isolated harness. Results are one hardware comparison, not a universal performance claim.
 
