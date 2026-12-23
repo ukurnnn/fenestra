@@ -4,6 +4,7 @@ CCAudioPage 1.0 CCAudioPage.qml
 CCNotificationsPage 1.0 CCNotificationsPage.qml
 CCBluetoothPage 1.0 CCBluetoothPage.qml
 CCBarPage 1.0 CCBarPage.qml
+CCBarModuleEditor 1.0 CCBarModuleEditor.qml
 CCOutputChooser 1.0 CCOutputChooser.qml
 CCDockPage 1.0 CCDockPage.qml
 DockAppPicker 1.0 DockAppPicker.qml

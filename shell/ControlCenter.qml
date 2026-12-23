@@ -1627,6 +1627,12 @@ PanelWindow {
                 return
             }
             if (event.key === Qt.Key_Escape) {
+                // A local drag is cancelled before Escape dismisses the entire window.
+                const p = root.activePage
+                if (p && typeof p.cancelInteraction === "function" && p.cancelInteraction()) {
+                    event.accepted = true
+                    return
+                }
                 if (root.currentPage === "studio" && Theme.studioDraft && !root.studioPending)
                     root.discardStudioPreview()
                 else
