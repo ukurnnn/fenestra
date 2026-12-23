@@ -6,6 +6,7 @@ CCBluetoothPage 1.0 CCBluetoothPage.qml
 CCBarPage 1.0 CCBarPage.qml
 CCOutputChooser 1.0 CCOutputChooser.qml
 CCDockPage 1.0 CCDockPage.qml
+DockAppPicker 1.0 DockAppPicker.qml
 CCColorsPage 1.0 CCColorsPage.qml
 CCFontsPage 1.0 CCFontsPage.qml
 CCUpdatesPage 1.0 CCUpdatesPage.qml
