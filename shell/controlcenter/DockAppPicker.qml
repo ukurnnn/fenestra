@@ -140,7 +140,8 @@ Column {
                         if (text) clear()
                         else picker.leaveSearch(searchBox)
                     } else if ([Qt.Key_Down, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
-                        const first = picker.orderView ? orderedActions.itemAt(2) : catalogGrid.itemAt(0)
+                        // Never put focus on Remove just because an empty search was submitted.
+                        const first = picker.orderView ? orderTab : catalogGrid.itemAt(0)
                         picker.leaveSearch(first || catalogTab)
                     } else if (event.key === Qt.Key_Tab && !event.modifiers) {
                         picker.leaveSearch(orderTab)

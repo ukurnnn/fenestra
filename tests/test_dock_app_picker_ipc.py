@@ -55,6 +55,7 @@ SHELL = """
             return rootShell.dockTestEvent.mouseClick(item, item.width/2,item.height/2, Qt.LeftButton, Qt.NoModifier,5)
         }
         function edit(value: string): void { controlCenter.activePage.testPicker.testControl("search").text=value }
+        function find(): bool { return rootShell.dockTestEvent.keyClick(Qt.Key_F, Qt.ControlModifier, 5) }
         function key(key: int): bool { return rootShell.dockTestEvent.keyClick(key, Qt.NoModifier, 5) }
         function style(s: string): void { Theme.setUiStyle(s) }
         function language(s: string): void { I18n.select(s) }
@@ -98,6 +99,12 @@ class DockAppPickerTests(unittest.TestCase):
             state = wait(lambda s: len(s["pins"]) == 2, "pinned desktop entries")
             self.assertEqual(state["saved"], recorded)
             self.assertTrue(all(v >= 40 for v in state["rowSize"]), state)
+            call("find")
+            wait(lambda s: s["editing"], "Ctrl+F scrolls to the local app search")
+            call("key","16777220")  # Empty Enter returns to the order tab, not a destructive action.
+            wait(lambda s: not s["editing"], "empty search keyboard focus")
+            call("key","16777220")
+            self.assertEqual(json.loads(call("state"))["saved"], recorded)
             self.assertEqual(call("click","up:x-console.desktop"), "false")
             click("down:x-console.desktop")
             wait(lambda s: s["pins"][0].startswith("x-aurora"), "actual move-later button")
