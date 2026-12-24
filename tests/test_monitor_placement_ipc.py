@@ -4,6 +4,8 @@ Starts its OWN two-output headless compositor, D-Bus and Fenestra; it never
 changes the test runner's outputs, including if run from an actual desktop.
 """
 import contextlib
+from collections import Counter
+import re
 import json
 import os
 from pathlib import Path
@@ -406,20 +408,50 @@ class MonitorPlacementTest(unittest.TestCase):
                                            Math.round(c.x+c.width/2), Math.round(c.y+c.height/2), p.width, p.height,
                                            p.closing, p.keyboardActive, p.pointerFocused, p.keyboardRequested,
                                            c.opacity, c.scale, p.popupTravel, c.GraphicsInfo.api, c.transform.length,
-                                           p.contentItem.Window.window?.screen?.name ?? "",
-                                           p.contentItem.Window.window?.devicePixelRatio ?? -1])
+                                           !!p.contentItem.Window.window, p.contentItem.Window.window?.visible ?? false,
+                                           p.backingWindowVisible, p.devicePixelRatio, c.Screen.name, c.Screen.devicePixelRatio,
+                                           c.visible, c.width, c.height,
+                                           c.children.find(item => item.objectName === "popupPixelMarker")?.visible ?? false])
                 }
             }
         """)
         inject(Path(self.shell).parent / "NetworkPopup.qml", "        id: card", """
-            Rectangle { z: 1000; anchors.centerIn: parent; width: 10; height: 10; color: "#b118b6" }
+            Rectangle { objectName: "popupPixelMarker"; z: 1000; anchors.centerIn: parent; width: 10; height: 10; color: "#b118b6" }
         """)
         def state():
             return json.loads(self.call("state", target="popupdisplayqa"))
+        marker = bytes.fromhex("b118b6")
+
+        def capture(output, scale="1"):
+            return subprocess.run(["grim", "-s", scale, "-t", "ppm", "-o", output, "-"], env=self.env,
+                                  check=True, capture_output=True, timeout=5).stdout
+
         def painted(output):
-            frame = subprocess.run(["grim", "-s", "1", "-t", "ppm", "-o", output, "-"], env=self.env,
-                                   check=True, capture_output=True, timeout=5)
-            return frame.stdout.count(bytes.fromhex("b118b6")) > 16
+            return capture(output).count(marker) > 16
+
+        def pixel_diagnostics():
+            current = state()
+            for output, scale in ((A, "1"), (B, "1"), (B, "1.5")):
+                raw = capture(output, scale)
+                match = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\n", raw)
+                if not match:
+                    print("popup framebuffer header", output, scale, raw[:32])
+                    continue
+                w, h = map(int, match.groups())
+                pixels = raw[match.end():]
+                x, y = (round(current[i] * float(scale)) for i in (4, 5))
+                sample = Counter(pixels[(r*w+c)*3:(r*w+c)*3+3]
+                                 for r in range(max(0,y-24), min(h,y+25))
+                                 for c in range(max(0,x-24), min(w,x+25)))
+                nearest = sorted(sample, key=lambda rgb: sum((a-b)**2 for a,b in zip(rgb, marker)))[:5]
+                print("popup framebuffer", output, scale, (w,h), "exact marker count", raw.count(marker),
+                      "center", (x,y), "common", [(rgb.hex(), n) for rgb,n in sample.most_common(8)],
+                      "nearest", [(rgb.hex(), sample[rgb]) for rgb in nearest])
+                out = os.environ.get("FENESTRA_TEST_DIAGNOSTICS")
+                if out:
+                    Path(out).mkdir(parents=True, exist_ok=True)
+                    (Path(out) / f"popup-{output}-scale-{scale}.ppm").write_bytes(raw)
+            print("popup diagnostics state", current)
 
         def painting():
             # Keep the native pixels requirement, but report live QML state
@@ -433,15 +465,23 @@ class MonitorPlacementTest(unittest.TestCase):
             self.call("focusOn", A)
             self.call("click", target="popupdisplayqa")
             wait(state, lambda s: s[:4] == [True, B, "top", 1], "click opens on the bar's output")
-            wait(painting, lambda s: s[0] == [False, True] and s[1][:4] == [True, B, "top", 1],
-                 "card painted only on B")
+            try:
+                wait(painting, lambda s: s[0] == [False, True] and s[1][:4] == [True, B, "top", 1],
+                     "card painted only on B")
+            except AssertionError:
+                pixel_diagnostics()
+                raise
             self.call("toggle", target="networkpopup")
             wait(state, lambda s: not s[0], "click-opened popup dismissed")
             self.call("toggle", target="networkpopup")
             s = wait(state, lambda s: s[:4] == [True, A, "", 1], "shortcut opens on focused A")
             self.assertAlmostEqual(s[4], s[6]/2, delta=1)
             self.assertAlmostEqual(s[5], s[7]/2, delta=1, msg="no bar on this output to anchor against")
-            wait(painting, lambda s: s[0] == [True, False] and s[1][:4] == [True, A, "", 1],
-                 "card painted only on A")
+            try:
+                wait(painting, lambda s: s[0] == [True, False] and s[1][:4] == [True, A, "", 1],
+                     "card painted only on A")
+            except AssertionError:
+                pixel_diagnostics()
+                raise
             self.call("focusOn", B)
             self.assertEqual(state()[1], A, "do not move an open popup when keyboard focus changes")
