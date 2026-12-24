@@ -352,7 +352,7 @@ PanelWindow {
             base.sort(compareApps)
             let out0 = []
             for (let i = 0; i < base.length; i++)
-                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? I18n.t("ЗАП", "REC") : "" })
+                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? I18n.t("ЗАП", "RUN") : "" })
             return out0
         }
         var scored = []
@@ -378,7 +378,7 @@ PanelWindow {
         })
         var out = []
         for (let j = 0; j < scored.length && j < launcher.maxSearchResults; j++)
-            out.push({ type: "app", app: scored[j].app, score: scored[j].score, badge: launcher.isRunningByUser(scored[j].app) ? I18n.t("ЗАП", "REC") : "" })
+            out.push({ type: "app", app: scored[j].app, score: scored[j].score, badge: launcher.isRunningByUser(scored[j].app) ? I18n.t("ЗАП", "RUN") : "" })
         return out
     }
 

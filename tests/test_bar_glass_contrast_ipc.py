@@ -86,9 +86,19 @@ class BarGlassContrastTests(unittest.TestCase):
                 case=f"{style}-{light}-{zoom}-{edge}"
                 with self.subTest(case=case):
                     f.call("configure",style,light,str(zoom),edge,target="barcontrastqa")
-                    state=bar.until(f.state,lambda q:q["edge"]==edge and q["scale"]==zoom
-                                        and "clock" in q["modules"] and not q["overflow"],
-                                        case)
+                    def settled():
+                        current=f.state()
+                        if (current["edge"]!=edge or current["scale"]!=zoom or current["overflow"]
+                                or "clock" not in current["modules"]):
+                            return None
+                        # applyBarLayout reparents the clock between groups while
+                        # the layer surface is configuring. Read position again
+                        # after a frame, rather than pairing old coords with a new frame.
+                        time.sleep(.17)
+                        following=f.state()
+                        return following if following["edge"]==edge and following["scale"]==zoom \
+                            and current["modules"]==following["modules"] and current["panel"]==following["panel"] else None
+                    state=bar.until(settled,bool,case)
                     pal=json.loads(f.call("palette",target="barcontrastqa"))
                     self.assertEqual(pal["style"],style)
                     self.assertEqual(pal["renderStyle"],"glass")
