@@ -43,13 +43,17 @@ Flickable {
 
                                     CCTileGrid {
                                         id: styleGrid
+                                        objectName: "bar-style-grid"
                                         anchors.top: parent.top
                                         width: parent.width
-                                        minTileWidth: 112
-                                        tileHeight: 84
+                                        // These tiles have icon, title and subtitle. Reflow before
+                                        // either line runs out of room at larger interface scales.
+                                        minTileWidth: Math.round(138 * FontConfig.scale)
+                                        tileHeight: Math.ceil(88 * FontConfig.scale)
+                                        maxColumns: 4
                                         model: [
                                             { id: "islands", icon: "󰕰", label: I18n.t("Островки", "Islands"), note: I18n.t("По секциям", "Sections") },
-                                            { id: "dynamic", icon: "󰝰", label: "Dynamic Island", note: I18n.t("Центр, растёт в обе стороны", "Expands from center") },
+                                            { id: "dynamic", icon: "󰝰", label: "Dynamic Island", note: I18n.t("Рост от центра", "Grows from center") },
                                             { id: "monolithic", icon: "󰘔", label: I18n.t("Монолитный", "Unified"), note: I18n.t("Плавающий", "Floating") },
                                             { id: "full", icon: "󰍹", label: I18n.t("На всю ширину", "Full width"), note: I18n.t("От края до края", "Edge to edge") }
                                         ]
@@ -72,6 +76,7 @@ Flickable {
 
                                 Text {
                                     width: parent.width
+                                    wrapMode: Text.Wrap
                                     text: I18n.t("Текущий режим: ", "Current mode: ") + (BarConfig.style === "full" ? I18n.t("монолитный на всю ширину (от края до края)", "full width (edge to edge)") : (BarConfig.style === "monolithic" ? I18n.t("монолитный (плавающий)", "unified (floating)") : (BarConfig.style === "dynamic" ? I18n.t("Dynamic Island (по центру, растёт в обе стороны)", "Dynamic Island (expands from center)") : I18n.t("островки", "islands"))))
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
