@@ -13,6 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - Keep small bar text and status colors readable on light and dark Glass surfaces across all four edges; collapse empty tray surfaces and use meaningful idle labels.
 - Preserve legibility of fallback Glass Settings and audio cards on contrasting backgrounds; fit power action labels at 150% scaling without altering hold-to-confirm behavior.
+- Keep notification quick toggles, action labels, and profile descriptions within their cards at large text scales. Distinguish manual from effective DND without changing scheduling or focus rules.
+- Show unobtrusive directional scroll cues for crowded docks without interfering with launch or reordering, and wrap capture descriptions at word boundaries.
 
 ## [0.4.0] - 2026-12-24
 
