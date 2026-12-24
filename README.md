@@ -253,7 +253,7 @@ The optional Fenestra greeter is a separate login screen. Keep your existing dis
 cd greeter && ./deploy.sh --uninstall
 ```
 
-It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the `greeter` user reboot and power off (review `*-multiple-sessions` on multi-user systems). It does **not** enable `greetd`; the script prints enable and rollback steps.
+It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the `greeter` user reboot and power off (review `*-multiple-sessions` on multi-user systems). It does **not** enable `greetd`; the script prints enable and rollback steps. See the [greeter guide](greeter/README.md) for separate upgrades, appearance, keyboard layout and recovery.
 
 ## 🩺 Troubleshooting
 

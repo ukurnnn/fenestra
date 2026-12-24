@@ -1,9 +1,8 @@
 pragma ComponentBehavior: Bound
-// self-contained Quickshell Greeter for greetd
-// Run via: qs -p /path/to/quickshell/greeter/shell.qml
+// Separate login-seat UI. Never import the user-session singleton graph here.
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
+import QtQuick.Controls.Basic as C
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -12,805 +11,708 @@ import Quickshell.Services.Greetd
 ShellRoot {
     id: root
 
-    // =============== LOCAL THEME (matugen + Mocha fallback) ===============
-    property var mat: ({})
-    readonly property var fb: ({
-        bg: "#1e1e2e", surface: "#313244", surface1: "#45475a",
-        overlay: "#6c7086", fg: "#cdd6f4", fgMuted: "#a6adc8",
-        accent: "#89b4fa", accent2: "#b4befe", green: "#a6e3a1",
-        red: "#f38ba8", mauve: "#cba6f7", yellow: "#f9e2af"
-    })
-    property string cBg: mat["bg"] || fb.bg
-    property string cSurface1: mat["surface1"] || fb.surface1
-    property string cSurface: mat["surface"] || fb.surface
-    property string cFg: mat["fg"] || fb.fg
-    property string cFgMuted: mat["fgMuted"] || fb.fgMuted
-    property string cAccent: mat["accent"] || fb.accent
-    property string cRed: mat["red"] || fb.red
-    property string cMauve: mat["mauve"] || fb.mauve
+    // Fenestra palette roles, with a self-contained fallback for the greetd user.
+    // The exported palette is data, never QML or a script from the user's session.
+    property var paletteData: ({})
+    readonly property var fallback: ({ bg: "#1e1e2e", surface: "#313244", surface1: "#45475a",
+        fg: "#cdd6f4", fgMuted: "#a6adc8", accent: "#89b4fa", red: "#f38ba8",
+        materialBorder: "#6c7086" })
+    function role(name) {
+        const value = root.paletteData[name]
+        return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : root.fallback[name]
+    }
+    function luminance(c) {
+        function linear(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+    }
+    function contrast(a, b) {
+        const la = root.luminance(a), lb = root.luminance(b)
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+    }
+    function readable(candidate, background, minimum) {
+        if (root.contrast(candidate, background) >= minimum) return candidate
+        const white = Qt.rgba(1, 1, 1, 1), black = Qt.rgba(0, 0, 0, 1)
+        return root.contrast(white, background) > root.contrast(black, background) ? white : black
+    }
+    readonly property color canvas: role("bg")
+    readonly property color card: role("surface")
+    readonly property color field: role("bg")
+    readonly property color raised: role("surface1")
+    readonly property color ink: readable(Qt.color(role("fg")), card, 4.5)
+    readonly property color muted: readable(Qt.color(role("fgMuted")), card, 4.5)
+    readonly property color fieldInk: readable(ink, field, 4.5)
+    readonly property color fieldMuted: readable(muted, field, 4.5)
+    readonly property color accent: role("accent")
+    readonly property color accentInk: readable(canvas, accent, 4.5)
+    readonly property color border: role("materialBorder")
+    readonly property color danger: readable(Qt.color(role("red")), card, 4.5)
+    readonly property color clockInk: readable(Qt.color(role("fg")), canvas, 4.5)
+    readonly property color labelInk: readable(Qt.color(role("fgMuted")), canvas, 4.5)
+    readonly property color wallpaperInk: luminance(canvas) < 0.18 ? "#ffffff" : "#000000"
+    // Bound the scrim by contrast against the worst possible wallpaper pixel,
+    // rather than making the entire display opaque for a bright photograph.
+    readonly property real wallpaperScrim: {
+        const v = root.wallpaperInk.r
+        for (let alpha = 0.58; alpha < 1; alpha += 0.01) {
+            const worst = Qt.rgba(root.canvas.r * alpha + v * (1 - alpha),
+                root.canvas.g * alpha + v * (1 - alpha), root.canvas.b * alpha + v * (1 - alpha), 1)
+            if (root.contrast(root.wallpaperInk, worst) >= 4.6) return alpha
+        }
+        return 1
+    }
+    function scrim(alpha) { return Qt.rgba(root.canvas.r, root.canvas.g, root.canvas.b, alpha) }
+    readonly property string typeface: Qt.fontFamilies().indexOf("JetBrains Mono") >= 0 ? "JetBrains Mono" : "sans-serif"
+    readonly property bool russian: Quickshell.env("GREETER_LANGUAGE") !== "en"
+    function tr(ru, en) { return root.russian ? ru : en }
 
     Process {
-        id: themeProc
-        // HOME у greeter может быть /var/lib/greeter; поддерживаем XDG cache/config и дефолт.
-        command: ["bash", "-c", "cache=\"${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/matugen-colors.json\"; cfg=\"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell\"; for f in /var/lib/greeter/matugen-colors.json \"$cache\" \"$cfg/matugen-colors.json\" \"$cfg/matugen-colors.default.json\"; do [ -f \"$f\" ] && { cat \"$f\"; exit 0; }; done; exit 0"]
         running: true
+        command: ["bash", "-c", "cache=\"${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/matugen-colors.json\"; cfg=\"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell\"; for f in /var/lib/greeter/matugen-colors.json \"$cache\" \"$cfg/matugen-colors.json\" \"$cfg/matugen-colors.default.json\"; do if [ -f \"$f\" ]; then cat -- \"$f\"; exit 0; fi; done"]
         stdout: StdioCollector {
             onStreamFinished: {
-                var t = this.text.trim()
-                if (t === "") return
-                try { root.mat = JSON.parse(t) } catch (e) {}
+                try {
+                    const parsed = JSON.parse(this.text)
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) root.paletteData = parsed
+                } catch (_error) {}
             }
         }
     }
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: themeProc.running = true }
 
-    // ========================= ЧАСЫ =========================
-    Timer {
-        interval: 1000; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: {
-            var d = new Date()
-            root.clockTime = Qt.formatDateTime(d, "HH:mm")
-            root.clockDate = d.toLocaleDateString(Qt.locale("ru_RU"), "ddd, d MMM")
-        }
-    }
-
-    // ============ ОБОИ (положить в /var/lib/greeter/wallpaper.*) ============
+    property string wallpaperPath: ""
     Process {
-        id: wallProc
         running: true
-        command: ["bash", "-c", "ls /var/lib/greeter/wallpaper.* 2>/dev/null | head -n 1"]
+        // Keep both the documented data directory and older installed wallpaper paths.
+        command: ["bash", "-c", "for dir in /var/lib/greeter \"$1\"; do for ext in jpg jpeg png webp; do f=\"$dir/wallpaper.$ext\"; if [ -r \"$f\" ]; then printf '%s' \"$f\"; exit 0; fi; done; done", "greeter-wallpaper", decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, ""))]
         stdout: StdioCollector {
-            onStreamFinished: {
-                var p = this.text.trim()
-                if (p !== "") root.wallpaperPath = "file://" + p
-            }
+            onStreamFinished: { if (this.text.trim()) root.wallpaperPath = "file://" + this.text.trim() }
         }
     }
 
-    // ===================== КНОПКИ ПИТАНИЯ =====================
-    Process { id: rebootProc; command: ["systemctl", "reboot"] }
-    Process { id: poweroffProc; command: ["systemctl", "poweroff"] }
-    property int holdDuration: 900
-
-    // ===================== ЗАПОМИНАНИЕ СЕССИИ =====================
-    FileView {
-        id: lastSessionFile
-        // ВАЖНО: HOME у юзера greeter = "/" (см. /etc/passwd), поэтому путь явный
-        path: "/var/lib/greeter/.last-session"
-        atomicWrites: true
-        preload: true
-        onLoaded: {
-            root.savedSession = this.text().trim()
-            if (!root.pickedByUser) root.restoreSelection()
-        }
-    }
-    function rememberSession() {
-        if (!root.selectedSession) return
-        lastSessionFile.setText(root.selectedSession.id) // setText сам пишет файл
-    }
-
-    // ================= LAST USER (как LastUser в SDDM) =================
-    FileView {
-        id: lastUserFile
-        // ВАЖНО: HOME у greeter = "/" (домашний каталог из /etc/passwd),
-        // поэтому явный путь в каталог, который принадлежит greeter
-        path: "/var/lib/greeter/.last-user"
-        atomicWrites: true
-        preload: true
-        onLoaded: {
-            var u = this.text().trim()
-            if (u !== "") {
-                root.username = u
-                userField.text = u
-                root.statusText = "Логин и пароль"
-                passField.forceActiveFocus()
-            }
-        }
-    }
-    function rememberUser() {
-        if (root.username === "") return
-        lastUserFile.setText(root.username) // setText сам пишет файл
-    }
-
-    // Debug log
-    Process { id: dbgA; command: ["true"] }
-    Process { id: dbgB; command: ["true"] }
-    property bool dbgFlip: false
-    function dbg(msg) {
-        root.dbgFlip = !root.dbgFlip
-        var safe = ("" + msg).replace(/["'\\$`]/g, " ")
-        var p = root.dbgFlip ? dbgA : dbgB
-        p.command = ["bash", "-c", "echo \"$(date +%T.%3N) " + safe + "\" >> /var/lib/greeter/debug.log"]
-        p.running = true
-    }
-
-    // ============================ GREETD ============================
-    property string username: ""
-    property bool editingUser: false // показать поле логина для смены юзера
-    property string password: ""
-    property string sessionUser: ""     // для какого юзера создана текущая greetd-сессия
-    property bool pendingRespond: false // ждём промпт, на который надо ответить паролем
-    property bool promptPending: false  // greetd прямо сейчас ждёт ответ на промпт
-    property bool launching: false      // launch() уже вызван — защита от двойного запуска
-    property string statusText: Greetd.available ? "" : "greetd недоступен (запусти через greetd)"
-    property var selectedSession: null
-    property bool pickedByUser: false
-    property bool sessionsLoaded: false
-    property string xkbLayout: "us"
-    property var sessions: []
-    // только русский и английский (us = EN, ru = RU) — как в niri-конфиге
-    property var layouts: ["us", "ru"]
     property string clockTime: ""
     property string clockDate: ""
-    property string wallpaperPath: ""
-    property string savedSession: ""
-    property bool authError: false
-    property bool showPass: false
-    property real shakeX: 0
-
-    Connections {
-        target: Greetd
-        function onStateChanged() {
-            root.dbg("STATE=" + Greetd.state)
-            // сессия вернулась в исходное состояние (ошибка/cancel) — сбрасываем защёлки
-            if (Greetd.state === GreetdState.Inactive) {
-                root.promptPending = false
-                root.pendingRespond = false
-                root.launching = false
-            }
-        }
-        function onAuthMessage(message, error, responseRequired) {
-            root.dbg("MSG msg='" + message + "' err=" + error + " req=" + responseRequired + " pend=" + root.pendingRespond + " passlen=" + root.password.length)
-            if (message !== "") root.statusText = message
-            root.promptPending = responseRequired
-            // greetd ждёт ответ на промпт — отдаём пароль ровно один раз
-            if (responseRequired && root.pendingRespond) {
-                root.pendingRespond = false
-                root.promptPending = false
-                root.dbg("RESPOND len=" + root.password.length)
-                Greetd.respond(root.password)
-            }
-        }
-        function onAuthFailure(message) {
-            root.dbg("FAIL '" + message + "'")
-            root.statusText = message || "Неверный пароль"
-            root.authError = true
-            authShake.restart() // id, не свойство root
-            root.password = ""
-            passField.text = "" // привязка text: root.password разорвана вводом — чистим вручную
-            root.pendingRespond = false
-            root.promptPending = false
-            root.launching = false
-            root.sessionUser = "" // после провала сессию нужно создать заново
-            passField.forceActiveFocus() // сразу можно вводить заново, Enter снова работает
-        }
-        function onReadyToLaunch() {
-            root.dbg("READY user=" + root.sessionUser)
-            root.pendingRespond = false
-            root.promptPending = false
-            root.rememberUser() // сохранить юзера для автоподстановки
-            root.rememberSession() // сохранить выбранную сессию
-            launchTimer.restart() // пауза, чтобы FileView успел сбросить запись на диск до выхода
-        }
-        function onError(msg) { root.dbg("ERR '" + msg + "'"); root.statusText = "Ошибка greetd: " + msg }
-    }
-
     Timer {
-        id: launchTimer
-        interval: 120
-        onTriggered: root.doLaunch()
+        interval: 1000; repeat: true; running: true; triggeredOnStart: true
+        onTriggered: {
+            const now = new Date()
+            root.clockTime = Qt.formatDateTime(now, "HH:mm")
+            root.clockDate = now.toLocaleDateString(Qt.locale(root.russian ? "ru_RU" : "en_US"), "dddd, d MMMM")
+        }
     }
 
-    property real lastSubmit: 0 // анти-дабл: onAccepted поля + оконный Shortcut срабатывают на один Enter
-    function submit() {
-        var now = Date.now()
-        if (now - root.lastSubmit < 400) { root.dbg("SUBMIT SKIP double") ; return }
-        root.lastSubmit = now
-        root.dbg("SUBMIT user=" + root.username + " passlen=" + root.password.length + " sessUser=" + root.sessionUser + " state=" + Greetd.state)
-        if (!Greetd.available) { root.statusText = "greetd недоступен"; return }
-        if (!root.selectedSession) {
-            root.statusText = root.sessionsLoaded ? "Нет доступных Wayland-сессий" : "Поиск сессий…"
-            return
-        }
-        if (root.username === "") { root.statusText = "Введите логин"; return }
-        if (root.password === "") return
-        // GreetdState: 0=Inactive 1=Authenticating 2=ReadyToLaunch 3=Launching 4=Launched.
-        // Уже аутентифицированы — запускаем немедленно (страховка, если таймер не сработал).
-        if (Greetd.state === GreetdState.ReadyToLaunch) { root.doLaunch(); return }
-        if (Greetd.state === GreetdState.Launching || Greetd.state === GreetdState.Launched) return
-        root.statusText = "Проверка…"
-        root.authError = false
-        // greetd уже ждёт ответ на промпт — отвечаем напрямую,
-        // без повторного create_session (иначе «session already being configured»)
-        if (root.promptPending) {
-            root.promptPending = false
-            root.sessionUser = root.username
-            root.dbg("RESPOND len=" + root.password.length)
-            Greetd.respond(root.password)
-            return
-        }
-        // создаём greetd-сессию для ВВЕДЁННОГО юзера, пароль отдаст onAuthMessage.
-        // cancelSession() здесь НЕ вызываем: Quickshell сам пересоздаёт сессию
-        // при ошибке "a session is already being configured", а ручной cancel
-        // гонкой (cancel+create подряд) ломал повторный вход.
-        root.sessionUser = root.username
-        root.pendingRespond = true
-        Greetd.createSession(root.username)
-    }
-
-    // ФУНКЦИЯ ДОЛЖНА ЖИТЬ НА ROOT, а не внутри Connections:
-    // внутри Connections она недоступна как root.doLaunch() → TypeError
-    // → Greetd.launch() не вызывался → после логина вечный чёрный экран.
-    function doLaunch() {
-        if (root.launching) return
-        if (Greetd.state !== GreetdState.ReadyToLaunch) {
-            root.dbg("LAUNCH SKIP state=" + Greetd.state)
-            return
-        }
-        const selection = root.selectedSession
-        if (!selection || !selection.argv.length) {
-            root.statusText = "Нет доступных Wayland-сессий"
-            return
-        }
-        root.launching = true
-        const env = [
-            "XDG_SESSION_TYPE=wayland",
-            "XKB_DEFAULT_LAYOUT=" + root.xkbLayout,
-            "DESKTOP_SESSION=" + selection.id,
-            "XDG_SESSION_DESKTOP=" + selection.desktop.split(":")[0],
-            "XDG_CURRENT_DESKTOP=" + selection.desktop
-        ]
-        root.dbg("LAUNCH session=" + selection.id)
-        Greetd.launch(selection.argv, env, true) // quit=true: greeter завершается после запуска сессии
-    }
-
-    Component.onCompleted: {
-        root.dbg("INIT avail=" + Greetd.available + " sock=" + Quickshell.env("GREETD_SOCK"))
-        if (Greetd.available) root.statusText = "Логин и пароль"
-    }
-
-    // ========================= SESSIONS =========================
+    // Session desktop IDs/argv come only from the existing launcher discovery.
+    property var sessions: []
+    property var selectedSession: null
+    property bool sessionsLoaded: false
+    property bool pickedByUser: false
+    property string savedSession: ""
+    property string xkbLayout: "us"
     function restoreSelection() {
-        // Older versions saved the display name. New records use the stable file id.
-        const match = root.sessions.find(s => s.id === root.savedSession)
-            || root.sessions.find(s => s.name === root.savedSession)
-        root.selectedSession = match || root.sessions[0] || null
+        if (root.pickedByUser) return
+        root.selectedSession = root.sessions.find(s => s.id === root.savedSession)
+            || root.sessions.find(s => s.name === root.savedSession) || root.sessions[0] || null
     }
-
     Process {
-        id: sessProc
         running: true
         command: ["python3", decodeURIComponent(String(Qt.resolvedUrl("sessions.py")).replace(/^file:\/\//, ""))]
         stdout: StdioCollector {
             onStreamFinished: {
-                let list = []
-                try { list = JSON.parse(this.text) } catch (_error) {}
-                root.sessions = Array.isArray(list) ? list : []
+                try {
+                    const list = JSON.parse(this.text)
+                    root.sessions = Array.isArray(list) ? list : []
+                } catch (_error) { root.sessions = [] }
                 root.sessionsLoaded = true
                 root.restoreSelection()
-                if (!root.selectedSession) root.statusText = "Нет доступных Wayland-сессий"
             }
         }
-        onExited: code => {
-            if (code !== 0) {
-                root.sessionsLoaded = true
-                root.statusText = "Не удалось получить список Wayland-сессий"
+        onExited: code => { if (code !== 0) root.sessionsLoaded = true }
+    }
+    FileView {
+        id: lastSessionFile
+        path: "/var/lib/greeter/.last-session"
+        atomicWrites: true; preload: true; printErrors: false
+        onLoaded: { root.savedSession = this.text().trim(); root.restoreSelection() }
+    }
+    property bool userEdited: false
+    FileView {
+        id: lastUserFile
+        path: "/var/lib/greeter/.last-user"
+        atomicWrites: true; preload: true; printErrors: false
+        onLoaded: {
+            const remembered = this.text().trim()
+            if (remembered && !root.userEdited && !root.inAttempt) {
+                userField.text = remembered
+                responseField.forceActiveFocus()
             }
         }
     }
 
-    // ========================= LAYOUTS =========================
+    // Authentication is exclusively performed by greetd/PAM. No local password
+    // checks, test-mode bypass, logging of secrets, or shell-evaluated sessions.
+    property bool inAttempt: false
+    property bool promptPending: false
+    property bool echoResponse: false
+    property bool showSecret: false
+    property bool launching: false
+    property bool authError: false
+    property string pendingSecret: ""
+    property string attemptUser: ""
+    property var attemptSession: null
+    property string attemptLayout: "us"
+    property string promptLabel: ""
+    property string statusText: ""
+    readonly property bool startingSession: root.launching || Greetd.state === GreetdState.ReadyToLaunch
+        || Greetd.state === GreetdState.Launching || Greetd.state === GreetdState.Launched
+    readonly property bool canRespond: Greetd.available && !root.startingSession &&
+        (root.promptPending || (!root.inAttempt && Greetd.state === GreetdState.Inactive && root.selectedSession !== null))
+    readonly property string idleHint: !Greetd.available ? root.tr("Служба greetd недоступна", "greetd is unavailable")
+        : !root.sessionsLoaded ? root.tr("Поиск сеансов…", "Finding sessions…")
+        : !root.selectedSession ? root.tr("Нет доступных Wayland-сеансов", "No available Wayland sessions")
+        : root.tr("Введите данные для входа в выбранный сеанс.", "Enter your credentials to start this session.")
 
-    // Раскладки захардкожены (us/ru) — localectl-процесс убран,
-    // экономит спавн процесса при старте гретера
+    function clearResponse() {
+        root.pendingSecret = ""
+        responseField.clear()
+        root.showSecret = false
+    }
+    function resetAttempt() {
+        launchTimer.stop()
+        root.clearResponse()
+        root.inAttempt = false
+        root.promptPending = false
+        root.echoResponse = false
+        root.launching = false
+        root.promptLabel = ""
+        root.attemptUser = ""
+        root.attemptSession = null
+    }
+    function cancel() {
+        if (!root.inAttempt || root.startingSession) return
+        root.resetAttempt()
+        root.authError = false
+        root.statusText = root.tr("Вход отменён", "Sign-in cancelled")
+        Greetd.cancelSession()
+        responseField.forceActiveFocus()
+    }
+    function sendResponse(value) {
+        // Clear all UI/queued copies before sending. A subsequent challenge
+        // receives fresh input, not a replay of the initial password.
+        root.promptPending = false
+        root.clearResponse()
+        root.statusText = root.tr("Проверка данных…", "Verifying credentials…")
+        Greetd.respond(value)
+    }
+    function submit() {
+        if (!root.canRespond) return
+        if (root.promptPending) {
+            root.sendResponse(responseField.text)
+            return
+        }
+        const user = userField.text.trim()
+        if (!user) {
+            root.authError = true
+            root.statusText = root.tr("Введите имя пользователя", "Enter your username")
+            userField.forceActiveFocus()
+            return
+        }
+        if (!responseField.text) {
+            root.authError = true
+            root.statusText = root.tr("Введите пароль", "Enter your password")
+            responseField.forceActiveFocus()
+            return
+        }
+        root.attemptUser = user
+        root.attemptSession = root.selectedSession
+        root.attemptLayout = root.xkbLayout
+        root.pendingSecret = responseField.text
+        responseField.clear()
+        root.showSecret = false
+        root.inAttempt = true
+        root.authError = false
+        root.statusText = root.tr("Проверка данных…", "Verifying credentials…")
+        Greetd.createSession(user)
+    }
+    Connections {
+        target: Greetd
+        function onStateChanged() {
+            if (Greetd.state === GreetdState.Inactive && root.inAttempt) root.resetAttempt()
+        }
+        function onAuthMessage(message, error, responseRequired, echoResponse) {
+            if (!root.inAttempt) return
+            root.authError = error
+            if (message) root.statusText = message
+            if (!responseRequired) return
+            // Never send a password to a visible/non-secret PAM question.
+            if (!echoResponse && root.pendingSecret !== "") {
+                root.sendResponse(root.pendingSecret)
+                return
+            }
+            root.clearResponse()
+            root.promptPending = true
+            root.echoResponse = echoResponse
+            root.promptLabel = message || root.tr("Ответ на запрос входа", "Authentication response")
+            responseField.forceActiveFocus()
+        }
+        function onAuthFailure(message) {
+            root.resetAttempt()
+            root.authError = true
+            root.statusText = message || root.tr("Не удалось подтвердить данные", "Authentication failed")
+            responseField.forceActiveFocus()
+        }
+        function onReadyToLaunch() {
+            // Launch only the user/session snapshot held for this authenticated request.
+            root.clearResponse()
+            root.promptPending = false
+            if (!root.inAttempt || !root.attemptSession) { Greetd.cancelSession(); return }
+            root.statusText = root.tr("Запуск сеанса…", "Starting session…")
+            lastUserFile.setText(root.attemptUser)
+            lastSessionFile.setText(root.attemptSession.id)
+            launchTimer.restart()
+        }
+        function onError(message) {
+            root.resetAttempt()
+            root.authError = true
+            root.statusText = root.tr("Ошибка greetd: ", "greetd error: ") + message
+            responseField.forceActiveFocus()
+        }
+    }
+    Timer {
+        id: launchTimer
+        interval: 120
+        onTriggered: {
+            const selection = root.attemptSession
+            if (!root.inAttempt || !selection || root.launching || Greetd.state !== GreetdState.ReadyToLaunch) return
+            root.launching = true
+            Greetd.launch(selection.argv, ["XDG_SESSION_TYPE=wayland", "XKB_DEFAULT_LAYOUT=" + root.attemptLayout,
+                "DESKTOP_SESSION=" + selection.id, "XDG_SESSION_DESKTOP=" + selection.desktop.split(":")[0],
+                "XDG_CURRENT_DESKTOP=" + selection.desktop], true)
+        }
+    }
 
-    // ========================= WINDOW =========================
+    // Local Material-style controls share the shell's palette, radius and motion
+    // without requiring a logged-in user's Theme/Automation/Compositor services.
+    component ActionButton: C.Button {
+        id: ctl
+        property bool primary: false
+        implicitHeight: 46
+        padding: 14
+        hoverEnabled: true
+        activeFocusOnTab: true
+        font.family: root.typeface
+        font.pixelSize: 13
+        font.weight: Font.DemiBold
+        opacity: enabled ? 1 : 0.55
+        contentItem: Text {
+            text: ctl.text
+            font: ctl.font
+            color: ctl.primary ? root.accentInk : root.readable(root.ink, ctl.hovered || ctl.down ? root.raised : root.field, 4.5)
+            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            radius: ctl.primary ? 24 : 14
+            color: ctl.primary ? root.accent : ctl.hovered || ctl.down ? root.raised : root.field
+            border.width: ctl.activeFocus ? 2 : 1
+            border.color: ctl.activeFocus ? root.readable(root.accent, color, 3) : ctl.primary ? root.accent : root.border
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+    }
+    component InputField: C.TextField {
+        id: ctl
+        implicitHeight: 48
+        leftPadding: 14; rightPadding: 14
+        font.family: root.typeface; font.pixelSize: 14
+        color: root.fieldInk; placeholderTextColor: root.fieldMuted
+        selectionColor: root.accent; selectedTextColor: root.accentInk
+        selectByMouse: true
+        activeFocusOnTab: true
+        background: Rectangle {
+            radius: 14; color: root.field
+            border.color: ctl.activeFocus ? root.readable(root.accent, color, 3) : root.border
+            border.width: ctl.activeFocus ? 2 : 1
+        }
+    }
+    component Choice: C.ComboBox {
+        id: ctl
+        implicitHeight: 44
+        font.family: root.typeface; font.pixelSize: 12
+        leftPadding: 12; rightPadding: 34
+        activeFocusOnTab: true
+        opacity: enabled ? 1 : 0.55
+        contentItem: Text {
+            text: ctl.displayText
+            color: root.fieldInk; font: ctl.font
+            elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
+        }
+        indicator: Text {
+            x: ctl.width - width - 12; y: (ctl.height - height) / 2
+            text: "⌄"; font.pixelSize: 18; color: root.fieldMuted
+        }
+        background: Rectangle {
+            radius: 13; color: root.field
+            border.width: ctl.activeFocus ? 2 : 1
+            border.color: ctl.activeFocus ? root.readable(root.accent, color, 3) : root.border
+        }
+        delegate: C.ItemDelegate {
+            id: rowDelegate
+            required property int index
+            required property var model
+            width: ctl.width
+            text: ctl.textRole ? rowDelegate.model[ctl.textRole] : rowDelegate.model.modelData
+            font: ctl.font
+            highlighted: ctl.highlightedIndex === index
+            contentItem: Text {
+                text: rowDelegate.text; font: rowDelegate.font
+                color: rowDelegate.highlighted ? root.accentInk : root.fieldInk
+                elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle { radius: 8; color: rowDelegate.highlighted ? root.accent : root.field }
+        }
+        popup: C.Popup {
+            y: ctl.height + 4; width: ctl.width
+            implicitHeight: Math.min(contentItem.implicitHeight + 8, 200)
+            padding: 4
+            contentItem: ListView {
+                clip: true
+                implicitHeight: contentHeight
+                model: ctl.popup.visible ? ctl.delegateModel : null
+                currentIndex: ctl.highlightedIndex
+                C.ScrollBar.vertical: C.ScrollBar { }
+            }
+            background: Rectangle { radius: 14; color: root.field; border.color: root.border }
+        }
+    }
+
+    Process { id: rebootProc; command: ["systemctl", "reboot"] }
+    Process { id: poweroffProc; command: ["systemctl", "poweroff"] }
+    component HoldButton: ActionButton {
+        id: ctl
+        signal held()
+        property real progress: 0
+        enabled: !root.inAttempt && !root.startingSession
+        onDownChanged: {
+            hold.stop()
+            progress = 0
+            if (down && enabled) hold.start()
+        }
+        onEnabledChanged: if (!enabled) { hold.stop(); progress = 0 }
+        NumberAnimation {
+            id: hold; target: ctl; property: "progress"; from: 0; to: 1; duration: 900
+            onFinished: {
+                if (ctl.down && ctl.enabled) ctl.held()
+                ctl.progress = 0
+            }
+        }
+        Rectangle {
+            anchors.left: parent.left; anchors.bottom: parent.bottom
+            anchors.leftMargin: 8; anchors.bottomMargin: 4
+            height: 3; width: Math.max(0, (parent.width - 16) * ctl.progress)
+            radius: 2; color: root.accent
+        }
+    }
+
     PanelWindow {
         anchors { top: true; bottom: true; left: true; right: true }
-        color: "#000000"
-        visible: true
+        color: root.canvas
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-greeter"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-
-        // обои (если положены в /var/lib/greeter/wallpaper.*) с блюром
-        Image {
-            anchors.fill: parent
-            visible: root.wallpaperPath !== ""
-            source: root.wallpaperPath
-            fillMode: Image.PreserveAspectCrop
-            sourceSize.width: 1920
-            sourceSize.height: 1080
-            MultiEffect {
-                source: parent
-                anchors.fill: parent
-                blurEnabled: true
-                blur: 1.0
-                blurMax: 64
-            }
-        }
-        // затемнение (с градиентным фолбэком, если обоев нет)
-        Rectangle {
-            anchors.fill: parent
-            color: "#cc0d0d12"
-            gradient: Gradient {
-                GradientStop { position: 0; color: root.wallpaperPath === "" ? "#14141f" : "transparent" }
-                GradientStop { position: 1; color: "#000000" }
-            }
-        }
-        BackgroundEffect.blurRegion: Region { item: authCard }
-
-        // большие часы сверху
-        Column {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: 56
-            spacing: 2
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.clockTime
-                color: root.cFg
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 68
-                font.bold: true
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.clockDate
-                color: root.cFgMuted
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 16
-            }
-        }
-
-        // кнопки питания (низ слева) — polkit: см. /etc/polkit-1/rules.d/50-greeter.rules
-        Row {
-            anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            anchors.margins: 24
-            spacing: 10
-            Repeater {
-                model: [
-                    { icon: "\uf021", tip: "Перезагрузка", proc: rebootProc },
-                    { icon: "\uf011", tip: "Выключение", proc: poweroffProc }
-                ]
-                delegate: Rectangle {
-                    id: pwBtn
-                    required property var modelData
-                    width: 72; height: 64; radius: 14
-                    color: ma.containsMouse ? root.cSurface1 : root.cSurface
-                    border.color: ma.pressed ? root.cAccent : root.cSurface1
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    clip: true
-                    Rectangle {
-                        anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-                        width: parent.width * ma.holdProgress
-                        radius: 14
-                        color: root.cAccent
-                        opacity: 0.32
-                    }
-                    Column {
-                        anchors.centerIn: parent
-                        width: parent.width - 12
-                        spacing: 4
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: pwBtn.modelData.icon
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 20
-                            color: ma.pressed ? root.cBg : (ma.containsMouse ? root.cFg : root.cFgMuted)
-                        }
-                        Text {
-                            width: parent.width
-                            text: pwBtn.modelData.tip
-                            color: ma.pressed ? root.cBg : root.cFgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 9
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                    }
-                    MouseArea {
-                        id: ma
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        property real holdProgress: 0
-                        property bool fired: false
-                        onPressed: { fired = false; holdProgress = 0; holdTimer.restart() }
-                        onReleased: { holdTimer.stop(); holdProgress = 0 }
-                        onCanceled: { holdTimer.stop(); holdProgress = 0; fired = false }
-                        Timer {
-                            id: holdTimer; interval: 16; repeat: true
-                            onTriggered: {
-                                if (!ma.pressed) { stop(); ma.holdProgress = 0; return }
-                                ma.holdProgress = Math.min(1, ma.holdProgress + (16 / root.holdDuration))
-                                if (ma.holdProgress >= 1 && !ma.fired) { ma.fired = true; stop(); pwBtn.modelData.proc.running = true; ma.holdProgress = 0 }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-
-        // Enter в любом месте окна = «Войти» (если пароль пуст — просто переводим фокус)
-        Shortcut {
-            sequences: ["Return", "Enter"]
-            context: Qt.WindowShortcut
-            onActivated: {
-                if (root.password !== "") {
-                    root.submit()
-                } else if (root.username === "") {
-                    userField.forceActiveFocus()
-                } else {
-                    passField.forceActiveFocus()
-                }
-            }
-        }
+        exclusionMode: ExclusionMode.Ignore
 
         Item {
-            id: centerBox
-            anchors.centerIn: parent
-            width: 440
-            height: 560
-            transform: Translate { x: root.shakeX }
-            opacity: 0
-            Component.onCompleted: fadeIn.restart()
-
-            NumberAnimation {
-                id: fadeIn
-                target: centerBox
-                property: "opacity"
-                from: 0; to: 1
-                duration: 350
-                easing.type: Easing.OutCubic
-            }
-
+            id: viewport
+            anchors.fill: parent
+            readonly property bool wide: width >= 790 && height >= 450
+            readonly property bool compact: height < 650 || width < 600
+            readonly property real edge: compact ? 16 : 34
             Rectangle {
-                id: authCard
                 anchors.fill: parent
-                radius: 22
-                color: root.cSurface
-                border.color: root.authError ? root.cRed : root.cSurface1
-                border.width: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: root.raised }
+                    GradientStop { position: 1; color: root.canvas }
+                }
+            }
+            Image {
+                id: wallpaper
+                anchors.fill: parent
+                visible: status === Image.Ready
+                source: root.wallpaperPath
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: 1920; sourceSize.height: 1080
+                asynchronous: true
+            }
+            Rectangle {
+                anchors.fill: parent
+                visible: wallpaper.visible
+                gradient: Gradient {
+                    orientation: viewport.wide ? Gradient.Horizontal : Gradient.Vertical
+                    GradientStop { position: 0; color: root.scrim(root.wallpaperScrim) }
+                    GradientStop { position: 0.54; color: root.scrim(root.wallpaperScrim) }
+                    GradientStop { position: 0.82; color: root.scrim(0.30) }
+                    GradientStop { position: 1; color: root.scrim(root.wallpaperScrim) }
+                }
+            }
+            Rectangle {
+                anchors.fill: parent
+                visible: !wallpaper.visible
+                color: root.scrim(0.68)
+            }
+            readonly property color sceneInk: wallpaper.visible ? root.wallpaperInk : root.clockInk
+            readonly property color sceneMuted: wallpaper.visible ? root.wallpaperInk : root.labelInk
+
+            RowLayout {
+                id: header
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                anchors.margins: viewport.edge
+                spacing: 12
+                Grid {
+                    columns: 2; spacing: 3
+                    Repeater {
+                        model: 4
+                        delegate: Rectangle {
+                            required property int index
+                            width: 10; height: 10; radius: 3
+                            color: index === 1 ? viewport.sceneInk : root.accent
+                        }
+                    }
+                }
+                Text { text: "Fenestra"; font.family: root.typeface; font.pixelSize: 18; font.weight: Font.DemiBold; color: viewport.sceneInk }
+                Item { Layout.fillWidth: true }
+                Rectangle {
+                    visible: viewport.width >= 380
+                    implicitHeight: topLabel.implicitHeight + 10
+                    implicitWidth: topLabel.implicitWidth + 18
+                    radius: height / 2; color: wallpaper.visible ? root.canvas : "transparent"
+                    Text {
+                        id: topLabel
+                        anchors.centerIn: parent
+                        text: root.tr("Экран входа", "Sign-in screen")
+                        font.family: root.typeface; font.pixelSize: 12; color: root.labelInk
+                    }
+                }
+            }
+            RowLayout {
+                id: footer
+                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                anchors.margins: viewport.edge
+                spacing: 8
+                Text {
+                    Layout.fillWidth: true
+                    visible: viewport.width >= 625
+                    text: root.tr("Удерживайте кнопку питания для подтверждения", "Hold a power button to confirm")
+                    font.family: root.typeface; font.pixelSize: 11; color: viewport.sceneMuted
+                    elide: Text.ElideRight
+                }
+                Item { Layout.fillWidth: true; visible: viewport.width < 625 }
+                HoldButton {
+                    text: viewport.width >= 625 ? root.tr("Перезагрузить", "Restart") : root.tr("Удерж.: рестарт", "Hold restart")
+                    onHeld: rebootProc.running = true
+                }
+                HoldButton {
+                    text: viewport.width >= 625 ? root.tr("Выключить", "Power off") : root.tr("Удерж.: выкл.", "Hold power off")
+                    onHeld: poweroffProc.running = true
+                }
             }
 
-            SequentialAnimation {
-                id: authShake
-                NumberAnimation { target: root; property: "shakeX"; to: 14; duration: 60; easing.type: Easing.OutCubic }
-                NumberAnimation { target: root; property: "shakeX"; to: -10; duration: 60; easing.type: Easing.OutCubic }
-                NumberAnimation { target: root; property: "shakeX"; to: 6; duration: 50; easing.type: Easing.OutCubic }
-                NumberAnimation { target: root; property: "shakeX"; to: 0; duration: 50; easing.type: Easing.OutCubic }
-            }
-
-            ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 36
-                spacing: 18
-
-                // header
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: "Вход"
-                    color: root.cFg
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 26
-                    font.bold: true
+            Flickable {
+                id: scroll
+                anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: footer.top }
+                anchors.leftMargin: viewport.edge; anchors.rightMargin: viewport.edge
+                anchors.topMargin: 12; anchors.bottomMargin: 12
+                clip: true
+                contentWidth: width
+                contentHeight: Math.max(height, main.implicitHeight)
+                boundsBehavior: Flickable.StopAtBounds
+                C.ScrollBar.vertical: C.ScrollBar { }
+                function reveal(item) {
+                    const p = item.mapToItem(scroll.contentItem, 0, 0)
+                    if (p.y < contentY + 4) contentY = Math.max(0, p.y - 4)
+                    else if (p.y + item.height > contentY + height - 4)
+                        contentY = Math.min(contentHeight - height, p.y + item.height - height + 4)
                 }
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: root.username || "Пользователь"
-                    color: root.cFgMuted
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 13
-                }
+                GridLayout {
+                    id: main
+                    width: Math.min(scroll.width - 4, viewport.wide ? 1060 : 470)
+                    x: (scroll.width - width) / 2
+                    y: Math.max(0, (scroll.height - implicitHeight) / 2)
+                    height: implicitHeight
+                    columns: viewport.wide ? 2 : 1
+                    columnSpacing: viewport.compact ? 20 : 54
+                    rowSpacing: viewport.compact ? 12 : 22
 
-                // last user: авто-подстановка как в SDDM, «сменить» раскрывает поле
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 10
-                    visible: !root.editingUser && root.username !== ""
-                    Text {
-                        text: root.username
-                        color: root.cFg
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 15
-                        font.bold: true
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: viewport.wide ? 240 : 0
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: viewport.compact ? 4 : 10
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.clockTime
+                            horizontalAlignment: viewport.wide ? Text.AlignLeft : Text.AlignHCenter
+                            font.family: root.typeface
+                            font.pixelSize: viewport.wide ? Math.max(56, Math.min(98, parent.width * 0.16)) : viewport.compact ? 38 : 56
+                            font.weight: Font.DemiBold; color: viewport.sceneInk
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.clockDate
+                            horizontalAlignment: viewport.wide ? Text.AlignLeft : Text.AlignHCenter
+                            font.family: root.typeface; font.pixelSize: viewport.compact ? 12 : 17
+                            color: viewport.sceneMuted; wrapMode: Text.Wrap
+                        }
                     }
                     Rectangle {
-                        Layout.preferredWidth: 74; Layout.preferredHeight: 26
-                        radius: 8
-                        color: root.cSurface1
-                        Text {
-                            anchors.centerIn: parent
-                            text: "Сменить"
-                            color: root.cFgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { root.editingUser = true; userField.forceActiveFocus() }
-                        }
-                    }
-                }
-
-                // username field (раскрывается по «сменить» или если юзера ещё нет)
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 44
-                    radius: 12
-                    visible: root.editingUser || root.username === ""
-                    color: root.cBg
-                    border.color: root.cSurface1
-                    border.width: 1
-                    TextInput {
-                        id: userField
-                        anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 16
-                        verticalAlignment: TextInput.AlignVCenter
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 15
-                        color: root.cFg
-                        onAccepted: passField.forceActiveFocus()
-                        onTextChanged: root.username = text
-                    }
-                    Text {
-                        anchors.fill: parent
-                        anchors.leftMargin: 16
-                        verticalAlignment: Text.AlignVCenter
-                        visible: root.username === ""
-                        text: "Логин"
-                        color: root.cFgMuted
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 15
-                    }
-                }
-
-                // password field
-                Item { Layout.preferredHeight: 10 }
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 48
-                    radius: 12
-                    color: root.cBg
-                    border.color: root.cSurface1
-                    border.width: 1
-                    TextInput {
-                        id: passField
-                        anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 40
-                        verticalAlignment: TextInput.AlignVCenter
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 15
-                        color: root.cFg
-                        echoMode: root.showPass ? TextInput.Normal : TextInput.Password
-                        focus: true
-                        onAccepted: root.submit()
-                        Component.onCompleted: forceActiveFocus()
-                        text: root.password
-                        onTextChanged: root.password = text
-                    }
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.rightMargin: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 26; height: 26; radius: 8
-                        color: eyeMa.containsMouse ? root.cSurface1 : "transparent"
-                        Text {
-                            anchors.centerIn: parent
-                            text: root.showPass ? "\uf070" : "\uf06e"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
-                            color: root.showPass ? root.cAccent : root.cFgMuted
-                        }
-                        MouseArea {
-                            id: eyeMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { root.showPass = !root.showPass; passField.forceActiveFocus() }
-                        }
-                    }
-                }
-
-                // status
-                Text {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 20
-                    horizontalAlignment: Qt.AlignHCenter
-                    text: root.statusText
-                    color: root.authError ? root.cRed : root.cFgMuted
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
-                }
-
-                // session tiles
-                Item {
-                    Layout.alignment: Qt.AlignHCenter
-                    readonly property int cols: Math.max(1, Math.min(5, root.sessions.length))
-                    readonly property int rows: Math.ceil(root.sessions.length / cols)
-                    implicitWidth: cols * 74 - 10
-                    implicitHeight: Math.max(0, rows * 84 + (rows - 1) * 10)
-
-                    Flow {
-                        anchors.fill: parent
-                        spacing: 10
-                        Repeater {
-                            model: root.sessions
-                            delegate: Rectangle {
-                                id: sessionButton
-                                required property var modelData
-                                width: 64; height: 84
-                                radius: 16
-                                color: (sessionButton.modelData.id === root.selectedSession?.id || sessMa.containsMouse) ? root.cAccent : root.cSurface
-                                border.color: root.cSurface1
-                                border.width: 1
-                                Behavior on color { ColorAnimation { duration: 140 } }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    width: parent.width - 12
-                                    spacing: 6
+                        id: authCard
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: viewport.wide ? 450 : main.width
+                        Layout.maximumWidth: 470
+                        implicitHeight: form.implicitHeight + formMargin * 2
+                        readonly property int formMargin: viewport.compact ? 18 : 28
+                        radius: 26; color: root.card
+                        border.color: root.border; border.width: 1
+                        ColumnLayout {
+                            id: form
+                            x: authCard.formMargin; y: authCard.formMargin
+                            width: authCard.width - authCard.formMargin * 2
+                            spacing: viewport.compact ? 9 : 15
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.tr("Вход в систему", "Sign in")
+                                font.family: root.typeface; font.pixelSize: viewport.compact ? 24 : 30
+                                font.weight: Font.DemiBold; color: root.ink; wrapMode: Text.Wrap
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.tr("Имя пользователя", "Username")
+                                font.family: root.typeface; font.pixelSize: 12; color: root.muted
+                            }
+                            InputField {
+                                id: userField
+                                objectName: "greeterUser"
+                                Layout.fillWidth: true
+                                enabled: !root.inAttempt && !root.startingSession
+                                placeholderText: root.tr("Имя пользователя", "Username")
+                                inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                                onTextEdited: { root.userEdited = true; root.authError = false; root.statusText = "" }
+                                onAccepted: responseField.forceActiveFocus()
+                                onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                                Component.onCompleted: forceActiveFocus()
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.promptLabel || root.tr("Пароль", "Password")
+                                textFormat: Text.PlainText; wrapMode: Text.Wrap
+                                maximumLineCount: 3; elide: Text.ElideRight
+                                font.family: root.typeface; font.pixelSize: 12; color: root.muted
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 6
+                                InputField {
+                                    id: responseField
+                                    objectName: "greeterResponse"
+                                    Layout.fillWidth: true
+                                    enabled: !root.inAttempt || root.promptPending
+                                    echoMode: root.showSecret || root.echoResponse ? TextInput.Normal : TextInput.Password
+                                    inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhSensitiveData
+                                    placeholderText: root.promptPending ? root.tr("Ответ", "Response") : root.tr("Пароль", "Password")
+                                    onAccepted: root.submit()
+                                    onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                                }
+                                ActionButton {
+                                    id: visibilityButton
+                                    objectName: "greeterVisibility"
+                                    visible: !root.echoResponse
+                                    enabled: responseField.enabled
+                                    text: root.showSecret ? root.tr("Скрыть", "Hide") : root.tr("Показать", "Show")
+                                    onClicked: { root.showSecret = !root.showSecret; responseField.forceActiveFocus() }
+                                }
+                            }
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: width >= 300 ? 2 : 1
+                                rowSpacing: 7; columnSpacing: 9
+                                ColumnLayout {
+                                    Layout.fillWidth: true; Layout.preferredWidth: 200; spacing: 5
                                     Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: "󰍹"
-                                        color: (sessionButton.modelData.id === root.selectedSession?.id || sessMa.containsMouse) ? root.cBg : root.cFg
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 22
+                                        Layout.fillWidth: true
+                                        text: root.tr("Сеанс", "Session")
+                                        font.family: root.typeface; font.pixelSize: 12; color: root.muted
                                     }
+                                    Choice {
+                                        id: sessionChoice
+                                        objectName: "greeterSession"
+                                        Layout.fillWidth: true
+                                        enabled: !root.inAttempt && !root.startingSession && root.sessions.length > 0
+                                        model: root.sessions; textRole: "name"
+                                        currentIndex: root.sessions.findIndex(s => s.id === root.selectedSession?.id)
+                                        displayText: root.selectedSession ? root.selectedSession.name : root.tr("Нет сеансов", "No sessions")
+                                        onActivated: index => { root.pickedByUser = true; root.selectedSession = root.sessions[index] }
+                                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                                    }
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; Layout.preferredWidth: 132; spacing: 5
                                     Text {
-                                        width: parent.width
-                                        text: sessionButton.modelData.name
-                                        color: (sessionButton.modelData.id === root.selectedSession?.id || sessMa.containsMouse) ? root.cBg : root.cFgMuted
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
+                                        Layout.fillWidth: true
+                                        text: root.tr("После входа", "After login")
+                                        font.family: root.typeface; font.pixelSize: 12; color: root.muted
                                         elide: Text.ElideRight
-                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+                                    Choice {
+                                        id: layoutChoice
+                                        objectName: "greeterLayout"
+                                        Layout.fillWidth: true
+                                        enabled: !root.inAttempt && !root.startingSession
+                                        model: [{ name: "EN · US", value: "us" }, { name: "RU", value: "ru" }]
+                                        textRole: "name"
+                                        currentIndex: root.xkbLayout === "ru" ? 1 : 0
+                                        onActivated: index => { root.xkbLayout = index === 1 ? "ru" : "us" }
+                                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
                                     }
                                 }
-                                MouseArea {
-                                    id: sessMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: { root.pickedByUser = true; root.selectedSession = sessionButton.modelData }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: Math.max(42, statusLabel.implicitHeight + 16)
+                                radius: 12; color: root.authError ? root.field : root.raised
+                                border.width: root.authError ? 1 : 0; border.color: root.danger
+                                Text {
+                                    id: statusLabel
+                                    anchors.fill: parent; anchors.margins: 8
+                                    color: root.authError ? root.readable(root.danger, root.field, 4.5) : root.readable(root.muted, root.raised, 4.5)
+                                    text: root.statusText || root.idleHint
+                                    textFormat: Text.PlainText; wrapMode: Text.Wrap
+                                    maximumLineCount: 3; elide: Text.ElideRight
+                                    font.family: root.typeface; font.pixelSize: 11
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                ActionButton {
+                                    objectName: "greeterCancel"
+                                    visible: root.inAttempt && !root.startingSession
+                                    text: root.tr("Отмена", "Cancel")
+                                    onClicked: root.cancel()
+                                }
+                                ActionButton {
+                                    objectName: "greeterSubmit"
+                                    Layout.fillWidth: true
+                                    primary: true; enabled: root.canRespond
+                                    text: root.startingSession ? root.tr("Запуск…", "Starting…")
+                                        : root.promptPending ? root.tr("Ответить", "Respond")
+                                        : root.inAttempt ? root.tr("Проверка…", "Verifying…") : root.tr("Войти →", "Sign in →")
+                                    onClicked: root.submit()
+                                    onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
                                 }
                             }
                         }
                     }
                 }
-
-                // layout tiles
-                Rectangle {
-                    id: layBtn
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: 96; implicitHeight: 84
-                    radius: 16
-                    color: layMa.containsMouse ? root.cAccent : root.cSurface
-                    border.color: root.cSurface1
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Column {
-                        anchors.centerIn: parent
-                        width: parent.width - 12
-                        spacing: 6
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: "󰌌"
-                            color: layMa.containsMouse ? root.cBg : root.cFg
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 22
-                        }
-                        Text {
-                            width: parent.width
-                            text: root.xkbLayout.toUpperCase()
-                            color: layMa.containsMouse ? root.cBg : root.cFgMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                    }
-                    MouseArea {
-                        id: layMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: layList.visible = !layList.visible
-                    }
-                }
-
-                Rectangle {
-                    id: layList
-                    visible: false
-                    Layout.alignment: Qt.AlignHCenter
-                    readonly property int cols: Math.max(1, Math.min(3, root.layouts.length))
-                    readonly property int rows: Math.ceil(root.layouts.length / cols)
-                    implicitWidth: cols * 70 - 10 + 16
-                    implicitHeight: rows * 64 + (rows - 1) * 10 + 16
-                    radius: 16
-                    color: root.cBg
-                    border.color: root.cSurface1
-                    border.width: 1
-
-                    Item {
-                        anchors.centerIn: parent
-                        width: parent.width - 16
-                        height: parent.height - 16
-                        Flow {
-                            anchors.fill: parent
-                            spacing: 10
-                            Repeater {
-                                model: root.layouts
-                                delegate: Rectangle {
-                                    id: layoutButton
-                                    required property string modelData
-                                    width: 60; height: 64
-                                    radius: 14
-                                    color: (layoutButton.modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cAccent : root.cSurface
-                                    border.color: root.cSurface1
-                                    border.width: 1
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-                                    Column {
-                                        anchors.centerIn: parent
-                                        width: parent.width - 8
-                                        spacing: 4
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: "󰌌"
-                                            color: (layoutButton.modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cBg : root.cFg
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 18
-                                        }
-                                        Text {
-                                            width: parent.width
-                                            text: layoutButton.modelData.toUpperCase()
-                                            color: (layoutButton.modelData === root.xkbLayout || layTileMa.containsMouse) ? root.cBg : root.cFgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
-                                            elide: Text.ElideRight
-                                            horizontalAlignment: Text.AlignHCenter
-                                        }
-                                    }
-                                    MouseArea {
-                                        id: layTileMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: { root.xkbLayout = layoutButton.modelData; layList.visible = false }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // submit button
-                Rectangle {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 200; Layout.preferredHeight: 46
-                    radius: 13
-                    color: root.cAccent
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Войти"
-                        color: root.cBg
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 15
-                        font.bold: true
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.submit()
-                    }
-                }
+            }
+            Shortcut {
+                sequence: "Escape"; enabled: root.inAttempt && !root.startingSession
+                onActivated: root.cancel()
             }
         }
     }
