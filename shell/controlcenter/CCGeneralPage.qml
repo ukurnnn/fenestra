@@ -364,10 +364,10 @@ Flickable {
                                             objectName: "cc-general-settings-" + modelData.id
                                             required property int index
                                             function activate() { if (!pageGeneral.cc.settingsBusy) modelData.action() }
-                                            Layout.preferredWidth: settingsGrid.tileWidth
+                                            Layout.minimumWidth: 0
+                                            Layout.fillWidth: true
+                                            Layout.preferredWidth: Math.floor(settingsGrid.tileWidth)
                                             Layout.preferredHeight: settingsGrid.tileHeight
-                                            width: settingsGrid.tileWidth
-                                            height: settingsGrid.tileHeight
                                             radius: 14
                                             property bool kbdFocused: pageGeneral.gridNavigation.isFocused(settingsGrid, index)
                                             property bool active: settingsMouse.containsMouse || kbdFocused

@@ -117,51 +117,65 @@ class SystemSettingsPolish(unittest.TestCase):
             Path(out).mkdir(parents=True, exist_ok=True)
         def page(route):
             fixture.call("open",route,target="controlcenter")
-            display.until(lambda: fixture.call("pageReady",route),lambda s:s=="true",route)
+            display.until(lambda: fixture.call("pageReady",route),lambda s:s=="true",f"{name}: {route} ready")
         def call(*args):
             return fixture.call(*args,target="syssettingsqa")
         def state(route, expected):
-            return display.until(lambda: json.loads(call("check",route)),
-                                 lambda data: len(data.get("items",[]))==expected and all(i["fit"] for i in data["items"]),
-                                 f"geometry {route}")
+            # The page contract is a set of named controls, not a count of
+            # every cc-* object (new stable action IDs changed that count).
+            # All named objects still have to appear once and fit the page.
+            expected = set(expected)
+            def complete(data):
+                items = data.get("items", [])
+                names = [item["name"] for item in items]
+                return len(names) == len(expected) and set(names) == expected and all(item["fit"] for item in items)
+            return display.until(lambda: json.loads(call("check",route)), complete,
+                                 f"{name}: geometry {route}; expected controls {sorted(expected)}")
+        bluetooth_controls = {"cc-bt-power", "cc-bt-scan", "cc-bt-refresh"}
+        bluetooth_devices = {f"cc-bt-device-{i}" for i in range(3)}
+        wifi_controls = {f"cc-wifi-network-{i}" for i in range(3)}
+        general_controls = {"cc-general-layout", *(f"cc-general-shortcut-{i}" for i in range(6)),
+                            *(f"cc-general-settings-{action}" for action in ("export", "import", "reset"))}
         def frame(name):
             if out:
                 subprocess.run(["grim",str(Path(out)/(name+".png"))],env=fixture.env,check=True,timeout=8)
         with fixture.shell_session():
             for style,mode,scale in itertools.product(("classic","material","glass"),("light","dark"),(1,1.5)):
                 name=f"{style}-{mode}-{scale}"
-                with self.subTest(case=name):
-                    call("configure",style,mode,str(scale),"ru" if scale==1.5 else "en")
-                    page("bluetooth")
-                    call("bluetooth","on")
-                    check=state("bluetooth",6)
-                    self.assertTrue(all(i["enabled"] for i in check["items"]),check)
-                    self.assertEqual((check["style"],check["scale"],check["light"]),(style,scale,mode=="light"))
-                    frame(name+"-bluetooth")
-                    call("bluetooth","off")
-                    check=state("bluetooth",3)
-                    self.assertEqual([i["enabled"] for i in check["items"]],[True,False,True])
-                    call("bluetooth","no-controller")
-                    check=state("bluetooth",3)
-                    self.assertEqual([i["enabled"] for i in check["items"]],[False,False,True])
-                    self.assertEqual(call("tryDisabledBluetooth"),"true")
-                    page("network")
-                    call("wifi")
-                    check=state("network",3)
-                    self.assertTrue(all(i["w"] > .95*check["width"] for i in check["items"]),check)
-                    frame(name+"-wifi")
-                    page("general")
-                    check=state("general",7)
-                    frame(name+"-general")
-                    page("audio")
-                    visual=display.until(lambda: json.loads(call("pageVisualCheck","audio")),
-                                         lambda obj: obj.get("contrast",0)>=4.5 and obj.get("opacity",0)>=.99,
-                                         "readable media on opaque surface")
-                    frame(name+"-audio")
-                    page("power")
-                    display.until(lambda: json.loads(call("pageVisualCheck","power")),
-                                  lambda obj: obj.get("fit") is True,"power labels fit")
-                    frame(name+"-power")
+                # Fail at the first broken fixture/geometry with its full state.
+                call("configure",style,mode,str(scale),"ru" if scale==1.5 else "en")
+                page("bluetooth")
+                call("bluetooth","on")
+                check=state("bluetooth",bluetooth_controls | bluetooth_devices)
+                self.assertTrue(all(i["enabled"] for i in check["items"]),check)
+                self.assertEqual((check["style"],check["scale"],check["light"]),(style,scale,mode=="light"),f"{name}: {check}")
+                frame(name+"-bluetooth")
+                call("bluetooth","off")
+                check=state("bluetooth",bluetooth_controls)
+                self.assertEqual({i["name"]:i["enabled"] for i in check["items"]},
+                                 {"cc-bt-power":True,"cc-bt-scan":False,"cc-bt-refresh":True},f"{name}: {check}")
+                call("bluetooth","no-controller")
+                check=state("bluetooth",bluetooth_controls)
+                self.assertEqual({i["name"]:i["enabled"] for i in check["items"]},
+                                 {"cc-bt-power":False,"cc-bt-scan":False,"cc-bt-refresh":True},f"{name}: {check}")
+                self.assertEqual(call("tryDisabledBluetooth"),"true")
+                page("network")
+                call("wifi")
+                check=state("network",wifi_controls)
+                self.assertTrue(all(i["w"] > .95*check["width"] for i in check["items"]),check)
+                frame(name+"-wifi")
+                page("general")
+                check=state("general",general_controls)
+                frame(name+"-general")
+                page("audio")
+                visual=display.until(lambda: json.loads(call("pageVisualCheck","audio")),
+                                     lambda obj: obj.get("contrast",0)>=4.5 and obj.get("opacity",0)>=.99,
+                                     f"{name}: readable media on opaque surface")
+                frame(name+"-audio")
+                page("power")
+                display.until(lambda: json.loads(call("pageVisualCheck","power")),
+                              lambda obj: obj.get("fit") is True,f"{name}: power labels fit")
+                frame(name+"-power")
             fixture.call("open","display",target="controlcenter")
             display.until(lambda: json.loads(call("check","display")),
                           lambda data: data.get("route")=="display" and data.get("contentHeight",0)>0,
