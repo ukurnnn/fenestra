@@ -33,7 +33,8 @@ HOOK = """
             return event.mouseRelease(item,x,y,Qt.LeftButton,Qt.NoModifier,0)
         }
         function setup(): void {
-            Theme.sheenEnabled = false
+            Theme.setUiStyle("material")
+            Theme.sheenEnabled = true
             WidgetConfig.setClocksEnabled(true)
             WidgetConfig.setStatsEnabled(true)
             WidgetConfig.setCustomPosition("clock",0.57,0.2)
