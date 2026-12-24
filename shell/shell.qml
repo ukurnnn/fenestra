@@ -985,13 +985,21 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
+            Accessible.role: Accessible.Button
+            Accessible.name: I18n.t("Раскладка клавиатуры", "Keyboard layout")
+            Accessible.description: CompositorService.layoutLabel
+            Accessible.onPressAction: if (layoutMouse.enabled) CompositorService.nextLayout()
             LayoutModule {
                 id: layoutRow
                 anchors.centerIn: parent
+                hovered: layoutMouse.containsMouse
+                pressed: layoutMouse.pressed
             }
             MouseArea {
+                id: layoutMouse
                 anchors.fill: parent
                 enabled: CompositorService.streamConnected
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: CompositorService.nextLayout()
             }
