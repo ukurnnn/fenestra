@@ -27,10 +27,32 @@ ShellRoot {
         running: false
     }
 
+    function lockUnavailable(state) {
+        const reason = state === "missing" ? I18n.t("Файл PAM quickshell не найден.", "The quickshell PAM service is missing.")
+            : state === "invalid" ? I18n.t("Некорректная конфигурация PAM quickshell.", "The quickshell PAM configuration is malformed.")
+            : I18n.t("Не удалось прочитать конфигурацию PAM quickshell.", "Could not read the quickshell PAM configuration.")
+        // Unlike a notification, the OSD is visible even in Do Not Disturb.
+        const title = I18n.t("Экран НЕ заблокирован", "Screen is NOT locked")
+        osd.showOsd({kind: "lock-error", icon: "!", label: title, muted: true})
+        NotificationService.addNotification({appName: "Fenestra", summary: title,
+            body: reason + " " + I18n.t("См. Диагностика и docs/CONFIGURATION.md.", "See Diagnostics and docs/CONFIGURATION.md."), urgency: 2})
+        console.warn(title + ": " + reason)
+    }
+
+    Process {
+        id: lockPreflight
+        command: ["/usr/bin/env", "python3", "-B", rootShell.repoDir + "/tools/lock_pam.py"]
+        stdout: StdioCollector { id: lockPreflightOutput }
+        onExited: (code, status) => {
+            const state = lockPreflightOutput.text.trim()
+            if (code === 0 && status === 0 && state === "plausible") lockScreenProc.running = true
+            else rootShell.lockUnavailable(state)
+        }
+    }
+
     function lockNow() {
-        if (lockScreenProc.running) return
-        lockScreenProc.command = ["qs", "-p", rootShell.lockScreenPath]
-        lockScreenProc.running = true
+        if (lockScreenProc.running || lockPreflight.running) return
+        lockPreflight.running = true
     }
 
     // Register the shortcuts on the persistent shell before any layer windows.

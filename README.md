@@ -253,7 +253,7 @@ The optional Fenestra greeter is a separate login screen. Keep your existing dis
 cd greeter && ./deploy.sh --uninstall
 ```
 
-It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the `greeter` user reboot and power off (review `*-multiple-sessions` on multi-user systems). It does **not** enable `greetd`; the script prints enable and rollback steps.
+It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the `greeter` user reboot and power off (review `*-multiple-sessions` on multi-user systems). It does **not** enable `greetd`; the script prints enable and rollback steps. See the [greeter guide](greeter/README.md) for separate upgrades, appearance, keyboard layout and recovery.
 
 ## 🩺 Troubleshooting
 
@@ -265,7 +265,7 @@ It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the
 - **Empty clipboard history**: configure a [clipboard watcher](docs/LAUNCHER-CLIPBOARD.md#clipboard-manager). The optional thumbnail feature needs python-pillow.
 - **Screenshots/recording fail**: install `grim` + `slurp`, and `wf-recorder` or `wl-screenrec`.
 - **Wallpaper colors not applied**: check the active awww/swww state, or Waypaper if no live daemon is present, and that `matugen` is installed.
-- **Lock screen**: needs a PAM service at `/etc/pam.d/quickshell`. Keep a TTY handy while testing.
+- **Lock screen**: needs a usable `quickshell` PAM service. Run `./install.sh --check` and see [PAM setup and recovery](docs/CONFIGURATION.md#session-lock-and-pam). Keep a tested TTY available while testing; a passing syntax check is not proof that your password works.
 
 ## 🗑 Uninstall
 

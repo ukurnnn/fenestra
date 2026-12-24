@@ -69,9 +69,11 @@ def diagnostic_report(target):
     installed = (target / "shell.qml").is_file() and (target / "BarConfig.qml").is_file()
     compositor = session_backend()
     tools = CHECK_TOOLS + (("niri",) if compositor == "niri" else ())
+    from lock_pam import service_state
     return {"version": 1, "compositor": compositor,
             "install": ("linked" if target.is_symlink() else "directory") if installed else "missing",
             "tools": {name: shutil.which(name) is not None for name in tools},
+            "lockPam": service_state(),
             "settings": {name: setting_state(target / name) for name in CHECK_SETTINGS}}
 
 
@@ -216,6 +218,7 @@ def doctor(target, as_json=False):
     else:
         print("Fenestra installation:", report["install"])
         print("Session compositor (environment only):", report["compositor"])
+        print("Session lock PAM (syntax only; authentication NOT tested):", report["lockPam"])
         for tool, found in report["tools"].items():
             print(tool, "available" if found else "missing")
         for name, state in report["settings"].items():

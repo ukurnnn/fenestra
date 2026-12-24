@@ -4,24 +4,15 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Services.Pam
 import "."
 import "lock" as LockVisual
 
 ShellRoot {
     id: root
 
-    readonly property string userName: {
-        var u = Quickshell.env("USER")
-        return (u && u !== "") ? u : I18n.t("Пользователь", "User")
-    }
-
     property string password: ""
-    property string errorText: ""
-    property bool authenticating: false
-    property string pendingPassword: ""
-    property bool _responded: false
-    property int _pamError: -1
+    readonly property string errorText: auth.errorText
+    readonly property bool authenticating: auth.authenticating
     property bool unlocked: false
 
     SystemClock {
@@ -38,63 +29,20 @@ ShellRoot {
     }
 
     function submitPassword() {
-        if (root.authenticating || root.unlocked) return
-        var pw = root.password
-        if (pw.length === 0) return
+        if (root.authenticating || root.unlocked || !root.password.length) return
+        const pw = root.password
         root.password = ""
-        root.errorText = ""
-        root.pendingPassword = pw
-        root._responded = false
-        root._pamError = -1
-        root.authenticating = true
-        if (!pam.start()) {
-            root.authenticating = false
-            root.pendingPassword = ""
-            root.errorText = I18n.t("Не удалось запустить проверку PAM", "Could not start PAM check")
-        }
+        auth.submit(pw)
     }
 
-    function unlockNow() {
-        if (root.unlocked) return
-        root.unlocked = true
-        root.authenticating = false
-        root.password = ""
-        root.errorText = ""
-        root.pendingPassword = ""
-        lock.locked = false
-        exitTimer.restart()
-    }
-
-    PamContext {
-        id: pam
-        config: "quickshell"
-        user: root.userName
-
-        onPamMessage: {
-            if (root.pendingPassword !== "" && pam.responseRequired) {
-                let pw = root.pendingPassword
-                root.pendingPassword = ""
-                root._responded = true
-                pam.respond(pw)
-            }
-        }
-
-        onError: function(error) {
-            root._pamError = error
-        }
-
-        onCompleted: function(result) {
-            root.pendingPassword = ""
-            root.authenticating = false
-            if (result === PamResult.Success) {
-                root.unlockNow()
-                return
-            }
+    LockVisual.LockAuth {
+        id: auth
+        onAuthenticated: {
+            if (root.unlocked) return
+            root.unlocked = true
             root.password = ""
-            if (result === PamResult.MaxTries) root.errorText = I18n.t("Слишком много попыток входа", "Too many sign-in attempts")
-            else if (root._responded) root.errorText = I18n.t("Неверный пароль", "Incorrect password")
-            else if (root._pamError === PamError.StartFailed) root.errorText = I18n.t("Не удалось запустить проверку PAM", "Could not start PAM check")
-            else root.errorText = I18n.t("Ошибка проверки пароля", "Password check failed")
+            lock.locked = false
+            exitTimer.restart()
         }
     }
 
