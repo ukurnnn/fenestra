@@ -57,6 +57,7 @@ HOOK = r"""
             Theme.setSheenEnabled(motion)
         }
         function rect(name: string): string { return JSON.stringify(rootShell.qaWallRect(name)) }
+        function outputName(): string { return mainPanel.screen?.name ?? "" }
     }
 """
 
@@ -119,6 +120,8 @@ class WallpaperPickerIpcTests(unittest.TestCase):
         shell = Path(fixture.shell).parent
         helper = shell / "tools/wallpaper-picker.py"
         self.assertTrue(helper.is_file(), "production picker helper missing")
+        self.helper = helper
+        self.real_helper = helper.read_bytes()
         shutil.copyfile(Path(__file__).with_name("wallpaper_picker_fixture.py"), helper)
         # Block real external wallpaper processes from any other shell path.
         for name in ("awww", "swww", "waypaper", "matuwall", "matugen", "hyprctl"):
@@ -261,6 +264,67 @@ class WallpaperPickerIpcTests(unittest.TestCase):
             self.pointer.click(2, round(y+h/2), sw, sh)
             self.closed()
             self.assertEqual(len(self.calls("apply")), 1)
+
+    @unittest.skipUnless(os.getenv("FENESTRA_TEST_WALLPAPER_REAL_HELPER") == "1",
+                         "opt-in real Matugen with fixture-only wallpaper daemon")
+    def test_real_helper_and_matugen_only_apply_to_selected_output(self):
+        # Restore the actual helper rather than the UI protocol fixture. The
+        # only available wallpaper daemon is a fake executable whose state is
+        # a temp HOME JSON file; Matugen uses its own empty temporary TOML.
+        self.helper.write_bytes(self.real_helper)
+        (self.home / "bin/matugen").unlink()
+        if not shutil.which("matugen", path=self.shell.env["PATH"]):
+            self.skipTest("real Matugen unavailable")
+        awww = self.home / "bin/awww"
+        awww.unlink()
+        awww.write_text(r'''#!/usr/bin/env python3
+import json, sys
+from pathlib import Path
+home = Path.home()
+assert (home / ".wallpaper-picker-fixture").is_file()
+f = home / "daemon.json"
+s = json.loads(f.read_text())
+a = sys.argv[1:]
+if a[0] == "query":
+    print(json.dumps([{"name": s["output"], "displaying": {"image": s["current"]}}]))
+elif a[0] == "img":
+    assert a[a.index("--outputs") + 1] == s["output"] and a[-2] == "--"
+    assert Path(a[-1]).parent == home / "Pictures/Wallpapers"
+    s["current"] = a[-1]
+    f.write_text(json.dumps(s))
+    with (home / "daemon-applied.jsonl").open("a") as out:
+        out.write(json.dumps(a) + "\n")
+else:
+    raise SystemExit(2)
+''')
+        awww.chmod(0o700)
+        self.pointer_socket()
+        with self.shell.shell_session():
+            output = self.qa("outputName")
+            self.assertTrue(output)
+            daemon = self.home / "daemon.json"
+            daemon.write_text(json.dumps({"output": output, "current": self.paths[0]}))
+            self.qa("configure", "material", "1", "false")
+            self.ipc("open")
+            s = display.until(self.state, lambda r: r["visible"] and not r["busy"] and not r["loading"]
+                              and r["current"] == self.paths[0] and len(r["items"]) == len(self.paths)
+                              and r["palette"], "real helper initial preview", timeout=15)
+            first = s["palette"]["sourceColor"]
+            self.click("wallpaperCard:" + self.paths[2])
+            s = display.until(self.state, lambda r: r["selected"] == self.paths[2] and not r["loading"]
+                              and r["palette"] and r["palette"]["sourceColor"] != first,
+                              "Matugen preview follows actual synthetic image", timeout=18)
+            self.assertEqual(json.loads(daemon.read_text())["current"], self.paths[0])
+            calls = self.home / "daemon-applied.jsonl"
+            self.assertFalse(calls.exists(), "preview is read-only")
+            apply = "wallpaperPreviewApply" if json.loads(self.qa("rect", "wallpaperPreviewApply")) else "wallpaperApply"
+            self.click(apply)
+            self.closed()
+            self.assertEqual(json.loads(daemon.read_text())["current"], self.paths[2])
+            args = [json.loads(line) for line in calls.read_text().splitlines()]
+            self.assertEqual(len(args), 1)
+            self.assertEqual(args[0][-1], self.paths[2])
+            self.assertEqual(args[0][args[0].index("--outputs") + 1], output)
 
 
 if __name__ == "__main__":
