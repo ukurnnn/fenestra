@@ -5,7 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+### Added
+- [Wallpaper Studio](docs/WALLPAPERS.md): native animated wallpaper gallery with adaptive thumbnails, search, favorites, folder persistence, focused-output application, selected-image Matugen preview and awww/swww transitions. Open using `qs ipc call wallpaper toggle` or the launcher action; Super+W migration is optional. Previewing never changes the wallpaper or the saved palette. ([#46](https://github.com/ukurnnn/fenestra/pull/46))
+- [App themes](docs/APP-THEMES.md): opt-in theme generation and palette following for Kitty, GTK 3/4, Neovim, Chromium and Firefox, with detection, previews and conservative rollback. Browser and Neovim themes require manual activation or reload; Firefox temporary themes do not survive restart. ([#45](https://github.com/ukurnnn/fenestra/pull/45))
+
 ### Changed
+- Refresh the keyboard layout indicator on every bar edge with a compact, legible accent keycap, hover/press feedback and explicit unavailable state. ([#44](https://github.com/ukurnnn/fenestra/pull/44))
 - Read sysfs backlight status directly rather than spawning a shell and `cat` every polling interval, preserving the existing refresh rate and write ordering.
 - Stop CAVA animation scheduling when the waveform has settled or decayed to silence; continue the normal animation on changing input and recolor settled bars on theme changes.
 - Run a one-shot MPRIS metadata grace period instead of a repeating paused-player heartbeat.
@@ -15,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Recover the CAVA reader after rapid pause/play or hide/show while the previous reader is still stopping; do not loop on ordinary failure.
 - Cancel uncommitted widget drag/resize gestures when their output, dimensions or effective fractional window scale changes; keep saved placement intact.
 - Close bar popups and release their keyboard grab when the invoking output disappears, rather than moving to another monitor.
+- Limit bar popup input to the visible card and release exclusive keyboard focus after activation, so the first click reaches another bar button or application. Intentionally modal surfaces remain modal. ([#43](https://github.com/ukurnnn/fenestra/pull/43))
 
 ### Popup design
 - Rework the media card with its source, artwork, track metadata, one seek timeline and capability-aware playback controls.
@@ -106,7 +114,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unit tests for `shell/tools/settings-backup.py` (`python3 -m unittest discover -s tests -v`), run in CI.
 - Issue and pull request templates, `SECURITY.md`, this changelog.
 
-[Unreleased]: https://github.com/ukurnnn/fenestra/compare/v0.3.0...master
+[Unreleased]: https://github.com/ukurnnn/fenestra/compare/v0.4.0...master
+[0.4.0]: https://github.com/ukurnnn/fenestra/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ukurnnn/fenestra/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ukurnnn/fenestra/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ukurnnn/fenestra/releases/tag/v0.1.0
