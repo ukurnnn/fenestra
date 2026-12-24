@@ -119,8 +119,17 @@ Item {
             anchors.centerIn: parent
             width: tile.innerWidth
             spacing: Math.round(2 * tile.uiScale)
+            LayoutModule {
+                visible: tile.module === "layout"
+                compact: true
+                width: Math.min(implicitWidth, tile.innerWidth)
+                anchors.horizontalCenter: parent.horizontalCenter
+                hovered: mouse.containsMouse
+                pressed: mouse.pressed
+            }
             Row {
                 id: row
+                visible: tile.module !== "layout"
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Math.round(3 * tile.uiScale)
                 Text {
@@ -148,7 +157,7 @@ Item {
                 }
             }
             Text {
-                visible: tile.stacked
+                visible: tile.module !== "layout" && tile.stacked
                 width: parent.width
                 text: tile.detail
                 textFormat: Text.PlainText
