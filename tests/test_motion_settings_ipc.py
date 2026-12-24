@@ -57,7 +57,13 @@ HOOK = """
                 duration:Theme.motionEnter, preview:page?.previewRunning ?? false,
                 position:page?.previewPosition ?? 0, opacity:page?.previewOpacity ?? 0,
                 previewDuration:page?.previewDuration ?? 0, pageRect:page ? r(page) : [],
-                nav:Array.from({length:nav?.count || 0}, (_,i)=>nav.itemAt(i)?.objectName || "") })
+                nav:Array.from({length:nav?.count || 0}, (_,i)=>nav.itemAt(i)?.objectName || ""),
+                geometry:Array.from({length:nav?.count || 0}, (_,i)=>{
+                    const item=nav.itemAt(i)
+                    if (!item || !page) return null
+                    const point=item.mapToItem(page,0,0)
+                    return [point.x,point.y,item.width,item.height]
+                }) })
         }
     }
 """
@@ -103,6 +109,12 @@ class MotionSettingsTests(unittest.TestCase):
             self.activate("motion-profile-expressive")
             display.until(self.state,lambda s:s["profile"]=="expressive","expressive")
             display.until(self.saved,lambda s:s.get("motionProfile")=="expressive" and s.get("motionSpeed")==2,"saved motion")
+            self.activate("motion-speed-0.5")
+            display.until(self.state,lambda s:s["speed"]==0.5 and s["duration"]>default_duration,"slower motion")
+            self.activate("motion-replay")
+            display.until(self.state,lambda s:s["preview"] and 0<=s["position"]<1.1,"running preview")
+            display.until(self.state,lambda s:not s["preview"] and s["position"]==1,"one-shot preview finishes")
+            self.activate("motion-speed-2")
             self.activate("motion-profile-reduced")
             display.until(self.state,lambda s:s["profile"]=="reduced" and not s["effective"] and s["reduced"] and s["duration"]==0 and not s["preview"],"reduced")
             self.activate("motion-replay")
@@ -134,6 +146,12 @@ class MotionSettingsTests(unittest.TestCase):
                     self.assertIn("motion-speed-2",ids)
                     self.assertEqual(len([id for id in ids if id.startswith("motion-profile-")]),4)
                     self.assertEqual(len([id for id in ids if id.startswith("motion-speed-")]),5)
+                    for rect in s["geometry"]:
+                        self.assertIsNotNone(rect)
+                        self.assertGreater(rect[2],0)
+                        self.assertGreater(rect[3],0)
+                        self.assertGreaterEqual(rect[0],-2)
+                        self.assertLessEqual(rect[0]+rect[2],s["pageRect"][2]+2)
                     self.activate("motion-replay")
                     display.until(self.state,lambda s:not s["preview"] and s["position"]==1 and s["opacity"]==1,"finite preview")
                     if frames and shutil.which("grim"):

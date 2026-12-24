@@ -291,7 +291,7 @@ Item {
                     minTileWidth: Math.round(122 * FontConfig.scale)
                     maxColumns: 2
                     spacing: 8
-                    tileHeight: Math.max(74, Math.round(65 * FontConfig.scale))
+                    tileHeight: Math.max(64, Math.round(59 * FontConfig.scale))
                     model: [
                         { id:"calm", icon:"󰾆", name:I18n.t("Спокойные", "Calm"), detail:I18n.t("Мягкие, без резких скачков", "Gentle, less bounce") },
                         { id:"standard", icon:"󰾅", name:I18n.t("Стандартные", "Standard"), detail:I18n.t("Сбалансированное движение", "Balanced motion") },
@@ -312,6 +312,8 @@ Item {
                         text: modelData.name
                         subtext: modelData.detail
                         active: Theme.motionProfile === modelData.id
+                        Accessible.checkable: true
+                        Accessible.checked: active
                         keyboardFocused: page.gridNavigation.isFocused(profiles, index)
                         onClicked: Theme.setMotionProfile(modelData.id)
                     }
@@ -362,6 +364,8 @@ Item {
                         Layout.preferredHeight: speeds.tileHeight
                         Layout.fillHeight: true
                         active: Math.abs(Theme.motionSpeed - modelData) < 0.001
+                        Accessible.checkable: true
+                        Accessible.checked: active
                         keyboardFocused: page.gridNavigation.isFocused(speeds, index)
                         text: modelData + "×"
                         onClicked: Theme.setMotionSpeed(modelData)
