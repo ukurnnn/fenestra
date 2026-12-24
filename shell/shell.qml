@@ -819,7 +819,7 @@ ShellRoot {
                         text: "󰥔 " + (clock.precision === SystemClock.Seconds
                               ? Qt.formatDateTime(clock.date, "HH:mm:ss")
                               : Qt.formatDateTime(clock.date, "HH:mm"))
-                        color: clockMouse.containsMouse ? Theme.yellow : Theme.fg
+                        color: clockMouse.containsMouse ? Theme.barStatusInk(Theme.yellow) : Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }

@@ -15,8 +15,8 @@ Item {
 
         Text {
             text: "󰍛  " + SystemStats.cpuUsage.toFixed(0) + "%"
-            color: SystemStats.cpuUsage > 80 ? Theme.red
-                 : SystemStats.cpuUsage > 50 ? Theme.yellow
+            color: SystemStats.cpuUsage > 80 ? Theme.barStatusInk(Theme.red)
+                 : SystemStats.cpuUsage > 50 ? Theme.barStatusInk(Theme.yellow)
                  : Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((15) * FontConfig.scale)
@@ -25,8 +25,8 @@ Item {
 
         Text {
             text: "󰘚  " + SystemStats.ramUsage.toFixed(0) + "%"
-            color: SystemStats.ramUsage > 80 ? Theme.red
-                 : SystemStats.ramUsage > 50 ? Theme.yellow
+            color: SystemStats.ramUsage > 80 ? Theme.barStatusInk(Theme.red)
+                 : SystemStats.ramUsage > 50 ? Theme.barStatusInk(Theme.yellow)
                  : Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((15) * FontConfig.scale)
