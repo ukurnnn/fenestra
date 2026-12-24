@@ -19,7 +19,10 @@ Item {
 
     readonly property real uiScale: Math.min(1.5, Math.max(.8, FontConfig.scale))
     readonly property real gap: Math.max(6, Math.round(10 * uiScale))
-    readonly property int columns: Math.max(1, Math.min(4, Math.floor((grid.width + gap) / (Math.round(200 * uiScale) + gap))))
+    // A shallow viewport should show useful rows, not just oversized crops.
+    readonly property bool compactHeight: grid.height > 0 && grid.height < Math.round(180 * uiScale)
+    readonly property int columns: Math.max(1, Math.min(4, Math.floor((grid.width + gap)
+        / (Math.round((compactHeight ? 155 : 200) * uiScale) + gap))))
     readonly property var filteredItems: {
         const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
         return (Array.isArray(items) ? items : []).filter(entry => {
@@ -81,6 +84,7 @@ Item {
     }
     onSelectedIndexChanged: keepSelectionVisible()
     onColumnsChanged: keepSelectionVisible()
+    onHeightChanged: keepSelectionVisible()
 
     GridView {
         id: grid
@@ -89,10 +93,15 @@ Item {
         anchors.rightMargin: Math.round(10 * gallery.uiScale)
         model: gallery.filteredItems
         cellWidth: Math.max(1, Math.floor(width / gallery.columns))
-        // 16:9 photos with a stable metadata strip. Bounds protect very narrow
-        // windows without requiring a second horizontal scrolling surface.
-        cellHeight: Math.round(Math.max(72 * gallery.uiScale, (cellWidth - gallery.gap - 2 * Math.round(8 * gallery.uiScale)) * 9 / 16)
+        // Preserve a spacious 16:9 thumbnail on normal displays. In shallow
+        // viewports (e.g. 840x540 at 150%), fit at least one full row,
+        // including the label strip; the thumbnail crops rather than the
+        // metadata. A minimum usable height keeps extreme resize states safe.
+        readonly property real naturalCellHeight: Math.round(Math.max(72 * gallery.uiScale,
+            (cellWidth - gallery.gap - 2 * Math.round(8 * gallery.uiScale)) * 9 / 16)
             + Math.round(54 * gallery.uiScale) + gallery.gap)
+        cellHeight: Math.max(Math.round(84 * gallery.uiScale) + gallery.gap,
+            Math.min(naturalCellHeight, Math.floor(height)))
         currentIndex: gallery.selectedIndex
         keyNavigationEnabled: false
         clip: true

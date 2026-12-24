@@ -57,11 +57,11 @@ class WallpaperGalleryTests(unittest.TestCase):
             self.assertNotRegex(result.stdout, r"GALLERY_FAIL|TypeError|ReferenceError|Binding loop|Cannot assign|Unable to assign")
             self.assertIn("GALLERY_NAV_OK", result.stdout)
             self.assertIn("GALLERY_OK", result.stdout)
-            self.assertEqual(result.stdout.count("GALLERY_FRAME"), 4, result.stdout)
+            self.assertEqual(result.stdout.count("GALLERY_FRAME"), 5, result.stdout)
             # Verify actual frames (not just layout metadata), and allow the
             # reviewer to receive a copy of the isolated synthetic render.
             destination = os.getenv("FENESTRA_GALLERY_SCREENSHOTS")
-            for name in ("material-1.png", "glass-1.png", "classic-1.5.png", "material-1.5.png"):
+            for name in ("material-1.png", "glass-1.png", "classic-1.5.png", "material-1.5.png", "material-1.5-compact.png"):
                 frame = home / name
                 self.assertGreater(frame.stat().st_size, 4000, result.stdout)
                 if destination:

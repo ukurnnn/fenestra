@@ -15,7 +15,8 @@ ShellRoot {
         {style:"material", dark:true, scale:1, width:870, cols:4},
         {style:"glass", dark:true, scale:1, width:630, cols:3},
         {style:"classic", dark:false, scale:1.5, width:420, cols:1},
-        {style:"material", dark:false, scale:1.5, width:700, cols:2}
+        {style:"material", dark:false, scale:1.5, width:700, cols:2},
+        {style:"material", dark:true, scale:1.5, width:792, height:200, cols:3}
     ]
     function fail(msg) { console.error("GALLERY_FAIL", msg); Qt.quit() }
     function entries() {
@@ -84,13 +85,17 @@ ShellRoot {
                     : ({bg:"#faf6ee",fg:"#302a25",fgMuted:"#5d5750",surface:"#f4e9dc",surface1:"#e5d7ca",accent:"#635283",accent2:"#54647b"})
                 FontConfig.savedScale = c.scale
                 window.width = c.width
+                window.height = c.height || 510
                 root.step++
                 return
             }
             if (gallery.columns !== c.cols) return root.fail("columns " + JSON.stringify(c) + " got " + gallery.columns)
+            const grid = gallery.children.find(child => child.objectName === "wallpaperGrid")
+            if (!grid || grid.cellHeight > grid.height + .01) return root.fail("first row clipped " + JSON.stringify(c))
+            if (c.height && grid.naturalCellHeight <= grid.cellHeight) return root.fail("compact cap not exercised")
             root.framesPending = true
             gallery.grabToImage(result => {
-                if (!result.saveToFile(Quickshell.env("HOME") + "/" + c.style + "-" + c.scale + ".png")) return root.fail("save screenshot")
+                if (!result.saveToFile(Quickshell.env("HOME") + "/" + c.style + "-" + c.scale + (c.height ? "-compact" : "") + ".png")) return root.fail("save screenshot")
                 console.log("GALLERY_FRAME", c.style, c.width, c.scale, gallery.columns, gallery.visibleCount)
                 root.step++
                 root.framesPending = false
