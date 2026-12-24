@@ -300,8 +300,14 @@ class SoundSurfaceTests(unittest.TestCase):
                     if not self.state()["opened"]:
                         self.sh.call("toggle", target="audiopopup")
                     state = display.until(self.state,
+                            # A new layer-shell configure can briefly report the old/zero
+                            # popup geometry even after the style animation completed.
+                            # Keep the existing size assertions, but wait for the real frame.
                             lambda s: s["opened"] and s["progress"] == 1 and (s["style"], s["light"], s["scale"], s["edge"]) ==
-                                        (style, light, scale, edge), "appearance committed")
+                                        (style, light, scale, edge)
+                                      and display.within(s["rect"], [0, 0, *s["screen"]])
+                                      and s["viewport"][0] > 150 and s["viewport"][1] > 70
+                                      and s["content"]+1 >= s["viewport"][1], "appearance committed and geometry ready")
                     self.assertTrue(display.within(state["rect"], [0, 0, *state["screen"]]))
                     self.assertGreater(state["viewport"][0], 150)
                     self.assertGreater(state["viewport"][1], 70)
