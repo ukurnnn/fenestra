@@ -15,25 +15,17 @@ Rectangle {
     border.color: Theme.glassEnabled ? Theme.glassBorder : Theme.surface1
     readonly property real cell: Math.max(0, width - 6) / Math.max(1, tabs.length)
     readonly property int activeIndex: Math.max(0, tabs.findIndex(p => p.id === current))
+    readonly property bool motion: visible && enabled && Theme.motionEnabled && (!Window.window || Window.window.visible)
 
-    // The leading edge moves ahead of the trailing edge. Only the painted
-    // capsule stretches, so label positions and hit areas stay fixed.
-    Rectangle {
-        id: pill
-        property real progress: tabsBar.activeIndex
-        Behavior on progress {
-            enabled: tabsBar.visible && Theme.motionEnabled
-            SpringAnimation { spring: 4.5; damping: 0.38; epsilon: 0.001 }
-        }
-        readonly property real phase: Math.max(0, Math.min(tabsBar.tabs.length - 1, progress))
-        readonly property real stretch: 0.20 * Math.abs(Math.sin(Math.PI * phase))
-        x: 3 + (phase - stretch) * tabsBar.cell
-        y: 3 + stretch * 5
-        width: (1 + 2 * stretch) * tabsBar.cell
-        height: parent.height - 2 * y
-        radius: height / 2
-        color: Theme.tileFill(true, false)
-        border.color: Theme.accent
+    // One finite normalized motion drives painted geometry. Reversal retargets
+    // mid-flight; disabling motion snaps and leaves the hit regions untouched.
+    CCMotionValue {
+        id: selectionMotion
+        targetValue: tabsBar.activeIndex
+        animate: tabsBar.motion
+        duration: Theme.motionLayout
+        range: 1
+        easingType: Easing.OutCubic
     }
 
     Repeater {
@@ -42,9 +34,6 @@ Rectangle {
             id: tab
             required property int index
             required property var modelData
-            // The animated capsule has a visual inset, not an input inset.
-            // Make adjacent segments cover the full painted control, including
-            // the ends, with stable boundaries while the pill is moving.
             width: tabsBar.width / Math.max(1, tabsBar.tabs.length)
             height: tabsBar.height
             x: index * width
@@ -57,13 +46,12 @@ Rectangle {
                 width: parent.width - 8
                 horizontalAlignment: Text.AlignHCenter
                 text: tab.modelData.label
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(12 * FontConfig.scale)
                 font.bold: tab.index === tabsBar.activeIndex
-                color: tab.index === Math.round(pill.phase)
-                    ? Theme.tileInk(true, false, false, pill.color)
-                    : Theme.tileInk(false, false, !mouse.containsMouse, tabsBar.color)
+                color: Theme.tileInk(false, false, !mouse.containsMouse, tabsBar.color)
             }
             MouseArea {
                 id: mouse
@@ -71,6 +59,49 @@ Rectangle {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: tabsBar.selected(tab.modelData.id)
+            }
+        }
+    }
+
+    // The capsule covers the ordinary labels and paints a selected-ink copy
+    // clipped to its *current* bounds. This avoids flashing dark text outside
+    // a light moving capsule (or the reverse) when switching back rapidly.
+    Rectangle {
+        id: pill
+        objectName: "cc-section-pill"
+        z: 1
+        readonly property real progress: selectionMotion.value
+        readonly property real phase: Math.max(0, Math.min(tabsBar.tabs.length - 1, progress))
+        readonly property real stretch: tabsBar.motion ? 0.20 * Theme.motionIntensity * Math.abs(Math.sin(Math.PI * phase)) : 0
+        readonly property real leftEdge: Math.max(0, phase - stretch)
+        readonly property real rightEdge: Math.min(tabsBar.tabs.length, phase + 1 + stretch)
+        x: 3 + leftEdge * tabsBar.cell
+        y: 3 + stretch * 5
+        width: Math.max(0, rightEdge - leftEdge) * tabsBar.cell
+        height: parent.height - 2 * y
+        radius: height / 2
+        color: Theme.tileFill(true, false)
+        border.color: Theme.accent
+        clip: true
+
+        Repeater {
+            model: tabsBar.tabs
+            delegate: Text {
+                required property int index
+                required property var modelData
+                readonly property real segment: tabsBar.width / Math.max(1, tabsBar.tabs.length)
+                x: index * segment + 4 - pill.x
+                width: Math.max(0, segment - 8)
+                anchors.verticalCenter: parent.verticalCenter
+                horizontalAlignment: Text.AlignHCenter
+                text: modelData.label
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(12 * FontConfig.scale)
+                font.bold: index === tabsBar.activeIndex
+                color: Theme.tileInk(true, false, false, pill.color)
+                Accessible.ignored: true
             }
         }
     }

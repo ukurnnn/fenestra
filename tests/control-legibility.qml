@@ -87,7 +87,8 @@ ShellRoot {
                 return
             }
             toggleLabel = label(toggle.contentItem, toggle.text)
-            ru = label(tabs, "RU"); en = label(tabs, "EN")
+            const selectedPill = tabs.children.find(c => c.objectName === "cc-section-pill")
+            ru = label(selectedPill, "RU"); en = label(tabs, "EN")
             const c = label(corner, corner.label("bottom-right"))
             const name = [style, palette, Number(bright), Number(large)].join("-")
             if (!ru || !en || !c || !toggleLabel) { console.error("Missing control labels"); Qt.quit(); return }

@@ -26,7 +26,11 @@ Loader {
     // transform or forces a half-visible page to wait through an entrance delay.
     property real reveal: 0
     readonly property bool canAnimate: initialized && Theme.motionEnabled && controller.visible && !!parent && parent.visible
-    function retarget() {
+    readonly property int enterDuration: Theme.materialMotion ? Theme.materialSpatial - Theme.materialFade
+        : Theme.glassEnabled ? Theme.motionEnter : Theme.motionFeedback
+    readonly property int exitDuration: Theme.materialMotion ? Theme.materialFade : Theme.motionExit
+    readonly property int holdDuration: Theme.materialMotion ? Theme.materialFade : 0
+    function retarget(skipHold = false) {
         if (!initialized) return
         transit.stop()
         const target = current ? 1 : 0
@@ -34,17 +38,17 @@ Loader {
             reveal = target
             return
         }
-        hold.duration = Theme.materialMotion && current && reveal === 0 ? Theme.materialFade : 0
-        const enter = Theme.materialMotion ? Theme.materialSpatial - Theme.materialFade
-            : Theme.glassEnabled ? Theme.motionEnter : Theme.motionFeedback
-        const exit = Theme.materialMotion ? Theme.materialFade : Theme.motionExit
+        hold.duration = !skipHold && current && reveal === 0 ? holdDuration : 0
         move.from = reveal
         move.to = target
-        move.duration = Math.max(1, Math.round(Math.abs(target - reveal) * (current ? enter : exit)))
+        move.duration = Math.max(1, Math.round(Math.abs(target - reveal) * (current ? enterDuration : exitDuration)))
         transit.start()
     }
     onCurrentChanged: retarget()
     onCanAnimateChanged: if (!canAnimate) retarget()
+    onEnterDurationChanged: if (transit.running) retarget(true)
+    onExitDurationChanged: if (transit.running) retarget(true)
+    onHoldDurationChanged: if (transit.running) retarget(true)
 
     SequentialAnimation {
         id: transit
@@ -67,6 +71,6 @@ Loader {
     transformOrigin: Item.Top
     // Material grows into place, Glass glides over its backdrop; Classic
     // changes ink without moving text. No shader, live layer or animation loop.
-    scale: Theme.materialMotion ? 0.965 + 0.035 * reveal : 1
-    transform: Translate { y: Theme.glassEnabled && Theme.motionEnabled ? 6 * (1 - page.reveal) : 0 }
+    scale: Theme.materialMotion ? 1 - 0.035 * Theme.motionIntensity * (1 - reveal) : 1
+    transform: Translate { y: Theme.glassEnabled && Theme.motionEnabled ? 6 * Theme.motionIntensity * (1 - page.reveal) : 0 }
 }

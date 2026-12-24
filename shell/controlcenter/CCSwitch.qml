@@ -17,11 +17,16 @@ Switch {
     background: Rectangle {
         id: surface
         radius: Theme.tileRadius
-        color: Theme.glassEnabled ? Theme.tileFill(false, control.hovered)
-            : control.hovered ? Theme.chipFillHover : Theme.chipFill
+        color: surfaceColor.value
+        CCMotionColor {
+            id: surfaceColor
+            targetValue: Theme.glassEnabled ? Theme.tileFill(false, control.hovered)
+                : control.hovered ? Theme.chipFillHover : Theme.chipFill
+            animate: control.motion && !Theme.glassEnabled
+            duration: Theme.motionFeedback
+        }
         border.width: control.keyboardFocused ? Theme.focusWidth : 1
         border.color: control.keyboardFocused ? Theme.controlFocusInk(surface.color, label.color) : Theme.glassBorder
-        Behavior on color { enabled: control.motion; ColorAnimation { duration: Theme.motionFeedback } }
     }
     contentItem: Item {
         // Only the wrapper is stretched by Switch. Leaving Text at its natural
@@ -49,39 +54,46 @@ Switch {
         width: Math.round((Theme.materialActive ? 46 : 40) * FontConfig.scale)
         implicitHeight: Math.round((Theme.materialActive ? 26 : 22) * FontConfig.scale)
         radius: Theme.glassEnabled || Theme.materialActive ? height / 2 : 5
-        color: control.checked ? Theme.accent : Theme.surface1
+        color: trackColor.value
         border.color: control.checked ? Theme.accent : Theme.overlay
-        Behavior on color { enabled: control.motion; ColorAnimation { duration: Theme.motionFeedback } }
+        CCMotionColor {
+            id: trackColor
+            targetValue: control.checked ? Theme.accent : Theme.surface1
+            animate: control.motion
+            duration: Theme.motionFeedback
+        }
         Rectangle {
             // The thumb yields under pressure; the track and touch target do not.
-            property real squeeze: control.down ? (Theme.materialActive ? 4 : Theme.glassEnabled ? 2 : 0) : 0
-            Behavior on squeeze {
-                enabled: control.motion
-                NumberAnimation {
-                    duration: Theme.materialMotion ? Theme.materialFade : Math.round(Theme.motionFeedback / 2)
-                    easing.type: Easing.OutCubic
-                }
+            CCMotionValue {
+                id: squeeze
+                targetValue: control.down && control.motion
+                    ? (Theme.materialActive ? 4 : Theme.glassEnabled ? 2 : 0) * Theme.motionIntensity : 0
+                animate: control.motion
+                duration: Theme.materialMotion ? Theme.materialFade : Math.round(Theme.motionFeedback / 2)
+                range: 4
             }
-            width: height + (control.motion ? squeeze : 0)
-            height: parent.height - (Theme.materialActive && !control.checked && !control.down ? 12 : 6)
+            CCMotionValue {
+                id: thumbSize
+                targetValue: control.indicator.height - (Theme.materialActive && !control.checked && !control.down ? 12 : 6)
+                animate: control.motion
+                duration: Theme.motionFeedback
+                range: 6
+            }
+            width: height + squeeze.value
+            height: thumbSize.value
             radius: Theme.glassEnabled || Theme.materialActive ? height / 2 : 3
             anchors.verticalCenter: parent.verticalCenter
-            Behavior on height {
-                enabled: control.motion
-                NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
+            // Drag directly with the pointer. The visual thumb retargets from
+            // its current position after release, and reduced motion snaps.
+            CCMotionValue {
+                id: travel
+                targetValue: control.visualPosition
+                animate: control.motion && !control.down
+                duration: Theme.materialMotion ? Theme.materialFast : Theme.glassEnabled ? Theme.motionEnter : Theme.motionFeedback
+                easingType: Theme.materialMotion ? Easing.OutBack : Easing.OutCubic
+                overshoot: Theme.motionOvershoot
             }
-            // Retarget normalized travel from its current value on repeated
-            // toggles. A drag remains one-to-one, not spring-loaded.
-            property real travel: control.visualPosition
-            Behavior on travel {
-                enabled: control.motion && !control.down
-                NumberAnimation {
-                    duration: Theme.materialMotion ? Theme.materialFast : Theme.glassEnabled ? Theme.motionEnter : Theme.motionFeedback
-                    easing.type: Theme.materialMotion ? Easing.OutBack : Easing.OutCubic
-                    easing.overshoot: 0.7
-                }
-            }
-            x: 3 + (control.motion && !control.down ? travel : control.visualPosition) * (parent.width - width - 6)
+            x: 3 + Math.max(0, Math.min(1, travel.value)) * Math.max(0, parent.width - width - 6)
             color: Theme.readableInk(control.checked ? Theme.bg : Theme.fgMuted, parent.color)
         }
     }

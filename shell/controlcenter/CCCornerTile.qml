@@ -9,11 +9,32 @@ Rectangle {
     property bool active: false
     property bool keyboardFocused: false
     readonly property bool hovered: cornerMouse.containsMouse
+    readonly property bool motion: visible && enabled && Theme.motionEnabled && (!Window.window || Window.window.visible)
+    readonly property bool down: enabled && (cornerMouse.containsPress || keyPress.running)
+    readonly property real contentScale: motion
+        ? 1 - (1 - Theme.tilePressScale) * pressMotion.value + (Theme.tileHoverScale - 1) * hoverMotion.value * (1 - pressMotion.value)
+        : 1
+    Timer { id: keyPress; interval: Theme.materialMotion ? Theme.materialFade : Math.round(Theme.motionFeedback / 2) }
+    onMotionChanged: if (!motion) keyPress.stop()
+    function activate() { if (enabled) { if (motion) keyPress.restart(); clicked() } }
+    CCMotionValue {
+        id: pressMotion
+        targetValue: tile.down ? 1 : 0
+        animate: tile.motion
+        duration: tile.down ? Theme.materialMotion ? Theme.materialFade : Math.round(Theme.motionFeedback / 2)
+            : Theme.materialMotion ? Theme.materialFast : Theme.motionFeedback
+    }
+    CCMotionValue {
+        id: hoverMotion
+        targetValue: tile.hovered && tile.enabled ? 1 : 0
+        animate: tile.motion
+        duration: Theme.motionFeedback
+    }
     readonly property color ink: Theme.tileInk(active, hovered, false, color)
 
     Accessible.role: Accessible.Button
     Accessible.name: label(corner)
-    Accessible.onPressAction: tile.clicked()
+    Accessible.onPressAction: tile.activate()
 
     signal clicked()
 
@@ -27,15 +48,22 @@ Rectangle {
 
     implicitHeight: legend.implicitHeight + 16
     radius: Theme.tileRadius
-    color: Theme.tileFill(tile.active, tile.hovered)
+    color: fillMotion.value
+    CCMotionColor {
+        id: fillMotion
+        targetValue: Theme.tileFill(tile.active, tile.hovered)
+        animate: tile.motion && !Theme.glassEnabled
+        duration: Theme.motionFeedback
+    }
     border.color: tile.keyboardFocused ? Theme.controlFocusInk(tile.color, tile.ink) : (tile.active ? Theme.accent : Theme.chipFillHover)
     border.width: tile.keyboardFocused ? Theme.focusWidth : (Theme.materialActive ? 0 : 1)
 
-    Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
-    Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
+
+    MaterialPress { surface: tile; input: cornerMouse; keyboardPress: keyPress.running; ink: tile.ink }
 
     Column {
         id: legend
+        scale: tile.contentScale
         anchors.centerIn: parent
         width: Math.max(1, tile.width - 16)
         spacing: 6
@@ -55,8 +83,8 @@ Rectangle {
                 x: tile.corner.endsWith("right") ? parent.width - width - 4 : 4
                 y: tile.corner.startsWith("bottom") ? parent.height - height - 4 : 4
                 color: tile.ink
-                Behavior on x { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.InOutQuad } }
-                Behavior on y { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.InOutQuad } }
+                Behavior on x { enabled: tile.motion; NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.InOutQuad } }
+                Behavior on y { enabled: tile.motion; NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.InOutQuad } }
             }
         }
 
