@@ -47,6 +47,7 @@ HOOK = r"""
                 query:w.query, favorites:w.favoritesOnly, items:w.items || [], directory:w.directory,
                 error:w.errorText, output:[w.screen?.width, w.screen?.height],
                 active:!!w.contentItem?.Window.window?.active, window:[w.width,w.height],
+                style:Theme.renderStyle, scale:FontConfig.scale, motion:Theme.motionEnabled,
                 visibleCount:gallery?.visibleCount ?? -1,
                 panel:rootShell.qaWallRect("wallpaperPanel"), search:rootShell.qaWallRect("wallpaperSearch"),
                 apply:rootShell.qaWallRect("wallpaperPreviewApply").length ? rootShell.qaWallRect("wallpaperPreviewApply") : rootShell.qaWallRect("wallpaperApply"), favorite:rootShell.qaWallRect("wallpaperFavorites")})
@@ -183,6 +184,7 @@ class WallpaperPickerIpcTests(unittest.TestCase):
                     self.qa("configure", style, str(scale), "true" if i % 2 == 0 else "false")
                     self.ipc("toggle" if i % 2 else "open")
                     s = self.settled()
+                    self.assertEqual((s["style"], s["scale"], s["motion"]), (style, scale, i % 2 == 0))
                     self.assertEqual(self.ipc("isOpen"), "true")
                     self.assertTrue(display.within(s["panel"], [0, 0, *s["window"]]), s)
                     self.assertTrue(display.within(s["search"], s["panel"]), s)
@@ -264,6 +266,36 @@ class WallpaperPickerIpcTests(unittest.TestCase):
             self.pointer.click(2, round(y+h/2), sw, sh)
             self.closed()
             self.assertEqual(len(self.calls("apply")), 1)
+
+    def test_change_folder_persists_without_applying(self):
+        if not self.wtype:
+            self.skipTest("requires isolated compositor virtual keyboard")
+        self.pointer_socket()
+        seat = subprocess.Popen([self.wtype, "-s", "60000"], env=self.shell.env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(lambda: (seat.terminate(), seat.wait(timeout=3)))
+        alternate = self.home / "Pictures/Other Wallpapers"
+        alternate.mkdir()
+        shutil.copyfile(self.paths[2], alternate / "other.png")
+        with self.shell.shell_session():
+            self.qa("configure", "classic", "1", "false")
+            self.ipc("open")
+            self.settled()
+            self.click("wallpaperFolder")
+            self.click("wallpaperFolderField")
+            self.press("-M", "ctrl", "-k", "a", "-m", "ctrl", str(alternate), "-k", "Return")
+            s = display.until(self.state, lambda r: not r["busy"] and r["directory"] == str(alternate)
+                              and r["visibleCount"] == 1, "folder changed")
+            self.assertEqual(self.calls("apply"), [])
+            self.assertEqual(json.loads(self.state_file.read_text())["current"], self.paths[0])
+            self.ipc("close")
+            self.closed()
+            self.ipc("open")
+            display.until(self.state, lambda r: not r["busy"] and r["directory"] == str(alternate)
+                          and r["visibleCount"] == 1, "folder persisted on reopen")
+            self.ipc("close")
+            self.closed()
+            self.assertEqual(self.calls("apply"), [])
 
     @unittest.skipUnless(os.getenv("FENESTRA_TEST_WALLPAPER_REAL_HELPER") == "1",
                          "opt-in real Matugen with fixture-only wallpaper daemon")
