@@ -10,7 +10,7 @@ Flickable {
 
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageColors
-        groups: [styleGrid, [motionTile], [colorModeTile], dynamicGrid, presetGrid]
+        groups: [styleGrid, [motionLink], [colorModeTile], dynamicGrid, presetGrid]
     }
     readonly property int presetStart: styleGrid.count + 2 + dynamicGrid.count
 
@@ -90,13 +90,16 @@ Flickable {
                                     }
                                 }
 
-                                CCSwitch {
-                                    id: motionTile
+                                CCSearchResult {
+                                    id: motionLink
+                                    objectName: "colors-animation-settings"
                                     width: parent.width
-                                    text: I18n.t("Анимации интерфейса", "Interface animations")
-                                    checked: Theme.motionEnabled
-                                    keyboardFocused: pageColors.cc.navZone === "content" && pageColors.cc.contentFocusIndex === 3
-                                    onToggled: Theme.setSheenEnabled(checked)
+                                    height: implicitHeight
+                                    title: I18n.t("Анимации интерфейса  ›", "Interface animations  ›")
+                                    detail: I18n.t("Скорость, характер движения и предпросмотр", "Speed, motion profile and live preview")
+                                    selected: pageColors.gridNavigation.focused && pageColors.cc.contentFocusIndex === styleGrid.count
+                                    function activate() { pageColors.cc.selectPage("animations") }
+                                    onActivated: activate()
                                 }
 
                                 CCSwitch {
