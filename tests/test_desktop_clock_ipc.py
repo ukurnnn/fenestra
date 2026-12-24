@@ -154,7 +154,12 @@ class ClockWidgetTests(unittest.TestCase):
             light = json.loads(palette_path.read_text())
             light.update(bg="#f6f5f0", surface="#eeede3", surface1="#dfdfd8", fg="#222821",
                          fgMuted="#4b584e", accent="#356454", accent2="#506a62")
-            palette_path.write_text(json.dumps(light))
+            # Publish a complete JSON document atomically. Truncating a watched
+            # file can notify FileView before the new theme has been written.
+            next_palette = palette_path.with_suffix(".json.next")
+            next_palette.write_text(json.dumps(light))
+            next_palette.replace(palette_path)
+            display.until(read, lambda f: f["light"], "light palette reload")
             fixture.call("open", "widgets", target="controlcenter")
             for mode in ("minimal","analog","digital"):
                 select("widget-clock-styles", mode)
