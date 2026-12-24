@@ -48,6 +48,7 @@ HOOK = r"""
                 error:w.errorText, output:[w.screen?.width, w.screen?.height],
                 active:!!w.contentItem?.Window.window?.active, window:[w.width,w.height],
                 style:Theme.renderStyle, scale:FontConfig.scale, motion:Theme.motionEnabled,
+                barEdge:BarConfig.position, barZone:Math.max(0,mainPanel.exclusiveZone),
                 visibleCount:gallery?.visibleCount ?? -1,
                 panel:rootShell.qaWallRect("wallpaperPanel"), search:rootShell.qaWallRect("wallpaperSearch"),
                 apply:rootShell.qaWallRect("wallpaperPreviewApply").length ? rootShell.qaWallRect("wallpaperPreviewApply") : rootShell.qaWallRect("wallpaperApply"), favorite:rootShell.qaWallRect("wallpaperFavorites")})
@@ -151,7 +152,7 @@ class WallpaperPickerIpcTests(unittest.TestCase):
         self.addCleanup(self.pointer.close)
 
     def press(self, *args):
-        subprocess.run([self.wtype, "-s", "100", *args, "-s", "60"], env=self.shell.env,
+        subprocess.run([self.wtype, "-s", "150", *args, "-s", "100"], env=self.shell.env,
                        check=True, capture_output=True, timeout=5)
 
     def click(self, name):
@@ -159,10 +160,22 @@ class WallpaperPickerIpcTests(unittest.TestCase):
         rect = json.loads(self.qa("rect", name))
         self.assertEqual(len(rect), 4, (name, rect, s))
         x, y, w, h = rect
+        self.click_local(s, x+w/2, y+h/2)
+
+    def click_local(self, s, x, y):
         sw, sh = s["output"]
-        # Overlay is full-output; reject assumptions if this changes.
-        self.assertEqual(s["window"], s["output"], "coordinate translation requires a full-output overlay")
-        self.pointer.click(round(x+w/2), round(y+h/2), sw, sh)
+        ww, wh = s["window"]
+        # The overlay anchors to all four sides but respects the bar exclusive
+        # zone on some compositors. Assert that *only* this known reserved
+        # region explains the inset, then translate the real pointer position.
+        dx, dy = sw - ww, sh - wh
+        vert = s["barEdge"] in ("left", "right")
+        self.assertEqual(dy if vert else dx, 0, s)
+        self.assertIn(dx if vert else dy, (0, s["barZone"]), s)
+        ox = dx if s["barEdge"] == "left" else 0
+        oy = dy if s["barEdge"] == "top" else 0
+        self.assertTrue(0 <= x < ww and 0 <= y < wh, (x, y, s))
+        self.pointer.click(round(x+ox), round(y+oy), sw, sh)
 
     def settled(self, timeout=7):
         return display.until(self.state, lambda s: s["visible"] and not s["closing"] and not s["busy"]
@@ -261,9 +274,8 @@ class WallpaperPickerIpcTests(unittest.TestCase):
             self.ipc("open")
             s = self.settled()
             x, y, w, h = s["panel"]
-            sw, sh = s["output"]
             self.assertGreater(x, 2, s)
-            self.pointer.click(2, round(y+h/2), sw, sh)
+            self.click_local(s, 2, y+h/2)
             self.closed()
             self.assertEqual(len(self.calls("apply")), 1)
 
@@ -282,6 +294,7 @@ class WallpaperPickerIpcTests(unittest.TestCase):
             self.ipc("open")
             self.settled()
             self.click("wallpaperFolder")
+            display.until(lambda: json.loads(self.qa("rect", "wallpaperFolderField")), bool, "folder editor mapped")
             self.click("wallpaperFolderField")
             self.press("-M", "ctrl", "-k", "a", "-m", "ctrl", str(alternate), "-k", "Return")
             s = display.until(self.state, lambda r: not r["busy"] and r["directory"] == str(alternate)
