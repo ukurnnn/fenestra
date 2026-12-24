@@ -1,6 +1,10 @@
 """Large pin sets must remain clickable at all four edges on a private display."""
+import itertools
 import json
 import os
+import shutil
+import subprocess
+import time
 from pathlib import Path
 import unittest
 
@@ -15,9 +19,14 @@ SHELL_HOOK = """
             BarConfig.setPosition(barEdge)
             DockConfig.setPosition(edge)
         }
+        function appearance(style: string, scale: real): void {
+            Theme.setUiStyle(style)
+            FontConfig.setScale(scale)
+        }
         function reveal(): void { dock.revealed = true; dock.cancelHide() }
         function state(): string { return JSON.stringify(dock.pinState()) }
         function roll(amount: int): void { dock.rollPins(amount) }
+        function rollCue(amount: int): void { dock.rollCue(amount) }
         function clickLast(): void { dock.clickLastPin() }
         function dragLast(): void { dock.dragLastPin() }
         function shrink(): void { DockConfig.pinnedApps = DockConfig.pinnedApps.slice(0,2); DockConfig.save() }
@@ -37,11 +46,21 @@ DOCK_HOOK = """
         return { visible: visible, revealed: revealed, pointer: !!pointer, edge: normalizedEdge, bar: BarConfig.effectivePosition,
                  usable: [leftReserve, topReserve, width-leftReserve-rightReserve, height-topReserve-bottomReserve],
                  surface: bounds(dockSurface), strip: bounds(stripMouse), count: dockIcons.count,
+                 viewport: bounds(pinsView), crowded: pinsView.crowded,
+                 previous: previousCue.visible, next: nextCue.visible,
+                 previousRect: bounds(previousCue), nextRect: bounds(nextCue),
+                 cuesPassive: !previousCue.enabled && !nextCue.enabled,
+                 offset: pinsView.offset, remaining: pinsView.maxOffset - pinsView.offset,
                  first: dockIcons.count ? bounds(dockIcons.itemAt(0)) : [],
                  last: dockIcons.count ? bounds(dockIcons.itemAt(dockIcons.count-1)) : [] }
     }
     function rollPins(amount) {
         pointer.mouseWheel(dockSurface, dockSurface.width/2, dockSurface.height/2, 0, Qt.NoModifier, 0, amount, 0)
+    }
+    function rollCue(amount) {
+        const cue = amount < 0 ? nextCue : previousCue
+        const p = cue.mapToItem(dockSurface, cue.width/2, cue.height/2)
+        pointer.mouseWheel(dockSurface, p.x, p.y, 0, Qt.NoModifier, 0, amount, 0)
     }
     function dragLastPin() {
         const last = dockIcons.itemAt(dockIcons.count - 1), step = root.iconCellSize + root.iconGap
@@ -112,9 +131,11 @@ class DockOverflowTests(unittest.TestCase):
                     # Feed ordinary vertical mouse-wheel notches into the visible surface,
                     # not a direct assignment to a Flickable or a synthetic click signal.
                     self.call("roll", "12000")
-                    bar.until(self.state, lambda q: bar.within(q["first"], q["surface"]), "first pin reachable")
+                    bar.until(self.state, lambda q: bar.within(q["first"], q["viewport"])
+                              and not q["previous"] and q["next"], "first pin reachable")
                     self.call("roll", "-12000")
-                    bar.until(self.state, lambda q: bar.within(q["last"], q["surface"]), "last pin reachable")
+                    bar.until(self.state, lambda q: bar.within(q["last"], q["viewport"])
+                              and q["previous"] and not q["next"], "last pin reachable")
                     self.call("clickLast")
                     bar.until(self.marker.is_file, bool, "last desktop entry actually launched")
                     self.marker.unlink()
@@ -124,5 +145,44 @@ class DockOverflowTests(unittest.TestCase):
                       lambda pins: pins[-3] == self.pins[-1], "dragging the last visible pin reorders it")
             self.call("shrink")
             bar.until(self.state, lambda q: q["count"] == 2 and q["surface"][3] < 180
-                      and all(bar.within(q[key], q["surface"]) for key in ("first", "last")),
+                      and not q["crowded"] and not q["previous"] and not q["next"]
+                      and all(bar.within(q[key], q["viewport"]) for key in ("first", "last")),
                       "short dock regains its natural size and both hit targets")
+
+    def test_passive_scroll_cues_all_styles_and_edges(self):
+        frames=os.getenv("FENESTRA_DOCK_CUE_FRAMES")
+        if frames:
+            Path(frames).mkdir(parents=True,exist_ok=True)
+        with self.fixture.shell_session():
+            if not self.select("top")["pointer"]:
+                self.skipTest("QtTest required for wheel input")
+            for style, scale, edge in itertools.product(("classic","material","glass"),(1,1.5),bar.EDGES):
+                with self.subTest(style=style,scale=scale,edge=edge):
+                    self.call("appearance",style,str(scale))
+                    self.select(edge)
+                    self.call("roll","12000")
+                    start=bar.until(self.state,lambda q:q["crowded"] and q["cuesPassive"]
+                                    and not q["previous"] and q["next"] and q["offset"]<=.5
+                                    and bar.within(q["first"],q["viewport"]), "only trailing arrow at start")
+                    self.assertFalse(bar.overlaps(start["nextRect"], start["viewport"]))
+                    if frames and shutil.which("grim"):
+                        time.sleep(.15)
+                        subprocess.run(["grim",str(Path(frames)/f"{style}-{scale}-{edge}-start.png")],
+                                       env=self.fixture.env,check=True,timeout=6)
+                    # Wheel directly on the passive continuation hint.
+                    self.call("rollCue","-480")
+                    middle=bar.until(self.state,lambda q:q["previous"] and q["next"]
+                                     and q["offset"]>.5 and q["remaining"]>.5,"both arrows mid-scroll")
+                    self.assertFalse(bar.overlaps(middle["previousRect"], middle["viewport"]))
+                    self.assertFalse(bar.overlaps(middle["nextRect"], middle["viewport"]))
+                    self.call("rollCue","-12000")
+                    bar.until(self.state,lambda q:q["previous"] and not q["next"]
+                              and q["remaining"]<=.5 and bar.within(q["last"],q["viewport"]),
+                              "only leading arrow at end and last pin unobstructed")
+                    if frames and shutil.which("grim"):
+                        time.sleep(.15)
+                        subprocess.run(["grim",str(Path(frames)/f"{style}-{scale}-{edge}-end.png")],
+                                       env=self.fixture.env,check=True,timeout=6)
+                    self.call("rollCue","12000")
+                    bar.until(self.state,lambda q:not q["previous"] and q["next"]
+                              and q["offset"]<=.5,"leading cue does not consume wheel")
