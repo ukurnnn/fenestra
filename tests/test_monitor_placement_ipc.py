@@ -403,7 +403,9 @@ class MonitorPlacementTest(unittest.TestCase):
                 function state(): string {
                     const p = networkPopup, c = p.contentItem.children.find(w => w instanceof BarPopupSurface)
                     return JSON.stringify([p.visible, p.screen?.name ?? "", p.barEdge, p.revealProgress,
-                                           Math.round(c.x+c.width/2), Math.round(c.y+c.height/2), p.width, p.height])
+                                           Math.round(c.x+c.width/2), Math.round(c.y+c.height/2), p.width, p.height,
+                                           p.closing, p.keyboardActive, p.pointerFocused, p.keyboardRequested,
+                                           c.opacity, c.scale, p.popupTravel])
                 }
             }
         """)
@@ -417,6 +419,11 @@ class MonitorPlacementTest(unittest.TestCase):
                                    check=True, capture_output=True, timeout=5)
             return frame.stdout.count(bytes.fromhex("b118b6")) > 16
 
+        def painting():
+            # Keep the native pixels requirement, but report live QML state
+            # too: a closed layer differs from a mapped but unpainted card.
+            return [painted(A), painted(B)], state()
+
         with self.shell_session():
             self.pick("bar", "target", B)
             self.close_settings()
@@ -424,13 +431,17 @@ class MonitorPlacementTest(unittest.TestCase):
             self.call("focusOn", A)
             self.call("click", target="popupdisplayqa")
             wait(state, lambda s: s[:4] == [True, B, "top", 1], "click opens on the bar's output")
-            wait(lambda: [painted(A), painted(B)], lambda s: s == [False, True], "card painted only on B")
+            _, mapped = wait(painting, lambda s: s[0] == [False, True] and s[1][:4] == [True, B, "top", 1],
+                             "card painted only on B")
+            self.assertFalse(mapped[10], "a native focus handoff is not a pointer press")
             self.call("toggle", target="networkpopup")
             wait(state, lambda s: not s[0], "click-opened popup dismissed")
             self.call("toggle", target="networkpopup")
             s = wait(state, lambda s: s[:4] == [True, A, "", 1], "shortcut opens on focused A")
             self.assertAlmostEqual(s[4], s[6]/2, delta=1)
             self.assertAlmostEqual(s[5], s[7]/2, delta=1, msg="no bar on this output to anchor against")
-            wait(lambda: [painted(A), painted(B)], lambda s: s == [True, False], "card painted only on A")
+            _, mapped = wait(painting, lambda s: s[0] == [True, False] and s[1][:4] == [True, A, "", 1],
+                             "card painted only on A")
+            self.assertFalse(mapped[10], "a keyboard invocation is not a pointer press")
             self.call("focusOn", B)
             self.assertEqual(state()[1], A, "do not move an open popup when keyboard focus changes")
