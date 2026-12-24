@@ -9,6 +9,32 @@ import test_bar_edges_ipc as display
 
 HOOK = """
     property var qaMotionInput: null
+    property var qaMotionObserved: null
+    property string qaMotionKind: ""
+    property var qaMotionEvents: []
+    // Keep signal observation connected until the next IPC turn. This also
+    // distinguishes a dropped synthetic input from a stale model update.
+    Connections {
+        target: root.qaMotionObserved
+        ignoreUnknownSignals: true
+        function onClicked() {
+            if (root.qaMotionKind==="tile")
+                root.qaMotionEvents=root.qaMotionEvents.concat([root.qaMotionObserved.modelData.id])
+        }
+        function onToggled() {
+            if (root.qaMotionKind==="switch")
+                root.qaMotionEvents=root.qaMotionEvents.concat([root.qaMotionObserved.checked])
+        }
+        function onSelected(id) {
+            if (root.qaMotionKind==="tab")
+                root.qaMotionEvents=root.qaMotionEvents.concat([id])
+        }
+    }
+    function observeMotion(item,kind) {
+        qaMotionKind=kind
+        qaMotionEvents=[]
+        qaMotionObserved=item
+    }
     function motionFind(item,predicate) {
         if (!item) return null
         if (predicate(item)) return item
@@ -44,33 +70,20 @@ HOOK = """
             Theme.motionSpeed=speed
             FontConfig.setScale(scale)
         }
-        function rapidTiles(): string {
-            const grid=root.motionGrid()
-            const values=[]
-            for (let i=0;i<5;i++) {
-                const tile=grid.itemAt(i%2)
-                if (!root.motionKey(tile)) return "[]"
-                values.push(BarConfig.style)
-            }
-            return JSON.stringify(values)
+        function pressTile(index: int): bool {
+            const tile=root.motionGrid().itemAt(index)
+            root.observeMotion(tile,"tile")
+            return root.motionKey(tile)
         }
-        function rapidSwitch(): string {
+        function pressSwitch(): bool {
             const toggle=root.motionSwitch()
-            const values=[]
-            for (let i=0;i<5;i++) {
-                if (!root.motionKey(toggle)) return "[]"
-                values.push(BarConfig.compact)
-            }
-            return JSON.stringify(values)
+            root.observeMotion(toggle,"switch")
+            return root.motionKey(toggle)
         }
-        function rapidTabs(): string {
+        function pressTab(index: int): bool {
             const tabs=root.motionTabs()
-            const values=[]
-            for (let i=0;i<5;i++) {
-                if (!root.motionInput().mouseClick(tabs,i%2 ? tabs.width-1 : 1,tabs.height/2,Qt.LeftButton,Qt.NoModifier,0)) return "[]"
-                values.push(I18n.language)
-            }
-            return JSON.stringify(values)
+            root.observeMotion(tabs,"tab")
+            return root.motionInput().mouseClick(tabs,index ? tabs.width-1 : 1,tabs.height/2,Qt.LeftButton,Qt.NoModifier,0)
         }
         function off(reduced: bool): void {
             // Interrupt an actual keyboard press and in-flight selection in
@@ -107,6 +120,8 @@ HOOK = """
                 style:Theme.renderStyle,profile:Theme.motionProfile,speed:Theme.motionSpeed,
                 intensity:Theme.motionIntensity,enabled:Theme.motionEnabled,scale:FontConfig.scale,
                 feedback:Theme.motionFeedback,press:Theme.materialMotion?Theme.materialFade:Math.round(Theme.motionFeedback/2),
+                modelStyle:BarConfig.style,modelCompact:BarConfig.compact,events:root.qaMotionEvents,
+                navZone:root.navZone,focusIndex:root.contentFocusIndex,keyFocus:keyHandler.activeFocus,
                 tiles,toggle:{checked:toggle.checked,motion:toggle.motion,x:thumb.x,target:thumbTarget,
                     width:thumb.width,track:toggle.indicator.width,settled:finite(toggle)},
                 tabs:{language:I18n.language,progress:pill.progress,active:tabs.activeIndex,
@@ -140,11 +155,38 @@ class SettingsMotionProfiles(unittest.TestCase):
                 call("configure",style,profile,str(speed),str(scale))
                 s=display.until(state,lambda s:(s.get("style"),s.get("profile"),s.get("scale"))==(style,profile,scale) and settled(s),name+" ready")
                 before=s["toggle"]["checked"]
-                self.assertEqual(json.loads(call("rapidTiles")),["islands","dynamic","islands","dynamic","islands"],name)
-                self.assertEqual(json.loads(call("rapidSwitch")),[not before,before,not before,before,not before],name)
-                self.assertEqual(json.loads(call("rapidTabs")),["ru","en","ru","en","ru"],name)
+                # A physical key press/release completes a Qt event-loop
+                # turn before the next input. Do not send all synthetic events
+                # inside one JS invocation, which can read bindings and move
+                # focus before a previous event has been processed. Do not
+                # wait for visual animation completion between presses.
+                expected_styles=["islands","dynamic","islands","dynamic","islands"]
+                for i,expected in enumerate(expected_styles):
+                    self.assertEqual(call("pressTile",str(i%2)),"true",(name,"tile",i))
+                    display.until(state,lambda v:v.get("events")==[expected] and v.get("modelStyle")==expected
+                                  and len(v.get("tiles",[]))>i%2 and v["tiles"][i%2]["active"],
+                                  f"{name}: tile press {i} → {expected}")
+                expected_switch=[not before,before,not before,before,not before]
+                for i,expected in enumerate(expected_switch):
+                    self.assertEqual(call("pressSwitch"),"true",(name,"switch",i))
+                    display.until(state,lambda v:v.get("events")==[expected] and v.get("modelCompact")==expected
+                                  and v.get("toggle",{}).get("checked")==expected,
+                                  f"{name}: switch press {i} → {expected}")
+                expected_tabs=["ru","en","ru","en","ru"]
+                for i,expected in enumerate(expected_tabs):
+                    self.assertEqual(call("pressTab",str(i%2)),"true",(name,"language",i))
+                    display.until(state,lambda v:v.get("events")==[expected] and v.get("tabs",{}).get("language")==expected,
+                                  f"{name}: tab click {i} → {expected}")
                 s=display.until(state,settled,name+" all controls settle")
                 self.assertEqual(s["toggle"]["checked"],not before,name)
+                self.assertEqual((s["modelStyle"],s["modelCompact"]),("islands",not before),name)
+                def persisted():
+                    try:
+                        return json.loads(fixture.config.read_text())
+                    except (OSError,ValueError):
+                        return {}
+                display.until(persisted,lambda c:c.get("style")=="islands" and c.get("compact")== (not before),
+                              name+" final rapid action persisted")
                 self.assertTrue(all(t["pressTime"]==s["press"] for t in s["tiles"]),name)
                 self.assertTrue(all(t["motion"]==s["enabled"] for t in s["tiles"]),name)
                 self.assertEqual(s["enabled"],profile!="reduced",name)
@@ -161,4 +203,4 @@ class SettingsMotionProfiles(unittest.TestCase):
                         s=state()
                         self.assertFalse(s["enabled"],(name,s))
                         self.assertTrue(settled(s),(name,"not snapped immediately",s))
-        self.assertNotRegex(fixture.log.read_text(),r"(CCMotion|CCSectionTabs|CCTile|CCSwitch|MaterialWave).*?(TypeError|ReferenceError|Binding loop)")
+        self.assertNotRegex(fixture.log.read_text(),r"(CCMotion|CCSectionTabs|CCTile|CCSwitch|MaterialWave|BarConfig).*?(TypeError|ReferenceError|Binding loop)")
