@@ -47,17 +47,34 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                Label {
-                    text: btPage.powered ? "󰂯" : "󰂲"
-                    font.pixelSize: Math.round(24 * FontConfig.scale)
-                    color: Theme.glassEnabled ? Theme.tileInk(false, false, false, card.color)
-                        : Theme.readableInk(btPage.powered ? Theme.accent : Theme.fgMuted, card.color)
+                Rectangle {
+                    Layout.preferredWidth: Math.round(48 * FontConfig.scale)
+                    Layout.preferredHeight: Layout.preferredWidth
+                    radius: Math.min(width / 2, Theme.tileRadius)
+                    color: btPage.powered ? Theme.tileSelectedFill : Theme.tileFill(false, false)
+                    Label {
+                        anchors.centerIn: parent
+                        text: btPage.powered ? "󰂯" : "󰂲"
+                        font.pixelSize: Math.round(25 * FontConfig.scale)
+                        color: btPage.powered ? Theme.tileSelectedInk : Theme.tileInk(false, false, false, parent.color)
+                    }
                 }
-                Label {
+                ColumnLayout {
                     Layout.fillWidth: true; Layout.minimumWidth: 0
-                    text: BluetoothService.statusMessage
-                    color: Theme.tileInk(false, false, false, card.color)
-                    font.weight: Font.DemiBold
+                    spacing: 3
+                    Label {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        text: I18n.t("Адаптер Bluetooth", "Bluetooth adapter")
+                        color: Theme.tileInk(false, false, false, card.color)
+                        font.pixelSize: Math.round(17 * FontConfig.scale)
+                        font.weight: Font.DemiBold
+                    }
+                    Label {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        text: BluetoothService.statusMessage
+                        color: Theme.tileInk(false, false, true, card.color)
+                        font.pixelSize: Math.round(11 * FontConfig.scale)
+                    }
                 }
             }
 
@@ -147,10 +164,17 @@ ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 10
                 spacing: 10
-                Label {
-                    text: deviceRow.modelData.iconGlyph || "󰂯"
-                    font.pixelSize: Math.round(20 * FontConfig.scale)
-                    color: Theme.glassEnabled ? deviceRow.ink : Theme.readableInk(deviceRow.connected ? Theme.accent : Theme.fg, deviceRow.color)
+                Rectangle {
+                    Layout.preferredWidth: Math.round(34 * FontConfig.scale)
+                    Layout.preferredHeight: Layout.preferredWidth
+                    radius: Math.min(Theme.tileRadius, width / 2)
+                    color: deviceRow.connected ? Theme.tileSelectedFill : Theme.tileFill(false, false)
+                    Label {
+                        anchors.centerIn: parent
+                        text: deviceRow.modelData.iconGlyph || "󰂯"
+                        font.pixelSize: Math.round(18 * FontConfig.scale)
+                        color: deviceRow.connected ? Theme.tileSelectedInk : Theme.tileInk(false, false, false, parent.color)
+                    }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true; Layout.minimumWidth: 0

@@ -1,281 +1,497 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import ".."
 
 Flickable {
     id: pageNetwork
     property var cc: null
+    anchors.fill: parent
+    clip: true
+    contentWidth: width
+    contentHeight: body.implicitHeight
+    boundsBehavior: Flickable.StopAtBounds
+
+    readonly property bool connected: !!cc && cc.netConnType !== "none"
+    readonly property bool wireless: cc?.netConnType === "wifi"
+    readonly property bool busy: cc?.netActionBusy ?? false
+    readonly property bool scanning: cc?.netScanning ?? false
+    readonly property var networks: cc?.netWifiNetworks ?? []
+    // nmcli's active connection name can differ from its Wi-Fi SSID. Only
+    // attach scan-derived security to the matching active connection.
+    readonly property var currentNetwork: wireless ? networks.find(net => net.inUse
+        && (net.ssid === cc.netSsid || net.savedName === cc.netSsid)) ?? null : null
+    readonly property string connectionName: connected
+        ? wireless ? currentNetwork?.ssid || cc.netSsid || "Wi-Fi"
+            : cc.netConnType === "ethernet" ? "Ethernet" : cc.netSsid || I18n.t("Сеть", "Network")
+        : I18n.t("Нет подключения", "Not connected")
+    readonly property string connectionState: connected ? I18n.t("Подключено", "Connected")
+        : !cc?.netWifiEnabled ? I18n.t("Wi-Fi выключен", "Wi-Fi is off")
+        : scanning ? I18n.t("Поиск сетей…", "Scanning…") : I18n.t("Не подключено", "Disconnected")
+    readonly property string connectionIcon: connected
+        ? wireless ? cc.netSignalIcon(cc.netSignal) : "󰈀"
+        : "󰖪"
+
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageNetwork
-        groups: [[statusCard], [openNetBtn], [hiddenNetBtn], wifiTiles]
+        groups: {
+            const result = []
+            if (forgetButton.visible && commands.columns === 3)
+                result.push([refreshButton, openButton, forgetButton])
+            else {
+                result.push([refreshButton, openButton])
+                if (forgetButton.visible) result.push([forgetButton])
+            }
+            if (errorCard.visible) result.push([dismissError])
+            result.push([hiddenButton], wifiRows)
+            return result
+        }
     }
-                            anchors.fill: parent
-                            clip: true
-                            contentWidth: width
-                            contentHeight: netCol.implicitHeight
-                            boundsBehavior: Flickable.StopAtBounds
 
-                            Column {
-                                id: netCol
-                                width: parent.width
-                                spacing: 12
+    function focused(item) {
+        return gridNavigation.focused && gridNavigation.itemAt(cc.contentFocusIndex) === item
+    }
+    function signalText(value) {
+        if (value < 0 || !Number.isFinite(value)) return I18n.t("Нет данных", "Unavailable")
+        const strength = value >= 75 ? I18n.t("Отличный", "Excellent")
+            : value >= 50 ? I18n.t("Хороший", "Good")
+            : value >= 25 ? I18n.t("Средний", "Fair") : I18n.t("Слабый", "Weak")
+        return strength + " · " + value + "%"
+    }
+    function securityText(net) {
+        if (!net) return I18n.t("Не определена", "Unknown")
+        return cc.isOpenWifi(net) ? I18n.t("Открытая", "Open") : net.security
+    }
 
-                                Rectangle {
-                                    id: statusCard
-                                    function activate() { pageNetwork.cc.refreshNetwork() }
-                                    width: parent.width; radius: 12; color: Theme.chipFill
-                                    implicitHeight: netStatusCol.implicitHeight + 24
-                                    border.color: (pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 0) ? Theme.accent : "transparent"
-                                    border.width: (pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 0) ? 1 : 0
-                                    Column {
-                                        id: netStatusCol
-                                        anchors.fill: parent; anchors.margins: 12; spacing: 6
-                                        RowLayout {
-                                            width: parent.width; spacing: 10
-                                            Text {
-                                                Layout.alignment: Qt.AlignVCenter
-                                                text: pageNetwork.cc.netActionBusy ? "󰑓" : (pageNetwork.cc.netConnType === "none" ? "󰖪" : (pageNetwork.cc.netConnType === "ethernet" ? "󰈀" : pageNetwork.cc.netSignalIcon(pageNetwork.cc.netSignal)))
-                                                color: pageNetwork.cc.netConnType === "none" ? Theme.red : Theme.green
-                                                font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
-                                            Column {
-                                                Layout.fillWidth: true
-                                                Layout.minimumWidth: 0
-                                                spacing: 2
-                                                Text {
-                                                    width: parent.width
-                                                    text: pageNetwork.cc.netConnType === "none" ? I18n.t("Нет подключения", "Offline") : (pageNetwork.cc.netConnType === "ethernet" ? "Ethernet" : (pageNetwork.cc.netSsid !== "" ? pageNetwork.cc.netSsid : "Wi-Fi"))
-                                                    color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true; elide: Text.ElideRight
-                                                }
-                                                Text {
-                                                    width: parent.width
-                                                    text: {
-                                                        if (pageNetwork.cc.netConnType === "none") return I18n.t("Устройство не подключено", "Device disconnected")
-                                                        var parts = []
-                                                        if (pageNetwork.cc.netDevice !== "") parts.push(pageNetwork.cc.netDevice)
-                                                        if (pageNetwork.cc.netIpAddr !== "") parts.push(pageNetwork.cc.netIpAddr)
-                                                        if (pageNetwork.cc.netConnType === "wifi" && pageNetwork.cc.netSignal >= 0) parts.push(pageNetwork.cc.netSignal + "%")
-                                                        return parts.join("  ·  ")
-                                                    }
-                                                    color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
-                                                }
-                                                Text {
-                                                    width: parent.width
-                                                    visible: pageNetwork.cc.netActionBusy
-                                                    text: pageNetwork.cc.netPendingText()
-                                                    color: pageNetwork.cc.netActionBusy ? Theme.accent : Theme.red
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
-                                                }
-                                            }
-                                            Rectangle {
-                                                id: forgetNetBtn
-                                                Layout.alignment: Qt.AlignVCenter
-                                                Layout.preferredWidth: forgetLabel.implicitWidth + 18
-                                                Layout.preferredHeight: Math.max(30, forgetLabel.implicitHeight + 10)
-                                                radius: 8
-                                                visible: pageNetwork.cc.netConnType === "wifi" && pageNetwork.cc.netSsid !== "" && !pageNetwork.cc.netActionBusy
-                                                color: forgetNetMouse.containsMouse ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red) : Theme.chipFillHover
-                                                border.color: Theme.chipFillHover
-                                                border.width: 1
-                                                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    id: forgetLabel
-                                                    text: I18n.t("Забыть", "Forget")
-                                                    color: forgetNetMouse.containsMouse ? Theme.accentInk : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                                MouseArea {
-                                                    id: forgetNetMouse
-                                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: pageNetwork.cc.forgetCurrentNetwork()
-                                                }
-                                            }
-                                            Rectangle {
-                                                id: openNetBtn
-                                                function activate() { pageNetwork.cc.openAndClose(pageNetwork.cc.networkPopup) }
-                                                Layout.alignment: Qt.AlignVCenter
-                                                Layout.preferredWidth: Math.max(34, 28 * FontConfig.scale)
-                                                Layout.preferredHeight: Math.max(34, 28 * FontConfig.scale)
-                                                radius: 8
-                                                readonly property bool kbFocus: pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 1
-                                                color: Theme.emphasis(false, openNetBtn.kbFocus, openNetMouse.containsMouse)
-                                                border.color: openNetBtn.kbFocus ? Theme.accent : Theme.chipFillHover
-                                                border.width: openNetBtn.kbFocus ? 2 : 1
-                                                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+    component Label: Text {
+        textFormat: Text.PlainText
+        color: Theme.fg
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(12 * FontConfig.scale)
+        wrapMode: Text.Wrap
+    }
 
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "󰒓"
-                                                    color: (openNetBtn.kbFocus || openNetMouse.containsMouse) ? Theme.accentInk : Theme.fg
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                                MouseArea { id: openNetMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: openNetBtn.activate() }
-                                            }
-                                            Text {
-                                                Layout.alignment: Qt.AlignVCenter
-                                                text: (pageNetwork.cc.netScanning || pageNetwork.cc.netActionBusy) ? "󰑓" : "󰑐"
-                                                color: netRefreshMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
-                                                font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)
-                                                MouseArea { id: netRefreshMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: statusCard.activate() }
-                                            }
-                                        }
-                                    }
-                                }
+    component Action: Rectangle {
+        id: action
+        property string label: ""
+        property string glyph: ""
+        property bool danger: false
+        property bool keyFocused: pageNetwork.focused(action)
+        readonly property color ink: Theme.tileInk(false, hit.containsMouse, false, color)
+        signal invoked()
+        function activate() { if (visible && enabled) invoked() }
 
-                                Rectangle {
-                                    width: parent.width; radius: 12; color: Theme.chipFill
-                                    border.color: Theme.red; border.width: 1
-                                    visible: pageNetwork.cc.netActionError !== ""
-                                    implicitHeight: netErrRow.implicitHeight + 20
-                                    RowLayout {
-                                        id: netErrRow
-                                        anchors.fill: parent; anchors.margins: 10; spacing: 8
-                                        Text {
-                                            text: "󰅙"; color: Theme.red
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: pageNetwork.cc.netActionError; color: Theme.red
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                                            wrapMode: Text.WordWrap
-                                        }
-                                        Text {
-                                            text: "󰅖"; color: Theme.fgMuted
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
-                                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: pageNetwork.cc.netActionError = "" }
-                                        }
-                                    }
-                                }
+        implicitHeight: Math.max(38, actionRow.implicitHeight + 14)
+        implicitWidth: actionRow.implicitWidth + 18
+        radius: Theme.tileRadius
+        color: Theme.tileFill(false, hit.containsMouse && enabled)
+        opacity: enabled ? 1 : Theme.disabledOpacity
+        border.color: keyFocused ? Theme.controlFocusInk(color, ink) : Theme.chipFillHover
+        border.width: keyFocused ? Theme.focusWidth : (Theme.materialActive ? 0 : 1)
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+        Accessible.onPressAction: activate()
+        Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
-                                RowLayout {
-                                    width: parent.width
-                                    spacing: 8
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: I18n.t("Wi-Fi сети", "Wi-Fi networks"); color: Theme.fg
-                                        font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true
-                                    }
-                                    Rectangle {
-                                        id: hiddenNetBtn
-                                        function activate() { pageNetwork.cc.openWifiDialog("hidden", "") }
-                                        Layout.preferredWidth: hiddenNetLabel.implicitWidth + 20
-                                        Layout.preferredHeight: Math.max(30, hiddenNetLabel.implicitHeight + 10)
-                                        radius: 8
-                                        color: hiddenNetMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                        border.color: pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 2 ? Theme.accent : Theme.chipFillHover; border.width: 1
-                                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                                        Text {
-                                            id: hiddenNetLabel
-                                            anchors.centerIn: parent
-                                            text: I18n.t("Скрытая сеть", "Hidden network")
-                                            color: hiddenNetMouse.containsMouse ? Theme.fg : Theme.fgMuted
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                        MouseArea {
-                                            id: hiddenNetMouse
-                                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                            onClicked: hiddenNetBtn.activate()
-                                        }
-                                    }
-                                }
+        RowLayout {
+            id: actionRow
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: 9
+            anchors.rightMargin: 9
+            spacing: 7
 
-                                Column {
-                                    width: parent.width; spacing: 12
+            Label {
+                visible: action.glyph !== ""
+                text: action.glyph
+                color: action.danger && !Theme.glassEnabled && !hit.containsMouse
+                    ? Theme.readableInk(Theme.red, action.color) : action.ink
+                font.pixelSize: Math.round(16 * FontConfig.scale)
+            }
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: action.label
+                color: action.ink
+                font.weight: Font.DemiBold
+                font.pixelSize: Math.round(11 * FontConfig.scale)
+            }
+        }
+        MouseArea {
+            id: hit
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: action.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: action.activate()
+        }
+    }
 
-                                    CCTileGrid {
-                                        id: wifiTiles
-                                        width: parent.width
-                                        minTileWidth: 150
-                                        tileHeight: Math.max(56, 52 * FontConfig.scale)
-                                        spacing: 6
-                                        maxColumns: 1
-                                        shrinkToCount: false
-                                        model: pageNetwork.cc.netWifiNetworks
+    Column {
+        id: body
+        width: pageNetwork.width
+        spacing: 10
+        bottomPadding: 8
 
-                                        tileDelegate: Rectangle {
-                                            required property var modelData
-                                            required property int index
-                                            id: networkTile
-                                            objectName: "cc-wifi-network-" + index
-                                            function activate() { pageNetwork.cc.activateNetwork(modelData) }
-                                            Layout.preferredWidth: wifiTiles.tileWidth
-                                            Layout.preferredHeight: wifiTiles.tileHeight
-                                            radius: Theme.tileRadius
-                                            readonly property bool connected: modelData.inUse
-                                            readonly property bool focusedRow: pageNetwork.gridNavigation.isFocused(wifiTiles, index)
-                                            readonly property bool pendingConnect: pageNetwork.cc.netActionBusy && pageNetwork.cc.netPendingSsid === modelData.ssid && (pageNetwork.cc.netPendingAction === "connect" || pageNetwork.cc.netPendingAction === "up")
-                                            readonly property bool pendingDisconnect: pageNetwork.cc.netActionBusy && pageNetwork.cc.netPendingSsid === modelData.ssid && pageNetwork.cc.netPendingAction === "disconnect"
-                                            color: Theme.tileFill(connected, netItemMouse.containsMouse)
-                                            readonly property color ink: Theme.tileInk(connected, netItemMouse.containsMouse, false, color)
-                                            readonly property color detailInk: Theme.tileInk(connected, netItemMouse.containsMouse, true, color)
-                                            border.color: focusedRow ? Theme.controlFocusInk(color, ink) : connected ? Theme.accent : Theme.chipFillHover
-                                            border.width: focusedRow ? Theme.focusWidth : (Theme.materialActive ? 0 : 1)
-                                            Accessible.role: Accessible.Button
-                                            Accessible.name: modelData.ssid
-                                            Accessible.description: networkStatus.text
-                                            Accessible.onPressAction: networkTile.activate()
-                                            Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
+        Rectangle {
+            id: hero
+            objectName: "network-current"
+            width: parent.width
+            height: heroContent.implicitHeight + 28
+            radius: Theme.tileRadius
+            color: Theme.tileFill(false, false)
+            border.color: Theme.chipFillHover
+            readonly property color ink: Theme.tileInk(false, false, false, color)
+            readonly property color detailInk: Theme.tileInk(false, false, true, color)
 
-                                            RowLayout {
-                                                anchors.fill: parent
-                                                anchors.margins: 10
-                                                spacing: 10
-                                                Text {
-                                                    text: (networkTile.pendingConnect || networkTile.pendingDisconnect) ? "󰑓" : pageNetwork.cc.netSignalIcon(networkTile.modelData.signal)
-                                                    color: networkTile.ink
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round(20 * FontConfig.scale)
-                                                }
-                                                ColumnLayout {
-                                                    Layout.fillWidth: true
-                                                    Layout.minimumWidth: 0
-                                                    spacing: 3
-                                                    Text {
-                                                        Layout.fillWidth: true; Layout.minimumWidth: 0
-                                                        text: networkTile.modelData.ssid
-                                                        textFormat: Text.PlainText
-                                                        color: networkTile.ink
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round(13 * FontConfig.scale)
-                                                        font.bold: true; elide: Text.ElideRight
-                                                    }
-                                                    Text {
-                                                        Layout.fillWidth: true; Layout.minimumWidth: 0
-                                                        text: networkTile.modelData.security && networkTile.modelData.security !== "--" ? networkTile.modelData.security : I18n.t("Открытая сеть", "Open network")
-                                                        textFormat: Text.PlainText
-                                                        color: networkTile.detailInk
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale); elide: Text.ElideRight
-                                                    }
-                                                }
-                                                Text {
-                                                    id: networkStatus
-                                                    Layout.maximumWidth: networkTile.width * 0.4
-                                                    text: networkTile.pendingConnect ? I18n.t("Подключение…", "Connecting…") : networkTile.pendingDisconnect ? I18n.t("Отключение…", "Disconnecting…") : networkTile.connected ? I18n.t("Подключено", "Connected") : ""
-                                                    visible: !!text
-                                                    color: networkTile.ink
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
-                                                    wrapMode: Text.Wrap
-                                                    horizontalAlignment: Text.AlignRight
-                                                }
-                                                Text {
-                                                    visible: !networkTile.pendingConnect && !networkTile.pendingDisconnect && networkTile.modelData.signal >= 0
-                                                    text: networkTile.modelData.signal + "%"
-                                                    color: networkTile.detailInk
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
-                                                }
-                                            }
-                                            MouseArea {
-                                                id: netItemMouse
-                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onClicked: networkTile.activate()
-                                            }
-                                        }
-                                    }
-                                    StatusMessage {
-                                        width: parent.width
-                                        visible: pageNetwork.cc.netWifiNetworks.length === 0
-                                        kind: pageNetwork.cc.netScanning ? "info" : "empty"
-                                        icon: pageNetwork.cc.netScanning ? "" : "󰖪"
-                                        title: pageNetwork.cc.netScanning ? I18n.t("Поиск сетей…", "Scanning for networks…") : I18n.t("Сети не найдены", "No networks found")
-                                        hint: pageNetwork.cc.netScanning ? "" : I18n.t("Проверьте Wi-Fi или повторите поиск.", "Check Wi-Fi or refresh to scan again.")
-                                    }
-                                }
+            ColumnLayout {
+                id: heroContent
+                width: parent.width - 28
+                anchors.centerIn: parent
+                spacing: 12
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.preferredWidth: Math.round(48 * FontConfig.scale)
+                        Layout.preferredHeight: Layout.preferredWidth
+                        radius: Math.min(width / 2, Theme.tileRadius)
+                        color: pageNetwork.connected ? Theme.tileSelectedFill : Theme.tileFill(false, false)
+                        Label {
+                            anchors.centerIn: parent
+                            text: pageNetwork.connectionIcon
+                            font.pixelSize: Math.round(25 * FontConfig.scale)
+                            color: pageNetwork.connected ? Theme.tileSelectedInk : hero.ink
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        spacing: 3
+                        Label {
+                            Layout.fillWidth: true
+                            text: I18n.t("Текущее подключение", "Current connection")
+                            color: hero.detailInk
+                            font.pixelSize: Math.round(11 * FontConfig.scale)
+                        }
+                        Label {
+                            objectName: "network-current-title"
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            text: pageNetwork.connectionName
+                            color: hero.ink
+                            font.weight: Font.DemiBold
+                            font.pixelSize: Math.round(19 * FontConfig.scale)
+                            maximumLineCount: 2; elide: Text.ElideRight
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        }
+                        Label {
+                            objectName: "network-current-state"
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            text: pageNetwork.connectionState
+                            color: hero.detailInk
+                            font.pixelSize: Math.round(11 * FontConfig.scale)
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    visible: pageNetwork.connected
+                    Layout.preferredHeight: 1
+                    color: hero.ink
+                    opacity: 0.12
+                }
+
+                GridLayout {
+                    id: details
+                    Layout.fillWidth: true
+                    visible: pageNetwork.connected
+                    columns: 2
+                    columnSpacing: 12
+                    rowSpacing: 9
+                    Repeater {
+                        model: pageNetwork.connected ? [
+                            ...(pageNetwork.wireless ? [
+                                { key:"signal", title:I18n.t("Сигнал", "Signal"), value:pageNetwork.signalText(pageNetwork.cc.netSignal) },
+                                { key:"security", title:I18n.t("Защита", "Security"), value:pageNetwork.securityText(pageNetwork.currentNetwork) }
+                            ] : []),
+                            { key:"interface", title:I18n.t("Интерфейс", "Interface"), value:pageNetwork.cc.netDevice || I18n.t("Не определён", "Unknown") },
+                            // The existing status probe reports the system's
+                            // first global IPv4 address, not a per-device IP.
+                            { key:"address", title:I18n.t("IPv4 системы", "System IPv4"), value:pageNetwork.cc.netIpAddr || I18n.t("Нет данных", "Unavailable") }
+                        ] : []
+                        delegate: ColumnLayout {
+                            required property var modelData
+                            objectName: "network-current-" + modelData.key
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            Layout.preferredWidth: 1
+                            spacing: 2
+                            Label {
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                text: parent.modelData.title
+                                color: hero.detailInk
+                                font.pixelSize: Math.round(10 * FontConfig.scale)
+                            }
+                            Label {
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                text: parent.modelData.value
+                                color: hero.ink
+                                font.weight: Font.DemiBold
+                                font.pixelSize: Math.round(12 * FontConfig.scale)
+                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                             }
                         }
+                    }
+                }
+
+                Label {
+                    objectName: "network-operation"
+                    Layout.fillWidth: true; Layout.minimumWidth: 0
+                    visible: pageNetwork.busy
+                    text: pageNetwork.cc?.netPendingText() ?? ""
+                    color: hero.ink
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Math.round(11 * FontConfig.scale)
+                }
+            }
+        }
+
+        GridLayout {
+            id: commands
+            width: parent.width
+            columns: forgetButton.visible && width >= Math.round(354 * FontConfig.scale) ? 3 : 2
+            columnSpacing: 6
+            rowSpacing: 6
+
+            Action {
+                id: refreshButton
+                objectName: "network-refresh"
+                Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
+                Layout.fillHeight: true
+                glyph: pageNetwork.scanning ? "󰑓" : "󰑐"
+                label: pageNetwork.scanning ? I18n.t("Поиск…", "Scanning…") : I18n.t("Обновить", "Refresh")
+                enabled: !pageNetwork.scanning && !pageNetwork.busy
+                onInvoked: pageNetwork.cc.refreshNetwork()
+            }
+            Action {
+                id: openButton
+                objectName: "network-open-menu"
+                Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
+                Layout.fillHeight: true
+                glyph: "󰒓"
+                label: I18n.t("Меню сети", "Network menu")
+                onInvoked: pageNetwork.cc.openAndClose(pageNetwork.cc.networkPopup)
+            }
+            Action {
+                id: forgetButton
+                objectName: "network-forget"
+                visible: pageNetwork.wireless && !!pageNetwork.cc.netSsid
+                enabled: !pageNetwork.busy
+                Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
+                Layout.fillHeight: true
+                Layout.columnSpan: commands.columns === 2 ? 2 : 1
+                danger: true
+                glyph: "󰆴"
+                label: I18n.t("Забыть сеть", "Forget network")
+                onInvoked: pageNetwork.cc.forgetCurrentNetwork()
+            }
+        }
+
+        Rectangle {
+            id: errorCard
+            width: parent.width
+            height: errorBody.implicitHeight + 20
+            visible: !!pageNetwork.cc?.netActionError
+            color: Theme.tileFill(false, false)
+            radius: Theme.tileRadius
+            border.color: Theme.red
+            RowLayout {
+                id: errorBody
+                anchors.centerIn: parent
+                width: parent.width - 20
+                spacing: 8
+                Label {
+                    text: "󰅙"
+                    color: Theme.glassEnabled ? Theme.tileInk(false, false, false, errorCard.color)
+                        : Theme.readableInk(Theme.red, errorCard.color)
+                    font.pixelSize: Math.round(18 * FontConfig.scale)
+                }
+                Label {
+                    Layout.fillWidth: true; Layout.minimumWidth: 0
+                    text: pageNetwork.cc?.netActionError ?? ""
+                    color: Theme.tileInk(false, false, false, errorCard.color)
+                    font.pixelSize: Math.round(11 * FontConfig.scale)
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                }
+                Action {
+                    id: dismissError
+                    objectName: "network-dismiss-error"
+                    glyph: "󰅖"
+                    label: I18n.t("Закрыть", "Dismiss")
+                    Layout.maximumWidth: Math.max(60, parent.width * 0.34)
+                    onInvoked: pageNetwork.cc.netActionError = ""
+                }
+            }
+        }
+
+        RowLayout {
+            width: parent.width
+            spacing: 8
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.minimumWidth: 0
+                spacing: 2
+                Label {
+                    Layout.fillWidth: true; Layout.minimumWidth: 0
+                    text: I18n.t("Wi-Fi сети", "Wi-Fi networks")
+                    color: pageNetwork.cc?.labelInk ?? Theme.fg
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Math.round(14 * FontConfig.scale)
+                }
+                Label {
+                    Layout.fillWidth: true; Layout.minimumWidth: 0
+                    text: !pageNetwork.cc?.netWifiEnabled ? I18n.t("Wi-Fi выключен", "Wi-Fi is off")
+                        : pageNetwork.scanning ? I18n.t("Поиск сетей…", "Scanning for networks…")
+                        : I18n.t("Найдено: ", "Found: ") + pageNetwork.networks.length
+                    color: pageNetwork.cc?.detailInk ?? Theme.fgMuted
+                    font.pixelSize: Math.round(10 * FontConfig.scale)
+                }
+            }
+            Action {
+                id: hiddenButton
+                objectName: "network-hidden"
+                Layout.maximumWidth: parent.width * 0.52
+                glyph: "󰐕"
+                label: I18n.t("Скрытая сеть", "Hidden network")
+                enabled: !!pageNetwork.cc?.netWifiEnabled && !pageNetwork.busy
+                onInvoked: pageNetwork.cc.openWifiDialog("hidden", "")
+            }
+        }
+
+        Column {
+            width: parent.width
+            spacing: 6
+            Repeater {
+                id: wifiRows
+                model: pageNetwork.cc?.netWifiEnabled || pageNetwork.wireless ? pageNetwork.networks : []
+                delegate: Rectangle {
+                    id: networkRow
+                    required property var modelData
+                    required property int index
+                    objectName: "cc-wifi-network-" + index
+                    width: parent.width
+                    height: Math.max(58, rowContent.implicitHeight + 20)
+                    radius: Theme.tileRadius
+                    enabled: !!pageNetwork.cc?.netWifiEnabled && !pageNetwork.busy
+                    readonly property bool connected: modelData.inUse
+                    readonly property bool pending: pageNetwork.busy && [modelData.ssid, modelData.savedName].includes(pageNetwork.cc.netPendingSsid)
+                    readonly property bool open: pageNetwork.cc.isOpenWifi(modelData)
+                    readonly property color ink: Theme.tileInk(false, rowMouse.containsMouse && enabled, false, color)
+                    readonly property color detailInk: Theme.tileInk(false, rowMouse.containsMouse && enabled, true, color)
+                    readonly property string actionText: pending ? pageNetwork.cc.netPendingText()
+                        : connected ? I18n.t("Отключить", "Disconnect") : I18n.t("Подключить", "Connect")
+                    color: Theme.tileFill(false, rowMouse.containsMouse && enabled)
+                    border.color: pageNetwork.focused(networkRow) ? Theme.controlFocusInk(color, ink)
+                        : connected ? Theme.accent : Theme.chipFillHover
+                    border.width: pageNetwork.focused(networkRow) ? Theme.focusWidth : connected || !Theme.materialActive ? 1 : 0
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.ssid
+                    Accessible.description: actionText
+                    Accessible.onPressAction: activate()
+                    function activate() { if (enabled) pageNetwork.cc.activateNetwork(modelData) }
+
+                    RowLayout {
+                        id: rowContent
+                        anchors.left: parent.left; anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 10; anchors.rightMargin: 10
+                        spacing: 10
+
+                        Rectangle {
+                            Layout.preferredWidth: Math.round(34 * FontConfig.scale)
+                            Layout.preferredHeight: Layout.preferredWidth
+                            radius: Math.min(Theme.tileRadius, width / 2)
+                            color: networkRow.connected ? Theme.tileSelectedFill : Theme.tileFill(false, false)
+                            Label {
+                                anchors.centerIn: parent
+                                text: networkRow.pending ? "󰑓" : pageNetwork.cc.netSignalIcon(networkRow.modelData.signal)
+                                color: networkRow.connected ? Theme.tileSelectedInk : Theme.tileInk(false, false, false, parent.color)
+                                font.pixelSize: Math.round(18 * FontConfig.scale)
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true; Layout.minimumWidth: 0
+                            spacing: 3
+                            Label {
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                text: networkRow.modelData.ssid
+                                color: networkRow.ink
+                                font.weight: Font.DemiBold
+                                font.pixelSize: Math.round(13 * FontConfig.scale)
+                                maximumLineCount: 2; elide: Text.ElideRight
+                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            }
+                            Label {
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                text: (networkRow.open ? "󰿆 " : "󰌾 ") + pageNetwork.securityText(networkRow.modelData)
+                                      + (networkRow.connected ? I18n.t(" · Подключено", " · Connected")
+                                      : networkRow.modelData.saved ? I18n.t(" · Сохранена", " · Saved") : "")
+                                color: networkRow.detailInk
+                                font.pixelSize: Math.round(10 * FontConfig.scale)
+                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            }
+                        }
+                        ColumnLayout {
+                            id: rowActions
+                            // Reserve the action's natural width before distributing
+                            // spare space to arbitrary SSIDs; never split Connect.
+                            Layout.maximumWidth: Math.max(75, networkRow.width * 0.36)
+                            Layout.preferredWidth: Math.min(Layout.maximumWidth, Math.max(actionLabel.implicitWidth, signalLabel.implicitWidth))
+                            Layout.minimumWidth: Layout.preferredWidth
+                            spacing: 3
+                            Label {
+                                id: actionLabel
+                                Layout.fillWidth: true
+                                text: networkRow.actionText
+                                color: networkRow.ink
+                                font.weight: Font.DemiBold
+                                font.pixelSize: Math.round(11 * FontConfig.scale)
+                                horizontalAlignment: Text.AlignRight
+                            }
+                            Label {
+                                id: signalLabel
+                                Layout.fillWidth: true
+                                visible: !networkRow.pending && networkRow.modelData.signal >= 0
+                                text: networkRow.modelData.signal + "%"
+                                color: networkRow.detailInk
+                                font.pixelSize: Math.round(10 * FontConfig.scale)
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+                    }
+                    MouseArea {
+                        id: rowMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: networkRow.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: networkRow.activate()
+                    }
+                }
+            }
+            StatusMessage {
+                width: parent.width
+                visible: !wifiRows.count
+                kind: pageNetwork.scanning ? "info" : "empty"
+                icon: pageNetwork.scanning ? "" : "󰖪"
+                title: !pageNetwork.cc?.netWifiEnabled ? I18n.t("Wi-Fi выключен", "Wi-Fi is off")
+                    : pageNetwork.scanning ? I18n.t("Поиск сетей…", "Scanning for networks…")
+                    : I18n.t("Сети не найдены", "No networks found")
+                hint: !pageNetwork.cc?.netWifiEnabled ? I18n.t("Включите Wi-Fi в быстрых настройках.", "Enable Wi-Fi in quick settings.")
+                    : pageNetwork.scanning ? "" : I18n.t("Нажмите «Обновить», чтобы повторить поиск.", "Refresh to scan again.")
+            }
+        }
+    }
+}
