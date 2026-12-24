@@ -354,13 +354,14 @@ Flickable {
                                         maxColumns: 3
                                         tileHeight: 84
                                         model: [
-                                            { icon: "󰆓", label: I18n.t("Экспорт", "Export"), action: function() { pageGeneral.cc.exportSettings() } },
-                                            { icon: "󰉋", label: I18n.t("Импорт", "Import"), action: function() { pageGeneral.cc.openSettingsDialog("import") } },
-                                            { icon: "󰆴", label: I18n.t("Сброс", "Reset"), danger: true, action: function() { pageGeneral.cc.openSettingsDialog("reset") } }
+                                            { id: "export", icon: "󰆓", label: I18n.t("Экспорт", "Export"), action: function() { pageGeneral.cc.exportSettings() } },
+                                            { id: "import", icon: "󰉋", label: I18n.t("Импорт", "Import"), action: function() { pageGeneral.cc.openSettingsDialog("import") } },
+                                            { id: "reset", icon: "󰆴", label: I18n.t("Сброс", "Reset"), danger: true, action: function() { pageGeneral.cc.openSettingsDialog("reset") } }
                                         ]
                                         tileDelegate: Rectangle {
                                             required property var modelData
                                             id: settingsTile
+                                            objectName: "cc-general-settings-" + modelData.id
                                             required property int index
                                             function activate() { if (!pageGeneral.cc.settingsBusy) modelData.action() }
                                             Layout.preferredWidth: settingsGrid.tileWidth

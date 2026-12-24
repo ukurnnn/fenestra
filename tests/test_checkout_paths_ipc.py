@@ -28,10 +28,18 @@ class CheckoutPaths(unittest.TestCase):
     IpcHandler {
         target: "checkoutpathsqa"
         function exportFromGeneral(): bool {
-            const tile = controlCenter.activePage?.gridNavigation?.groups[3]?.itemAt(0)
-            if (!tile) return false
-            tile.activate()
-            return true
+            // Select the real keyboard-accessible Export tile by action ID,
+            // not by the visual ordering of General page sections.
+            const navigation = controlCenter.activePage?.gridNavigation
+            if (!navigation) return false
+            for (let i = 0; i < navigation.count; ++i) {
+                const tile = navigation.itemAt(i)
+                if (tile?.objectName === "cc-general-settings-export" && tile.enabled) {
+                    tile.activate()
+                    return true
+                }
+            }
+            return false
         }
         function status(): string {
             return JSON.stringify([controlCenter.settingsBusy, controlCenter.settingsStatus, controlCenter.lastBackupPath])
