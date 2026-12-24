@@ -48,9 +48,9 @@ Flickable {
                                                 font.pixelSize: Math.round((20) * FontConfig.scale)}
 
                                             Column {
-                                                width: parent.width - 130
+                                                width: Math.max(1, parent.width - (BrightnessService.available ? 130 : 50))
                                                 spacing: 2
-                                                Text { text: I18n.t("Яркость экрана", "Screen brightness"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
+                                                Text { width: parent.width; wrapMode: Text.Wrap; text: I18n.t("Яркость экрана", "Screen brightness"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                                 Text {
                                                     text: BrightnessService.statusMessage !== "" ? BrightnessService.statusMessage : (BrightnessService.available ? (I18n.t("Устройство: ", "Device: ") + (BrightnessService.device || "backlight")) : (BrightnessService.ready ? I18n.t("Устройство подсветки не найдено", "No backlight found") : I18n.t("Определение устройства...", "Detecting device…")))
                                                     color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); wrapMode: Text.WordWrap; width: parent.width
@@ -59,6 +59,7 @@ Flickable {
 
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
+                                                visible: BrightnessService.available
                                                 width: 70
                                                 horizontalAlignment: Text.AlignRight
                                                 text: BrightnessService.available ? BrightnessService.percent + "%" : "--"
@@ -115,7 +116,8 @@ Flickable {
 
                                         Item {
                                             width: parent.width
-                                            height: stepGrid.implicitHeight
+                                            height: visible ? stepGrid.implicitHeight : 0
+                                            visible: BrightnessService.available
 
                                             CCTileGrid {
                                                 id: stepGrid
@@ -144,15 +146,7 @@ Flickable {
                                             }
                                         }
 
-                                        Text {
-                                            width: parent.width
-                                            visible: !BrightnessService.available
-                                            text: BrightnessService.statusMessage !== "" ? BrightnessService.statusMessage : I18n.t("Управление яркостью недоступно: не найдено поддерживаемое устройство подсветки (backlight/brightnessctl/ddcutil).", "No supported brightness device found (backlight/brightnessctl/ddcutil).")
-                                            color: Theme.fgMuted
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round((11) * FontConfig.scale)
-                                            wrapMode: Text.WordWrap
-                                        }
+
                                     }
                                 }
                             }

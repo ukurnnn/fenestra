@@ -10,7 +10,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageGeneral
-        groups: [actionGrid, quickGrid, [deviceHeader], settingsGrid]
+        groups: [[deviceHeader], settingsGrid, quickGrid, actionGrid]
     }
                             anchors.fill: parent
                             clip: true
@@ -22,185 +22,6 @@ Flickable {
                                 id: genCol
                                 width: parent.width
                                 spacing: 10
-
-                                Text { text: I18n.t("Быстрые действия", "Quick actions"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
-
-                                Item {
-                                    width: parent.width
-                                    height: actionGrid.implicitHeight
-
-                                    CCTileGrid {
-                                        id: actionGrid
-                                        anchors.top: parent.top
-                                        width: parent.width
-                                        minTileWidth: 120
-                                        tileHeight: 84
-                                        model: [
-                                            { id: "layout" }
-                                        ]
-                                        tileDelegate: Rectangle {
-                                            id: actionTile
-                                            required property var modelData
-                                            required property int index
-                                            enabled: CompositorService.streamConnected
-                                            opacity: enabled ? 1 : 0.5
-                                            function activate() { if (enabled) CompositorService.nextLayout() }
-                                            Layout.preferredWidth: actionGrid.tileWidth
-                                            Layout.preferredHeight: actionGrid.tileHeight
-                                            width: actionGrid.tileWidth
-                                            height: actionGrid.tileHeight
-                                            radius: 16
-                                            property bool kbdFocused: pageGeneral.gridNavigation.isFocused(actionGrid, index)
-                                            property bool active: actionMouse.containsMouse || kbdFocused
-                                            readonly property color ink: Theme.tileInk(active, false, true, color)
-                                            readonly property color iconInk: active || Theme.glassEnabled ? ink
-                                                : Theme.readableInk(modelData.danger ? Theme.red : Theme.accent, color)
-                                            color: Theme.tileFill(active, false)
-                                            border.color: kbdFocused ? ink : Theme.chipFillHover
-                                            border.width: kbdFocused ? 2 : 1
-                                            Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
-
-                                            Column {
-                                                visible: actionGrid.tileWidth < 150
-                                                anchors.centerIn: parent
-                                                width: parent.width - 12
-                                                spacing: 6
-                                                Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: "󰌌"
-                                                    color: actionTile.iconInk
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
-                                                Text {
-                                                    width: parent.width
-                                                    text: I18n.t("Раскладка: ", "Layout: ") + CompositorService.layoutLabel
-                                                    color: actionTile.ink
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                    elide: Text.ElideRight
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                }
-                                            }
-
-                                            Row {
-                                                visible: actionGrid.tileWidth >= 150
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 14
-                                                anchors.rightMargin: 14
-                                                spacing: 10
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: 26
-                                                    text: "󰌌"
-                                                    color: actionTile.iconInk
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 36
-                                                    text: I18n.t("Раскладка: ", "Layout: ") + CompositorService.layoutLabel
-                                                    color: actionTile.ink
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-                                            MouseArea {
-                                                id: actionMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: actionTile.activate()
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Item {
-                                    width: parent.width
-                                    height: quickGrid.implicitHeight
-
-                                    CCTileGrid {
-                                        id: quickGrid
-                                        anchors.top: parent.top
-                                        width: parent.width
-                                        minTileWidth: 96
-                                        tileHeight: 84
-                                        model: [
-                                            { icon: "󰀻", label: I18n.t("Приложения", "Applications"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.appLauncher) } },
-                                            { icon: "󰅇", label: I18n.t("Буфер", "Clipboard"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.clipboardMenu) } },
-                                            { icon: "󰃭", label: I18n.t("Календарь", "Calendar"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.calendarPopup) } },
-                                            { icon: "󰏘", label: I18n.t("Тема", "Theme"), action: function() { pageGeneral.cc.currentPage = "colors" } },
-                                            { icon: "󰎆", label: I18n.t("Плеер", "Player"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.playerPopup) } },
-                                            { icon: "󰐥", label: I18n.t("Питание", "Power"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.powerMenu) } }
-                                        ]
-                                        tileDelegate: Rectangle {
-                                            required property var modelData
-                                            id: quickTile
-                                            required property int index
-                                            function activate() { modelData.action() }
-                                            Layout.preferredWidth: quickGrid.tileWidth
-                                            Layout.preferredHeight: quickGrid.tileHeight
-                                            width: quickGrid.tileWidth
-                                            height: quickGrid.tileHeight
-                                            radius: 14
-                                            property bool kbdFocused: pageGeneral.gridNavigation.isFocused(quickGrid, index)
-                                            property bool active: gMouse.containsMouse || kbdFocused
-                                            readonly property color ink: Theme.tileInk(active, false, true, color)
-                                            readonly property color iconInk: active || Theme.glassEnabled ? ink
-                                                : Theme.readableInk(modelData.danger ? Theme.red : Theme.accent, color)
-                                            color: Theme.tileFill(active, false)
-                                            border.color: kbdFocused ? ink : Theme.chipFillHover
-                                            border.width: kbdFocused ? 2 : 1
-                                            Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
-
-                                            Column {
-                                                visible: quickGrid.tileWidth < 150
-                                                anchors.centerIn: parent
-                                                width: parent.width - 12
-                                                spacing: 6
-                                                Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: quickTile.modelData.icon
-                                                    color: quickTile.iconInk
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
-                                                Text {
-                                                    width: parent.width
-                                                    text: quickTile.modelData.label
-                                                    color: quickTile.ink
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                    elide: Text.ElideRight
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                }
-                                            }
-
-                                            Row {
-                                                visible: quickGrid.tileWidth >= 150
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 14
-                                                anchors.rightMargin: 14
-                                                spacing: 10
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: 26
-                                                    text: quickTile.modelData.icon
-                                                    color: quickTile.iconInk
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 36
-                                                    text: quickTile.modelData.label
-                                                    color: quickTile.ink
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-                                            MouseArea {
-                                                id: gMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: quickTile.activate()
-                                            }
-                                        }
-                                    }
-                                }
 
                                 Text { text: I18n.t("Скриншоты и запись", "Screenshots and recording"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
@@ -223,19 +44,20 @@ Flickable {
                                             spacing: 8
 
                                             Text {
-                                                width: 120
+                                                width: Math.min(parent.width * 0.4, Math.round(134 * FontConfig.scale))
                                                 anchors.verticalCenter: parent.verticalCenter
+                                                id: shotLabel
                                                 text: I18n.t("Папка скриншотов", "Screenshot folder")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                elide: Text.ElideRight
+                                                wrapMode: Text.Wrap
                                             }
 
                                             TextField {
                                                 id: shotDirField
-                                                width: parent.width - 128
-                                                height: 30
+                                                width: parent.width - shotLabel.width - parent.spacing
+                                                height: Math.max(34, implicitHeight, shotLabel.implicitHeight)
                                                 text: ScreenshotService.directory
                                                 placeholderText: "~/Pictures/Screenshots"
                                                 placeholderTextColor: Theme.fgMuted
@@ -261,19 +83,20 @@ Flickable {
                                             spacing: 8
 
                                             Text {
-                                                width: 120
+                                                width: Math.min(parent.width * 0.4, Math.round(134 * FontConfig.scale))
                                                 anchors.verticalCenter: parent.verticalCenter
+                                                id: recordLabel
                                                 text: I18n.t("Папка записей", "Recording folder")
                                                 color: Theme.fgMuted
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                elide: Text.ElideRight
+                                                wrapMode: Text.Wrap
                                             }
 
                                             TextField {
                                                 id: recordDirField
-                                                width: parent.width - 128
-                                                height: 30
+                                                width: parent.width - recordLabel.width - parent.spacing
+                                                height: Math.max(34, implicitHeight, recordLabel.implicitHeight)
                                                 text: ScreenshotService.recordingDirectory
                                                 placeholderText: "~/Videos/Screenrecords"
                                                 placeholderTextColor: Theme.fgMuted
@@ -624,6 +447,66 @@ Flickable {
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    text: I18n.t("Ярлыки оболочки", "Shell shortcuts")
+                                    color: Theme.fg
+                                    font.family: FontConfig.family
+                                    font.pixelSize: Math.round(13 * FontConfig.scale)
+                                    font.bold: true
+                                }
+
+                                CCTileGrid {
+                                    id: quickGrid
+                                    width: parent.width
+                                    minTileWidth: Math.round(122 * FontConfig.scale)
+                                    maxColumns: 3
+                                    tileHeight: Math.max(54, Math.round(49 * FontConfig.scale))
+                                    spacing: 6
+                                        model: [
+                                            { icon: "󰀻", label: I18n.t("Приложения", "Applications"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.appLauncher) } },
+                                            { icon: "󰅇", label: I18n.t("Буфер", "Clipboard"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.clipboardMenu) } },
+                                            { icon: "󰃭", label: I18n.t("Календарь", "Calendar"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.calendarPopup) } },
+                                            { icon: "󰏘", label: I18n.t("Тема", "Theme"), action: function() { pageGeneral.cc.currentPage = "colors" } },
+                                            { icon: "󰎆", label: I18n.t("Плеер", "Player"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.playerPopup) } },
+                                            { icon: "󰐥", label: I18n.t("Питание", "Power"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.powerMenu) } }
+                                        ]
+                                    tileDelegate: CCTile {
+                                        id: quickTile
+                                        required property var modelData
+                                        required property int index
+                                        objectName: "cc-general-shortcut-" + index
+                                        Layout.preferredWidth: quickGrid.tileWidth
+                                        Layout.preferredHeight: quickGrid.tileHeight
+                                        icon: modelData.icon
+                                        text: modelData.label
+                                        iconPixelSize: 14
+                                        keyboardFocused: pageGeneral.gridNavigation.isFocused(quickGrid, index)
+                                        onClicked: modelData.action()
+                                    }
+                                }
+
+                                CCTileGrid {
+                                    id: actionGrid
+                                    width: parent.width
+                                    minTileWidth: 120
+                                    tileHeight: Math.max(42, Math.round(40 * FontConfig.scale))
+                                    model: [{ id: "layout" }]
+                                    tileDelegate: CCTile {
+                                        required property var modelData
+                                        required property int index
+                                        objectName: "cc-general-layout"
+                                        Layout.preferredWidth: actionGrid.tileWidth
+                                        Layout.preferredHeight: actionGrid.tileHeight
+                                        text: CompositorService.streamConnected
+                                            ? I18n.t("Сменить раскладку · ", "Switch layout · ") + CompositorService.layoutLabel
+                                            : I18n.t("Раскладка недоступна", "Keyboard layout unavailable")
+                                        enabled: CompositorService.streamConnected
+                                        keyboardFocused: pageGeneral.gridNavigation.isFocused(actionGrid, index)
+                                        onClicked: CompositorService.nextLayout()
+                                    }
                                 }
                             }
                         }
