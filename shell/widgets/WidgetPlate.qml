@@ -36,16 +36,16 @@ Rectangle {
     // Keep an accent recognizable instead of instantly replacing both CPU
     // and memory with the same monochrome ink on a demanding backdrop.
     function readableAccent(preferred) {
-        const fallback = Theme.readableInk(preferred, inkReference)
         if (!Theme.glassEnabled && !Theme.materialActive) return preferred
         const base = Theme.luminance(inkReference)
+        const pole = base > 0.179 ? 0 : 1
         for (let amount = 0; amount < 1; amount += 0.05) {
-            const mixed = Qt.tint(preferred, Theme.glassTint(fallback, amount))
+            const mixed = Qt.tint(preferred, Qt.rgba(pole, pole, pole, amount))
             const luma = Theme.luminance(mixed)
-            if ((Math.max(luma,base)+0.05)/(Math.min(luma,base)+0.05) >= 4.55)
+            if ((Math.max(luma,base)+0.05)/(Math.min(luma,base)+0.05) >= 4.65)
                 return mixed
         }
-        return fallback
+        return Qt.rgba(pole,pole,pole,1)
     }
 
     color: furnished && !Theme.glassEnabled ? solidTone : "transparent"
