@@ -141,7 +141,9 @@ Item {
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
-                    Layout.preferredWidth: styleGrid.tileWidth
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.floor(styleGrid.tileWidth)
                     Layout.preferredHeight: styleGrid.tileHeight
                     enabled: studio.cc.studioEditable
                     keyboardFocused: studio.gridNavigation.isFocused(styleGrid, index)
@@ -167,7 +169,9 @@ Item {
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
-                    Layout.preferredWidth: paletteGrid.tileWidth
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.floor(paletteGrid.tileWidth)
                     Layout.preferredHeight: paletteGrid.tileHeight
                     enabled: studio.cc.studioEditable
                     keyboardFocused: studio.gridNavigation.isFocused(paletteGrid, index)
@@ -216,7 +220,9 @@ Item {
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
-                    Layout.preferredWidth: fontGrid.tileWidth
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.floor(fontGrid.tileWidth)
                     Layout.preferredHeight: fontGrid.tileHeight
                     enabled: studio.cc.studioEditable
                     keyboardFocused: studio.gridNavigation.isFocused(fontGrid, index)
@@ -241,7 +247,9 @@ Item {
                 tileDelegate: CCTile {
                     required property real modelData
                     required property int index
-                    Layout.preferredWidth: scaleGrid.tileWidth
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.floor(scaleGrid.tileWidth)
                     Layout.preferredHeight: scaleGrid.tileHeight
                     enabled: studio.cc.studioEditable
                     keyboardFocused: studio.gridNavigation.isFocused(scaleGrid, index)
