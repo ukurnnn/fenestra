@@ -10,8 +10,8 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageWidgets
-        groups: [visibilityGrid, clockStyleGrid, clockSize.actions, clockPosGrid,
-                 statsModeGrid, statsSize.actions, orientationGrid, statsPosGrid, editGrid, gridSwitches, spacingGrid]
+        groups: [visibilityGrid, clockStyleGrid, clockSize.actions,
+                 statsModeGrid, statsSize.actions, orientationGrid, editGrid, gridSwitches, spacingGrid]
     }
 
     anchors.fill: parent
@@ -243,46 +243,6 @@ Flickable {
         }
 
         SizeRow { id: clockSize; which: "clock"; label: I18n.t("Размер", "Size") }
-        Text {
-            text: I18n.t("Угол часов", "Clock corner")
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((13) * FontConfig.scale)
-            font.bold: true
-        }
-
-        Item {
-            width: parent.width
-            height: clockPosGrid.implicitHeight
-
-            CCTileGrid {
-                id: clockPosGrid
-                anchors.top: parent.top
-                width: parent.width
-                minTileWidth: Math.ceil(96 * Math.max(1, FontConfig.scale))
-                tileHeight: Math.max(68, Math.round(54 * FontConfig.scale))
-                model: WidgetConfig.positions
-                tileDelegate: CCCornerTile {
-                    required property var modelData
-                    required property int index
-                    Layout.preferredWidth: clockPosGrid.tileWidth
-                    Layout.preferredHeight: Math.max(clockPosGrid.tileHeight, implicitHeight)
-                    corner: modelData
-                    keyboardFocused: pageWidgets.isFocused(clockPosGrid, index)
-                    active: WidgetConfig.clockPosition === modelData
-                    onClicked: WidgetConfig.setClockPosition(modelData)
-                }
-            }
-        }
-
-        Text {
-            width: parent.width
-            text: I18n.t("Своё положение", "Custom position")
-            visible: WidgetConfig.clockPosition === "custom"
-            color: Theme.fgMuted
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((10) * FontConfig.scale)}
-
         Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
         Text {
             text: I18n.t("Статистика", "Statistics")
@@ -363,46 +323,6 @@ Flickable {
                 }
             }
         }
-
-        Text {
-            text: I18n.t("Угол статистики", "Stats corner")
-            color: Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((13) * FontConfig.scale)
-            font.bold: true
-        }
-
-        Item {
-            width: parent.width
-            height: statsPosGrid.implicitHeight
-
-            CCTileGrid {
-                id: statsPosGrid
-                anchors.top: parent.top
-                width: parent.width
-                minTileWidth: Math.ceil(96 * Math.max(1, FontConfig.scale))
-                tileHeight: Math.max(68, Math.round(54 * FontConfig.scale))
-                model: WidgetConfig.positions
-                tileDelegate: CCCornerTile {
-                    required property var modelData
-                    required property int index
-                    Layout.preferredWidth: statsPosGrid.tileWidth
-                    Layout.preferredHeight: Math.max(statsPosGrid.tileHeight, implicitHeight)
-                    corner: modelData
-                    keyboardFocused: pageWidgets.isFocused(statsPosGrid, index)
-                    active: WidgetConfig.statsPosition === modelData
-                    onClicked: WidgetConfig.setStatsPosition(modelData)
-                }
-            }
-        }
-
-        Text {
-            width: parent.width
-            text: I18n.t("Своё положение", "Custom position")
-            visible: WidgetConfig.statsPosition === "custom"
-            color: Theme.fgMuted
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((10) * FontConfig.scale)}
 
         Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
         SectionTitle { text: I18n.t("Расстановка виджетов", "Arrange widgets") }

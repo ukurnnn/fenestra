@@ -204,8 +204,11 @@ class OverlayIpcTests(unittest.TestCase):
                             return json.loads(config_paths["ui-style.json"].read_text())["uiStyle"]
 
                         def stage_material_and_palette():
-                            keys("-s", "250", "-k", "Right", "-k", "Right", "-k", "Right",
-                                 "-k", "Return", "-k", "Down", "-k", "Return", "-s", "100")
+                            # Enter the intentionally collapsed editor via the shelf's
+                            # Compose action, then stage style and palette with real keys.
+                            keys("-s", "250", "-k", "Right", "-k", "Return", "-k", "Down",
+                                 "-k", "Right", "-k", "Right", "-k", "Return", "-k", "Down",
+                                 "-k", "Return", "-s", "100")
                             wait_until(lambda: call("style", "effective") == "material")
                             self.assertEqual(call("style", "current"), "glass")
                             self.assertEqual(config_bytes(), baseline)

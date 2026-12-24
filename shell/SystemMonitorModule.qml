@@ -4,38 +4,45 @@ import Quickshell
 Item {
     id: root
     implicitWidth: contentRow.implicitWidth
-    implicitHeight: 24
+    implicitHeight: contentRow.implicitHeight
 
     property var popup: null
+
+    Accessible.role: Accessible.Button
+    Accessible.name: I18n.t("Монитор системы", "System monitor")
+    Accessible.description: "CPU " + cpuChip.text + " · RAM " + ramChip.text
+    Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar()
 
     Row {
         id: contentRow
         anchors.centerIn: parent
-        spacing: 12
+        spacing: Math.round(4 * FontConfig.scale)
 
-        Text {
-            text: "󰍛  " + SystemStats.cpuUsage.toFixed(0) + "%"
-            color: SystemStats.cpuUsage > 80 ? Theme.barStatusInk(Theme.red)
-                 : SystemStats.cpuUsage > 50 ? Theme.barStatusInk(Theme.yellow)
-                 : Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((15) * FontConfig.scale)
-            Behavior on color { ColorAnimation { duration: Theme.motionLayout } }
+        BarStatusChip {
+            id: cpuChip
+            icon: "󰍛"
+            text: SystemStats.cpuUsage.toFixed(0) + "%"
+            reserveText: "100%"
+            tone: SystemStats.cpuUsage > 80 ? Theme.red
+                : SystemStats.cpuUsage > 50 ? Theme.yellow : Theme.accent
+            hovered: mouse.containsMouse || !!root.popup?.visible
+            pressed: mouse.pressed
         }
-
-        Text {
-            text: "󰘚  " + SystemStats.ramUsage.toFixed(0) + "%"
-            color: SystemStats.ramUsage > 80 ? Theme.barStatusInk(Theme.red)
-                 : SystemStats.ramUsage > 50 ? Theme.barStatusInk(Theme.yellow)
-                 : Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((15) * FontConfig.scale)
-            Behavior on color { ColorAnimation { duration: Theme.motionLayout } }
+        BarStatusChip {
+            id: ramChip
+            icon: "󰘚"
+            text: SystemStats.ramUsage.toFixed(0) + "%"
+            reserveText: "100%"
+            tone: SystemStats.ramUsage > 80 ? Theme.red
+                : SystemStats.ramUsage > 50 ? Theme.yellow : Theme.accent2
+            hovered: mouse.containsMouse || !!root.popup?.visible
+            pressed: mouse.pressed
         }
     }
 
     MouseArea {
-        anchors.fill: contentRow
+        id: mouse
+        anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: if (root.popup) root.popup.toggleFromBar()

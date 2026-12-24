@@ -119,9 +119,11 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-$HOME/.config
 
 Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "material"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
 
-### Theme Studio
+### My themes (formerly Theme Studio)
 
-Open **Settings → Theme → Theme Studio**, run `qs ipc call controlcenter open studio`, or type `: theme studio` in the launcher. Choose an interface style, a built-in palette, a font, or an interface scale up to 150%. Studio includes fixed palettes for Stone Trio, Kanagawa, Nord, Rosé Pine, Catppuccin Latte, and Solarized Light; these can differ from Matugen-generated variants in Colors. The shell's own panels and bar show the changes live; the existing wallpaper does not change.
+Open **Settings → Theme → My themes**, run `qs ipc call controlcenter open studio`, or type `: theme studio` in the launcher. The page shows your saved appearance themes with their style, palette, font and scale. Select a theme to preview it in the shell before applying. Use **Save / import** to save the current or previewed look under a new name, or preview a portable JSON theme. Existing `.fenestra-look.json` files remain compatible.
+
+For a new combination, expand **Compose a theme**. The editor includes fixed palettes for Stone Trio, Kanagawa, Nord, Rosé Pine, Catppuccin Latte, and Solarized Light; these can differ from Matugen-generated variants in Colors. Wallpaper-derived colors are kept on the current system when a recipe has no fixed palette. Appearance themes do not include layout, session or application configuration; use Profiles & sessions for those.
 
 **Apply** keeps the selected appearance. **Cancel**, **Esc**, switching to another Settings page, and closing the panel discard the unapplied preview. The **Colors** page still handles Matugen and wallpaper-derived colors, other presets, and import/export. Missing fonts use the normal Qt fallback. Animation settings remain outside the preview.
 

@@ -87,9 +87,16 @@ Item {
         readonly property bool title: module === "window" || module === "mpris" || module === "operation"
         // The same three meters participate in Compact on a horizontal bar.
         readonly property bool compactMeter: BarConfig.compact && ["network", "volume", "sysmon"].includes(module)
+        readonly property bool statusChip: ["volume", "sysmon", "network", "updates", "power"].includes(module)
+        readonly property color statusTone: module === "network" ? rail.networkSource.stateColor
+            : module === "volume" && !rail.audioSource.sinkAudio ? Theme.fgMuted
+            : module === "volume" && rail.audioSource.sinkAudio?.muted ? Theme.red
+            : module === "sysmon" && SystemStats.cpuUsage > 80 ? Theme.red
+            : module === "sysmon" && SystemStats.cpuUsage > 50 ? Theme.yellow
+            : module === "updates" && !UpdatesService.hasUpdates ? Theme.fgMuted : Theme.accent
         readonly property real innerWidth: Math.max(1, width - 2 * Math.round(4 * uiScale))
         readonly property bool stacked: !primaryLabel && detail !== "" && (title
-            || glyph.implicitWidth + row.spacing + measure.advanceWidth > innerWidth)
+            || (statusChip ? railBadge.implicitWidth : glyph.implicitWidth) + row.spacing + measure.advanceWidth > innerWidth)
         readonly property color ink: module === "recording" ? Theme.red
             : module === "network" ? rail.networkSource.stateColor : Theme.fg
         width: rail.cellWidth
@@ -135,11 +142,20 @@ Item {
                 Text {
                     id: glyph
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: !tile.primaryLabel
+                    visible: !tile.primaryLabel && !tile.statusChip
                     text: rail.iconFor(tile.module)
                     color: tile.ink
                     font.family: FontConfig.family
                     font.pixelSize: Math.round(15 * tile.uiScale)
+                }
+                BarStatusChip {
+                    id: railBadge
+                    visible: tile.statusChip
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon: rail.iconFor(tile.module)
+                    tone: tile.statusTone
+                    hovered: mouse.containsMouse
+                    pressed: mouse.pressed
                 }
                 Text {
                     id: shortValue

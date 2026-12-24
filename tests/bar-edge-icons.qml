@@ -36,7 +36,7 @@ ShellRoot {
             return null
         }
         onTriggered: {
-            const grid = page.gridNavigation.groups[1]
+            const grid = page.gridNavigation.groups.find(group => group?.objectName === "bar-position-grid")
             if (step % 2 === 0) {
                 Theme.sheenEnabled = false
                 Theme.uiStyle = styles[Math.floor(step / 4) % styles.length]

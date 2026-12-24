@@ -18,7 +18,7 @@ HOOK = """
             I18n.select(lang)
         }
         function inspect(): string {
-            const p = controlCenter.activePage, grid = p?.gridNavigation?.groups[0]
+            const p = controlCenter.activePage, grid = p?.gridNavigation?.groups.find(group => group?.objectName === "bar-style-grid")
             if (controlCenter.currentPage !== "bar" || !p?.visible || grid?.count !== 4) return "{}"
             const seen = []
             const walk = function(item, f) {

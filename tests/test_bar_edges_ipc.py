@@ -30,7 +30,7 @@ HOOK = """
                 && page.contentHeight > 0 && page.gridNavigation.count > 0
         }
         function clickEdgeTile(edge: string): bool {
-            const grid = controlCenter.activePage?.gridNavigation?.groups[1]
+            const grid = controlCenter.activePage?.gridNavigation?.groups.find(group => group?.objectName === "bar-position-grid")
             if (!grid) return false
             for (let i=0; i<grid.count; i++) {
                 const tile = grid.itemAt(i)

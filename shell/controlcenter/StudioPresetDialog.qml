@@ -9,7 +9,12 @@ import ".."
 Popup {
     id: dialog
     required property var cc
+    // With an inline shelf, list/load are page actions; save/import still
+    // require the explicit popup. The same validated backend serves both.
+    property bool inlineShelf: false
     property var names: []
+    property var entries: []
+    property bool refreshing: false
     property string folder: ""
     property string message: ""
     property bool error: false
@@ -45,8 +50,15 @@ Popup {
         return { kind: "fenestra.theme-studio", version: 1, style: Theme.renderStyle,
                  font: FontConfig.family, scale: FontConfig.scale, palette: id }
     }
+    function refresh() {
+        if (!cc.studioEditable) return
+        if (worker.running) { refreshing = true; return }
+        refreshing = false
+        run("list", [])
+    }
     function run(action, args) {
-        if (!visible || worker.running || !cc.studioEditable) return
+        if ((!visible && !(inlineShelf && (action === "list" || action === "load")))
+                || worker.running || !cc.studioEditable) return
         requestGeneration = generation
         operation = action
         message = ""
@@ -55,8 +67,9 @@ Popup {
         worker.running = true
     }
     function finish(code, raw) {
-        if (!visible || !cc.studioEditable) return
-        if (requestGeneration !== generation) { Qt.callLater(() => dialog.run("list", [])); return }
+        if ((!visible && !inlineShelf) || !cc.studioEditable) return
+        if (requestGeneration !== generation) { Qt.callLater(dialog.refresh); return }
+        if (refreshing) Qt.callLater(dialog.refresh)
         let result = null
         if (!code) {
             try { result = JSON.parse(raw) } catch (_) { code = 5 }
@@ -71,6 +84,7 @@ Popup {
             return
         }
         if (result.names) names = result.names
+        if (result.entries) entries = result.entries
         if (result.folder) folder = result.folder
         if (result.path) {
             message = I18n.t("Экспортирован файл: ", "Exported file: ") + result.path
@@ -90,18 +104,25 @@ Popup {
 
     onAboutToHide: generation++
     onOpened: {
-        folder = ""
+        if (!inlineShelf) {
+            folder = ""
+            names = []
+            entries = []
+        }
         message = ""
         error = false
-        names = []
         input.text = ""
         input.forceActiveFocus()
-        run("list", [])
+        refresh()
     }
     Connections {
         target: dialog.cc
-        function onVisibleChanged() { if (!dialog.cc.visible) dialog.close() }
-        function onCurrentPageChanged() { if (dialog.cc.currentPage !== "studio") dialog.close() }
+        function onVisibleChanged() {
+            if (!dialog.cc.visible) { dialog.generation++; dialog.close() }
+        }
+        function onCurrentPageChanged() {
+            if (dialog.cc.currentPage !== "studio") { dialog.generation++; dialog.close() }
+        }
     }
     Process {
         id: worker
@@ -117,7 +138,8 @@ Popup {
             spacing: 9
             Label {
                 Layout.fillWidth: true
-                text: I18n.t("Мои пресеты оформления", "My appearance presets")
+                text: inlineShelf ? I18n.t("Сохранить или импортировать тему", "Save or import a theme")
+                    : I18n.t("Мои пресеты оформления", "My appearance presets")
                 color: Theme.fg
                 font.bold: true
                 font.pixelSize: Math.round(16 * FontConfig.scale)
@@ -125,14 +147,14 @@ Popup {
             }
             Label {
                 Layout.fillWidth: true
-                text: I18n.t("Сохраните стиль, шрифт, масштаб и встроенную палитру. Цвета Matugen не копируются: при импорте останутся свои.", "Save style, font, scale and a built-in palette. Generated colors are not copied: the other desktop keeps its own.")
+                text: I18n.t("Сохраняются стиль, шрифт, масштаб и выбранная встроенная палитра. Цвета из обоев остаются текущими.", "Saves style, font, scale and a selected built-in palette. Wallpaper colors remain current.")
                 color: Theme.fgMuted
                 font.pixelSize: Math.round(12 * FontConfig.scale)
                 wrapMode: Text.Wrap
             }
             RowLayout {
                 Layout.fillWidth: true
-                visible: dialog.names.length > 0
+                visible: !dialog.inlineShelf && dialog.names.length > 0
                 ComboBox {
                     id: picker
                     Layout.fillWidth: true
