@@ -27,6 +27,7 @@ PopupPanel {
         width: Math.max(1, Math.min(root.width - 24, 448 * Theme.popupWidthScale))
         height: Math.max(1, Math.min(body.implicitHeight + 2 * Theme.popupInset, root.height - 24))
         opacity: root.revealProgress; scale: root.popupScale
+        transform: Translate { y: root.popupTravel * 0.5 }
         radius: Theme.popupRadius; readingSurface: true; highlight: true
         base: Theme.glassPanelStrong; edge: Theme.glassBorderStrong
         focus: true

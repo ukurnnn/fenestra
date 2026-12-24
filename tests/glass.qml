@@ -94,7 +94,7 @@ ShellRoot {
                 })
             } else if (step === 2) {
                 if (launcher.visible || center.currentPage !== "colors" || !center.activeLoader.item) return
-                if (center.sections.length !== 11 || center.sectionTabs.map(tab => tab.id).join(",") !== "colors,fonts,studio")
+                if (center.sections.length !== 11 || center.sectionTabs.map(tab => tab.id).join(",") !== "colors,fonts,appthemes,animations,studio")
                     return fail("studio navigation")
                 if (!center.expanded.colors || center.expanded.power) return
                 center.setExpanded("colors", false)
@@ -158,7 +158,17 @@ ShellRoot {
                 colors.gridNavigation.move("down")
                 if (center.contentFocusIndex !== 3) return fail("motion focus")
                 center.activateFocused()
+                if (center.currentPage !== "animations" || !center.activePage) return fail("motion settings link")
+                const motion = center.activePage.gridNavigation
+                center.navZone = "content"
+                center.contentFocusIndex = Array.from({length: motion.count}, (_, i) => i)
+                    .find(i => motion.itemAt(i)?.objectName === "motion-master")
+                if (center.contentFocusIndex < 0 || !motion.itemAt(center.contentFocusIndex)) return fail("motion master focus")
+                center.activateFocused()
                 if (Theme.motionEnabled || Theme.motionLayout || Theme.motionFeedback) return fail("motion toggle")
+                center.openPage("colors")
+                center.navZone = "content"
+                center.contentFocusIndex = 3
                 colors.gridNavigation.move("down")
                 colors.gridNavigation.move("right") // one toggle for both modes
                 const mode = colors.gridNavigation.itemAt(center.contentFocusIndex)

@@ -24,6 +24,7 @@ SHELL_HOOK = """
             FontConfig.setScale(scale)
         }
         function reveal(): void { dock.revealed = true; dock.cancelHide() }
+        function motion(on: bool): void { Theme.sheenEnabled = on }
         function state(): string { return JSON.stringify(dock.pinState()) }
         function roll(amount: int): void { dock.rollPins(amount) }
         function rollCue(amount: int): void { dock.rollCue(amount) }
@@ -125,9 +126,11 @@ class DockOverflowTests(unittest.TestCase):
         with self.fixture.shell_session():
             if not self.select("top")["pointer"]:
                 self.skipTest("QtTest required for synthetic pointer input")
+            self.call("appearance","material","1")
             for edge in bar.EDGES:
                 with self.subTest(edge=edge):
                     self.select(edge)
+                    self.call("motion","true")
                     # Feed ordinary vertical mouse-wheel notches into the visible surface,
                     # not a direct assignment to a Flickable or a synthetic click signal.
                     self.call("roll", "12000")

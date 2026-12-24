@@ -47,7 +47,7 @@ ShellRoot {
                           {id:6, title:"Project", app_id:"Editor", workspace_id:41, is_focused:true}]
             NiriService.setWindows(niri)
             NiriService.allWorkspaces = [{id:33, idx:3}, {id:41, idx:1, name:"work"}]
-            app.visible = true
+            app.opened = true
             app.allApps = [{id:"terminal", name:"Terminal", command:[]}, {id:"writer", name:"Editor", command:[]}]
             app.filterApps("editor")
             root.check(app.displayItems.length === 3 && app.displayItems[0].windowId === 6
@@ -58,7 +58,7 @@ ShellRoot {
             NiriService.setWindows([niri[0]])
             root.check(!app.windowResults("", 8).some(it => it.windowId === 6), "closed window disappears")
             app.launchItem(stale)
-            root.check(app.visible, "activating a closed window does not dismiss the launcher")
+            root.check(app.opened, "activating a closed window does not dismiss the launcher")
             app.filterApps("> pacman")
             root.check(!root.routed && app.displayItems[0].actionId === "updates", "typing runs nothing")
             app.launchItem(app.displayItems[0])
@@ -114,7 +114,7 @@ ShellRoot {
                 stop()
                 root.check(app.displayItems.length === 1 && app.displayItems[0].path === "/fixture/new result",
                            "a superseding file query is executed and its NUL-delimited result is preserved")
-                app.visible = false
+                app.opened = false
                 app.allApps = []
                 // Exercise the real 500 ms interval; skip only the first 38 attempts.
                 app.appLoadRetries = 38
@@ -145,7 +145,7 @@ ShellRoot {
         property int ticks: 0
         onTriggered: {
             ticks++
-            if (ticks === 12) app.visible = true
+            if (ticks === 12) app.opened = true
             const appeared = app.allApps.some(entry => entry.name === "Fenestra Late Fixture")
             if (!appeared && ticks < 50) return
             stop()

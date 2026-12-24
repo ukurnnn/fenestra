@@ -239,22 +239,46 @@ Item {
         const contrast = root.fg.hslLightness > 0.5 ? 1 - luma : luma
         return Math.min(1, root.glassOpacity * (1.18 - 0.24 * contrast + (root.glassBlur ? 0 : 0.12)))
     }
+    // Keep the legacy key as the stored master switch (including old
+    // profiles and presets). A reduced-motion scenario does not overwrite it.
     property bool sheenEnabled: true
-    // Retain the v6 preference key for existing profiles and theme exports.
-    readonly property bool motionEnabled: sheenEnabled && !AutomationService.reduceMotion
+    property string motionProfile: "standard"
+    property real motionSpeed: 1.0
+    readonly property var motionProfiles: ["calm", "standard", "expressive", "reduced"]
+    readonly property real minMotionSpeed: 0.5
+    readonly property real maxMotionSpeed: 2.0
+    readonly property bool motionReduced: motionProfile === "reduced" || AutomationService.reduceMotion
+    readonly property bool motionEnabled: sheenEnabled && !motionReduced
+    readonly property real effectiveMotionSpeed: normalizeMotionSpeed(motionSpeed)
+    // Only multiply visual travel/feedback amplitudes. Keep opacity and
+    // layout endpoints unchanged and use monotonic curves for color/opacity.
+    readonly property real motionIntensity: !motionEnabled ? 0
+        : motionProfile === "calm" ? 0.55 : motionProfile === "expressive" ? 1.30 : 1
+    readonly property real motionOvershoot: !motionEnabled ? 0
+        : motionProfile === "calm" ? 0.20 : motionProfile === "expressive" ? 1.10 : 0.70
+    readonly property real motionDurationFactor: motionProfile === "calm" ? 0.90
+        : motionProfile === "expressive" ? 1.12 : 1
+    function normalizeMotionSpeed(value) {
+        return typeof value === "number" && Number.isFinite(value)
+            ? Math.max(minMotionSpeed, Math.min(maxMotionSpeed, value)) : 1
+    }
+    function motionDuration(baseMs) {
+        if (!motionEnabled || typeof baseMs !== "number" || !Number.isFinite(baseMs) || baseMs <= 0) return 0
+        return Math.max(1, Math.min(1200, Math.round(baseMs * motionDurationFactor / effectiveMotionSpeed)))
+    }
     // Expressive spatial motion can overshoot. Keep opacity and color monotonic.
     readonly property bool materialMotion: materialActive && motionEnabled
-    readonly property int materialSpatial: materialMotion ? 300 : 0
-    readonly property int materialFast: materialMotion ? 220 : 0
-    readonly property int materialFade: materialMotion ? 75 : 0
+    readonly property int materialSpatial: materialMotion ? motionDuration(300) : 0
+    readonly property int materialFast: materialMotion ? motionDuration(220) : 0
+    readonly property int materialFade: materialMotion ? motionDuration(75) : 0
     readonly property int popupRadius: materialActive ? 24 : glassEnabled ? 18 : 8
     readonly property int popupInset: 16
     readonly property real popupWidthScale: Math.max(1, Math.min(1.35, 1 + (FontConfig.scale - 1) * 0.7))
-    readonly property int motionFeedback: motionEnabled ? 140 : 0
-    readonly property int motionExit: motionEnabled ? 120 : 0
-    readonly property int motionEnter: motionEnabled ? 200 : 0
-    readonly property int motionLayout: motionEnabled ? 260 : 0
-    readonly property int motionPalette: motionEnabled ? 250 : 0
+    readonly property int motionFeedback: motionDuration(140)
+    readonly property int motionExit: motionDuration(120)
+    readonly property int motionEnter: motionDuration(200)
+    readonly property int motionLayout: motionDuration(260)
+    readonly property int motionPalette: motionDuration(250)
     // Bound the lightest/darkest possible fill even on contrasting windows.
     // The stronger refraction profile keeps its original, more opaque tint.
     readonly property color tileGlassAccent: Qt.tint(accent, controlCenterRefraction ? "#90ffffff" : "#a8ffffff")
@@ -312,8 +336,8 @@ Item {
     readonly property real disabledOpacity: 0.58
     readonly property int controlInset: 12
     readonly property int focusWidth: 2
-    readonly property real tileHoverScale: motionEnabled && (glassEnabled || materialActive) ? 1.014 : 1
-    readonly property real tilePressScale: motionEnabled ? 0.966 : 1
+    readonly property real tileHoverScale: (glassEnabled || materialActive) ? 1 + 0.014 * motionIntensity : 1
+    readonly property real tilePressScale: 1 - 0.034 * motionIntensity
 
     property int uiRevision: 0
     property string glassPreset: "balanced"
@@ -323,7 +347,7 @@ Item {
 
     readonly property string uiStylePath: configDir + "/ui-style.json"
     readonly property string defaultUiStylePath: repoDir + "/ui-style.default.json"
-    readonly property int uiStyleVersion: 6
+    readonly property int uiStyleVersion: 7
 
     function clampValue(v, lo, hi) {
         return Math.max(lo, Math.min(hi, Number(v)))
@@ -393,6 +417,12 @@ Item {
             }
             root.sheenEnabled = obj.sheenEnabled !== false
             if (obj.sheenEnabled !== undefined && typeof obj.sheenEnabled !== "boolean") root._uiStyleSanitized = true
+            // v6 → v7 adds the profile and playback speed without changing
+            // the stored master switch. Missing fields are the old motion.
+            const validProfile = root.motionProfiles.includes(obj.motionProfile)
+            if (obj.motionProfile !== undefined && !validProfile) root._uiStyleSanitized = true
+            root.motionProfile = validProfile ? obj.motionProfile : "standard"
+            root.motionSpeed = readGlassNumber(obj, "motionSpeed", 1, root.minMotionSpeed, root.maxMotionSpeed)
 
             root.uiStyle = root.migrateUiStyle(obj)
 
@@ -462,6 +492,8 @@ Item {
             glassBlur: root.glassBlur,
             glassAdaptive: root.glassAdaptive,
             sheenEnabled: root.sheenEnabled,
+            motionProfile: root.motionProfile,
+            motionSpeed: root.normalizeMotionSpeed(root.motionSpeed),
             glassPreset: root.glassPreset
         }
     }
@@ -541,6 +573,26 @@ Item {
     function setGlassAdaptive(v) { root.glassAdaptive = v === true; saveUiStyle() }
     function setGlassBlur(v) { root.glassBlur = v === true; saveUiStyle() }
     function setSheenEnabled(v) { AutomationService.manual("motion"); root.sheenEnabled = v === true; saveUiStyle() }
+    function setMotionProfile(id) {
+        const profile = root.motionProfiles.includes(id) ? id : "standard"
+        if (root.motionProfile === profile) return
+        root.motionProfile = profile
+        // Selecting a playback preference is not an implicit override of
+        // an active reduced-motion scenario or the disabled master switch.
+        saveUiStyle()
+    }
+    function setMotionSpeed(value) {
+        const speed = normalizeMotionSpeed(value)
+        if (root.motionSpeed === speed) return
+        root.motionSpeed = speed
+        sliderSave.restart() // Reuse the existing, one-shot style debounce.
+    }
+    function resetMotion() {
+        root.sheenEnabled = true
+        root.motionProfile = "standard"
+        root.motionSpeed = 1
+        saveUiStyle()
+    }
 
     function applyGlassPreset(id) {
         var known = (id === "light" || id === "balanced" || id === "strong")

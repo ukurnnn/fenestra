@@ -37,3 +37,7 @@ CCScreenEdgeIcon 1.0 CCScreenEdgeIcon.qml
 CCLayoutMonitor 1.0 CCLayoutMonitor.qml
 
 CCQuickToggle 1.0 CCQuickToggle.qml
+
+CCAnimationsPage 1.0 CCAnimationsPage.qml
+CCMotionValue 1.0 CCMotionValue.qml
+CCMotionColor 1.0 CCMotionColor.qml

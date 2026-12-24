@@ -65,7 +65,7 @@ ShellRoot {
                 check(b.enabled && b.opacity === opacity && b.scale === scale, "immediate reversal starts in place")
             } else if (step === 2) {
                 if (b.opacity !== 1) return
-                check(!a.visible && b.scale === 1 && !tile.down && !wave.item.pressed, "settled after reversal")
+                check(!a.visible && b.scale === 1 && !tile.down && (!wave.item || !wave.item.pressed), "settled after reversal")
                 check(toggle.checked && row.selection === 1, "checked and selected")
                 host.currentPage = "a"
                 Theme.sheenEnabled = false

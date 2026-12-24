@@ -37,6 +37,7 @@ HOOK = '''
         target: "workspaceflowqa"
         function setup(edge: string, style: string): void {
             Theme.sheenEnabled = false
+            Theme.setUiStyle("material")
             BarConfig.setPosition(edge)
             BarConfig.setWorkspaceStyle(style)
             const out = mainPanel.screen?.name ?? ""

@@ -79,19 +79,9 @@ PanelWindow {
     implicitWidth: 0
     implicitHeight: 0
 
-    // Плавное появление/скрытие: окно держится открытым, пока играет fade.
     readonly property bool shown: WidgetConfig.clocksEnabled
-    Component.onCompleted: root.visible = root.shown
-    onShownChanged: {
-        hideDelayTimer.stop()
-        if (root.shown || !Theme.motionEnabled) root.visible = root.shown
-        else hideDelayTimer.start()
-    }
-    Timer {
-        id: hideDelayTimer
-        interval: Theme.motionEnter
-        onTriggered: if (!root.shown) root.visible = false
-    }
+    onShownChanged: if (!shown) { placement.cancelDrag(); placement.cancelResize() }
+    Parts.WidgetPresence { id: presence; host: root; shown: root.shown }
 
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -108,7 +98,7 @@ PanelWindow {
         // Moving the input region out from under a pressed pointer cancels
         // the implicit grab on Hyprland. The stable region exists only while
         // this window owns an actual gesture; release/cancel restores pass-through.
-        item: placement.dragging || placement.resizing ? root.contentItem
+        item: !root.shown ? null : placement.dragging || placement.resizing ? root.contentItem
             : root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
     }
 
@@ -136,9 +126,8 @@ PanelWindow {
 
     Parts.WidgetPlate {
         id: surface
-        opacity: root.shown ? 1 : 0
-
-        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
+        opacity: presence.progress
+        scale: root.minimal ? 1 : presence.spatialScale
 
         width: root.surfaceWidth
         height: root.surfaceHeight
@@ -187,8 +176,9 @@ PanelWindow {
             scale: root.effectiveScale
             transformOrigin: Item.TopLeft
 
-            Loader {
+            Parts.WidgetFaceLoader {
                 anchors.centerIn: parent
+                transitionEnabled: Theme.materialMotion && !WidgetConfig.editMode && root.shown && presence.progress === 1
                 active: !root.minimal && (root.shown || root.visible)
                 sourceComponent: WidgetConfig.clockStyle === "analog" ? analogClock : digitalClock
             }
@@ -196,8 +186,9 @@ PanelWindow {
 
         // Минимальные часы — без масштабируемой обёртки (иначе Region маски
         // не угнаться за трансформом): масштаб запечён в размеры шрифта.
-        Loader {
+        Parts.WidgetFaceLoader {
             id: minimalLoader
+            transitionEnabled: Theme.materialMotion && !WidgetConfig.editMode && root.shown && presence.progress === 1
             active: root.minimal && (root.shown || root.visible)
             visible: root.minimal
             anchors.fill: parent
@@ -209,7 +200,7 @@ PanelWindow {
             id: moveArea
             preventStealing: true
             anchors.fill: parent
-            enabled: WidgetConfig.editMode
+            enabled: WidgetConfig.editMode && root.shown
             z: 10
             cursorShape: Qt.SizeAllCursor
             onPressed: mouse => {
@@ -234,7 +225,7 @@ PanelWindow {
                 radius: 4
                 x: resizeHandle.modelData.indexOf("l") !== -1 ? 2 : parent.width - 16
                 y: resizeHandle.modelData.indexOf("t") !== -1 ? 2 : parent.height - 16
-                visible: WidgetConfig.editMode
+                visible: WidgetConfig.editMode && root.shown
                 color: handleMouse.containsMouse ? Theme.accent2 : Theme.accent
                 border.color: Theme.bg
                 border.width: 1

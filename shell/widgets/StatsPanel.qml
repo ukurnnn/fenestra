@@ -114,7 +114,9 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     implicitWidth: 0
     implicitHeight: 0
-    visible: WidgetConfig.statsEnabled
+    readonly property bool shown: WidgetConfig.statsEnabled
+    onShownChanged: if (!shown) { placement.cancelDrag(); placement.cancelResize() }
+    Parts.WidgetPresence { id: presence; host: root; shown: root.shown }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     // A manually placed plate can be entirely inside the bar/dock footprint.
@@ -129,7 +131,7 @@ PanelWindow {
         // Moving the input region out from under a pressed pointer cancels
         // the implicit grab on Hyprland. The stable region exists only while
         // this window owns an actual gesture; release/cancel restores pass-through.
-        item: placement.dragging || placement.resizing ? root.contentItem
+        item: !root.shown ? null : placement.dragging || placement.resizing ? root.contentItem
             : root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
     }
 
@@ -138,7 +140,7 @@ PanelWindow {
 
     BackgroundEffect.blurRegion: Region {
         radius: surface.radius
-        item: Theme.glassEnabled && Theme.glassBlur && root.showGlass ? surface : null
+        item: Theme.glassEnabled && Theme.glassBlur && root.showGlass && root.shown ? surface : null
     }
 
     // Keep guides on the desktop even when Hyprland lifts a captured plate.
@@ -156,6 +158,8 @@ PanelWindow {
 
     Parts.WidgetPlate {
         id: surface
+        opacity: presence.progress
+        scale: root.minimal ? 1 : presence.spatialScale
         width: root.surfaceWidth
         height: root.surfaceHeight
         x: root.resolveX()
@@ -163,11 +167,12 @@ PanelWindow {
         furnished: root.showGlass
         uiScale: root.effectiveScale
 
-        component MetricCell: Loader {
+        component MetricCell: Parts.WidgetFaceLoader {
             id: cell
             required property bool memory
             width: root.cardWidth; height: root.cardHeight
-            active: !root.minimal
+            active: !root.minimal && (root.shown || root.visible)
+            transitionEnabled: Theme.materialMotion && !WidgetConfig.editMode && root.shown && presence.progress === 1
             sourceComponent: root.graphMode ? graph : dial
             readonly property string name: memory ? root.ramName : root.cpuName
             readonly property string description: memory ? root.ramDetail : root.cpuDetail
@@ -209,9 +214,10 @@ PanelWindow {
                 color: Theme.glassTint(Theme.readableInk(Theme.fg, surface.inkReference), 0.14)
             }
         }
-        Loader {
+        Parts.WidgetFaceLoader {
             id: minimalLoader
-            active: root.minimal
+            transitionEnabled: Theme.materialMotion && !WidgetConfig.editMode && root.shown && presence.progress === 1
+            active: root.minimal && (root.shown || root.visible)
             anchors.fill: parent
             anchors.margins: root.pad * root.effectiveScale
             sourceComponent: MinimalStatsWidget {
@@ -228,7 +234,7 @@ PanelWindow {
             id: moveArea
             preventStealing: true
             anchors.fill: parent
-            enabled: WidgetConfig.editMode
+            enabled: WidgetConfig.editMode && root.shown
             z: 10
             cursorShape: Qt.SizeAllCursor
             onPressed: mouse => {
@@ -253,7 +259,7 @@ PanelWindow {
                 radius: 4
                 x: resizeHandle.modelData.indexOf("l") !== -1 ? 2 : parent.width - 16
                 y: resizeHandle.modelData.indexOf("t") !== -1 ? 2 : parent.height - 16
-                visible: WidgetConfig.editMode
+                visible: WidgetConfig.editMode && root.shown
                 color: handleMouse.containsMouse ? Theme.accent2 : Theme.accent
                 border.color: Theme.bg
                 border.width: 1

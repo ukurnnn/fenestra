@@ -16,10 +16,15 @@ Rectangle {
 
     implicitHeight: Math.max(44, labels.implicitHeight + 12)
     radius: Theme.materialActive ? Math.min(16, height / 3) : Theme.glassEnabled ? 10 : 7
-    color: Theme.tileFill(selected, hovered)
+    color: fillMotion.value
+    CCMotionColor {
+        id: fillMotion
+        targetValue: Theme.tileFill(result.selected, result.hovered)
+        animate: result.motion && !Theme.glassEnabled
+        duration: Theme.motionFeedback
+    }
     border.color: selected ? Theme.accent : Theme.glassEnabled ? Theme.glassBorder : Theme.surface1
     border.width: selected ? 2 : 1
-    Behavior on color { enabled: result.motion && !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
     Accessible.role: Accessible.ListItem
     Accessible.name: title
     Accessible.description: detail
@@ -28,10 +33,18 @@ Rectangle {
 
     // Show which result Enter will open even when the pointer rests on another
     // row. The line grows from its center without relaying out a long label.
-    property real selection: selected ? 1 : 0
-    Behavior on selection {
-        enabled: result.motion && (Theme.materialActive || Theme.glassEnabled)
-        NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
+    readonly property real selection: selectionMotion.value
+    CCMotionValue {
+        id: selectionMotion
+        targetValue: result.selected ? 1 : 0
+        animate: result.motion && (Theme.materialActive || Theme.glassEnabled)
+        duration: Theme.motionFeedback
+    }
+    CCMotionValue {
+        id: pressMotion
+        targetValue: mouse.containsPress ? 1 : 0
+        animate: result.motion
+        duration: mouse.containsPress ? Math.round(Theme.motionFeedback / 2) : Theme.motionFeedback
     }
     Rectangle {
         readonly property real progress: result.motion ? result.selection : (result.selected ? 1 : 0)
@@ -49,6 +62,7 @@ Rectangle {
 
     Column {
         id: labels
+        scale: result.motion ? 1 - (1 - Theme.tilePressScale) * pressMotion.value : 1
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

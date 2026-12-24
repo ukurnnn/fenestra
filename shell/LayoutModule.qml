@@ -40,7 +40,7 @@ Item {
         color: root.available ? (root.hovered ? Theme.accent2 : Theme.accent) : Theme.solidSurface
         border.width: 1
         border.color: root.available ? Theme.glassTint(Theme.accent, 0.65) : Theme.glassEdge
-        scale: root.pressed && root.available ? 0.94 : 1
+        scale: root.pressed && root.available && Theme.motionEnabled ? 1 - 0.06 * Theme.motionIntensity : 1
         Behavior on color { enabled: Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
         Behavior on scale { enabled: Theme.motionEnabled; NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic } }
         Text {

@@ -24,7 +24,7 @@ FILES = THEME_FILES + [
 ]
 # Schema versions written on import. Must match the defaults files and
 # Theme.qml (uiStyleVersion) / BarConfig.qml (configVersion); tests check the defaults.
-UI_STYLE_VERSION = 6
+UI_STYLE_VERSION = 7
 BAR_CONFIG_VERSION = 6
 # Backups written before the rename carry "zabava"; keep accepting them on import.
 APP_ID = "fenestra"
@@ -137,6 +137,14 @@ def sanitize(name, obj, defaults):
         for key in ("glassBlur", "glassAdaptive", "sheenEnabled"):
             if isinstance(obj.get(key), bool):
                 out[key] = obj[key]
+        if obj.get("motionProfile") in ("calm", "standard", "expressive", "reduced"):
+            out["motionProfile"] = obj["motionProfile"]
+        speed = obj.get("motionSpeed")
+        # Match the live QML loader: malformed/out-of-range saved speed is
+        # restored to the old default, not silently turned into an extreme.
+        if (not isinstance(speed, bool) and isinstance(speed, (int, float))
+                and 0.5 <= speed <= 2.0):
+            out["motionSpeed"] = float(speed)
     elif name == "font-config.json":
         out["configVersion"] = 1
         family = obj.get("family")

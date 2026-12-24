@@ -22,10 +22,15 @@ PanelWindow {
     }
 
     color: "transparent"
-    visible: false
+    // Logical visibility is the launcher IPC state. Keep the final native
+    // frames mapped while releasing input and keyboard focus immediately.
+    property bool opened: false
+    visible: opened || reveal.progress > 0
+    contentItem.enabled: opened
+    mask: Region { item: launcher.opened ? launcher.contentItem : null }
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: launcher.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: launcher.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     BackgroundEffect.blurRegion: Region {
         Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur ? launcherBox : null; radius: Theme.popupRadius }
@@ -39,7 +44,7 @@ PanelWindow {
     property string mode: "apps"
     property var usageTimestamps: ({})
     // Use the compositor service already shared with the Overview, never poll a second copy.
-    readonly property var sessionWindows: visible ? CompositorService.windows : []
+    readonly property var sessionWindows: opened ? CompositorService.windows : []
     readonly property var runningApps: Model.runningIds(sessionWindows)
     property var extensionService: null
     property int viewRevision: 0
@@ -53,12 +58,12 @@ PanelWindow {
         function onAllWorkspacesChanged() { launcher.queueRefresh() }
     }
     function queueRefresh() {
-        if (modelRefresh && visible && ["apps","search","windows","command","settings"].includes(mode))
+        if (modelRefresh && opened && ["apps","search","windows","command","settings"].includes(mode))
             modelRefresh.restart()
     }
     Timer { id: modelRefresh; interval: 0; onTriggered: launcher.refreshSelection() }
     function refreshSelection() {
-        if (!visible || !["apps","search","windows","command","settings"].includes(mode)) return
+        if (!opened || !["apps","search","windows","command","settings"].includes(mode)) return
         const index = resultsList.currentIndex
         const key = Model.key(displayItems[index])
         const hadActions = displayItems.some(row => row.type !== "info")
@@ -127,6 +132,74 @@ PanelWindow {
         target: DesktopEntries
         function onApplicationsChanged() { launcher.loadApps() }
     }
+    // Track edits to properties of existing entries as well as added/removed
+    // IDs. This uses the native watched model; no filesystem polling timer.
+    readonly property var catalogFingerprint: (DesktopEntries.applications.values || []).map(e =>
+        [e.id, e.name, e.noDisplay, e.execString, e.workingDirectory])
+    onCatalogFingerprintChanged: if (appsRetryTimer) loadApps()
+    property var catalogCandidates: []
+    property var confirmedDesktopIds: []
+    property var invalidDesktopIds: ({})
+    property int catalogRevision: 0
+
+    // One debounced, batched, read-only check after opening or desktop-entry
+    // changes. A generation prevents an older result reviving removed apps.
+    Timer {
+        id: catalogDelay
+        interval: 80
+        onTriggered: launcher.validateCatalog()
+    }
+    Timer {
+        id: catalogDeadline
+        interval: 1800
+        onTriggered: {
+            // Missing Python or an inaccessible data filesystem must never
+            // permanently hide a previously rejected shortcut.
+            if (catalogProc.revision === launcher.catalogRevision) {
+                launcher.invalidDesktopIds = ({})
+                launcher.publishApps()
+            }
+            if (catalogProc.running) catalogProc.running = false
+        }
+    }
+    Process {
+        id: catalogProc
+        property int revision: 0
+        property string request: ""
+        command: ["python3", "-I", "-B", launcher.repoDir + "/tools/launcher_catalog.py"]
+        stdinEnabled: true
+        stdout: StdioCollector { id: catalogReply }
+        onStarted: catalogProc.write(request + "\n")
+        onExited: (code, status) => {
+            catalogDeadline.stop()
+            if (revision !== launcher.catalogRevision) {
+                if (launcher.opened) catalogDelay.restart()
+                return
+            }
+            // Failure must not hide otherwise valid entries.
+            try {
+                if (code !== 0 || status !== 0) throw new Error("catalog unavailable")
+                const result = JSON.parse(catalogReply.text)
+                if (!Array.isArray(result.known) || !result.invalid || Array.isArray(result.invalid))
+                    throw new Error("invalid catalog result")
+                launcher.confirmedDesktopIds = result.known
+                launcher.invalidDesktopIds = result.invalid
+            } catch (_) {
+                launcher.invalidDesktopIds = ({})
+            }
+            launcher.publishApps()
+        }
+    }
+    function validateCatalog() {
+        if (!opened || !catalogCandidates.length || catalogProc.running) return
+        catalogProc.request = JSON.stringify({
+            entries: catalogCandidates.map(e => ({id: String(e.id || ""), command: Array.from(e.command || [])})),
+            known: confirmedDesktopIds
+        })
+        catalogProc.revision = catalogRevision
+        catalogDeadline.restart()
+        catalogProc.running = true
+    }
 
     property var exeCounts: ({})
 
@@ -167,7 +240,10 @@ PanelWindow {
         }
     }
 
-    function loadUsage() { usageFileView.reload() }
+    function loadUsage() {
+        if (opened) loadApps()
+        usageFileView.reload()
+    }
 
     function saveUsage() {
         try {
@@ -255,6 +331,9 @@ PanelWindow {
             // leaving the launcher permanently empty.
             if (launcher.appLoadRetries < 40 && appsRetryTimer)
                 appsRetryTimer.start()
+            catalogRevision++
+            catalogCandidates = []
+            publishApps()
             return
         }
         launcher.appLoadRetries = 0
@@ -274,6 +353,17 @@ PanelWindow {
             apps.push(entry)
         }
 
+        catalogRevision++
+        catalogCandidates = apps
+        publishApps()
+        if (opened && catalogDelay) catalogDelay.restart()
+    }
+
+    function publishApps() {
+        // Cached validation never prevents a newly valid app from returning:
+        // opening or entry changes re-check current candidates.
+        const apps = catalogCandidates.filter(entry =>
+            entry && !Object.prototype.hasOwnProperty.call(invalidDesktopIds, String(entry.id || "")))
         var counts = {}
         for (let k = 0; k < apps.length; k++) {
             let cmd0 = apps[k].command || []
@@ -682,7 +772,7 @@ PanelWindow {
         if (item.type === "app") {
             recordLaunch(item.app.id || "")
             try { item.app.execute() } catch (e) {}
-            launcher.visible = false
+            launcher.opened = false
             return
         }
         if (item.type === "extension") {
@@ -695,7 +785,7 @@ PanelWindow {
             case "windows": searchField.text = "#"; break
             case "clipboard": searchField.text = "@"; break
             case "calc": searchField.text = "="; break
-            case "dnd": NotificationService.toggleDnd(); launcher.visible = false; break
+            case "dnd": NotificationService.toggleDnd(); launcher.opened = false; break
             case "wallpaper": launcher.wallpaperRequested(); break
             case "updates": case "shellupdates": launcher.settingsRequested(item.actionId); break
             }
@@ -705,7 +795,7 @@ PanelWindow {
             if (item.value && item.value !== "" && item.value !== "__ERR__") {
                 Quickshell.execDetached(["wl-copy", "--", String(item.value)])
             }
-            launcher.visible = false
+            launcher.opened = false
             return
         }
         if (item.type === "window") {
@@ -722,18 +812,18 @@ PanelWindow {
         if (item.type === "clip") {
             const command = Clipboard.copy(item.clipId)
             if (command) Quickshell.execDetached(command)
-            launcher.visible = false
+            launcher.opened = false
             return
         }
         if (item.type === "web") {
             let url = "https://duckduckgo.com/?q=" + encodeURIComponent(item.query || "")
             Quickshell.execDetached(["xdg-open", url])
-            launcher.visible = false
+            launcher.opened = false
             return
         }
         if (item.type === "file") {
             Quickshell.execDetached(["xdg-open", item.path])
-            launcher.visible = false
+            launcher.opened = false
             return
         }
     }
@@ -742,8 +832,8 @@ PanelWindow {
         id: focusWindowProc
         property int viewRevision: 0
         onExited: (code, status) => {
-            if (launcher.viewRevision !== focusWindowProc.viewRevision || !launcher.visible) return
-            if (code === 0) launcher.visible = false
+            if (launcher.viewRevision !== focusWindowProc.viewRevision || !launcher.opened) return
+            if (code === 0) launcher.opened = false
             else launcher.queueRefresh()
         }
     }
@@ -753,7 +843,7 @@ PanelWindow {
         command: ["python3", launcher.repoDir + "/tools/clipboard.py"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!launcher.visible || launcher.mode !== "clipboard") return
+                if (!launcher.opened || launcher.mode !== "clipboard") return
                 const rows = Clipboard.parseRows(this.text)
                 launcher.clipboardFailed = rows === null
                 launcher.clipboardItems = rows || []
@@ -766,7 +856,7 @@ PanelWindow {
         id: fileDelay
         interval: 120
         onTriggered: {
-            if (!launcher.visible || launcher.mode !== "files" || fileProc.running) return
+            if (!launcher.opened || launcher.mode !== "files" || fileProc.running) return
             const query = launcher.searchText.substring(1).trim()
             if (!query) return
             fileProc.query = query
@@ -784,10 +874,10 @@ PanelWindow {
         property string query: ""
         property int viewRevision: -1
         function current(): bool {
-            return launcher.visible && launcher.mode === "files" && launcher.viewRevision === viewRevision
+            return launcher.opened && launcher.mode === "files" && launcher.viewRevision === viewRevision
                 && launcher.searchText.substring(1).trim() === query
         }
-        onExited: if (!current() && launcher.visible && launcher.mode === "files") fileDelay.restart()
+        onExited: if (!current() && launcher.opened && launcher.mode === "files") fileDelay.restart()
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!fileProc.current()) return
@@ -807,11 +897,12 @@ PanelWindow {
         }
     }
 
-    MouseArea { anchors.fill: parent; onClicked: launcher.visible = false }
+    MouseArea { anchors.fill: parent; onClicked: launcher.opened = false }
 
     PopupReveal {
         id: reveal
-        shown: launcher.visible
+        shown: launcher.opened
+        animateExit: true
         enterDuration: Theme.materialMotion ? Theme.materialSpatial : Theme.motionLayout
     }
 
@@ -826,7 +917,10 @@ PanelWindow {
         // Lay out the input and results at their final size before mapping.
         // Animate a short translation, not a repeatedly collapsing ListView.
         height: Math.max(1, Math.min(320 * Theme.popupWidthScale, parent.height - 20))
-        anchors.bottomMargin: 10 - (Theme.materialActive ? 32 : 20) * (1 - reveal.progress)
+        anchors.bottomMargin: 10
+        transform: Translate {
+            y: (1 - reveal.spatialProgress) * Theme.motionIntensity * (Theme.materialActive ? 32 : 20)
+        }
 
         GlassSurface {
             anchors.fill: parent
@@ -836,7 +930,7 @@ PanelWindow {
             highlight: true
             readingSurface: true
             opacity: reveal.progress
-            scale: 1 - (Theme.materialActive ? 0.08 : 0.015) * (1 - reveal.progress)
+            scale: 1 - (Theme.materialActive ? 0.08 : 0.015) * Theme.motionIntensity * (1 - reveal.spatialProgress)
             transformOrigin: Item.Bottom
             animateColor: true
 
@@ -885,7 +979,7 @@ PanelWindow {
 
                         onTextChanged: {
                             launcher.searchText = text
-                            launcher.filterApps(text)
+                            if (launcher.opened) launcher.filterApps(text)
                         }
 
                         Keys.onPressed: function(event) {
@@ -898,7 +992,7 @@ PanelWindow {
                                 if (!event.isAutoRepeat && item && item.type !== "info") launcher.launchItem(item)
                                 event.accepted = true
                             } else if (event.key === Qt.Key_Escape) {
-                                launcher.visible = false
+                                launcher.opened = false
                                 event.accepted = true
                             }
                         }
@@ -955,7 +1049,7 @@ PanelWindow {
                         height: Math.max(Math.round(40 * FontConfig.scale), resultRow.implicitHeight + 8)
                         radius: Theme.materialActive && resultItem.selected ? height / 2 : 8
                         Behavior on radius {
-                            enabled: Theme.materialMotion && launcher.visible
+                            enabled: Theme.materialMotion && launcher.opened
                             NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
                         }
                         color: resultItem.selected ? Theme.tileSelectedFill : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
@@ -1101,21 +1195,39 @@ PanelWindow {
         }
     }
 
-    onVisibleChanged: {
+    onOpenedChanged: {
         viewRevision += 1
-        if (visible) {
+        if (opened) {
             if (extensionService) extensionService.ensureLoaded()
             mode = "apps"
             searchField.text = ""
             launcher.filterApps("")
             resultsList.currentIndex = 0
             searchField.forceActiveFocus()
+            Qt.callLater(() => { if (launcher.opened) searchField.forceActiveFocus() })
             loadUsage()
         } else {
-            searchField.text = ""
+            // Invalidate all asynchronous results as soon as the user closes,
+            // not after the last painted frame. Never retain clipboard history
+            // merely to animate a closing search.
+            modelRefresh.stop()
+            catalogDelay.stop()
+            catalogRevision++
+            if (catalogProc.running) catalogProc.running = false
+            fileDelay.stop()
+            if (fileProc.running) fileProc.running = false
+            if (clipListProc.running) clipListProc.running = false
             clipboardItems = []
-            displayItems = []
-            mode = "apps"
+            if (mode === "clipboard") {
+                displayItems = []
+                searchField.text = ""
+            }
         }
+    }
+    onVisibleChanged: if (!visible && !opened) {
+        searchField.text = ""
+        clipboardItems = []
+        displayItems = []
+        mode = "apps"
     }
 }

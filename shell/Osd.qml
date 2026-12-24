@@ -66,7 +66,8 @@ PanelWindow {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 30 + 30 * reveal.progress
+        anchors.bottomMargin: 60
+        transform: Translate { y: (1 - reveal.spatialProgress) * 30 * Theme.motionIntensity }
         width: Math.min(Math.max(1, root.width - 16), 300 * Theme.popupWidthScale)
         height: Math.ceil(Math.max(iconTile.implicitHeight, feedbackContent.implicitHeight)) + 24
         radius: Math.min(height / 2, Theme.popupRadius)
@@ -76,7 +77,8 @@ PanelWindow {
         highlight: true
         animateColor: true
         opacity: reveal.progress
-        scale: 0.96 + 0.04 * reveal.progress
+        scale: 1 - (1 - reveal.spatialProgress) * 0.04 * Theme.motionIntensity
+        transformOrigin: Item.Bottom
         Accessible.role: Accessible.StaticText
         Accessible.name: root.label || root.title
 

@@ -75,6 +75,19 @@ PanelWindow {
                     readingSurface: true
                     implicitHeight: contentLayout.implicitHeight + 2 * contentLayout.inset
 
+                    // A newly received card fades and travels inward from the
+                    // notification edge. Dismissed/expired cards are removed
+                    // immediately: do not keep private notification data alive
+                    // in a second model just to animate an exit.
+                    property bool arrived: false
+                    PopupReveal { id: cardReveal; shown: notifCard.arrived }
+                    Component.onCompleted: Qt.callLater(() => { if (notifCard) notifCard.arrived = true })
+                    opacity: cardReveal.progress
+                    transform: Translate {
+                        x: (1 - cardReveal.spatialProgress) * Theme.motionIntensity * (Theme.materialActive ? 18 : 10)
+                    }
+
+
                     // A second popup or clock can sit directly below this transient layer.
                     // Subdue the content area, not the themed rim or highlight.
                     Rectangle {
