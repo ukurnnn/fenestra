@@ -14,7 +14,7 @@ Flickable {
     }
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageBar
-        groups: [styleGrid, positionGrid, workspaceGrid, outputChooser.targets, outputChooser.options]
+        groups: [styleGrid, [compactSwitch], positionGrid, workspaceGrid, outputChooser.targets, outputChooser.options]
             .concat(modulesBoard.navigationGroups, [actionsGrid])
     }
                             anchors.fill: parent
@@ -82,6 +82,20 @@ Flickable {
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)}
 
+                                // Put the frequently used display-mode switch next
+                                // to the bar style instead of below the entire editor.
+                                CCSwitch {
+                                    id: compactSwitch
+                                    objectName: "bar-compact-stats"
+                                    width: parent.width
+                                    text: I18n.t("Мини-статистика — звук, нагрузка, Wi-Fi",
+                                                 "Compact stats — sound, load, Wi-Fi")
+                                    checked: BarConfig.compact
+                                    keyboardFocused: pageBar.cc?.navZone === "content"
+                                        && pageBar.cc.contentFocusIndex === styleGrid.count
+                                    onToggled: BarConfig.setCompact(checked)
+                                }
+
                                 Text {
                                     text: I18n.t("Сторона бара", "Bar edge")
                                     color: Theme.fg
@@ -92,6 +106,7 @@ Flickable {
 
                                 CCTileGrid {
                                     id: positionGrid
+                                    objectName: "bar-position-grid"
                                     width: parent.width
                                     minTileWidth: 105
                                     maxColumns: 4
@@ -173,8 +188,8 @@ Flickable {
                                         anchors.top: parent.top
                                         width: parent.width
                                         minTileWidth: 120
-                                        tileHeight: 76
-                                        model: ["mini", "reset"]
+                                        tileHeight: Math.ceil(76 * FontConfig.scale)
+                                        model: ["reset"]
                                         tileDelegate: CCTile {
                                             required property var modelData
                                             required property int index
@@ -183,14 +198,10 @@ Flickable {
                                             Layout.preferredHeight: actionsGrid.tileHeight
                                             width: actionsGrid.tileWidth
                                             height: actionsGrid.tileHeight
-                                            active: modelData === "mini" && BarConfig.compact
-                                            icon: modelData === "mini" ? "󰪞" : "󰑓"
-                                            text: modelData === "mini" ? I18n.t("Мини-статистика", "Compact stats") : I18n.t("Сбросить", "Reset")
-                                            subtext: modelData === "mini" ? I18n.t("звук · нагрузка · вайфай", "sound · load · Wi-Fi") : I18n.t("порядок и видимость", "order and visibility")
-                                            onClicked: {
-                                                if (modelData === "mini") BarConfig.setCompact(!BarConfig.compact)
-                                                else BarConfig.resetModuleLayout()
-                                            }
+                                            icon: "󰑓"
+                                            text: I18n.t("Сбросить", "Reset")
+                                            subtext: I18n.t("порядок и видимость", "order and visibility")
+                                            onClicked: BarConfig.resetModuleLayout()
                                         }
                                     }
                                 }

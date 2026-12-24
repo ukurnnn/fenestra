@@ -23,6 +23,10 @@ Column {
     property point pointer
     property var targetLane: null
     property int targetSlot: -1
+    // A row boundary can be displayed either before the next row or after the
+    // previous one. Preserve the edge actually under the pointer.
+    property int targetMarkerIndex: 0
+    property bool targetMarkerAfter: false
     spacing: 6
     objectName: "barModuleEditor"
 
@@ -36,42 +40,45 @@ Column {
     }
     function cancel() {
         armed = ""; dragged = ""; targetLane = null; targetSlot = -1
+        targetMarkerIndex = 0; targetMarkerAfter = false
     }
-    function arm(id, grip, x, y) {
+    function arm(id, surface, x, y) {
         cancel()
         selected = id
         viewport.cancelFlick()
         armed = id
-        pressInScene = grip.mapToItem(null, x, y)
+        pressInScene = surface.mapToItem(null, x, y)
         cursorInScene = pressInScene
     }
-    function track(id, grip, x, y) {
+    function track(id, surface, x, y) {
         if (armed !== id) return
-        cursorInScene = grip.mapToItem(null, x, y)
+        cursorInScene = surface.mapToItem(null, x, y)
         if (!dragged && Math.hypot(cursorInScene.x - pressInScene.x, cursorInScene.y - pressInScene.y) >= Qt.styleHints.startDragDistance)
             dragged = id
         if (dragged) updateTarget()
     }
     function updateTarget() {
         pointer = viewport.mapFromItem(null, cursorInScene.x, cursorInScene.y)
-        let lane = null, slot = -1
+        let lane = null, insertion = null
         if (pointer.x >= 0 && pointer.x < viewport.width && pointer.y >= 0 && pointer.y < viewport.height) {
             for (const candidate of lanes) {
                 const p = candidate.mapFromItem(viewport, pointer.x, pointer.y)
                 if (p.x < 0 || p.y < 0 || p.x >= candidate.width || p.y >= candidate.height) continue
                 lane = candidate
-                slot = lane.slotAt(p.x, p.y)
+                insertion = lane.insertionAt(p.x, p.y)
                 break
             }
         }
         targetLane = lane
-        targetSlot = slot
+        targetSlot = insertion?.slot ?? -1
+        targetMarkerIndex = insertion?.index ?? 0
+        targetMarkerAfter = insertion?.after ?? false
     }
-    function release(id, grip, x, y) {
+    function release(id, surface, x, y) {
         if (armed !== id) return
-        track(id, grip, x, y)
+        track(id, surface, x, y)
         const module = dragged, lane = targetLane, slot = targetSlot
-        cancel() // Changing the model can destroy the grip that owned the pointer.
+        cancel() // Changing the model can destroy the tile that owned the pointer.
         if (module && lane) moveTo(module, lane, slot)
     }
     onVisibleChanged: if (!visible) cancel()
@@ -145,8 +152,8 @@ Column {
     Label {
         width: parent.width
         color: Theme.fgMuted
-        text: I18n.t("Тяни за точки между блоками или в другую секцию. Можно выбрать блок и использовать кнопки внизу.",
-                     "Drag a grip between blocks or into another section. Or select a block and use the controls below.")
+        text: I18n.t("Зажми любой блок и перетащи на нужное место. Щелчок выбирает блок для кнопок внизу.",
+                     "Drag any block to the desired position. Click to select a block for the controls below.")
         wrapMode: Text.Wrap
         bottomPadding: 3
     }
@@ -170,15 +177,15 @@ Column {
         border.color: editor.targetLane === lane ? Theme.accent : Theme.chipFillHover
         border.width: editor.targetLane === lane ? 2 : 1
         function itemAt(i) { return chips.itemAt(i) }
-        function slotAt(x, y) {
-            if (!count || y < chipsY) return 0
+        function insertionAt(x, y) {
+            if (!count || y < chipsY) return {slot: 0, index: 0, after: false}
             const row = Math.min(Math.ceil(count / columns) - 1, Math.floor((y-chipsY)/(editor.tileHeight + editor.tileGap)))
             const end = Math.min(count, (row + 1) * columns)
             for (let idx = row * columns; idx < end; idx++) {
                 const chip = chips.itemAt(idx)
-                if (chip && x < chip.x + cell/2) return idx
+                if (chip && x < chip.x + cell/2) return {slot: idx, index: idx, after: false}
             }
-            return end
+            return {slot: end, index: end - 1, after: true}
         }
 
         Label {
@@ -207,8 +214,8 @@ Column {
                 readonly property bool concealed: BarConfig.isModuleHidden(modelData)
                 readonly property var meta: BarConfig.moduleMeta[modelData]
                 readonly property color ink: Theme.tileInk(chosen, pad.containsMouse, false, color)
-                // Qt 6.8 crashes while resolving an alias inside an inline type's delegate.
-                readonly property MouseArea gripArea: grip
+                // The grip is a visual affordance, not a separate hit target.
+                readonly property Item gripArea: grip
                 objectName: "barModule-" + modelData
                 x: 8 + (index % lane.columns) * (lane.cell + editor.tileGap)
                 y: lane.chipsY + Math.floor(index / lane.columns) * (editor.tileHeight + editor.tileGap)
@@ -243,25 +250,10 @@ Column {
                         elide: Text.ElideRight
                     }
                 }
-                MouseArea {
-                    id: pad
-                    anchors.left: grip.right
-                    anchors.right: parent.right
-                    height: parent.height
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: chip.activate()
-                }
-                MouseArea {
+                Item {
                     id: grip
                     width: Math.min(chip.width/3, Math.round(32 * FontConfig.scale))
                     height: parent.height
-                    preventStealing: true
-                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                    onPressed: mouse => editor.arm(chip.modelData, grip, mouse.x, mouse.y)
-                    onPositionChanged: mouse => { if (pressed) editor.track(chip.modelData, grip, mouse.x, mouse.y) }
-                    onReleased: mouse => editor.release(chip.modelData, grip, mouse.x, mouse.y)
-                    onCanceled: if (editor.armed === chip.modelData) editor.cancel()
                     Grid {
                         anchors.centerIn: parent
                         columns: 2; spacing: 2
@@ -271,18 +263,31 @@ Column {
                         }
                     }
                 }
+                // One grab owner for the entire surface. A release before
+                // the platform's drag threshold leaves the selection intact.
+                MouseArea {
+                    id: pad
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton
+                    preventStealing: true
+                    scrollGestureEnabled: false
+                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                    onPressed: mouse => editor.arm(chip.modelData, pad, mouse.x, mouse.y)
+                    onPositionChanged: mouse => { if (pressed) editor.track(chip.modelData, pad, mouse.x, mouse.y) }
+                    onReleased: mouse => editor.release(chip.modelData, pad, mouse.x, mouse.y)
+                    onCanceled: if (editor.armed === chip.modelData) editor.cancel()
+                }
             }
         }
         Rectangle {
             visible: editor.targetLane === lane && editor.targetSlot >= 0
-            readonly property int gap: Math.max(0, editor.targetSlot)
-            readonly property bool lastGap: gap === lane.count && gap > 0
-            readonly property int idx: lastGap ? gap - 1 : gap
-            x: Math.max(3, 8 + (idx % lane.columns) * (lane.cell + editor.tileGap)
-                        + (lastGap ? lane.cell + 1 : -4))
+            readonly property int idx: Math.max(0, editor.targetMarkerIndex)
+            x: Math.min(lane.width - width - 2, Math.max(3, 8 + (idx % lane.columns) * (lane.cell + editor.tileGap)
+                        + (editor.targetMarkerAfter ? lane.cell + 1 : -4)))
             y: lane.chipsY + Math.floor(idx / lane.columns) * (editor.tileHeight + editor.tileGap)
-            width: 3; height: editor.tileHeight
-            radius: 1.5; color: Theme.accent; z: 2
+            width: 4; height: editor.tileHeight
+            radius: 2; color: Theme.accent; z: 2
         }
     }
     Lane { id: startLane; section: "left" }

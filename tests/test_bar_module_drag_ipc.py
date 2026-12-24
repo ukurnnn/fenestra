@@ -1,6 +1,9 @@
 """Exercise the bar editor through pointer/key events in the real, isolated shell."""
 import json
 import os
+import shutil
+import subprocess
+import time
 from pathlib import Path
 import unittest
 
@@ -21,8 +24,12 @@ PROBE = """
             const p = controlCenter.activePage, b = p?.qaBoard
             if (!b || !controlCenter.visible || !b.width) return "{}"
             return JSON.stringify({order: BarConfig.moduleOrder, hidden: BarConfig.hiddenModules,
-                dragged:b.dragged, section:b.targetLane?.section || "", slot:b.targetSlot, selected:b.selected,
-                ids:b.lanes.map(l=>l.ids), writes:BarConfig.qaSaves, scroll:p.contentY,
+                dragged:b.dragged, armed:b.armed, section:b.targetLane?.section || "", slot:b.targetSlot, selected:b.selected,
+                markerIndex:b.targetMarkerIndex, markerAfter:b.targetMarkerAfter,
+                ids:b.lanes.map(l=>l.ids), cols:b.lanes.map(l=>l.columns), writes:BarConfig.qaSaves, scroll:p.contentY,
+                compact:BarConfig.compact, compactTop:p.mapFromItem(p.qaCompact,0,0).y,
+                compactBottom:p.mapFromItem(p.qaCompact,0,0).y+p.qaCompact.height, boardTop:p.mapFromItem(b,0,0).y,
+                viewportHeight:p.height,
                 searchFocus:controlCenter.searchFocused, bounds:b.lanes.every(l=>l.width <= p.width+1 && Array.from({length:l.count},
                     (_,i)=>l.itemAt(i)).every(c=>c.x>=0 && c.x+c.width <= l.width+1)),
                 language:I18n.language, scale:FontConfig.scale, edge:BarConfig.effectivePosition})
@@ -33,6 +40,20 @@ PROBE = """
             p.cancelFlick()
             p.contentY = Math.max(0, Math.min(p.contentHeight-p.height,
                 p.contentItem.mapFromItem(item,0,0).y - (lane ? 40 : 0)))
+        }
+        function scrollTop(): void {
+            const p=controlCenter.activePage
+            p.cancelFlick(); p.contentY=0
+        }
+        function wheelBody(name: string, amount: int): bool {
+            const p=controlCenter.activePage, b=p?.qaBoard
+            const lane=b?.lanes.find(l=>l.ids.includes(name))
+            const item=lane?.itemAt(lane.ids.indexOf(name))
+            if (!item) return false
+            const pos=p.mapFromItem(item,item.width*0.75,item.height/2)
+            if (pos.x<0 || pos.x>=p.width || pos.y<0 || pos.y>=p.height) return false
+            rootShell.boardMouse.mouseWheel(p,pos.x,pos.y,0,Qt.NoModifier,0,amount,0)
+            return true
         }
         function adjustClip(px: real): bool {
             const p=controlCenter.activePage, old=p.height
@@ -45,12 +66,13 @@ PROBE = """
             let pos
             if (name === "outside") pos = Qt.point(2, 2)
             else if (name === "edge") pos = Qt.point(p.width/2,p.height-3)
+            else if (name === "compact") pos = p.mapFromItem(p.qaCompact,p.qaCompact.width/2,p.qaCompact.height/2)
             else {
                 const lane=b.lanes.find(l=>l.section === name || l.ids.includes(name))
                 if (!lane) return false
                 const item=lane.section === name ? lane : lane.itemAt(lane.ids.indexOf(name))
                 let x = part === "after" ? item.width-4 : part === "grip" ? item.gripArea.width/2
-                      : part === "select" ? item.width/2 : 4
+                      : part === "select" ? item.width/2 : part === "body" ? item.width*.75 : 4
                 pos=p.mapFromItem(item,x,part === "header" ? 4 : item.height/2)
             }
             if(pos.x<0 || pos.x>=p.width || pos.y<0 || pos.y>=p.height) return false
@@ -64,7 +86,8 @@ PROBE = """
             const p=controlCenter.activePage, nav=p.gridNavigation
             for(let i=0;i<nav.count;i++){
                 const it=nav.itemAt(i)
-                if(it?.objectName === "barModule-"+name || it?.modelData?.key === name){
+                if(it?.objectName === "barModule-"+name || it?.modelData?.key === name
+                        || name === "compact" && it?.objectName === "bar-compact-stats"){
                     controlCenter.navZone="content"; controlCenter.contentFocusIndex=i; return true
                 }
             }
@@ -94,7 +117,7 @@ class BarModuleDragTests(unittest.TestCase):
         shell = Path(self.f.shell)
         display.inject(shell, "    id: rootShell\n", PROBE)
         display.inject(shell.parent / "controlcenter/CCBarPage.qml", "    id: pageBar\n",
-                       "    property alias qaBoard: modulesBoard\n")
+                       "    property alias qaBoard: modulesBoard\n    property alias qaCompact: compactSwitch\n")
         cfg = shell.parent / "BarConfig.qml"
         display.inject(cfg, "    id: root\n", "    property int qaSaves: 0\n")
         display.inject(cfg, "    function save() {\n", "        root.qaSaves++\n")
@@ -112,7 +135,7 @@ class BarModuleDragTests(unittest.TestCase):
         self.assertEqual(self.c("pointer", op,module,part),"true",(op,module,part,self.frame()))
 
     def drag(self, module, target, side):
-        self.point("press",module,"grip")
+        self.point("press",module,"body")
         self.point("move",target,side)
         s=self.frame()
         self.assertEqual(s["dragged"],module,s)
@@ -126,7 +149,7 @@ class BarModuleDragTests(unittest.TestCase):
             self.c("reveal","left")
             base=self.frame()
             self.assertEqual(self.c("invalid"),"true")
-            self.point("press","workspaces","grip")
+            self.point("press","workspaces","body")
             # The panel animates viewport height during initial layout and scaling.
             # Even fractional clip changes must not cancel an armed or active grab.
             self.assertEqual(self.c("adjustClip","0.5"),"true")
@@ -140,7 +163,7 @@ class BarModuleDragTests(unittest.TestCase):
             self.point("release","mpris","after")
             self.assertEqual(self.frame()["writes"],base["writes"])
             self.assertEqual(self.frame()["dragged"],"")
-            # A user can leave the sidebar search focused before picking a grip.
+            # A user can leave the sidebar search focused before picking a block.
             self.assertEqual(self.c("searchKey"),"true")
             self.point("press","workspaces","grip")
             self.point("move","mpris","after")
@@ -150,7 +173,7 @@ class BarModuleDragTests(unittest.TestCase):
             self.assertTrue(self.frame()["searchFocus"])
             self.assertEqual(self.c("cancelKey"),"true")  # normal Escape leaves the empty search
             self.assertFalse(self.frame()["searchFocus"])
-            self.point("press","workspaces","grip")
+            self.point("press","workspaces","body")
             self.point("move","outside","")
             self.point("release","outside","")
             self.assertEqual(self.frame()["writes"],base["writes"])
@@ -216,8 +239,74 @@ class BarModuleDragTests(unittest.TestCase):
             moved=self.drag(original[0],original[1],"after")
             self.assertEqual(moved["order"]["right"][:2],list(reversed(original[:2])))
             self.c("reveal","left")
-            self.point("press","workspaces","grip")
+            self.point("press","workspaces","body")
             self.point("move","edge","")
             s=self.frame()
             self.wait(lambda d:d["scroll"]>s["scroll"],"autoscroll during drag")
             self.point("release","outside","")
+
+    def test_whole_card_selection_row_boundary_and_compact_switch(self):
+        frames=os.getenv("FENESTRA_BAR_DRAG_FRAMES")
+        if frames:
+            Path(frames).mkdir(parents=True,exist_ok=True)
+        with self.f.shell_session():
+            self.assertEqual(self.c("open"),"true")
+            self.wait(lambda d:d["bounds"],"presented editor")
+            self.c("scrollTop")
+            start=self.wait(lambda d:d["compactTop"]>=0 and d["compactBottom"]<d["viewportHeight"]
+                            and d["compactBottom"]<d["boardTop"],"compact switch visible near top")
+            self.point("press","compact","")
+            self.point("release","compact","")
+            altered=self.wait(lambda d:d["compact"]!=start["compact"],"compact toggled by mouse")
+            self.assertEqual(altered["writes"],start["writes"]+1)
+            self.assertEqual(self.c("focus","compact"),"true")
+            self.assertEqual(self.c("enter"),"true")
+            self.wait(lambda d:d["compact"]==start["compact"],"keyboard toggles compact settings")
+            if frames and shutil.which("grim"):
+                time.sleep(.15)
+                subprocess.run(["grim",str(Path(frames)/"compact-switch.png")],env=self.f.env,check=True,timeout=6)
+
+            self.c("reveal","left")
+            base=self.frame()
+            self.point("press","mpris","body")
+            self.assertEqual(self.frame()["armed"],"mpris")
+            self.point("release","mpris","body")
+            selected=self.frame()
+            self.assertEqual(selected["selected"],"mpris")
+            self.assertEqual(selected["dragged"],"")
+            self.assertEqual(selected["writes"],base["writes"])
+            self.assertEqual(selected["order"],base["order"])
+            self.assertEqual(self.c("wheelBody","window","-120"),"true")
+            self.wait(lambda d:d["scroll"]>selected["scroll"],"wheel over tile scrolls page")
+
+            self.c("reveal","right")
+            original=self.frame()
+            cols=original["cols"][2]
+            ids=original["ids"][2]
+            self.assertGreater(len(ids),cols,"right lane should wrap on fixture viewport")
+            # Point after the last tile of one row. The visual preview stays
+            # beside that tile, even though its slot is the start of the next row.
+            source=ids[1] if cols==1 else ids[0]
+            self.point("press",source,"body")
+            self.point("move",ids[cols-1],"after")
+            held=self.wait(lambda d:d["dragged"]==source and d["slot"]==cols,"row-end insertion")
+            self.assertEqual(held["markerIndex"],cols-1)
+            self.assertTrue(held["markerAfter"])
+            self.assertEqual(held["writes"],original["writes"])
+            self.assertEqual(held["order"],original["order"])
+            if frames and shutil.which("grim"):
+                time.sleep(.15)
+                subprocess.run(["grim",str(Path(frames)/"row-insertion.png")],env=self.f.env,check=True,timeout=6)
+            self.assertEqual(self.c("cancelKey"),"true")
+            self.point("release",ids[cols-1],"after")
+            self.assertEqual(self.frame()["writes"],original["writes"])
+            # The next row is precisely the same insertion slot, but the
+            # marker should be on the leading edge of its own first card.
+            self.point("press",source,"body")
+            self.point("move",ids[cols],"before")
+            held=self.wait(lambda d:d["dragged"]==source and d["slot"]==cols,"next-row insertion")
+            self.assertEqual(held["markerIndex"],cols)
+            self.assertFalse(held["markerAfter"])
+            self.assertEqual(self.c("cancelKey"),"true")
+            self.point("release",ids[cols],"before")
+            self.assertEqual(self.frame()["order"],original["order"])
