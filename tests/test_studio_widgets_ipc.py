@@ -82,6 +82,8 @@ ShellRoot {
             const action = studio ? p.actions[2] : null
             return JSON.stringify({ route: cc.currentPage, loaded: !!p,
                 savedLook: studio ? p.savedLook : "", previewLook: studio ? p.previewLook : "",
+                composing: studio ? p.composing : false, names: studio ? (p.recipes?.names ?? []) : [],
+                inlineEntries: studio ? (p.recipes?.entries ?? []) : [],
                 scroll: studio ? p.gridNavigation.viewport.contentY : 0,
                 // Both points are in the page loader's space: the entire toolbar is
                 // visible and outside the scroll viewport even at the last setting.
@@ -152,8 +154,11 @@ ShellRoot {
                     wait(loaded=True)
                     self.assertEqual(call("geometry"), "true")  # 400 viewport/edge combinations
                     call("open", "studio")
-                    clean = wait(route="studio", loaded=True, style="classic", count=lambda c: c >= 20)
+                    clean = wait(route="studio", loaded=True, style="classic", count=4, composing=False, busy=False, folder=bool)
                     self.assertEqual(clean["savedLook"], clean["previewLook"])
+                    # The normal entry is a compact shelf, not a second Colors/Fonts page.
+                    self.assertEqual(call("clickControl", "theme-compose"), "true")
+                    wait(composing=True, count=lambda c: c >= 20)
                     for value in ("Stone Trio", "JetBrains Mono", "100%"):
                         self.assertIn(value, clean["savedLook"])
                     self.assertGreaterEqual(clean["actionTop"], clean["viewportBottom"])
@@ -178,7 +183,7 @@ ShellRoot {
                     call("open", "widgets")
                     wait(route="widgets", loaded=True, dirty=False)
                     call("open", "studio")
-                    wait(route="studio", count=lambda c: c >= 20)
+                    wait(route="studio", composing=False, names=["День"], count=5)
                     call("showShelf")
                     wait(shelf=True, busy=False, folder=bool)
                     foreign = home / "outside.json"
@@ -192,10 +197,13 @@ ShellRoot {
                     call("click", str(state["count"]-2))  # Cancel
                     wait(dirty=False, style="classic")
                     self.assertEqual(snapshot(), origin)
-                    call("showShelf")
-                    wait(shelf=True, busy=False, folder=bool, error=False)
-                    call("read", "День")
+                    # A saved look card is available directly on the page, with its
+                    # validated metadata. Choosing it previews but must not write.
+                    saved_state = wait(names=["День"], inlineEntries=lambda es: len(es)==1)
+                    self.assertEqual(saved_state["inlineEntries"][0]["preset"]["palette"], "nord")
+                    self.assertEqual(call("clickControl", "saved-theme-День"), "true")
                     state = wait(shelf=False, dirty=True)
+                    self.assertEqual(snapshot(), origin)
                     call("click", str(state["count"]-1))  # Apply
                     committed = wait(dirty=False, style="glass", scale=1.3)
                     self.assertEqual(committed["savedLook"], draft["previewLook"])

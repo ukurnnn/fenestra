@@ -36,6 +36,16 @@ class StudioPresetTests(unittest.TestCase):
                     self.assertEqual(studio.main([op, arg])["preset"], recipe)
         self.assertEqual(len(studio.names()), 21)
 
+    def test_catalog_uses_validated_summaries_and_keeps_unreadable_entries_visible(self):
+        studio.store("Mine", self.obj)
+        (studio.shelf() / ("Broken" + studio.SUFFIX)).write_text('{"kind":"not a look"}')
+        result = studio.main(["list"])
+        self.assertEqual(result["names"], ["Broken", "Mine"])
+        self.assertEqual(result["entries"], [{"name":"Broken", "preset":None},
+                                             {"name":"Mine", "preset":self.obj}])
+        self.assertEqual(studio.main(["load", "Mine"])["preset"], self.obj)
+        self.assertFalse((self.tmp / "config").exists())
+
     def test_name_cannot_rewrite_an_existing_preset_or_escape_shelf(self):
         path = studio.store("Mine", self.obj)
         before = path.read_bytes()

@@ -85,11 +85,23 @@ def read_path(path):
         return parse(f.read(MAX_BYTES + 1))
 
 
+def catalog():
+    """Summaries are read through the same bounded, no-symlink validator as load."""
+    result = []
+    for name in names():
+        try:
+            preset = read_path(shelf() / (name + SUFFIX))
+        except (OSError, ValueError, RecursionError, OverflowError):
+            preset = None
+        result.append({"name": name, "preset": preset})
+    return {"names": [entry["name"] for entry in result], "entries": result}
+
+
 def main(args):
     if args == ["list"]:
-        return {"names": names(), "folder": str(shelf())}
+        return {**catalog(), "folder": str(shelf())}
     if len(args) == 3 and args[0] == "save":
-        return {"path": str(store(args[1], parse(args[2]))), "names": names()}
+        return {"path": str(store(args[1], parse(args[2]))), **catalog()}
     if len(args) == 2 and args[0] in ("load", "import"):
         if args[0] == "load":
             if not valid_name(args[1]):
