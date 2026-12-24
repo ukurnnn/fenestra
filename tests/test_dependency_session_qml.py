@@ -11,14 +11,17 @@ SHELL = Path(__file__).resolve().parents[1] / "shell"
 @unittest.skipUnless(shutil.which("qs"), "requires Quickshell")
 class DependencySessionTests(unittest.TestCase):
     def test_only_a_niri_session_offers_to_install_niri(self):
-        for backend, niri_on_path in (("niri", False), ("niri", True), ("hyprland", True), ("unknown", False)):
-            with self.subTest(backend=backend, installed=niri_on_path), tempfile.TemporaryDirectory() as tmp:
+        for backend, niri_on_path, wallpaper_client in (("niri", False, None), ("niri", True, "awww"),
+                                                       ("hyprland", True, "swww"), ("unknown", False, None)):
+            with self.subTest(backend=backend, installed=niri_on_path, wallpaper_client=wallpaper_client), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 bin_dir = root / "bin"
                 bin_dir.mkdir()
                 (bin_dir / "bash").symlink_to(shutil.which("bash"))
                 if niri_on_path:
                     (bin_dir / "niri").symlink_to(shutil.which("false"))
+                if wallpaper_client:
+                    (bin_dir / wallpaper_client).symlink_to(shutil.which("false"))
                 shutil.copyfile(SHELL / "Dependencies.qml", root / "Dependencies.qml")
                 types = {
                     "I18n": "function t(ru, en) { return en }",
@@ -39,6 +42,8 @@ ShellRoot {
             if (!Dependencies.ready) return
             const missing = Dependencies._missing.some(s => s.id === "niri")
             console.log("SESSION_PROBE", Dependencies.has("niri"), missing)
+            console.log("WALLPAPER_PROBE", Dependencies.available("wallpaperBackend"),
+                        Dependencies._missing.some(s => s.id === "wallpaperBackend"))
             Qt.quit()
         }
     }
@@ -54,3 +59,4 @@ ShellRoot {
                 found = backend == "niri" and niri_on_path
                 missing = backend == "niri" and not niri_on_path
                 self.assertIn(f"SESSION_PROBE {str(found).lower()} {str(missing).lower()}", run.stdout)
+                self.assertIn(f"WALLPAPER_PROBE {str(bool(wallpaper_client)).lower()} false", run.stdout)

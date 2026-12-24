@@ -215,6 +215,7 @@ Alternatives are separated by |. GREETER is separate (--greeter); no login manag
 Python 3.10+ and Qt/Quickshell are needed for profiles, Studio, extensions and maintenance.
 Recording is silent; ffmpeg provides video previews and ffprobe validation.
 Matugen reads the existing awww/swww daemon or the selected wallpaper from Waypaper config.ini.
+Wallpaper picker: optional awww|swww (manual setup; existing daemon required to apply).
 No wallpaper manager or MPRIS CLI is installed or started: native media controls use D-Bus.
 The session lock requires a usable quickshell PAM service; greetd is only for the separate login screen.
 Bluetooth uses bluez (daemon) AND bluez-utils (bluetoothctl); the installer does not start the service or power on devices.
@@ -286,7 +287,7 @@ check_features() {
   check_feature 'Video recording' optional 'wf-recorder|wl-screenrec'
   check_feature 'Video previews / open files' optional ffmpeg ffprobe xdg-open
   check_feature 'Wallpaper palette' optional matugen
-  check_feature 'Live wallpaper query' optional 'awww|swww'
+  check_feature 'Wallpaper picker / live query (client only)' optional 'awww|swww'
   # The palette backend opens this file directly. Its existence says nothing
   # about the configured image; never parse or print private paths here.
   local wp_config="${XDG_CONFIG_HOME:-$HOME/.config}/waypaper/config.ini"
@@ -695,6 +696,9 @@ post_install_notes() {
   Configure: qs -p "$TARGET_DIR/shell.qml" ipc call controlcenter toggle
   Optional first-run setup (default installation): python3 -B "$TARGET_DIR/tools/first-run.py"
   Existing wallpaper and compositor settings remain untouched. Pick automatic colors in Settings.
+  Optional wallpaper picker (needs a running awww/swww daemon to apply):
+    qs -p "$TARGET_DIR/shell.qml" ipc call wallpaper toggle
+  To replace an existing wallpaper shortcut, see docs/WALLPAPERS.md.
   Optional clipboard history (use one watcher only):
     wl-paste --watch python3 "$TARGET_DIR/tools/clipboard.py" store
   Niri: see docs/CONFIGURATION.md. Hyprland (Lua): see integrations/hyprland/fenestra.lua.

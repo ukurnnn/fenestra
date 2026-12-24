@@ -6,6 +6,7 @@ Fenestra runs in an existing Wayland session. Start it from that session's termi
 
 - **Niri:** add `spawn-at-startup "qs"` to your config and merge the desired [Niri shortcuts](IPC.md#niri-example) into your existing `binds` block.
 - **Hyprland (Lua config, 0.55+):** copy the [Fenestra snippet](../integrations/hyprland/fenestra.lua) next to your `hyprland.lua`, then add `require("fenestra")` to that file. Review its shortcuts first. If you use an older config format, don't paste Lua into it: configure your existing session to start `qs` and bind commands such as `qs ipc call launcher toggle` using its own syntax.
+- **Wallpaper picker:** try `qs ipc call wallpaper toggle` before changing any shortcut. [Opt-in Super+W migration](WALLPAPERS.md#optional-superw-migration) works with either compositor; keep your existing daemon and original binding until you are satisfied.
 - For a **custom config path**, use the same `qs -p …` at startup and before `ipc` in your shortcuts. The installer does not edit your compositor config.
 
 ## How the backend is chosen

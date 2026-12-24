@@ -97,6 +97,7 @@ The status bar can attach to any edge. The desktop above uses the top edge; here
 - **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Settings with `:`
 - **🎛 Settings**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions, automation and diagnostics; settings search (`Ctrl+F`)
 - **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and optional compositor blur), classic, Material UI; Matugen palettes, colors from your wallpaper; [opt-in app color sync](docs/APP-THEMES.md) for Kitty, GTK, Neovim and browser theme exports
+- **Wallpaper picker**: [animated local gallery](docs/WALLPAPERS.md), search, favorites, palette preview and explicit wallpaper application over an existing awww/swww daemon. Open with `qs ipc call wallpaper toggle`; Super+W is opt-in.
 - **🔊 Audio & media**: [PipeWire application playback/recording mixers and device selection](docs/CAPTURE-AUDIO.md), headphone battery, MPRIS popup, Cava visualizer, OSD
 - **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, editable focus rules and private banners
 - **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs) with [optional grid alignment and Layout Studio](docs/FENESTRA-NEXT.md#whats-included), lock screen (`WlSessionLock` + PAM), screenshots and screen recording
@@ -152,7 +153,8 @@ Already installed? For a copied default configuration, open **Settings → Fenes
 ```bash
 ./install.sh --print-deps   # current Arch package groups, including alternatives
 ./install.sh --check        # which features are available on this machine
-# Optional wallpaper backends: use your existing awww/swww or Waypaper setup.
+# Optional wallpaper picker: keep your existing running awww or swww daemon.
+# Matugen can also read a saved Waypaper selection without a wallpaper daemon.
 ```
 
 On Arch, Bluetooth needs both `bluez-utils` (the `bluetoothctl` client) and `bluez` (the daemon).
@@ -264,6 +266,7 @@ It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the
 - **No network info**: check `NetworkManager` and `nmcli`.
 - **Empty clipboard history**: configure a [clipboard watcher](docs/LAUNCHER-CLIPBOARD.md#clipboard-manager). The optional thumbnail feature needs python-pillow.
 - **Screenshots/recording fail**: install `grim` + `slurp`, and `wf-recorder` or `wl-screenrec`.
+- **Wallpaper picker cannot apply**: check that an existing awww/swww daemon is running in this Wayland session. See [wallpaper picker](docs/WALLPAPERS.md); Matugen is optional for preview.
 - **Wallpaper colors not applied**: check the active awww/swww state, or Waypaper if no live daemon is present, and that `matugen` is installed.
 - **Lock screen**: needs a usable `quickshell` PAM service. Run `./install.sh --check` and see [PAM setup and recovery](docs/CONFIGURATION.md#session-lock-and-pam). Keep a tested TTY available while testing; a passing syntax check is not proof that your password works.
 
