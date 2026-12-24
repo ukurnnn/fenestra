@@ -199,9 +199,9 @@ PanelWindow {
         { page: "studio", label: I18n.t("Мои темы", "My themes"), kw: "theme studio my themes appearance presets preview live apply предпросмотр студия тема темы мои примерка пресеты" },
         { page: "colors", label: I18n.t("Тема", "Theme"), kw: "цвета палитра theme colors import export profile palette импорт экспорт профиль оформление" },
         { page: "colors", label: I18n.t("Стиль интерфейса", "Interface style"), kw: "стекло glass classic material ui материал стиль ui" },
-        { page: "animations", label: I18n.t("Анимации интерфейса", "Interface animations"), kw: "motion animation animations движение анимации эффекты transition transitions переходы material expressive плавность" },
-        { page: "animations", label: I18n.t("Скорость анимаций", "Animation speed"), kw: "скорость speed duration длительность ускорить замедлить slow fast" },
-        { page: "animations", label: I18n.t("Характер движения", "Motion profile"), kw: "motion profile preset calm standard expressive reduced motion уменьшение движения без движения анимации спокойные выразительные" },
+        { page: "animations", label: I18n.t("Анимации интерфейса", "Interface animations"), kw: "анимации интерфейса interface animations motion animation animations движение анимации эффекты transition transitions переходы material expressive плавность" },
+        { page: "animations", label: I18n.t("Скорость анимаций", "Animation speed"), kw: "скорость анимаций animation speed motion speed duration длительность ускорить замедлить slow fast" },
+        { page: "animations", label: I18n.t("Характер движения", "Motion profile"), kw: "характер движения motion profile preset calm standard expressive reduced motion уменьшение движения без движения анимации спокойные выразительные" },
         { page: "colors", label: I18n.t("Автоподбор цветов", "Automatic colors"), kw: "matugen обои waypaper динамическая палитра" },
         { page: "colors", label: I18n.t("Пресеты цветов", "Color presets"), kw: "catppuccin nord gruvbox dracula палитры" },
         { page: "colors", label: I18n.t("Размытие и прозрачность", "Blur and transparency"), kw: "blur auto contrast glass прозрачность стекло эффект автоконтраст" },
@@ -516,6 +516,7 @@ PanelWindow {
 
     function openAndClose(target) {
         if (target instanceof BarPopupWindow) target.openOn(root.screen)
+        else if (target && target === root.appLauncher && target.opened !== undefined) target.opened = true
         else if (target) target.visible = true
         root.visible = false
     }

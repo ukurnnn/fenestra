@@ -97,7 +97,7 @@ Flickable {
                                     height: implicitHeight
                                     title: I18n.t("Анимации интерфейса  ›", "Interface animations  ›")
                                     detail: I18n.t("Скорость, характер движения и предпросмотр", "Speed, motion profile and live preview")
-                                    selected: pageColors.gridNavigation.focused && pageColors.cc.contentFocusIndex === styleGrid.count
+                                    selected: pageColors.gridNavigation.focused && !pageColors.cc.searchFocused && pageColors.cc.contentFocusIndex === styleGrid.count
                                     function activate() { pageColors.cc.selectPage("animations") }
                                     onActivated: activate()
                                 }

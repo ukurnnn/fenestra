@@ -94,7 +94,7 @@ class MotionSettingsTests(unittest.TestCase):
             display.until(self.state,lambda s:s["ready"] and s["page"]=="animations","Colors link")
             for query in ("анимации интерфейса","animation speed","reduced motion","эффекты"):
                 self.assertEqual(self.call("searchResult",query),"animations",query)
-                self.assertIn("animations",self.call("launcherResults",query),query)
+                self.assertIn("animations",[item.get("pageId") for item in json.loads(self.call("launcherResults",query))],query)
             self.activate("motion-reset")
             s = display.until(self.state, lambda s:s["profile"]=="standard" and s["speed"]==1 and s["enabled"], "defaults")
             default_duration=s["duration"]
