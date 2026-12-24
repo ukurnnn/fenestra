@@ -39,14 +39,7 @@ GlassSurface {
                               : (side === "bottom" ? Item.Bottom : Item.Top)
     opacity: host.revealProgress
     scale: host.popupScale
-    // The Qt software scene graph can lose a layer's paint after an item
-    // is translated on mixed-DPR outputs. Preserve the existing scale/fade
-    // fallback there; GPU renderers retain the directional slide. Don't leave
-    // an identity Translate in the software scene graph either.
-    readonly property bool directionalMotion: GraphicsInfo.api !== GraphicsInfo.Software
-        && GraphicsInfo.api !== GraphicsInfo.Unknown
-    transform: directionalMotion ? [travelTransform] : []
-    property Translate travelTransform: Translate {
+    transform: Translate {
         x: surface.side === "left" ? -surface.host.popupTravel
             : surface.side === "right" ? surface.host.popupTravel : 0
         y: surface.side === "top" ? -surface.host.popupTravel
