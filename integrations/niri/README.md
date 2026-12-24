@@ -18,7 +18,7 @@ From the checkout root, run
 
 The build validates the default config before installing the binary under your home directory. Enable adds a user override for niri.service and reloads the systemd unit definitions. It leaves the running compositor, system package, login manager, and config.kdl in place. Save your work and log out and back in. If Quickshell runs as an independent systemd service, give that service `Environment=FENESTRA_NIRI_GLASS=1` too. A shell spawned by Niri inherits the flag.
 
-Check `systemctl --user status niri.service` for the local executable. With Control Center open, `niri msg layers` should list `fenestra-controlcenter-glass`. Only this backing layer gets the special blur and refraction profile. Two passes with offset 1 preserve more texture than the stock global blur. The lens samples the scene behind it, including real windows. A matching liquid-glass rule overrides the built-in lens parameters. Remove earlier experimental rules to see the defaults.
+Check `systemctl --user status niri.service` for the local executable. With Settings open, `niri msg layers` should list `fenestra-controlcenter-glass`. Only this backing layer gets the special blur and refraction profile. Two passes with offset 1 preserve more texture than the stock global blur. The lens samples the scene behind it, including real windows. A matching liquid-glass rule overrides the built-in lens parameters. Remove earlier experimental rules to see the defaults.
 
 ## Revert
 

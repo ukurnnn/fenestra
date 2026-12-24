@@ -2,7 +2,7 @@
 
 ## Capture
 
-**Control Center → Capture** (Захват) takes a screenshot of the focused screen,
+**Settings → Capture** (Захват) takes a screenshot of the focused screen,
 focused window or a selected region. The controls hide before capture; opening
 this page never starts a capture. With Niri, the screen/window modes use its
 native screenshot actions. On Hyprland, **Screen** uses `grim -o` for the
@@ -38,7 +38,7 @@ The existing screenshot hotkeys and IPC remain unchanged.
 
 ## Mixer
 
-**Control Center → Sound** and the audio popup both use the same PipeWire node
+**Settings → Sound** and the audio popup both use the same PipeWire node
 classification and client control. Audio hardware/virtual devices are
 distinguished from application streams by Quickshell's
 [PwNode graph properties](https://quickshell.org/docs/v0.3.0/types/Quickshell.Services.Pipewire/PwNode/),

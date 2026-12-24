@@ -59,6 +59,7 @@ Item {
         root.t("Четверг", "Thursday"), root.t("Пятница", "Friday"), root.t("Суббота", "Saturday")
     ]
 
+    readonly property string settingsTitle: root.t("Настройки", "Settings")
     readonly property string unknownDevice: root.t("Неизвестное устройство", "Unknown device")
     readonly property string openNetwork: root.t("Открытая", "Open")
     readonly property string offline: root.t("Нет сети", "Offline")

@@ -21,14 +21,16 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 
 To reset a specific area, remove the corresponding runtime file and restart/reload Quickshell; defaults will be used again.
 
-## Control Center
+<a id="control-center"></a>
+
+## Settings
 
 **Тема** groups Цвета and Шрифты. **Система** groups Питание and Обновления.
 Click the chevron or group name to expand or collapse its sidebar submenu.
 Select a child entry or press Ctrl+Tab to switch within a group. Search and IPC
 expand the matching group and open the page directly. The page IDs remain `colors`, `fonts`, `power` and `updates`.
 
-The RU / EN switch in the Control Center header changes the shell language immediately.
+The RU / EN switch in the Settings header changes the shell language immediately.
 The selection defaults to Russian and is stored separately in
 `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/language.json`. Clicking the keyboard
 indicator on the bar uses the active compositor’s input layout, independently of this setting.
@@ -56,11 +58,11 @@ Stored at `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/bar-config.json` (defaul
 
 Known module ids from `BarConfig.qml`: `workspaces`, `window`, `mpris`, `clock`, `volume`, `sysmon`, `updates`, `layout`, `network`, `tray`, `power`.
 
-Choose the bar edge in **Control Center → Bar → Bar edge**. With **Dynamic Island**, the notch meets the selected screen edge; only its silhouette turns, so labels, media controls, and workspaces stay upright. The notch stays in place while overflowing modules scroll. The Layout Studio diagram follows the selected edge. Bottom/side popups open toward the usable display area. The Dock reveal strip moves inside the bar if they share an edge.
+Choose the bar edge in **Settings → Bar → Bar edge**. With **Dynamic Island**, the notch meets the selected screen edge; only its silhouette turns, so labels, media controls, and workspaces stay upright. The notch stays in place while overflowing modules scroll. The Layout Studio diagram follows the selected edge. Bottom/side popups open toward the usable display area. The Dock reveal strip moves inside the bar if they share an edge.
 
 ## Updates
 
-Control Center → System → Power contains two independent update pages.
+Settings → System → Power contains two independent update pages.
 
 ### Pacman
 
@@ -91,7 +93,7 @@ Missing or invalid `position` values fall back to `bottom`; older configs withou
 
 ## `font-config.json`
 
-Stored at `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/font-config.json` (default: `font-config.default.json`). The UI typeface is chosen in Control Center → "Тема" → "Шрифты" and applied to the whole shell (bar, popups, menus, Control Center).
+Stored at `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/font-config.json` (default: `font-config.default.json`). The UI typeface is chosen in Settings → "Тема" → "Шрифты" and applied to the whole shell (bar, popups, menus, and the Settings panel).
 
 | Field | Type | Description |
 |---|---|---|
@@ -112,28 +114,28 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-$HOME/.config
 | `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
 | `glassAdaptive` | boolean | Adjust glass density using palette contrast and blur state without sampling the desktop. Defaults to `true`. |
 | `glassBlur` | boolean | Request compositor blur for Glass. |
-| `sheenEnabled` | boolean | Interface animations in all three styles, including Glass highlights. Defaults to `true`. Toggle in Control Center → Theme → Colors → Interface animations. |
+| `sheenEnabled` | boolean | Interface animations in all three styles, including Glass highlights. Defaults to `true`. Toggle in Settings → Theme → Colors → Interface animations. |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
 Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "material"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
 
 ### Theme Studio
 
-Open **Control Center → Theme → Theme Studio**, run `qs ipc call controlcenter open studio`, or type `: theme studio` in the launcher. Choose an interface style, a built-in palette, a font, or an interface scale up to 150%. Studio includes fixed palettes for Stone Trio, Kanagawa, Nord, Rosé Pine, Catppuccin Latte, and Solarized Light; these can differ from Matugen-generated variants in Colors. The shell's own panels and bar show the changes live; the existing wallpaper does not change.
+Open **Settings → Theme → Theme Studio**, run `qs ipc call controlcenter open studio`, or type `: theme studio` in the launcher. Choose an interface style, a built-in palette, a font, or an interface scale up to 150%. Studio includes fixed palettes for Stone Trio, Kanagawa, Nord, Rosé Pine, Catppuccin Latte, and Solarized Light; these can differ from Matugen-generated variants in Colors. The shell's own panels and bar show the changes live; the existing wallpaper does not change.
 
-**Apply** keeps the selected appearance. **Cancel**, **Esc**, switching to another Control Center page, and closing the panel discard the unapplied preview. The **Colors** page still handles Matugen and wallpaper-derived colors, other presets, and import/export. Missing fonts use the normal Qt fallback. Animation settings remain outside the preview.
+**Apply** keeps the selected appearance. **Cancel**, **Esc**, switching to another Settings page, and closing the panel discard the unapplied preview. The **Colors** page still handles Matugen and wallpaper-derived colors, other presets, and import/export. Missing fonts use the normal Qt fallback. Animation settings remain outside the preview.
 
 ### Liquid Glass
 
-Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Control Center → Theme. Classic and Material UI keep their solid surfaces. Run `qs ipc call style set material` for rounded controls and tonal surfaces that follow the current palette. Older Obsidian settings migrate to Material UI automatically.
+Run `qs ipc call style set glass` in a running Fenestra session, or select Glass in Settings → Theme. Classic and Material UI keep their solid surfaces. Run `qs ipc call style set material` for rounded controls and tonal surfaces that follow the current palette. Older Obsidian settings migrate to Material UI automatically.
 
 Fenestra draws the panel material in `GlassSurface.qml` with `native.frag.qsb`. The brightest reflections fall on opposite corners. The panel tint responds to text lightness and the opacity setting, and a soft shadow extends beyond the panel without changing the input or blur region. Background blur, if enabled and supported, comes from the compositor. The shell does not install a background layer, capture the desktop or replace player controls. Old `glassSilk` settings are ignored.
 
-The standalone lens has its own image to refract. The native panel shader has no image samplers and cannot bend pixels from other Wayland clients. To evaluate the actual panel material, open the launcher and Control Center in Glass mode.
+The standalone lens has its own image to refract. The native panel shader has no image samplers and cannot bend pixels from other Wayland clients. To evaluate the actual panel material, open the launcher and Settings in Glass mode.
 
 Run `qs -p shell/liquid-glass/preview.qml` to test the lens in a separate window. Drag the controls, click the heart to join or separate the shapes, press Space to animate the background or use the arrow keys to change palettes. The wheel adjusts refraction, Shift + wheel adjusts frost, H hides the icons, R resets the scene and Esc exits.
 
-To exercise the launcher and Control Center, run `FENESTRA_TEST_GLASS=1 python3 -m unittest discover -s tests -p test_glass.py -v` in a Wayland session with Quickshell and layer-shell support. This briefly opens both windows in a temporary configuration and checks the native shader’s highlights, shadow and transparency on a test pattern. The standard test suite checks the shader packs and bindings without opening a window.
+To exercise the launcher and Settings, run `FENESTRA_TEST_GLASS=1 python3 -m unittest discover -s tests -p test_glass.py -v` in a Wayland session with Quickshell and layer-shell support. This briefly opens both windows in a temporary configuration and checks the native shader’s highlights, shadow and transparency on a test pattern. The standard test suite checks the shader packs and bindings without opening a window.
 
 The compiled Qt 6 shaders are checked in. After changing GLSL, rebuild them from the repository root with Qt Shader Tools:
 
@@ -164,11 +166,13 @@ layer-rule {
 
 `xray false` blurs what is actually under the surface; `noise 0.000` removes grain.
 
-### Optional Control Center refraction
+<a id="optional-control-center-refraction"></a>
+
+### Optional Settings refraction
 
 The Glass style works without this integration. Refraction of windows behind the actual panel is specific to the patched Niri build; it is not a Hyprland option. The thin rim leaves the edge exposed. With compositor refraction, local dark fills behind controls replace most of the full-panel tint. No extra compositor or desktop capture is required.
 
-For a main-session build with automatic Control Center refraction, see [Niri session setup and rollback](../integrations/niri/README.md). Skip the following manual rule when using that build.
+For a main-session build with automatic Settings panel refraction, see [Niri session setup and rollback](../integrations/niri/README.md). Skip the following manual rule when using that build.
 
 To try the upstream overlay directly, use a separate [Niri-glass](https://github.com/zaroutt/Niri-glass) session. Tested with overlay `72ee163` on Niri 26.04 (`49fc611`). Keep the following settings out of your normal session.
 
@@ -182,16 +186,16 @@ The optional surface tracks the panel size and position. It accepts no input. Th
 
 Color preset selection is stored in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/color-presets.json` (defaults: `color-presets.default.json`):
 
-- `active`: stable color-scheme family selected in Control Center.
+- `active`: stable color-scheme family selected in Settings.
 - `colorMode`: `dark` or `light` for every color scheme; `wallpaperMode` is a compatibility mirror.
 
-Automatic colors first query the actual displayed wallpaper from the awww/swww daemon for the Control Center output (JSON when available). If neither daemon reports a live image, the Waypaper configuration under XDG_CONFIG_HOME (or ~/.config) is the fallback. Matugen Fidelity normally ranks colors from the image with Lanczos3 resampling. With Pillow or FFmpeg available, Fenestra uses a small sample of the actual image instead of hard-coded gray for Matugen's fallback. If at least 95% of the sample is close to one muted color, it uses that color as the Fidelity seed: a tiny bright object won't tint a whole snow scene. Without either decoder, Matugen still works normally. Generated Material 3 roles map directly into the Fenestra palette, including light/dark inks for player controls. No Matugen templates, wallpaper commands or external app hooks run; if the selection is missing or generation fails, the previous palette remains. Matugen 4.x and Python 3 are recommended. The single Light/Dark switch regenerates the currently selected family, including Automatic colors. Select any other family to apply it in that same mode. Old mode-specific IDs are migrated automatically. Stone Trio and Kanagawa keep their original dark custom palettes and use their seeds through Matugen for light mode.
+Automatic colors first query the actual displayed wallpaper from the awww/swww daemon for the Settings output (JSON when available). If neither daemon reports a live image, the Waypaper configuration under XDG_CONFIG_HOME (or ~/.config) is the fallback. Matugen Fidelity normally ranks colors from the image with Lanczos3 resampling. With Pillow or FFmpeg available, Fenestra uses a small sample of the actual image instead of hard-coded gray for Matugen's fallback. If at least 95% of the sample is close to one muted color, it uses that color as the Fidelity seed: a tiny bright object won't tint a whole snow scene. Without either decoder, Matugen still works normally. Generated Material 3 roles map directly into the Fenestra palette, including light/dark inks for player controls. No Matugen templates, wallpaper commands or external app hooks run; if the selection is missing or generation fails, the previous palette remains. Matugen 4.x and Python 3 are recommended. The single Light/Dark switch regenerates the currently selected family, including Automatic colors. Select any other family to apply it in that same mode. Old mode-specific IDs are migrated automatically. Stone Trio and Kanagawa keep their original dark custom palettes and use their seeds through Matugen for light mode.
 
 Built-in presets are defined in `ControlCenter.qml` (Matugen seed presets, custom palettes like Stone Trio, and automatic color selection preset).
 
 ## Desktop widgets
 
-Desktop widgets sit on the desktop layer as two independent panels: clocks (top-right by default) and stats (top-left by default). All settings live in Control Center → "Виджеты": `clockStyle` (`digital` or `analog`), corner and seconds for the clock panel; `statsMode` (`rings` or a live 60-second history `graph`), corner and row/column layout for the stats panel. Panels no longer intercept right clicks. Режим редактирования включается в Control Center → "Виджеты" → "Редактировать виджеты" (или `qs ipc call widgetedit toggle`); в нём часы и статистику можно перетаскивать внутри доступной области экрана; edges snap within 12px and the position is saved as normalized screen coordinates. "Сбросить положение" (or `qs ipc call widgetedit reset`) restores corner anchoring. Кольца статистики рисуются через `Shape`/`PathAngleArc` с плавной интерполяцией значения между опросами (~30 кадров/с, чтобы не перерисовывать геометрию дуги на каждом кадре); анимация останавливается, когда панель скрыта. In edit mode, corner handles resize widgets; the same `clockScale`/`statsScale` values are available as "Размер" sliders on the page and are clamped to 0.7–1.8. Settings are stored in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/widget-config.json`; older configs are migrated automatically.
+Desktop widgets sit on the desktop layer as two independent panels: clocks (top-right by default) and stats (top-left by default). All settings live in Settings → "Виджеты": `clockStyle` (`digital` or `analog`), corner and seconds for the clock panel; `statsMode` (`rings` or a live 60-second history `graph`), corner and row/column layout for the stats panel. Panels no longer intercept right clicks. Режим редактирования включается в Settings → "Виджеты" → "Редактировать виджеты" (или `qs ipc call widgetedit toggle`); в нём часы и статистику можно перетаскивать внутри доступной области экрана; edges snap within 12px and the position is saved as normalized screen coordinates. "Сбросить положение" (or `qs ipc call widgetedit reset`) restores corner anchoring. Кольца статистики рисуются через `Shape`/`PathAngleArc` с плавной интерполяцией значения между опросами (~30 кадров/с, чтобы не перерисовывать геометрию дуги на каждом кадре); анимация останавливается, когда панель скрыта. In edit mode, corner handles resize widgets; the same `clockScale`/`statsScale` values are available as "Размер" sliders on the page and are clamped to 0.7–1.8. Settings are stored in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/widget-config.json`; older configs are migrated automatically.
 
 ## Weather
 
@@ -206,7 +210,7 @@ Weather implementation is code-backed in `WeatherModule.qml` / `WeatherPopup.qml
 
 ## Screenshots and screen recording
 
-Niri handles focused-screen and focused-window screenshots natively. Hyprland uses `grim -o` for the focused output and, when supported, `grim -T` for the focused window. A window request never silently captures the whole desktop. Region selection uses `slurp` + `grim`. See [Capture and audio](CAPTURE-AUDIO.md) for recording and other Wayland sessions. Files are written to the configured directory (absolute or `~/...`), copied to the clipboard, and announced with a notification that includes a preview and an "Открыть" action. Folder fields live in Control Center → General.
+Niri handles focused-screen and focused-window screenshots natively. Hyprland uses `grim -o` for the focused output and, when supported, `grim -T` for the focused window. A window request never silently captures the whole desktop. Region selection uses `slurp` + `grim`. See [Capture and audio](CAPTURE-AUDIO.md) for recording and other Wayland sessions. Files are written to the configured directory (absolute or `~/...`), copied to the clipboard, and announced with a notification that includes a preview and an "Открыть" action. Folder fields live in Settings → General.
 
 - Config: `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/screenshot-config.json` (defaults in `screenshot-config.default.json`), fields: `directory`, `recordingDirectory`, `showNotification`; invalid paths reset to defaults.
 - Screenshots have an explicit destination. Fenestra does not rely on Niri's `screenshot-path` or a Hyprland key binding.
@@ -216,7 +220,7 @@ Niri handles focused-screen and focused-window screenshots natively. Hyprland us
 
 The supported lock action (`qs ipc call lock lock` or Power → Lock screen) first checks the `quickshell` PAM service for a missing, unreadable or plainly malformed file. It reports **Screen is NOT locked** on a failed preflight rather than knowingly trapping you in an unusable password screen. A plausible file permits the normal compositor session lock (`WlSessionLock`), which can only unlock on successful PAM authentication. There is no password bypass or automatic fallback to another service. The check is not a full PAM parser or authentication test: included policies, modules, account lockouts and runtime availability still matter.
 
-Use `./install.sh --check` or Control Center → Diagnostics before your first lock. Fenestra does not change PAM system files during installation, updates or diagnostics. If the check reports a missing/malformed `/etc/pam.d/quickshell`, ask your administrator to repair that service according to your distribution's screen-lock policy. Do not copy shell command lines (`sudo tee ...`, `EOF`, prompts, or Markdown fences) into a PAM file. Quickshell uses `/etc/pam.d` explicitly, so a vendor-only service may need an administrator-managed file or symlink in that directory. Repairing a malformed local service is essential.
+Use `./install.sh --check` or Settings → Diagnostics before your first lock. Fenestra does not change PAM system files during installation, updates or diagnostics. If the check reports a missing/malformed `/etc/pam.d/quickshell`, ask your administrator to repair that service according to your distribution's screen-lock policy. Do not copy shell command lines (`sudo tee ...`, `EOF`, prompts, or Markdown fences) into a PAM file. Quickshell uses `/etc/pam.d` explicitly, so a vendor-only service may need an administrator-managed file or symlink in that directory. Repairing a malformed local service is essential.
 
 For a standard Arch Linux setup using the distro's normal login authentication policy (as Arch's swaylock package does), a minimal service can use the following **file contents**. This is not a shell command; use `sudoedit /etc/pam.d/quickshell` after backing up any existing custom policy, and review it against your installation first.
 
@@ -242,7 +246,7 @@ This includes `*-multiple-sessions` actions, so greeter can reboot/power off eve
 
 ### Workspace indicators
 
-Choose **Control Center → Bar → Workspace indicators**. The previews show one occupied,
+Choose **Settings → Bar → Workspace indicators**. The previews show one occupied,
 selected, and empty workspace. **Pills** retains the original numbered chips. **Beads**
 uses an elongated active bead, filled occupied beads and hollow empty ones. **Tabs**
 keeps the numbers and highlights the selected tab at its inside edge. All modes follow

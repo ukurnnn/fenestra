@@ -217,7 +217,7 @@ PanelWindow {
         { page: "extensions", label: I18n.t("Расширения", "Extensions"), kw: "extensions add-ons manifest shortcuts расширения ярлыки манифест" },
         { page: "automation", label: I18n.t("Автоматизация", "Automation"), kw: "automation rules scenarios triggers workflows правила сценарии автоматизация триггеры" },
         { page: "diagnostics", label: I18n.t("Диагностика", "Diagnostics"), kw: "diagnostics doctor recovery safe mode ошибки диагностика безопасный режим" },
-        { page: "general", label: I18n.t("Общие настройки", "General settings"), kw: "система общие информация" },
+        { page: "general", label: I18n.t("Общие настройки", "General settings"), kw: "система общие информация settings настройки control center центр управления контрольный центр" },
         { page: "general", label: I18n.t("Скриншоты и запись", "Screenshots and recording"), kw: "папка скриншотов запись экрана screenshot" },
         { page: "general", label: I18n.t("Устройство", "Device"), kw: "железо cpu ram gpu информация" },
         { page: "general", label: I18n.t("Раскладка клавиатуры", "Keyboard layout"), kw: "keyboard layout язык en ru" }
@@ -1807,7 +1807,7 @@ PanelWindow {
                         width: parent.width
                         fontSizeMode: Text.HorizontalFit
                         minimumPixelSize: 10
-                        text: I18n.t("Центр управления", "Control Center")
+                        text: I18n.settingsTitle
                         color: root.labelInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((13) * FontConfig.scale)

@@ -553,7 +553,7 @@ PanelWindow {
 
     function settingsResults(query, scoped) {
         const matches = SettingsSearch.matches(query, launcher.settingsPages, launcher.settingsIndex)
-        const center = I18n.t("Центр управления", "Control Center")
+        const center = I18n.settingsTitle
         const badge = I18n.t("НАСТР", "SETTINGS")
         if (!matches.length) return !scoped ? [] : [{
             type: "info", icon: "󰒓", badge: badge,

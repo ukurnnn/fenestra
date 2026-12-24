@@ -1,15 +1,15 @@
 # Fenestra Extensions · declarative API v1 / v2
 
-Extensions in this release are **data, not programs**. A local JSON manifest can add searchable settings shortcuts (v1), or show read-only widgets in Control Center and on the desktop (v2). An extension cannot change a setting. No marketplace, download or background extension polling is involved.
+Extensions in this release are **data, not programs**. A local JSON manifest can add searchable settings shortcuts (v1), or show read-only widgets in Settings and on the desktop (v2). An extension cannot change a setting. No marketplace, download or background extension polling is involved.
 
 ## Try the bundled examples
 
-1. Open **Control Center → Extensions** (or search for `: extensions` in the launcher).
+1. Open **Settings → Extensions** (or search for `: extensions` in the launcher).
 2. The bundled **Studio shortcuts** example is off by default. Review its two destinations and choose **Allow extension**.
 3. Open the launcher, type **Palette desk** or **Layout desk** and select the result. It opens Theme Studio or Layout Studio, respectively.
 4. Choose **Enabled · Disable** on the same extension to remove both results immediately. One extension's permission never applies to another.
 
-5. Enable **Desk instruments** and open **Control Center → Widgets**. Local time and memory also appear at the left and right sides of the desktop. They sit below normal windows and take no pointer or keyboard input. Disable the extension to remove its cards immediately.
+5. Enable **Desk instruments** and open **Settings → Widgets**. Local time and memory also appear at the left and right sides of the desktop. They sit below normal windows and take no pointer or keyboard input. Disable the extension to remove its cards immediately.
 
 ## Author a desktop widget (v2)
 
@@ -21,7 +21,7 @@ mkdir -p -- "$dir"
 cp -i -- docs/examples/reading.shelf.json "$dir/reading.shelf.json"
 ```
 
-Open **Control Center → Extensions → Rescan manifests**. Review each card, its read-only source and its requested location before choosing **Allow extension**. **Widgets** shows every approved card, including ones mirrored on the desktop. No Quickshell restart or separate process for the extension is needed.
+Open **Settings → Extensions → Rescan manifests**. Review each card, its read-only source and its requested location before choosing **Allow extension**. **Widgets** shows every approved card, including ones mirrored on the desktop. No Quickshell restart or separate process for the extension is needed.
 
 Smallest example, saved as `my.meter.json`:
 

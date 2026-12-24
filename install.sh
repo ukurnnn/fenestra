@@ -694,7 +694,7 @@ post_install_notes() {
   Start: qs -p "$TARGET_DIR/shell.qml"
   Configure: qs -p "$TARGET_DIR/shell.qml" ipc call controlcenter toggle
   Optional first-run setup (default installation): python3 -B "$TARGET_DIR/tools/first-run.py"
-  Existing wallpaper and compositor settings remain untouched. Pick automatic colors in Control Center.
+  Existing wallpaper and compositor settings remain untouched. Pick automatic colors in Settings.
   Optional clipboard history (use one watcher only):
     wl-paste --watch python3 "$TARGET_DIR/tools/clipboard.py" store
   Niri: see docs/CONFIGURATION.md. Hyprland (Lua): see integrations/hyprland/fenestra.lua.

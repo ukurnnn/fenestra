@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A glassy Wayland desktop shell for <a href="https://github.com/YaLTeR/niri">Niri</a> and <a href="https://github.com/hyprwm/Hyprland">Hyprland</a>, built on <a href="https://quickshell.outfoxxed.me/">Quickshell</a>.</b><br>
-  A configurable bar, keyboard-first launcher, and Control Center with three distinct styles.
+  A configurable bar, keyboard-first launcher, and a Settings panel with three distinct styles.
 </p>
 
 <p align="center">
@@ -46,7 +46,7 @@ Arrange the desktop clock and resource widget on an optional snap grid, even alo
 | :---: | :---: | :---: |
 | [![Translucent Colors page with the dark lake palette](docs/screenshots/showcase/fenestra-glass.webp)](docs/screenshots/showcase/fenestra-glass.webp) | [![Colors page with tonal surfaces and rounded controls](docs/screenshots/showcase/fenestra-material.webp)](docs/screenshots/showcase/fenestra-material.webp) | [![Compact Colors page in the same dark palette](docs/screenshots/showcase/fenestra-classic.webp)](docs/screenshots/showcase/fenestra-classic.webp) |
 
-Glass, Material UI and Classic share the same controls. Switch under **Control Center → Theme → Colors**, or use `qs ipc call style set <style>` (`glass`, `material`, `classic`). A patched compositor is not required. [Optional live-window refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is separate from the Glass style shown here.
+Glass, Material UI and Classic share the same controls. Switch under **Settings → Theme → Colors**, or use `qs ipc call style set <style>` (`glass`, `material`, `classic`). A patched compositor is not required. [Optional live-window refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is separate from the Glass style shown here.
 
 ### Everyday tools
 
@@ -94,8 +94,8 @@ The status bar can attach to any edge. The desktop above uses the top edge; here
 - **Maintenance** includes [diagnostics, clean startup and reversible updates](docs/DIAGNOSTICS.md). The Python helpers require Python 3.10+ and Linux. Updates also require GNU `mv --exchange --no-copy` and filesystem support for atomic exchange.
 
 - **🧩 Bar**: top, bottom, left or right; islands, dynamic island, monolithic and full-edge styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
-- **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Control Center settings with `:`
-- **🎛 Control Center**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions, automation and diagnostics; settings search (`Ctrl+F`)
+- **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Settings with `:`
+- **🎛 Settings**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions, automation and diagnostics; settings search (`Ctrl+F`)
 - **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and optional compositor blur), classic, Material UI; Matugen palettes, colors from your wallpaper
 - **🔊 Audio & media**: [PipeWire application playback/recording mixers and device selection](docs/CAPTURE-AUDIO.md), headphone battery, MPRIS popup, Cava visualizer, OSD
 - **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, editable focus rules and private banners
@@ -106,7 +106,7 @@ The status bar can attach to any edge. The desktop above uses the top edge; here
 
 ### Dock controls
 
-Enable the dock under **Control Center → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge. By default the dock follows focus; [choose separate outputs and monitor profiles for the bar and dock](docs/MONITOR-PLACEMENT.md) to pin either one. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching windows on the active compositor. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
+Enable the dock under **Settings → Dock** or **Layout Studio**. Move the pointer to the center of the chosen edge. By default the dock follows focus; [choose separate outputs and monitor profiles for the bar and dock](docs/MONITOR-PLACEMENT.md) to pin either one. If the dock and status bar share an edge, use the reveal strip on the inner side of the bar. With no available pins the dock opens the launcher. Pinning an app enables the dock. Left-click a pinned app to launch it or cycle its matching windows on the active compositor. Middle-click starts another instance if the app supports it. Drag pins to reorder them.
 
 ## 📦 Install
 
@@ -123,7 +123,7 @@ qs                      # launch inside that session
 
 Both compositors use the same `shell/` and settings in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`. Keep the Git checkout outside that directory. For autostart, shortcuts and what changes when switching sessions, see [compositor setup](docs/COMPOSITORS.md).
 
-Already installed? For a copied default configuration, open **Control Center → Fenestra updates → Update Fenestra** and confirm the displayed revision. The shell checks the new launch and keeps a recovery copy. For older or linked installations, use `./install.sh --update` after stopping Quickshell, or update your linked checkout with Git. See [update and rollback](docs/FENESTRA-2.md#update-and-rollback).
+Already installed? For a copied default configuration, open **Settings → Fenestra updates → Update Fenestra** and confirm the displayed revision. The shell checks the new launch and keeps a recovery copy. For older or linked installations, use `./install.sh --update` after stopping Quickshell, or update your linked checkout with Git. See [update and rollback](docs/FENESTRA-2.md#update-and-rollback).
 
 <details>
 <summary><b>Installer options</b></summary>
@@ -213,7 +213,7 @@ binds {
 
 ## 🔧 Configuration
 
-Most settings live in the Control Center. They are stored as JSON in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/`, with defaults in `*.default.json`. On start, `ConfigGuard` validates them: broken files are backed up as `<name>.bak` and reset.
+Most preferences live in the Settings panel. They are stored as JSON in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/`, with defaults in `*.default.json`. On start, `ConfigGuard` validates them: broken files are backed up as `<name>.bak` and reset.
 
 | File | Controls |
 |---|---|
@@ -242,7 +242,7 @@ python3 tools/profile.py list
 python3 tools/niri-binds.py --mod Super # print a Niri binds block for the IPC keybinds
 ```
 
-Settings backups from Control Center use `tools/settings-backup.py`.
+Backups from the Settings panel use `tools/settings-backup.py`.
 
 ## 🔐 Greeter (optional)
 
@@ -281,7 +281,7 @@ This preserves your state and cache. If you also installed the optional greeter,
 
 ## 🤝 Contributing
 
-Repo layout, how to add a Control Center page or bar module, tested versions: **[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)**.
+Repo layout, how to add a Settings page or bar module, tested versions: **[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)**.
 
 Changes: [CHANGELOG.md](CHANGELOG.md) · Security reports: [SECURITY.md](SECURITY.md)
 

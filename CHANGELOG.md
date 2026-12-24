@@ -25,7 +25,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Give System Monitor a resource hierarchy, actual CPU history and peak, memory values and honest thermal availability; no new polling.
 - Calendar and Weather visuals and logic remain unchanged.
 
-### Control Center usability
+### Settings usability
+- Rename the visible settings panel to Settings / Настройки while preserving the `controlcenter` IPC target and legacy launcher search aliases.
 - Separate the ordered Dock pins from a searchable application catalog, with explicit controls to pin, remove and reorder apps. Search by name and desktop ID, including apps beyond the initial result page.
 - Make Theme Studio a live appearance editor with a representative desktop preview, saved-versus-draft comparison and persistent Apply/Cancel actions.
 - Drag bar modules directly into insertion slots within and across sections, while retaining keyboard controls and cancellation without saving.

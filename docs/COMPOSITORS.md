@@ -19,7 +19,7 @@ Fenestra uses the environment of the process that launches Quickshell, not the l
 
 Without a desktop label, a single unambiguous backend can still be selected. A conflicting label, ambiguous session or missing connection does not authorize window operations. Launch from a terminal **inside** the intended desktop, especially after switching compositors. Do not copy socket paths or instance signatures between sessions or put them in dotfiles.
 
-Run `python3 -B shell/tools/maintenance.py compositor` from the checkout to print `niri`, `hyprland` or `unknown`. This and `./install.sh --check` inspect the environment without contacting a compositor; they do not prove a socket is live. In the shell, open **Control Center → Diagnostics** to check the live connection. With an unknown/disconnected backend the shell can still show its panels, launcher apps and settings; workspaces, window actions and rules that need window focus have no live data. This reduced mode is not full support for a third compositor.
+Run `python3 -B shell/tools/maintenance.py compositor` from the checkout to print `niri`, `hyprland` or `unknown`. This and `./install.sh --check` inspect the environment without contacting a compositor; they do not prove a socket is live. In the shell, open **Settings → Diagnostics** to check the live connection. With an unknown/disconnected backend the shell can still show its panels, launcher apps and settings; workspaces, window actions and rules that need window focus have no live data. This reduced mode is not full support for a third compositor.
 
 ## What carries over
 

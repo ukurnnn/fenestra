@@ -35,7 +35,7 @@ python3 -B shell/tools/maintenance.py rollback "$snapshot"
 
 ## Material UI motion
 
-Select Material UI in Theme Studio or run `qs ipc call style set material`. With interface animations enabled, the launcher rises without resizing its content. Control Center pages fade through over 300 ms, with 75 ms for the outgoing page. Quick tiles soften on release and the switch thumb stretches during a press. The press wave uses Qt Quick Controls' optional `QtQuick.Controls.Material.impl` module, loaded on demand. This is a private Qt API. Check the ripple after Qt upgrades.
+Select Material UI in Theme Studio or run `qs ipc call style set material`. With interface animations enabled, the launcher rises without resizing its content. Settings pages fade through over 300 ms, with 75 ms for the outgoing page. Quick tiles soften on release and the switch thumb stretches during a press. The press wave uses Qt Quick Controls' optional `QtQuick.Controls.Material.impl` module, loaded on demand. This is a private Qt API. Check the ripple after Qt upgrades.
 
 Switching to Classic or Glass keeps their existing movement. Turning off interface animations also releases Material wave instances. The motion regression test covers interrupted navigation, theme isolation and reduced motion.
 
@@ -75,7 +75,7 @@ python3 -B shell/tools/session.py restore ~/fenestra-session.json
 | P0 | Per-file settings writes and installation replacement need recovery. Added recovery copies, error rollback, a lock for updates and a separate diagnostic launch. | Repeat interrupted upgrades on several filesystems and verify restoration from a relative symlink. |
 | P1 | Overview used to stay instantiated. The loader now releases it after 15 seconds. Hidden network polling stops. Some overlays follow the active output via NiriService. | Profile repeated opening, hotplug and cold starts on physical displays. Track retained QML objects and GPU allocations. |
 | P1 | Shared focus and disabled feedback were inconsistent. Material switches morph, Classic uses simpler shapes and Glass retains its shader pipeline. | Compare keyboard focus, readable labels and contrast at fractional scales. Benchmark background sampling separately from shader highlights. |
-| P1 | Control Center and its audio page already handle PipeWire devices and streams. Capture, recording, media and launcher search already exist. | Verify actual device changes, recording preview, copy/save and per-stream volume with real services. Check launcher ranking and image thumbnails. |
+| P1 | Settings and its audio page already handle PipeWire devices and streams. Capture, recording, media and launcher search already exist. | Verify actual device changes, recording preview, copy/save and per-stream volume with real services. Check launcher ranking and image thumbnails. |
 | P2 | Widgets support placement and Studio integration. Profiles cover combined presets. Focus rules currently control DND only. | Add independent Studio import/export, widget sizing constraints and reversible additional automation actions with migration tests. |
 | P2 | Third-party QML can execute code in the host process. | Design a versioned out-of-process extension API with explicit capabilities, crash isolation and disable/recovery tests before loading untrusted modules. |
 
