@@ -20,7 +20,11 @@ PanelWindow {
     property bool pointerFocused: false
     property bool closing: false
     readonly property real revealProgress: reveal.progress
-    readonly property real popupScale: 1 - (1 - revealProgress) * (Theme.materialActive ? 0.06 : Theme.glassEnabled ? 0.025 : 0)
+    // Keep card layout and anchor geometry stable; only presentation moves.
+    readonly property real popupScale: 1 - (1 - reveal.spatialProgress)
+        * Theme.motionIntensity * (Theme.materialActive ? 0.07 : Theme.glassEnabled ? 0.025 : 0)
+    readonly property real popupTravel: (1 - reveal.spatialProgress) * Theme.motionIntensity
+        * (Theme.materialActive ? 18 : 10)
 
     function dismiss() {
         if (!visible || closing) return

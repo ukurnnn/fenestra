@@ -15,10 +15,51 @@ LAUNCHER = '''
     }
     Connections { target: launcherBox; function onHeightChanged() { launcher.qaSampleHeight() } }
     Connections { target: launcher; function onVisibleChanged() { launcher.qaSampleHeight() } }
+    property var qaMotionFrames: []
+    property string qaMotionAction: ""
+    property var qaMotionObservation: []
+    function qaReadFrame() {
+        return [reveal.progress, reveal.spatialProgress, opened, visible,
+                contentItem.enabled, WlrLayershell.keyboardFocus === WlrKeyboardFocus.None]
+    }
+    function qaInterruptClose() {
+        if (opened || !visible || reveal.progress <= 0 || reveal.progress >= 1 || !qaMotionAction) return
+        const action = qaMotionAction, before = qaReadFrame()
+        qaMotionAction = ""
+        if (action === "reverse") opened = true
+        else Theme.setMotionProfile("reduced")
+        qaMotionObservation = [before, qaReadFrame()]
+    }
+    Connections {
+        target: reveal
+        function onProgressChanged() {
+            if (launcher.qaMotionAction) Qt.callLater(launcher.qaInterruptClose)
+            launcher.qaMotionFrames.push(launcher.qaReadFrame())
+        }
+        function onSpatialProgressChanged() {
+            launcher.qaMotionFrames.push(launcher.qaReadFrame())
+        }
+    }
     IpcHandler {
         target: "launchermotionqa"
         function prepare(style: string): void {
             Theme.uiStyle = style; Theme.sheenEnabled = true; launcher.qaMinHeight = 10000
+        }
+        function profile(name: string, speed: real): void {
+            Theme.setUiStyle("material")
+            Theme.setSheenEnabled(true)
+            Theme.setMotionProfile(name)
+            Theme.setMotionSpeed(speed)
+            launcher.qaMotionFrames = []
+            launcher.qaMotionObservation = []
+        }
+        function interrupt(action: string): void {
+            launcher.qaMotionAction = action
+            launcher.qaMotionObservation = []
+        }
+        function profileSample(): string {
+            return JSON.stringify({frame:launcher.qaReadFrame(), frames:launcher.qaMotionFrames,
+                observation:launcher.qaMotionObservation, enter:reveal.enterDuration, exit:reveal.exitDuration})
         }
         function sample(): string {
             const surface = launcherBox.children.find(child => child instanceof GlassSurface)
@@ -164,3 +205,45 @@ class PopupMotionTests(unittest.TestCase):
             shell.call('toggle', target='launcher')
             self.assertEqual(launcher()[1:], [320, 1, 1])
             shell.call('toggle', target='launcher')
+
+            def profile_state():
+                return json.loads(shell.call('profileSample', target='launchermotionqa'))
+
+            shell.call('profile', 'expressive', '0.5', target='launchermotionqa')
+            slow = profile_state()['enter']
+            self.assertGreater(slow, 300)
+            shell.call('toggle', target='launcher')
+            display.until(profile_state, lambda s: s['frame'][0:2] == [1, 1], 'expressive launcher settled')
+            frames = profile_state()['frames']
+            self.assertTrue(all(0 <= f[0] <= 1 for f in frames), 'opacity must remain bounded')
+            self.assertTrue(any(f[1] > 1 for f in frames), 'spatial spring overshoots')
+            self.assertTrue(all(f[1] <= 1.2 for f in frames), 'bounded spatial overshoot')
+
+            # Logical close immediately drops the full-screen input and keyboard
+            # while native frames finish. Retarget from an observed partial frame.
+            shell.call('interrupt', 'reverse', target='launchermotionqa')
+            shell.call('toggle', target='launcher')
+            observed = display.until(profile_state, lambda s: bool(s['observation']), 'launcher reversing')['observation']
+            before, after = observed
+            self.assertTrue(0 < before[0] < 1 and before[2:] == [False, True, False, True])
+            self.assertAlmostEqual(before[0], after[0], places=5)
+            self.assertAlmostEqual(before[1], after[1], places=5)
+            self.assertTrue(after[2] and after[3])
+            display.until(profile_state, lambda s: s['frame'][0:2] == [1, 1], 'launcher reverse settled')
+
+            shell.call('profile', 'calm', '2', target='launchermotionqa')
+            fast = profile_state()['enter']
+            self.assertLess(fast, slow)
+            # Use a slow exit so a loaded CI runner necessarily has
+            # an observable intermediate frame before reduction.
+            shell.call('profile', 'expressive', '0.5', target='launchermotionqa')
+            shell.call('interrupt', 'reduce', target='launchermotionqa')
+            shell.call('toggle', target='launcher')
+            observed = display.until(profile_state, lambda s: bool(s['observation']), 'launcher reduced mid-close')['observation']
+            self.assertEqual(observed[1][0:2], [0, 0])
+            self.assertFalse(observed[1][2])
+            display.until(profile_state, lambda s: not s['frame'][3], 'reduced closes immediately')
+            shell.call('toggle', target='launcher')
+            self.assertEqual(profile_state()['frame'][0:2], [1, 1])
+            shell.call('toggle', target='launcher')
+            self.assertFalse(profile_state()['frame'][3])

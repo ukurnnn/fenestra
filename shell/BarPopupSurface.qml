@@ -39,6 +39,13 @@ GlassSurface {
                               : (side === "bottom" ? Item.Bottom : Item.Top)
     opacity: host.revealProgress
     scale: host.popupScale
+    transform: Translate {
+        x: surface.side === "left" ? -surface.host.popupTravel
+            : surface.side === "right" ? surface.host.popupTravel : 0
+        y: surface.side === "top" ? -surface.host.popupTravel
+            : surface.side === "bottom" ? surface.host.popupTravel
+            : !surface.side ? surface.host.popupTravel * 0.5 : 0
+    }
     radius: Theme.popupRadius
     base: Theme.glassPanel
     edge: Theme.glassBorderStrong
