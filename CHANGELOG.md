@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Refine Glass and Material desktop widgets with directional glass plates, legible accent readings and clearer clock hierarchy; retain Classic styling and placement.
+- Make Settings navigation and search more compact and contextual; prioritize appearance controls and palette selection, enlarge the Layout Studio map, and simplify device and General pages.
+- Refine launcher search hints, workspace overview cards, icon fallbacks and bar style controls at large interface scales.
+
+### Fixed
+- Keep small bar text and status colors readable on light and dark Glass surfaces across all four edges; collapse empty tray surfaces and use meaningful idle labels.
+- Preserve legibility of fallback Glass Settings and audio cards on contrasting backgrounds; fit power action labels at 150% scaling without altering hold-to-confirm behavior.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added
