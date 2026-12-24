@@ -32,6 +32,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Move and resize desktop widgets directly on the Layout Studio map using the existing placement, snapping and output-change safeguards.
 - Redesign the Sound page with responsive endpoint rows, a media card, and application mixer; show active routes and preserve capability-aware controls.
 
+### Sign-in and session lock
+- Check the local quickshell PAM service before locking; report clearly when the screen is not locked rather than trapping the user behind a malformed configuration. Authenticate as the actual process user and distinguish PAM errors from rejected credentials.
+- Redesign the optional greetd screen around a responsive Material-style palette, wallpaper contrast, bilingual sign-in, session selection and keyboard focus; require fresh input for additional authentication challenges.
+
 ### Verification
 - [AMD Polaris hardware comparison](docs/benchmarks/efficiency-polaris-2026-12-23.md) records warm and first-open timings plus idle CPU/RSS/PSS, with raw samples and reproducible isolated harness. Results are one hardware comparison, not a universal performance claim.
 
