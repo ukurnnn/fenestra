@@ -27,7 +27,7 @@ LAUNCHER = '''
         const action = qaMotionAction, before = qaReadFrame()
         qaMotionAction = ""
         if (action === "reverse") opened = true
-        else Theme.setMotionProfile("reduced")
+        else Theme.motionProfile = "reduced"
         qaMotionObservation = [before, qaReadFrame()]
     }
     Connections {
@@ -46,10 +46,13 @@ LAUNCHER = '''
             Theme.uiStyle = style; Theme.sheenEnabled = true; launcher.qaMinHeight = 10000
         }
         function profile(name: string, speed: real): void {
-            Theme.setUiStyle("material")
-            Theme.setSheenEnabled(true)
-            Theme.setMotionProfile(name)
-            Theme.setMotionSpeed(speed)
+            // Exercise the runtime motion bindings without generating multiple
+            // asynchronous config writes. Persistence/Settings setters have
+            // their own IPC tests; this fixture only prepares a render state.
+            Theme.uiStyle = "material"
+            Theme.sheenEnabled = true
+            Theme.motionProfile = name
+            Theme.motionSpeed = speed
             launcher.qaMotionFrames = []
             launcher.qaMotionObservation = []
         }
@@ -59,7 +62,10 @@ LAUNCHER = '''
         }
         function profileSample(): string {
             return JSON.stringify({frame:launcher.qaReadFrame(), frames:launcher.qaMotionFrames,
-                observation:launcher.qaMotionObservation, enter:reveal.enterDuration, exit:reveal.exitDuration})
+                observation:launcher.qaMotionObservation, enter:reveal.enterDuration, exit:reveal.exitDuration,
+                running:reveal.running || reveal.spatialMotion.running,
+                theme:[Theme.materialMotion, Theme.motionProfile, Theme.motionSpeed, Theme.motionOvershoot],
+                spring: reveal.spatialMotion.easing.type === Easing.OutBack})
         }
         function sample(): string {
             const surface = launcherBox.children.find(child => child instanceof GlassSurface)
@@ -210,13 +216,23 @@ class PopupMotionTests(unittest.TestCase):
                 return json.loads(shell.call('profileSample', target='launchermotionqa'))
 
             shell.call('profile', 'expressive', '0.5', target='launchermotionqa')
-            slow = profile_state()['enter']
+            expressive = [True, 'expressive', 0.5, 1.1]
+            prepared = display.until(profile_state,
+                                     lambda s: s['theme'] == expressive and not s['running'],
+                                     'expressive Material profile prepared')
+            slow = prepared['enter']
             self.assertGreater(slow, 300)
             shell.call('toggle', target='launcher')
-            display.until(profile_state, lambda s: s['frame'][0:2] == [1, 1], 'expressive launcher settled')
-            frames = profile_state()['frames']
+            settled = display.until(profile_state,
+                                    lambda s: s['frame'][:4] == [1, 1, True, True] and not s['running'],
+                                    'expressive launcher settled')
+            self.assertEqual(settled['theme'], expressive)
+            self.assertTrue(settled['spring'], 'Material opening uses OutBack')
+            frames = settled['frames']
             self.assertTrue(all(0 <= f[0] <= 1 for f in frames), 'opacity must remain bounded')
-            self.assertTrue(any(f[1] > 1 for f in frames), 'spatial spring overshoots')
+            self.assertTrue(any(f[1] > 1 for f in frames),
+                            f'spatial spring overshoots; peak={max((f[1] for f in frames), default=None)}; '
+                            f'frame count={len(frames)}; theme={settled["theme"]}')
             self.assertTrue(all(f[1] <= 1.2 for f in frames), 'bounded spatial overshoot')
 
             # Logical close immediately drops the full-screen input and keyboard
