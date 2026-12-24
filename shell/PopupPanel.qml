@@ -31,6 +31,7 @@ PanelWindow {
         closing = true
         keyboardRequested = false
         activationTimeout.stop()
+        initialHandoff.stop()
         focusLost.stop()
         finishExit()
     }
@@ -43,6 +44,7 @@ PanelWindow {
         pointerFocused = false
         closing = false
         visible = true
+        initialHandoff.restart()
         activationTimeout.restart()
     }
     function togglePanel() {
@@ -64,6 +66,7 @@ PanelWindow {
             keyboardRequested = false
             pointerFocused = false
             activationTimeout.stop()
+            initialHandoff.stop()
             focusLost.stop()
         } else Qt.callLater(ensureInitialFocus)
     }
@@ -75,6 +78,7 @@ PanelWindow {
             if (panel.contentItem.Window.window?.active) {
                 focusLost.stop()
                 if (panel.keyboardRequested) Qt.callLater(panel.releaseKeyboard)
+                else if (!initialHandoff.running) panel.pointerFocused = true
             } else if (panel.pointerFocused && !panel.keyboardRequested) {
                 // A bar click may have taken focus on press and will toggle
                 // the same popup on release. Let that click complete first.
@@ -88,9 +92,10 @@ PanelWindow {
         keyboardRequested = false
         activationTimeout.stop()
     }
-    // Native focus changes during the Exclusive → OnDemand handoff can
-    // arrive late on a loaded compositor. They are not evidence of a click.
-    // Only an actual press inside the card establishes pointer ownership.
+    // Slow or nested compositors may emit several native focus changes while
+    // committing the layer's initial keyboard mode. Do not treat them as
+    // pointer focus until the handoff settles.
+    Timer { id: initialHandoff; interval: 350 }
     Timer {
         id: focusLost
         interval: 180
