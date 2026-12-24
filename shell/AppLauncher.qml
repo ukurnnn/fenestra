@@ -173,7 +173,7 @@ PanelWindow {
         onExited: (code, status) => {
             catalogDeadline.stop()
             if (revision !== launcher.catalogRevision) {
-                if (launcher.visible) catalogDelay.restart()
+                if (launcher.opened) catalogDelay.restart()
                 return
             }
             // Failure must not hide otherwise valid entries.
@@ -191,7 +191,7 @@ PanelWindow {
         }
     }
     function validateCatalog() {
-        if (!visible || !catalogCandidates.length || catalogProc.running) return
+        if (!opened || !catalogCandidates.length || catalogProc.running) return
         catalogProc.request = JSON.stringify({
             entries: catalogCandidates.map(e => ({id: String(e.id || ""), command: Array.from(e.command || [])})),
             known: confirmedDesktopIds
@@ -241,7 +241,7 @@ PanelWindow {
     }
 
     function loadUsage() {
-        if (visible) loadApps()
+        if (opened) loadApps()
         usageFileView.reload()
     }
 
@@ -356,7 +356,7 @@ PanelWindow {
         catalogRevision++
         catalogCandidates = apps
         publishApps()
-        if (visible && catalogDelay) catalogDelay.restart()
+        if (opened && catalogDelay) catalogDelay.restart()
     }
 
     function publishApps() {

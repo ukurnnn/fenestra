@@ -1178,6 +1178,8 @@ ShellRoot {
             // The launcher retains its native surface while painting a passive
             // exit frame. Its logical state alone owns focus and mouse input.
             if (other === appLauncher) appLauncher.opened = false
+            else if (other === sysPopup && other.item instanceof PopupPanel) other.item.dismiss()
+            else if (other instanceof PopupPanel) other.dismiss()
             else if (other.visible) other.visible = false
         }
     }
@@ -1186,9 +1188,16 @@ ShellRoot {
         delegate: Connections {
             required property var modelData
             target: modelData
+            ignoreUnknownSignals: true
             function onVisibleChanged() {
                 if (target === appLauncher || !target?.visible) return
                 rootShell.dismissOtherWindows(target)
+            }
+            // Reversing a close on an already mapped popup does not emit a
+            // native visibility signal, but must still hand off focus.
+            function onClosingChanged() {
+                if (target instanceof PopupPanel && target.visible && !target.closing)
+                    rootShell.dismissOtherWindows(target)
             }
         }
     }
@@ -1253,7 +1262,7 @@ ShellRoot {
     function widgetEditorCovered(output) {
         return interactiveWindows.some(ref => {
             const win = ref === sysPopup ? sysPopup.item : ref
-            return (win === appLauncher ? appLauncher.opened : win?.visible) && win.screen === output
+            return (win === appLauncher ? appLauncher.opened : win?.visible && !win?.closing) && win.screen === output
         })
     }
 
