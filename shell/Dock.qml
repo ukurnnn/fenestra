@@ -202,23 +202,74 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
         Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
+        // Reserve stable space at both ends only if the un-guttered pin
+        // strip would already overflow. The indicator cannot cover a pin,
+        // change its hitbox, or cause a scroll/relayout feedback loop.
+        readonly property real longExtent: root.vertical ? height : width
+        readonly property real pinsExtent: root.vertical ? dockRow.implicitHeight : dockRow.implicitWidth
+        readonly property bool needsScroll: pinsExtent > Math.max(0, longExtent - 2 * root.dockPadding) + 0.5
+        readonly property real cueGutter: needsScroll ? Math.max(0, Math.min(
+            Math.round(root.iconCellSize * 0.28),
+            Math.floor((longExtent - 2 * root.dockPadding - root.iconCellSize) / 2))) : 0
+
         Flickable {
             id: pinsView
             anchors.fill: parent
-            anchors.margins: root.dockPadding
+            anchors.topMargin: root.dockPadding + (root.vertical ? dockSurface.cueGutter : 0)
+            anchors.bottomMargin: anchors.topMargin
+            anchors.leftMargin: root.dockPadding + (root.vertical ? 0 : dockSurface.cueGutter)
+            anchors.rightMargin: anchors.leftMargin
             contentWidth: Math.max(width, dockRow.implicitWidth)
             contentHeight: Math.max(height, dockRow.implicitHeight)
             readonly property bool crowded: root.vertical ? contentHeight > height : contentWidth > width
+            readonly property real offset: root.vertical ? contentY : contentX
+            readonly property real maxOffset: Math.max(0, root.vertical ? contentHeight - height : contentWidth - width)
+            readonly property bool hasPrevious: crowded && offset > 0.5
+            readonly property bool hasNext: crowded && offset < maxOffset - 0.5
             interactive: crowded
             clip: crowded
             flickableDirection: root.vertical ? Flickable.VerticalFlick : Flickable.HorizontalFlick
             boundsBehavior: Flickable.StopAtBounds
         }
 
+        // A lightweight, purely visual cue in a dedicated margin. It
+        // follows the scroll position, but deliberately does not own hover,
+        // clicks, or drag input (including during reveal/hide).
+        component ScrollCue: Item {
+            id: cue
+            required property bool leading
+            width: root.vertical ? pinsView.width : dockSurface.cueGutter
+            height: root.vertical ? dockSurface.cueGutter : pinsView.height
+            x: root.vertical ? pinsView.x : (leading ? pinsView.x - width : pinsView.x + pinsView.width)
+            y: root.vertical ? (leading ? pinsView.y - height : pinsView.y + pinsView.height) : pinsView.y
+            visible: dockSurface.cueGutter >= 8 && (leading ? pinsView.hasPrevious : pinsView.hasNext)
+            enabled: false
+            Accessible.ignored: true
+            Rectangle {
+                id: cueBacking
+                anchors.centerIn: parent
+                width: root.vertical ? Math.min(parent.width, 24) : parent.width
+                height: root.vertical ? parent.height : Math.min(parent.height, 24)
+                radius: Math.min(width, height) / 2
+                color: Theme.barSurfaceTint(Theme.glassCardHover)
+            }
+            Text {
+                anchors.centerIn: parent
+                text: cue.leading ? "‹" : "›"
+                rotation: root.vertical ? 90 : 0
+                color: Theme.readableInk(Theme.fgMuted, cueBacking.color)
+                font.family: FontConfig.family
+                font.pixelSize: Math.min(20, Math.max(12, Math.round(dockSurface.cueGutter + 3)))
+                font.weight: Font.DemiBold
+            }
+        }
+        ScrollCue { id: previousCue; leading: true }
+        ScrollCue { id: nextCue; leading: false }
+
         // Ordinary mouse wheels only produce vertical deltas, even over a
         // horizontal dock. Touchpads can provide pixel deltas in either axis.
         MouseArea {
-            anchors.fill: pinsView
+            anchors.fill: parent
             enabled: pinsView.crowded
             acceptedButtons: Qt.NoButton
             onWheel: wheel => {

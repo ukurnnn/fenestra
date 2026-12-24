@@ -23,12 +23,30 @@ Flickable {
                 } else {
                     groups.push({ count: 1, itemAt: () => itemsRepeater.itemAt(i) })
                     const n = entry.item.actions.length
-                    if (n) groups.push({ count: n, columns: Math.max(1, Math.min(n, Math.floor((pageNotif.width - 10) / 94))),
+                    if (n) groups.push({ count: n, columns: pageNotif.actionColumnCount(n, Math.max(0, pageNotif.width - 20)),
                                          itemAt: j => itemsRepeater.itemAt(i)?.actionControls.itemAt(j) })
                 }
             }
             return groups
         }
+    }
+
+    // Geometry and keyboard navigation use the same available card width.
+    function actionColumnCount(count, innerWidth) {
+        const gap = 8
+        const minimum = Math.round(132 * FontConfig.scale)
+        return Math.max(1, Math.min(count, Math.floor((innerWidth + gap) / (minimum + gap))))
+    }
+
+    readonly property string dndSourceSummary: {
+        const sources = []
+        if (NotificationService.manualDnd) sources.push(I18n.t("вручную", "manual"))
+        if (NotificationService.scheduleActive) sources.push(I18n.t("расписание", "schedule"))
+        if (NotificationService.focusReason) sources.push(I18n.t("фокус: ", "focus: ") + NotificationService.focusReason)
+        if (AutomationService.quiet) sources.push(I18n.t("сценарий", "shell scenario"))
+        return NotificationService.dnd
+            ? I18n.t("DND действует · ", "DND active · ") + sources.join(" · ")
+            : I18n.t("DND не действует", "DND inactive")
     }
 
     function focusedControl(control) {
@@ -45,6 +63,22 @@ Flickable {
     contentHeight: notifCol.implicitHeight
     boundsBehavior: Flickable.StopAtBounds
 
+    FontMetrics {
+        id: tileIconMetrics
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(20 * FontConfig.scale)
+    }
+    FontMetrics {
+        id: tileTitleMetrics
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(11 * FontConfig.scale)
+    }
+    FontMetrics {
+        id: tileDetailMetrics
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(10 * FontConfig.scale)
+    }
+
     Column {
         id: notifCol
         width: parent.width
@@ -53,9 +87,14 @@ Flickable {
         CCTileGrid {
             id: tilesGrid
             width: parent.width
-            minTileWidth: 128
-            tileHeight: 68
-            maxColumns: 4
+            minTileWidth: Math.round(128 * FontConfig.scale)
+            // CCTile can occupy an icon, two title lines and a detail line.
+            // Account for actual active-font metrics and both 4px gaps.
+            tileHeight: Math.max(76, Math.ceil(tileIconMetrics.height + 2 * tileTitleMetrics.height
+                                               + tileDetailMetrics.height + 8 + 16))
+            // A balanced two-column grid at large typography and on narrower
+            // windows; no clipped four-up cards or orphan third column.
+            maxColumns: FontConfig.scale > 1.2 || width < 4 * minTileWidth + 3 * spacing ? 2 : 4
             model: [
                 { idx: 0, kind: "dnd" },
                 { idx: 1, kind: "clear" },
@@ -65,6 +104,7 @@ Flickable {
             tileDelegate: CCTile {
                 required property var modelData
                 required property int index
+                objectName: "cc-notif-quick-" + modelData.kind
                 Layout.preferredWidth: tilesGrid.tileWidth
                 Layout.preferredHeight: tilesGrid.tileHeight
                 width: tilesGrid.tileWidth
@@ -78,19 +118,20 @@ Flickable {
                     return "󰂚"
                 }
                 text: {
-                    if (modelData.kind === "dnd") return NotificationService.dnd ? I18n.t("DND включён", "DND on") : I18n.t("DND выключен", "DND off")
+                    if (modelData.kind === "dnd") return NotificationService.manualDnd
+                        ? I18n.t("Ручной DND: вкл", "Manual DND on")
+                        : I18n.t("Ручной DND: выкл", "Manual DND off")
                     if (modelData.kind === "clear") return I18n.t("Очистить всё", "Clear all")
                     if (modelData.kind === "schedule") return NotificationService.scheduleEnabled ? I18n.t("Расписание: вкл", "Schedule on") : I18n.t("Расписание: выкл", "Schedule off")
                     return NotificationService.allowUrgent ? I18n.t("Срочные: вкл", "Urgent on") : I18n.t("Срочные: выкл", "Urgent off")
                 }
                 subtext: {
                     if (modelData.kind === "dnd") {
-                        if (NotificationService.focusReason)
-                            return I18n.t("Авто · ", "Auto · ") + NotificationService.focusReason
-                        if (NotificationService.scheduleActive) return I18n.t("По расписанию", "Scheduled")
-                        if (NotificationService.manualDnd) return I18n.t("Вручную", "Manual")
-                        if (AutomationService.quiet) return I18n.t("По сценарию", "Shell scenario")
-                        return I18n.t("Включить вручную", "Enable manually")
+                        if (AutomationService.quiet && !NotificationService.manualDnd)
+                            return I18n.t("Снять сценарий", "Clear scenario")
+                        return NotificationService.manualDnd
+                            ? I18n.t("Выключить вручную", "Disable manually")
+                            : I18n.t("Включить вручную", "Enable manually")
                     }
                     if (modelData.kind === "clear") {
                         let n = NotificationService.history ? NotificationService.history.length : 0
@@ -101,7 +142,7 @@ Flickable {
                     return I18n.t("Пропускать при DND", "Allow during DND")
                 }
                 active: {
-                    if (modelData.kind === "dnd") return NotificationService.dnd
+                    if (modelData.kind === "dnd") return NotificationService.manualDnd || AutomationService.quiet
                     if (modelData.kind === "schedule") return NotificationService.scheduleEnabled
                     if (modelData.kind === "urgent") return NotificationService.allowUrgent
                     return false
@@ -115,6 +156,17 @@ Flickable {
             }
         }
 
+        Text {
+            objectName: "cc-notif-dnd-effective"
+            width: parent.width
+            text: pageNotif.dndSourceSummary
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: NotificationService.dnd ? (pageNotif.cc?.labelInk ?? Theme.fg) : (pageNotif.cc?.detailInk ?? Theme.fgMuted)
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(11 * FontConfig.scale)
+        }
+
         Rectangle {
             id: scheduleRow
             function activate() { pageNotif.cc.openNotifScheduleDialog() }
@@ -123,7 +175,7 @@ Flickable {
             Accessible.description: NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
             Accessible.onPressAction: activate()
             width: parent.width
-            height: 44
+            height: Math.max(44, scheduleBody.implicitHeight + 20)
             radius: 12
             color: scheduleMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
             border.color: pageNotif.isFocused(4) ? Theme.accent : Theme.chipFillHover
@@ -132,6 +184,7 @@ Flickable {
             Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
             RowLayout {
+                id: scheduleBody
                 anchors.fill: parent
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
@@ -143,11 +196,12 @@ Flickable {
                     font.family: FontConfig.family; font.pixelSize: Math.round((15) * FontConfig.scale)}
                 Text {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: I18n.t("Расписание DND: ", "DND schedule: ") + NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
                           + (NotificationService.scheduleActive ? I18n.t(" · действует сейчас", " · active now") : "")
                     color: Theme.fg
                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
                 }
                 Text {
                     text: I18n.t("Изменить", "Edit")
@@ -400,20 +454,18 @@ Flickable {
                             id: actionWrap
                             width: parent.width
                             readonly property var actions: rowWrap.notification.actions || []
-                            readonly property int rows: Math.ceil(actionWrap.actions.length / actionTiles.cols)
-                            height: rows * 32 + Math.max(0, rows - 1) * 10
+                            height: actionTiles.implicitHeight
                             visible: actionWrap.actions.length > 0
 
                             GridLayout {
                                 id: actionTiles
                                 anchors.top: parent.top
                                 width: parent.width
-                                readonly property int tileW: 84
-                                readonly property int tileH: 32
-                                readonly property int gap: 10
-                                readonly property int cols: Math.max(1, Math.min(actionWrap.actions.length, Math.floor((width + gap) / (tileW + gap))))
+                                readonly property int gap: 8
+                                readonly property int cols: pageNotif.actionColumnCount(actionWrap.actions.length, width)
+                                readonly property real tileW: (width - (cols - 1) * gap) / cols
                                 columns: cols
-                                columnSpacing: cols > 1 ? (width - cols * tileW) / (cols - 1) : 0
+                                columnSpacing: gap
                                 rowSpacing: gap
 
                                 Repeater {
@@ -422,24 +474,34 @@ Flickable {
                                     delegate: Rectangle {
                                         id: actionButton
                                         required property var modelData
+                                        required property int index
+                                        objectName: "cc-notif-action-" + rowWrap.index + "-" + index
                                         function activate() { NotificationService.invokeAction(rowWrap.notification.id, modelData.identifier) }
                                         Accessible.role: Accessible.Button
-                                        Accessible.name: modelData.text
+                                        Accessible.name: actionLabel.text
                                         Accessible.onPressAction: activate()
-                                        width: 84
-                                        height: 32
-                                        radius: 14
-                                        color: aMouse.containsMouse ? Theme.emphasis(false, false, aMouse.containsMouse) : Theme.chipFillHover
-                                        border.color: pageNotif.focusedControl(actionButton) ? Theme.accent : Theme.chipFillHover; border.width: pageNotif.focusedControl(actionButton) ? 2 : 1
-                                        Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                        Layout.preferredWidth: actionTiles.tileW
+                                        Layout.minimumWidth: 0
+                                        Layout.preferredHeight: Math.max(34, actionLabel.implicitHeight + 12)
+                                        Layout.fillHeight: true
+                                        radius: Theme.tileRadius
+                                        color: Theme.tileFill(false, aMouse.containsMouse)
+                                        readonly property color ink: Theme.tileInk(false, aMouse.containsMouse, false, color)
+                                        border.color: pageNotif.focusedControl(actionButton) ? Theme.controlFocusInk(color, ink) : Theme.chipFillHover
+                                        border.width: pageNotif.focusedControl(actionButton) ? Theme.focusWidth : 1
+                                        Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
                                         Text {
+                                            id: actionLabel
                                             anchors.centerIn: parent
-                                            width: 72
+                                            width: Math.max(0, parent.width - 16)
                                             horizontalAlignment: Text.AlignHCenter
                                             textFormat: Text.PlainText
                                             text: actionButton.modelData.text || actionButton.modelData.identifier || I18n.t("Действие", "Action")
-                                            color: aMouse.containsMouse ? Theme.accentInk : Theme.fg
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
+                                            color: actionButton.ink
+                                            font.family: FontConfig.family
+                                            font.pixelSize: Math.round(11 * FontConfig.scale)
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: 3
                                             elide: Text.ElideRight
                                         }
                                         MouseArea {

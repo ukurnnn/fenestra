@@ -9,6 +9,8 @@ Rectangle {
     readonly property color detailInk: Theme.tileInk(active, hovered, true, color)
     property string text: ""
     property string subtext: ""
+    // Opt in for descriptive cards; all existing compact tile subtitles stay single-line.
+    property int subtextMaximumLineCount: 1
     property string icon: ""
     // Optional native artwork instead of a glyph; empty tiles do not instantiate it.
     property Component iconDelegate: null
@@ -136,7 +138,7 @@ Rectangle {
             textFormat: Text.PlainText
             visible: tile.subtext !== ""
             wrapMode: Text.Wrap
-            maximumLineCount: 1
+            maximumLineCount: tile.subtextMaximumLineCount
             elide: Text.ElideRight
             color: tile.detailInk
             font.family: FontConfig.family

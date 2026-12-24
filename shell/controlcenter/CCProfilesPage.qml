@@ -448,11 +448,12 @@ Flickable {
         }
         CCTileGrid {
             id: presetGrid
+            objectName: "quick-profile-presets"
             visible: profilePage.section === "profile" && !profilePage.form && !profilePage.preview
             width: parent.width
-            minTileWidth: Math.round(108 * FontConfig.scale)
+            minTileWidth: Math.round(140 * FontConfig.scale)
             maxColumns: 4
-            tileHeight: Math.round(60 * FontConfig.scale)
+            tileHeight: Math.round(64 * FontConfig.scale)
             model: profilePage.presets
             tileDelegate: ButtonTile {
                 required property var modelData
@@ -460,6 +461,7 @@ Flickable {
                 Layout.preferredHeight: presetGrid.tileHeight
                 text: modelData.label
                 subtext: modelData.detail
+                subtextMaximumLineCount: 2
                 active: profilePage.selectedKind === "preset" && profilePage.selectedName === modelData.key
                 onClicked: profilePage.selectEntry("preset", modelData.key)
             }

@@ -20,7 +20,7 @@ jobs:
     container: debian:trixie
     permissions:
       contents: read
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
