@@ -1,0 +1,267 @@
+"""Real native-layer input regression for the Fenestra Wallpaper Picker.
+
+The private Wayland compositor and session bus are supplied by the existing
+CI runner. A staged deterministic helper records intentions; it cannot change
+real wallpaper or persistent configuration. The production backend has its own
+CLI tests. Screenshots are optional and contain generated test art only.
+"""
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import time
+import unittest
+import zlib
+
+import test_bar_edges_ipc as display
+from wayland_pointer import VirtualPointer
+
+
+HOOK = r"""
+    function qaWallDescendant(item, name) {
+        if (!item || !item.visible) return null
+        if (item.objectName === name && item.width > 0 && item.height > 0) return item
+        for (const child of item.children ?? []) {
+            const found = qaWallDescendant(child, name)
+            if (found) return found
+        }
+        return null
+    }
+    function qaWallItem(name) { return qaWallDescendant(wallpaperPicker.contentItem, name) }
+    function qaWallRect(name) {
+        const item = qaWallItem(name)
+        if (!item) return []
+        const p = item.mapToItem(wallpaperPicker.contentItem, 0, 0)
+        return [p.x, p.y, item.width, item.height]
+    }
+    IpcHandler {
+        target: "wallpaperqa"
+        function state(): string {
+            const w = wallpaperPicker
+            const gallery = rootShell.qaWallItem("wallpaperGallery")
+            return JSON.stringify({visible:w.visible, closing:w.closing, busy:w.busy, palette:w.palette,
+                loading:w.previewLoading, selected:w.selectedPath, current:w.currentPath,
+                query:w.query, favorites:w.favoritesOnly, items:w.items || [], directory:w.directory,
+                error:w.errorText, output:[w.screen?.width, w.screen?.height],
+                active:!!w.contentItem?.Window.window?.active, window:[w.width,w.height],
+                visibleCount:gallery?.visibleCount ?? -1,
+                panel:rootShell.qaWallRect("wallpaperPanel"), search:rootShell.qaWallRect("wallpaperSearch"),
+                apply:rootShell.qaWallRect("wallpaperPreviewApply").length ? rootShell.qaWallRect("wallpaperPreviewApply") : rootShell.qaWallRect("wallpaperApply"), favorite:rootShell.qaWallRect("wallpaperFavorites")})
+        }
+        function configure(style: string, scale: real, motion: bool): void {
+            Theme.setUiStyle(style)
+            FontConfig.setScale(scale)
+            Theme.setSheenEnabled(motion)
+        }
+        function rect(name: string): string { return JSON.stringify(rootShell.qaWallRect(name)) }
+    }
+"""
+
+
+def chunk(kind, raw):
+    return struct.pack(">I", len(raw)) + kind + raw + struct.pack(">I", zlib.crc32(kind + raw) & 0xFFFFFFFF)
+
+
+def synthetic_wallpaper(path, colors, phase):
+    """Original synthetic landscape art; a valid PNG, no external assets."""
+    w, h = 480, 300
+    a, b, mountain, sun = colors
+    raw = bytearray()
+    for y in range(h):
+        raw.append(0)
+        t = y / h
+        for x in range(w):
+            xx = x / w
+            sky = tuple(round(v * (1 - t) + u * t) for v, u in zip(a, b))
+            hill1 = .65 + .12 * math.sin(xx * 12 + phase) + .065 * math.cos(xx * 21 - phase)
+            hill2 = .76 + .076 * math.cos(xx * 19 + phase)
+            if ((xx - .7) / .16) ** 2 + ((t - .34) / .16 * h / w) ** 2 < 1:
+                c = sun
+            elif t >= hill2:
+                c = tuple(round(v * .65) for v in mountain)
+            elif t >= hill1:
+                c = mountain
+            else:
+                c = sky
+            raw.extend(c)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", w, h, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+
+
+@unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires isolated Wayland and qs")
+class WallpaperPickerIpcTests(unittest.TestCase):
+    def setUp(self):
+        fixture = self.shell = display.BarEdgesTests("runTest")
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()  # rejects the user's real runtime and session bus
+        fixture.use_fixture_stream()
+        self.home = Path(fixture.env["HOME"])
+        self.directory = self.home / "Pictures/Wallpapers"
+        self.directory.mkdir(parents=True)
+        colors = (
+            ("01-violet-dusk", ((28, 17, 72), (178, 100, 160), (55, 33, 99), (248, 203, 189))),
+            ("02-blue-hour", ((8, 58, 114), (89, 180, 203), (35, 91, 128), (255, 227, 183))),
+            ("03-desert-sun", ((112, 62, 70), (231, 154, 110), (149, 75, 58), (255, 214, 122))),
+            ("04-forest-mist", ((36, 82, 72), (159, 200, 161), (43, 111, 84), (250, 236, 177))),
+            ("05-stone-bay", ((84, 89, 109), (186, 195, 190), (74, 91, 107), (252, 226, 190))),
+            ("06-golden-reeds", ((91, 73, 62), (232, 199, 144), (143, 111, 65), (253, 229, 164))),
+        )
+        for i, (name, palette) in enumerate(colors):
+            synthetic_wallpaper(self.directory / (name + ".png"), palette, i * .73)
+        self.paths = sorted(str(f) for f in self.directory.glob("*.png"))
+        (self.home / ".wallpaper-picker-fixture").touch()
+        self.state_file = self.home / "picker-state.json"
+        self.state_file.write_text(json.dumps({"directory": str(self.directory), "current": self.paths[0], "favorites": [self.paths[1]]}))
+        self.calls_file = self.home / "picker-calls.jsonl"
+        shell = Path(fixture.shell).parent
+        helper = shell / "tools/wallpaper-picker.py"
+        self.assertTrue(helper.is_file(), "production picker helper missing")
+        shutil.copyfile(Path(__file__).with_name("wallpaper_picker_fixture.py"), helper)
+        # Block real external wallpaper processes from any other shell path.
+        for name in ("awww", "swww", "waypaper", "matuwall", "matugen", "hyprctl"):
+            (self.home / "bin" / name).symlink_to("/bin/false")
+        display.inject(Path(fixture.shell), "    id: rootShell\n", HOOK)
+        self.wtype = shutil.which("wtype") if os.getenv("FENESTRA_TEST_LAUNCHER_KEYS") == "1" else None
+
+    def qa(self, *args):
+        return self.shell.call(*args, target="wallpaperqa")
+
+    def ipc(self, *args):
+        return self.shell.call(*args, target="wallpaper")
+
+    def state(self):
+        return json.loads(self.qa("state"))
+
+    def calls(self, action=None):
+        data = [json.loads(line) for line in self.calls_file.read_text().splitlines()] if self.calls_file.exists() else []
+        return [row for row in data if row["action"] == action] if action else data
+
+    def pointer_socket(self):
+        try:
+            self.pointer = VirtualPointer()
+        except RuntimeError as err:
+            self.skipTest(str(err))
+        self.addCleanup(self.pointer.close)
+
+    def press(self, *args):
+        subprocess.run([self.wtype, "-s", "100", *args, "-s", "60"], env=self.shell.env,
+                       check=True, capture_output=True, timeout=5)
+
+    def click(self, name):
+        s = self.state()
+        rect = json.loads(self.qa("rect", name))
+        self.assertEqual(len(rect), 4, (name, rect, s))
+        x, y, w, h = rect
+        sw, sh = s["output"]
+        # Overlay is full-output; reject assumptions if this changes.
+        self.assertEqual(s["window"], s["output"], "coordinate translation requires a full-output overlay")
+        self.pointer.click(round(x+w/2), round(y+h/2), sw, sh)
+
+    def settled(self, timeout=7):
+        return display.until(self.state, lambda s: s["visible"] and not s["closing"] and not s["busy"]
+                             and not s["loading"] and len(s["items"]) == len(self.paths)
+                             and s["selected"] and len(s["panel"]) == 4, "wallpaper picker ready", timeout=timeout)
+
+    def closed(self):
+        display.until(self.state, lambda s: not s["visible"], "wallpaper surface unmapped")
+        self.assertEqual(self.ipc("isOpen"), "false")
+
+    def test_hotkey_endpoint_gallery_matrix_and_optional_native_frames(self):
+        # CI exercises all combinations quickly without taking screenshots.
+        frames = os.getenv("FENESTRA_TEST_WALLPAPER_FRAMES")
+        if frames:
+            Path(frames).mkdir(parents=True, exist_ok=True)
+        with self.shell.shell_session():
+            for i, (style, scale) in enumerate((s, z) for s in ("glass", "classic", "material") for z in (1, 1.5)):
+                with self.subTest(style=style, scale=scale):
+                    self.qa("configure", style, str(scale), "true" if i % 2 == 0 else "false")
+                    self.ipc("toggle" if i % 2 else "open")
+                    s = self.settled()
+                    self.assertEqual(self.ipc("isOpen"), "true")
+                    self.assertTrue(display.within(s["panel"], [0, 0, *s["window"]]), s)
+                    self.assertTrue(display.within(s["search"], s["panel"]), s)
+                    self.assertEqual(s["visibleCount"], len(self.paths), s)
+                    self.assertEqual(s["current"], self.paths[0])
+                    self.assertEqual(self.calls("apply"), [], "open is never apply")
+                    if frames and shutil.which("grim"):
+                        # Wait for the settled entrance and image decode. No user
+                        # desktop can be visible in the private compositor.
+                        time.sleep(.45)
+                        subprocess.run(["grim", str(Path(frames) / f"wallpaper-{style}-{scale}.png")],
+                                       env=self.shell.env, check=True, capture_output=True, timeout=5)
+                    self.ipc("close" if i % 2 else "toggle")
+                    self.closed()
+            self.assertEqual(self.calls("apply"), [], "close is never apply")
+
+    def test_native_search_favorite_stale_preview_and_explicit_apply(self):
+        if not self.wtype:
+            self.skipTest("requires isolated compositor virtual keyboard")
+        self.pointer_socket()
+        seat = subprocess.Popen([self.wtype, "-s", "60000"], env=self.shell.env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(lambda: (seat.terminate(), seat.wait(timeout=3)))
+        with self.shell.shell_session():
+            self.qa("configure", "material", "1", "true")
+            self.ipc("open")
+            s = self.settled()
+            self.click("wallpaperSearch")
+            self.press("blue")
+            s = display.until(self.state, lambda r: r["query"] == "blue" and r["visibleCount"] == 1,
+                              "native query filters")
+            self.assertEqual(self.calls("apply"), [])
+            self.press("-M", "ctrl", "-k", "a", "-m", "ctrl", "-k", "BackSpace")
+            display.until(self.state, lambda r: not r["query"] and r["visibleCount"] == len(self.paths), "clear query")
+            self.click("wallpaperFavorites")
+            s = display.until(self.state, lambda r: r["favorites"] and r["visibleCount"] == 1, "favorites filter")
+            self.click("wallpaperFavorites")
+            display.until(self.state, lambda r: not r["favorites"] and r["visibleCount"] == len(self.paths), "all images")
+            # Select the first image by a real click and wait only until its
+            # deliberately slow preview starts. Navigate to the next image by
+            # keyboard before that result arrives.
+            before = len(self.calls("preview"))
+            self.click("wallpaperCard:" + self.paths[0])
+            display.until(lambda: self.calls("preview"),
+                          lambda rows: len(rows) > before and rows[-1]["path"] == self.paths[0],
+                          "slow preview dispatched")
+            self.press("-k", "Right")
+            s = display.until(self.state, lambda r: r["selected"] == self.paths[1] and not r["loading"]
+                              and r["palette"] and r["palette"].get("accent") == "#82b2da", "latest palette wins")
+            self.assertEqual(self.calls("apply"), [])
+            self.assertEqual(json.loads(self.state_file.read_text())["current"], self.paths[0])
+            self.press("-M", "ctrl", "-k", "d", "-m", "ctrl")
+            display.until(self.state, lambda r: not r["busy"] and not next(i["favorite"] for i in r["items"] if i["path"] == self.paths[1]),
+                          "favorite toggle is independent of apply")
+            self.assertEqual(len(self.calls("favorite")), 1)
+            self.assertEqual(self.calls("apply"), [])
+            apply = "wallpaperPreviewApply" if json.loads(self.qa("rect", "wallpaperPreviewApply")) else "wallpaperApply"
+            self.click(apply)
+            display.until(lambda: self.calls("apply"), lambda rows: len(rows) == 1, "one explicit apply")
+            self.assertEqual(self.calls("apply")[0]["path"], self.paths[1])
+            self.assertEqual(json.loads(self.state_file.read_text())["current"], self.paths[1])
+            if self.state()["visible"]:
+                self.press("-k", "Escape")
+            self.closed()
+            self.ipc("open")
+            s = self.settled()
+            self.assertEqual(s["current"], self.paths[1])
+            self.click("wallpaperSearch")
+            self.press("-k", "Escape")
+            self.closed()
+            self.assertEqual(len(self.calls("apply")), 1)
+            # The outside is intentionally a dismiss layer, not a lingering
+            # exclusive keyboard grab. Click the real margin and prove close.
+            self.ipc("open")
+            s = self.settled()
+            x, y, w, h = s["panel"]
+            sw, sh = s["output"]
+            self.assertGreater(x, 2, s)
+            self.pointer.click(2, round(y+h/2), sw, sh)
+            self.closed()
+            self.assertEqual(len(self.calls("apply")), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
