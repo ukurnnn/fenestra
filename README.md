@@ -96,7 +96,7 @@ The status bar can attach to any edge. The desktop above uses the top edge; here
 - **🧩 Bar**: top, bottom, left or right; islands, dynamic island, monolithic and full-edge styles; configurable modules (workspaces, window, MPRIS, clock, volume, system monitor, updates, layout, network, tray, power)
 - **🚀 Launcher**: keyboard-driven search for windows, apps and clipboard history, calculator, unit conversion, and direct navigation to Settings with `:`
 - **🎛 Settings**: pages for network, audio, display, notifications, bar, dock, widgets, fonts, Pacman and Fenestra updates, colors, power, capture, profiles, extensions, automation and diagnostics; settings search (`Ctrl+F`)
-- **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and optional compositor blur), classic, Material UI; Matugen palettes, colors from your wallpaper
+- **🎨 Theming**: [Liquid Glass](docs/CONFIGURATION.md#liquid-glass) (shader highlights, rounded edges and optional compositor blur), classic, Material UI; Matugen palettes, colors from your wallpaper; [opt-in app color sync](docs/APP-THEMES.md) for Kitty, GTK, Neovim and browser theme exports
 - **🔊 Audio & media**: [PipeWire application playback/recording mixers and device selection](docs/CAPTURE-AUDIO.md), headphone battery, MPRIS popup, Cava visualizer, OSD
 - **🔔 Notifications**: popups and history grouped by app; per-app muting, manual and scheduled DND, editable focus rules and private banners
 - **🖥 Desktop**: dock on any edge, draggable desktop widgets (clocks, stat rings, graphs) with [optional grid alignment and Layout Studio](docs/FENESTRA-NEXT.md#whats-included), lock screen (`WlSessionLock` + PAM), screenshots and screen recording

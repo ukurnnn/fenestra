@@ -107,6 +107,59 @@ Item {
             legacyColorsFile.reload()
     }
 
+    // A user must explicitly opt in per application. No polling, background
+    // daemon, profile probing or external app restarts. Only committed colors
+    // from the primary palette trigger a single debounced helper call.
+    property bool appThemeAutoEnabled: false
+    property string lastAppThemeSignature: ""
+    function refreshAppThemeSync() { appThemeSyncState.reload() }
+    function queueAppThemeSync() {
+        if (!appThemeAutoEnabled || !primaryColorsLoaded) return
+        const signature = JSON.stringify(matugenColors)
+        if (signature !== lastAppThemeSignature) appThemeSyncTimer.restart()
+    }
+    onMatugenColorsChanged: Qt.callLater(refreshAppThemeSync)
+    onPrimaryColorsLoadedChanged: queueAppThemeSync()
+    FileView {
+        id: appThemeSyncState
+        path: root.configHome + "/fenestra/theme-sync/state.json"
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const next = JSON.parse(text())
+                root.appThemeAutoEnabled = next.version === 1 && !!next.targets
+                    && Object.values(next.targets).some(entry => entry.auto === true)
+            } catch (_) { root.appThemeAutoEnabled = false }
+            root.queueAppThemeSync()
+        }
+        onLoadFailed: _error => { root.appThemeAutoEnabled = false }
+    }
+    Timer {
+        id: appThemeSyncTimer
+        interval: 180
+        onTriggered: {
+            if (!root.appThemeAutoEnabled || !root.primaryColorsLoaded) return
+            if (appThemeSyncProc.running) { restart(); return }
+            const signature = JSON.stringify(root.matugenColors)
+            if (signature === root.lastAppThemeSignature) return
+            root.lastAppThemeSignature = signature
+            appThemeSyncProc.running = true
+        }
+    }
+    Process {
+        id: appThemeSyncProc
+        command: ["python3", "-I", "-B", "-S", root.repoDir + "/tools/app-theme-sync.py", "auto", "--palette", root.matugenColorsPath]
+        running: false
+        stdout: StdioCollector { id: appThemeSyncOutput }
+        onExited: (code, _status) => {
+            if (code !== 0) console.warn("Application color sync skipped:", appThemeSyncOutput.text)
+            root.queueAppThemeSync()
+        }
+    }
+
     // Keep the studio's temporary appearance separate from persisted settings.
     property var studioDraft: null
 
