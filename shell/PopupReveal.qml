@@ -15,14 +15,10 @@ NumberAnimation {
     readonly property bool allowed: Theme.motionEnabled
     target: motion
     property: "progress"
-    easing.type: shown ? (Theme.materialMotion ? Easing.OutQuint : Easing.OutCubic) : Easing.InCubic
 
     property NumberAnimation spatialMotion: NumberAnimation {
         target: motion
         property: "spatialProgress"
-        easing.type: motion.shown && Theme.materialMotion && Theme.motionOvershoot > 0
-            ? Easing.OutBack : motion.shown ? Easing.OutCubic : Easing.InCubic
-        easing.overshoot: Theme.motionOvershoot
     }
 
     function retarget() {
@@ -42,6 +38,13 @@ NumberAnimation {
         spatialMotion.from = spatialProgress
         spatialMotion.to = goal
         spatialMotion.duration = duration
+        // The animation job snapshots its easing curve at start(). A binding
+        // to shown may not have been notified before onShownChanged retargets.
+        // Select both curves for this direction explicitly before starting.
+        easing.type = shown ? (Theme.materialMotion ? Easing.OutQuint : Easing.OutCubic) : Easing.InCubic
+        spatialMotion.easing.type = shown && Theme.materialMotion && Theme.motionOvershoot > 0
+            ? Easing.OutBack : shown ? Easing.OutCubic : Easing.InCubic
+        spatialMotion.easing.overshoot = Theme.motionOvershoot
         spatialMotion.start()
         start()
     }
