@@ -393,13 +393,28 @@ PanelWindow {
                                 anchors.margins: 8
                                 spacing: 10
 
-                                IconImage {
+                                Item {
                                     visible: root.moveId === null
                                     Layout.preferredWidth: Math.round(28 * FontConfig.scale)
                                     Layout.preferredHeight: Math.round(28 * FontConfig.scale)
                                     readonly property string desktopId: String(choiceRow.modelData.app_id || "")
-                                    source: Quickshell.iconPath(/^[A-Za-z0-9._-]+$/.test(desktopId) && desktopId !== "." && desktopId !== ".."
-                                        ? desktopId : "application-x-executable", "application-x-executable")
+                                    IconImage {
+                                        id: choiceIcon
+                                        anchors.fill: parent
+                                        source: /^[A-Za-z0-9._-]+$/.test(parent.desktopId) && parent.desktopId !== "." && parent.desktopId !== ".."
+                                            ? Quickshell.iconPath(parent.desktopId, true) : ""
+                                        asynchronous: true
+                                        visible: String(source) !== "" && status === Image.Ready
+                                    }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: !choiceIcon.visible
+                                        text: root.windowLabel(choiceRow.modelData).charAt(0).toUpperCase()
+                                        font.family: FontConfig.family
+                                        font.bold: true
+                                        font.pixelSize: Math.round(16 * FontConfig.scale)
+                                        color: Theme.tileInk(choiceRow.selected, choicePointer.containsMouse, false, choiceRow.color)
+                                    }
                                 }
 
                                 ColumnLayout {
@@ -480,32 +495,32 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: implicitHeight
                         spacing: 6
-                    OverviewButton {
-                        primary: true
-                        visible: root.moveId === null && root.matches.length > 0
-                        enabled: !root.pendingAction
-                        text: I18n.t("Открыть окно", "Focus window")
-                        onClicked: root.activate(root.row)
-                    }
-                    OverviewButton {
-                        visible: root.workspaceId !== null && root.moveId === null
-                        enabled: !root.pendingAction
-                        text: I18n.t("Открыть пространство", "Focus workspace")
-                        onClicked: root.dispatch(OverviewModel.focusWorkspace(CompositorService.allWorkspaces, root.workspaceId), true)
-                    }
-                    OverviewButton {
-                        visible: root.moveId !== null
-                        text: I18n.t("Отмена", "Cancel")
-                        onClicked: root.cancelMove()
-                    }
-                    OverviewButton {
-                        primary: root.moveId !== null
-                        enabled: !root.pendingAction && (root.moveId === null
-                            ? root.matches.length > 0 && root.spaces.length > 1 : root.selectedTarget !== null)
-                        text: root.moveId === null ? I18n.t("Переместить…", "Move…") : I18n.t("Переместить", "Move")
-                        onClicked: if (root.moveId === null) root.beginMove(); else root.activate(root.row)
-                    }
-                    }
+                        OverviewButton {
+                            primary: true
+                            visible: root.moveId === null && root.matches.length > 0
+                            enabled: !root.pendingAction
+                            text: I18n.t("Открыть окно", "Focus window")
+                            onClicked: root.activate(root.row)
+                        }
+                        OverviewButton {
+                            visible: root.workspaceId !== null && root.moveId === null
+                            enabled: !root.pendingAction
+                            text: I18n.t("Открыть пространство", "Focus workspace")
+                            onClicked: root.dispatch(OverviewModel.focusWorkspace(CompositorService.allWorkspaces, root.workspaceId), true)
+                        }
+                        OverviewButton {
+                            visible: root.moveId !== null
+                            text: I18n.t("Отмена", "Cancel")
+                            onClicked: root.cancelMove()
+                        }
+                        OverviewButton {
+                            primary: root.moveId !== null
+                            enabled: !root.pendingAction && (root.moveId === null
+                                ? root.matches.length > 0 && root.spaces.length > 1 : root.selectedTarget !== null)
+                            text: root.moveId === null ? I18n.t("Переместить…", "Move…") : I18n.t("Переместить", "Move")
+                            onClicked: if (root.moveId === null) root.beginMove(); else root.activate(root.row)
+                        }
+                        }
                 }
             }
         }

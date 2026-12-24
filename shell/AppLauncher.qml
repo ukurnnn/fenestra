@@ -953,7 +953,7 @@ PanelWindow {
 
                         width: resultsList.width
                         height: Math.max(Math.round(40 * FontConfig.scale), resultRow.implicitHeight + 8)
-                        radius: Theme.materialMotion && resultItem.selected ? height / 2 : 8
+                        radius: Theme.materialActive && resultItem.selected ? height / 2 : 8
                         Behavior on radius {
                             enabled: Theme.materialMotion && launcher.visible
                             NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
@@ -970,11 +970,11 @@ PanelWindow {
                             if (!isApp || iconName === "") return ""
                             if (iconName.indexOf("/") !== -1 || iconName.indexOf("file://") === 0)
                                 return iconName.indexOf("file://") === 0 ? iconName : ("file://" + iconName)
-                            return Quickshell.iconPath(iconName, "application-x-executable")
+                            return Quickshell.iconPath(iconName, true)
                         }
                         property string glyph: {
                             if (!isApp && modelData.icon) return modelData.icon
-                            if (isApp) return "󰣆"
+                            if (isApp) return String(modelData.app.name || "?").charAt(0).toUpperCase()
                             return "󰘔"
                         }
 
@@ -993,14 +993,14 @@ PanelWindow {
                                     id: appIcon
                                     anchors.fill: parent
                                     source: resultItem.iconSource
-                                    visible: resultItem.iconSource !== "" && status !== Image.Error
+                                    visible: resultItem.iconSource !== "" && status === Image.Ready
                                     asynchronous: true
                                     mipmap: true
                                     smooth: true
                                 }
                                 Text {
                                     anchors.centerIn: parent
-                                    visible: resultItem.iconSource === "" || appIcon.status === Image.Error
+                                    visible: !appIcon.visible
                                     text: resultItem.glyph
                                     color: resultItem.selected ? Theme.tileSelectedInk : Theme.fg
                                     font.family: FontConfig.family
