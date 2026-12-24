@@ -109,15 +109,19 @@ Interface style and glass tuning are stored in `${XDG_CONFIG_HOME:-$HOME/.config
 
 | Field | Type | Description |
 |---|---|---|
-| `uiStyleVersion` | number | Config schema version (current: `6`). |
+| `uiStyleVersion` | number | Config schema version (current: `7`). |
 | `uiStyle` | string | Interface style: `glass`, `classic`, or `material`. |
 | `glassOpacity`, `glassHighlightStrength`, `glassBorderStrength` | number | Glass appearance tuning (`0.5`–`1`, `0`–`1`, `0`–`1`). |
 | `glassAdaptive` | boolean | Adjust glass density using palette contrast and blur state without sampling the desktop. Defaults to `true`. |
 | `glassBlur` | boolean | Request compositor blur for Glass. |
-| `sheenEnabled` | boolean | Interface animations in all three styles, including Glass highlights. Defaults to `true`. Toggle in Settings → Theme → Colors → Interface animations. |
+| `sheenEnabled` | boolean | Master animation switch in all styles (default `true`). |
+| `motionProfile` | string | Motion profile: `calm`, `standard` (default), `expressive`, or `reduced` (no motion). |
+| `motionSpeed` | number | Playback speed multiplier, `0.5`–`2.0` (default `1.0`; `2` halves animation durations). |
 | `glassPreset` | string | Glass tuning preset id (`light`, `balanced`, `strong`, or empty for custom). |
 
-Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "material"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`).
+Older configs are migrated on load: `obsidian` glass presets map to `uiStyle: "material"`, empty presets with `glassEnabled: false` map to `classic`, and other configs map by `glassEnabled`. Version 6 ignores obsolete keys (`glassTint`, `glassRefraction`, `glassAberration`, `glassNoise`, `glassBlurStrength`, `glassEdgeWidth`, `glassEnabled`). Version 7 preserves the old master switch and adds motion preferences with the previous standard 1× timings as defaults.
+
+Open **Settings → Theme → Animations** to change the master switch, playback speed, and expressiveness. Calm reduces spatial travel and overshoot; Expressive increases them, while opacity and color remain monotonic. The Reduced profile, disabled master switch, and active reduced-motion scenarios all disable motion. Stored preferences aren't overwritten by scenarios or when the master switch is off. Resetting animation preferences restores standard motion and 1× playback without overriding an active scenario.
 
 ### My themes (formerly Theme Studio)
 

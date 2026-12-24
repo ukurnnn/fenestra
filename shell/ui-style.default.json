@@ -1,5 +1,5 @@
 {
-  "uiStyleVersion": 6,
+  "uiStyleVersion": 7,
   "uiStyle": "material",
   "glassOpacity": 0.75,
   "glassHighlightStrength": 1.0,
@@ -7,5 +7,7 @@
   "glassBlur": true,
   "glassAdaptive": true,
   "sheenEnabled": true,
+  "motionProfile": "standard",
+  "motionSpeed": 1.0,
   "glassPreset": "balanced"
 }

@@ -104,6 +104,26 @@ class SanitizeTests(unittest.TestCase):
         self.assertEqual(out["glassOpacity"], 0.75)
         self.assertEqual(out["glassPreset"], "balanced")
 
+    def test_motion_preferences_migrate_and_roundtrip_without_enabling(self):
+        name = "ui-style.json"
+        defaults = self.defaults(name)
+        legacy = sb.sanitize(name, {"uiStyleVersion": 6, "uiStyle": "material", "sheenEnabled": False}, defaults)
+        self.assertEqual(legacy["uiStyleVersion"], 7)
+        self.assertEqual((legacy["motionProfile"], legacy["motionSpeed"], legacy["sheenEnabled"]),
+                         ("standard", 1.0, False))
+        for profile in ("calm", "standard", "expressive", "reduced"):
+            for speed in (.5, 1, 2):
+                with self.subTest(profile=profile, speed=speed):
+                    clean = sb.sanitize(name, dict(legacy, motionProfile=profile, motionSpeed=speed), defaults)
+                    self.assertEqual((clean["motionProfile"], clean["motionSpeed"], clean["sheenEnabled"]),
+                                     (profile, speed, False))
+                    self.assertEqual(sb.sanitize(name, clean, defaults), clean)
+        for value in (None, {}, [], "fast", True, False, float("nan"), float("inf"), -.5, 4, 10**1000):
+            with self.subTest(speed=repr(value)[:80]):
+                clean = sb.sanitize(name, dict(legacy, motionSpeed=value, motionProfile="bad"), defaults)
+                self.assertEqual((clean["motionProfile"], clean["motionSpeed"], clean["sheenEnabled"]),
+                                 ("standard", 1.0, False))
+
     def test_ui_style_infers_style_from_legacy_fields(self):
         d = self.defaults("ui-style.json")
         for legacy in ({"glassPreset": "obsidian"}, {"uiStyle": "obsidian"}, {"uiStyle": "material"}):
