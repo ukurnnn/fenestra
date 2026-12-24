@@ -5,7 +5,7 @@ import Quickshell.Io
 Item {
     id: root
     implicitWidth: contentRow.implicitWidth
-    implicitHeight: 24
+    implicitHeight: contentRow.implicitHeight
 
     property var popup: null
     property bool monitoring: true
@@ -89,34 +89,20 @@ Item {
         return Theme.green
     }
 
-    Row {
+    Accessible.role: Accessible.Button
+    Accessible.name: I18n.t("Сеть", "Network")
+    Accessible.description: contentRow.text
+    Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar()
+
+    BarStatusChip {
         id: contentRow
         anchors.centerIn: parent
-        spacing: 6
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.icon
-            color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.barStatusInk(Theme.yellow) : Theme.barStatusInk(root.stateColor)
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((15) * FontConfig.scale)
-            Behavior on color { ColorAnimation { duration: Theme.motionLayout } }
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: {
-                if (root.connType === "none") return I18n.offline
-                if (root.connType === "ethernet") return "Ethernet"
-                return root.ssid !== "" ? root.ssid : "Wi-Fi"
-            }
-            color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.barStatusInk(Theme.yellow) : Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((13) * FontConfig.scale)
-            elide: Text.ElideRight
-            width: Math.min(implicitWidth, 150)
-            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-        }
+        icon: root.icon
+        text: root.connType === "none" ? I18n.offline : root.connType === "ethernet" ? "Ethernet"
+            : root.ssid !== "" ? root.ssid : "Wi-Fi"
+        tone: root.stateColor
+        hovered: mouseArea.containsMouse || !!root.popup?.visible
+        pressed: mouseArea.pressed
     }
 
     MouseArea {

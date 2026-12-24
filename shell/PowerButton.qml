@@ -3,8 +3,8 @@ import Quickshell
 
 Item {
     id: root
-    implicitWidth: row.implicitWidth + 8
-    implicitHeight: 24
+    implicitWidth: row.implicitWidth
+    implicitHeight: row.implicitHeight
 
     property string icon: "󰐥"
     property var target: null
@@ -25,27 +25,14 @@ Item {
         PowerProfileService.setProfile(ps[(idx + 1) % ps.length])
     }
 
-    Row {
+    BarStatusChip {
         id: row
         anchors.centerIn: parent
-        spacing: 4
-
-        Text {
-            text: root.icon
-            color: powerArea.containsMouse ? Theme.red : Theme.fg
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((15) * FontConfig.scale)
-            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-        }
-
-        Text {
-            visible: PowerProfileService.available
-            text: PowerProfileService.iconFor(PowerProfileService.current || "balanced")
-            color: powerArea.containsMouse ? Theme.accent : Theme.fgMuted
-            font.family: FontConfig.family
-            font.pixelSize: Math.round((12) * FontConfig.scale)
-            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-        }
+        icon: root.icon
+        text: PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current || "balanced") : ""
+        tone: powerArea.containsMouse ? Theme.red : Theme.accent
+        hovered: powerArea.containsMouse
+        pressed: powerArea.pressed
     }
 
     MouseArea {

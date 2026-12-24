@@ -4,8 +4,8 @@ import Quickshell.Services.Pipewire
 
 Item {
     id: root
-    implicitWidth: contentRow.implicitWidth + 8
-    implicitHeight: 24
+    implicitWidth: contentRow.implicitWidth
+    implicitHeight: contentRow.implicitHeight
 
     property var popup: null
     property var osd: null
@@ -39,35 +39,26 @@ Item {
     Row {
         id: contentRow
         anchors.centerIn: parent
-        spacing: 10
+        spacing: Math.round(4 * FontConfig.scale)
 
         // МИКРОФОН
         Item {
-            width: micRow.implicitWidth + 4
-            height: 24
+            width: micChip.implicitWidth
+            height: micChip.implicitHeight
+            Accessible.role: Accessible.Button
+            Accessible.name: I18n.t("Микрофон", "Microphone")
+            Accessible.description: micChip.text
+            Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar()
 
-            Row {
-                id: micRow
+            BarStatusChip {
+                id: micChip
                 anchors.centerIn: parent
-                spacing: 2
-                Text {
-                    id: micText
-                    text: {
-                        if (!root.sourceAudio) return "󰍬 ---"
-                        if (root.sourceAudio.muted) return "󰍭 " + Math.round(root.sourceAudio.volume * 100) + "%"
-                        return "󰍬 " + Math.round(root.sourceAudio.volume * 100) + "%"
-                    }
-                    color: (micArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.barStatusInk(Theme.yellow) : (root.sourceAudio && root.sourceAudio.muted ? Theme.barStatusInk(Theme.red) : Theme.fg)
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((15) * FontConfig.scale)
-                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                }
-                Rectangle {
-                    visible: !!(root.sourceAudio && !root.sourceAudio.muted)
-                    width: 6; height: 6; radius: 3
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.green
-                }
+                icon: root.sourceAudio?.muted ? "󰍭" : "󰍬"
+                text: root.sourceAudio ? Math.round(root.sourceAudio.volume * 100) + "%" : "—"
+                reserveText: "100%"
+                tone: !root.sourceAudio ? Theme.fgMuted : root.sourceAudio.muted ? Theme.red : Theme.green
+                hovered: micArea.containsMouse || !!root.popup?.visible
+                pressed: micArea.pressed
             }
 
             MouseArea {
@@ -104,23 +95,23 @@ Item {
 
         // ЗВУК
         Item {
-            width: volText.implicitWidth + 4
-            height: 24
+            width: volChip.implicitWidth
+            height: volChip.implicitHeight
+            Accessible.role: Accessible.Button
+            Accessible.name: I18n.t("Громкость", "Volume")
+            Accessible.description: volChip.text
+            Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar()
 
-            Text {
-                id: volText
+            BarStatusChip {
+                id: volChip
                 anchors.centerIn: parent
-                text: {
-                    if (!root.sinkAudio) return "󰕾 ---"
-                    if (root.sinkAudio.muted) return "󰝟 " + Math.round(root.sinkAudio.volume * 100) + "%"
-                    if (root.sinkAudio.volume < 0.3) return "󰕿 " + Math.round(root.sinkAudio.volume * 100) + "%"
-                    if (root.sinkAudio.volume < 0.7) return "󰖀 " + Math.round(root.sinkAudio.volume * 100) + "%"
-                    return "󰕾 " + Math.round(root.sinkAudio.volume * 100) + "%"
-                }
-                color: (volArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.barStatusInk(Theme.yellow) : Theme.fg
-                font.family: FontConfig.family
-                font.pixelSize: Math.round((15) * FontConfig.scale)
-                Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                icon: !root.sinkAudio ? "󰕾" : root.sinkAudio.muted ? "󰝟"
+                      : root.sinkAudio.volume < 0.3 ? "󰕿" : root.sinkAudio.volume < 0.7 ? "󰖀" : "󰕾"
+                text: root.sinkAudio ? Math.round(root.sinkAudio.volume * 100) + "%" : "—"
+                reserveText: "100%"
+                tone: !root.sinkAudio ? Theme.fgMuted : root.sinkAudio.muted ? Theme.red : Theme.accent
+                hovered: volArea.containsMouse || !!root.popup?.visible
+                pressed: volArea.pressed
             }
 
             MouseArea {

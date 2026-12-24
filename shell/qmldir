@@ -49,6 +49,7 @@ NotificationPopup 1.0 NotificationPopup.qml
 ClipboardMenu 1.0 ClipboardMenu.qml
 ThemeMenu 1.0 ThemeMenu.qml
 LayoutModule 1.0 LayoutModule.qml
+BarStatusChip 1.0 BarStatusChip.qml
 PlayerPopup 1.0 PlayerPopup.qml
 WeatherModule 1.0 WeatherModule.qml
 WeatherPopup 1.0 WeatherPopup.qml

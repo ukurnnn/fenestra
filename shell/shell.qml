@@ -1098,30 +1098,18 @@ ShellRoot {
             Behavior on width { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             Behavior on radius { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
-            Row {
+            BarStatusChip {
                 id: updRow
                 anchors.centerIn: parent
-                spacing: 4
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "󰚰"
-                    color: UpdatesService.hasUpdates ? Theme.accent : Theme.fgMuted
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((13) * FontConfig.scale)
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: UpdatesService.hasUpdates
-                    text: UpdatesService.count
-                    color: Theme.accent
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((11) * FontConfig.scale)
-                    font.bold: true
-                }
+                icon: "󰚰"
+                text: UpdatesService.hasUpdates ? String(UpdatesService.count) : ""
+                tone: UpdatesService.hasUpdates ? Theme.accent : Theme.fgMuted
+                hovered: updatesMouse.containsMouse
+                pressed: updatesMouse.pressed
             }
 
             MouseArea {
+                id: updatesMouse
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
