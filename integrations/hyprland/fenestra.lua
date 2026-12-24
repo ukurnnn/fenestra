@@ -14,6 +14,9 @@ hl.bind("SUPER + TAB",           hl.dsp.exec_cmd("qs ipc call workspaceoverview 
 hl.bind("SUPER + SHIFT + V",     hl.dsp.exec_cmd("qs ipc call clipboard toggle"))
 hl.bind("SUPER + SHIFT + PRINT", hl.dsp.exec_cmd("qs ipc call screenshot captureArea"))
 
+-- Opt in after testing the native picker; remove any old SUPER+W binding first.
+-- hl.bind("SUPER + W", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
+
 -- Fenestra animates its own OSD. Do not animate its whole surface a second time.
 -- This rule does not match the bar, lock screen or other Quickshell components.
 hl.layer_rule({

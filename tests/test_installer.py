@@ -78,6 +78,19 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('missing qs', self.install('--plain', '--check', succeeds=False))
         self.assertEqual(list(self.home.iterdir()), [])
 
+    def test_wallpaper_backend_is_manual_and_probe_is_read_only(self):
+        output = self.install('--plain', '--print-deps')
+        self.assertIn('awww|swww (manual setup;', output)
+        warning = 'Wallpaper picker / live query (client only): missing awww|swww'
+        self.assertIn(warning, self.install('--plain', '--check'))
+        # An executable is not proof of a running daemon; checking must not run it.
+        for backend in ('awww', 'swww'):
+            with self.subTest(backend=backend):
+                self.stub(backend, 'echo unexpected >> "$CALL_LOG"; exit 97')
+                self.assertNotIn(warning, self.install('--plain', '--check'))
+                (self.bin / backend).unlink()
+                self.assertEqual(list(self.home.iterdir()), [])
+
     def test_check_uses_only_the_selected_session_and_never_opens_ipc(self):
         # Both CLIs are absent. Selection must agree with the shell, not PATH
         # and not a stale socket from a nested or previously running session.
@@ -154,7 +167,7 @@ class InstallerTests(unittest.TestCase):
         self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) exit 0;; *) exit 97;; esac')
         out = self.install('--deps', '--dry-run', '--no-aur')
         cmd, = [shlex.split(line.split('[dry]', 1)[1]) for line in out.splitlines() if '[dry]' in line]
-        self.assertTrue({'qt6-5compat', 'playerctl', 'waypaper', 'greetd'}.isdisjoint(cmd))
+        self.assertTrue({'qt6-5compat', 'playerctl', 'waypaper', 'greetd', 'awww', 'swww', 'matuwall'}.isdisjoint(cmd))
         self.assertIn('curl', cmd)
         self.assertIn('matugen', cmd)
         self.assertIn('[GREETER] greetd', self.install('--print-deps'))
@@ -246,7 +259,13 @@ class InstallerTests(unittest.TestCase):
                  '.last-wallpaper-path': b'/example/wallpaper.png\n'}
         for name, data in saved.items():
             (self.target / name).write_bytes(data)
+        # The picker owns preferences outside the replaced shell directory.
+        wallpaper_state = self.target.parent / 'fenestra/wallpaper-picker.json'
+        wallpaper_state.parent.mkdir()
+        wallpaper_bytes = b'{"directory":"/example/wallpapers","favorites":[]}\n'
+        wallpaper_state.write_bytes(wallpaper_bytes)
         self.install('--update', '--yes')
+        self.assertEqual(wallpaper_state.read_bytes(), wallpaper_bytes)
         self.assertEqual((self.target / 'shell.qml').read_bytes(), (self.repo / 'shell/shell.qml').read_bytes())
         slots = list(self.target.parent.glob('fenestra-recovery-*'))
         self.assertEqual(len(slots), 1)
@@ -257,6 +276,7 @@ class InstallerTests(unittest.TestCase):
                            'rollback', slots[0].name], env=self.env, capture_output=True, text=True)
         self.assertEqual(recovery.returncode, 0, recovery.stderr)
         self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+        self.assertEqual(wallpaper_state.read_bytes(), wallpaper_bytes)
 
     def test_update_retains_linked_settings_and_profiles(self):
         if '--exchange' not in sp.check_output(['mv', '--help'], text=True):

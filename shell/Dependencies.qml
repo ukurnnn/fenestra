@@ -38,6 +38,8 @@ Item {
         { id: "openFile", cmds: ["xdg-open"], title: "Open file", pkgs: ["xdg-utils"], report: false },
         { id: "videoPreview", cmds: ["ffmpeg", "ffprobe"], all: true, title: "Video previews", pkgs: ["ffmpeg"], report: false },
         { id: "wallpaper", cmds: ["matugen"], title: "Wallpaper palette", pkgs: ["matugen"], report: false },
+        // Client availability only; whether a daemon is running is checked on demand.
+        { id: "wallpaperBackend", cmds: ["awww", "swww"], title: I18n.t("выбор обоев", "wallpaper picker"), pkgs: ["awww|swww"], report: false },
         { id: "light", cmds: ["light"], title: "Backlight", pkgs: ["light"], report: false },
         { id: "updates", cmds: ["pacman", "checkupdates"], title: I18n.t("обновления", "updates"), pkgs: ["pacman-contrib"], report: false }
     ]

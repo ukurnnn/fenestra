@@ -35,6 +35,7 @@ The launcher, Settings and Workspace Overview share exclusive keyboard focus. Op
 | `calendar` | `toggle()` | `qs ipc call calendar toggle` |
 | `weather` | `toggle()` | `qs ipc call weather toggle` |
 | `thememenu` | `toggle()` | `qs ipc call thememenu toggle` |
+| `wallpaper` | `toggle()`, `open()`, `close()`, `isOpen()` | `qs ipc call wallpaper toggle`<br>`qs ipc call wallpaper isOpen` |
 | `widgetedit` | `toggle()`, `setEnabled(bool)`, `reset()` | `qs ipc call widgetedit toggle` |
 
 Functions that return a value (for example `style current`, `dnd status`, `notifications count`) print the result to stdout.
@@ -73,6 +74,14 @@ overview. Move targets are backend workspace IDs rather than displayed, monitor-
 indices; a move does not focus the destination. If there is no supported backend,
 window management is unavailable.
 
+## Wallpaper picker
+
+Run `qs ipc call wallpaper open` or `qs ipc call wallpaper toggle` to browse
+local images. Opening, selection and palette preview do not set a wallpaper.
+Only an explicit **Apply** action changes the selected output. See the
+[wallpaper picker guide](WALLPAPERS.md) for requirements, controls and optional
+Super+W migration.
+
 ## Compositor keybinds
 
 For Hyprland, see the [Lua example](../integrations/hyprland/fenestra.lua).
@@ -92,6 +101,8 @@ binds {
     Mod+Shift+N { spawn "qs" "ipc" "call" "notifications" "open"; }
     Mod+Shift+D { spawn "qs" "ipc" "call" "dnd" "toggle"; }
     Mod+Shift+S { spawn "qs" "ipc" "call" "style" "cycle"; }
+    // Opt in after testing; replace any existing Mod+W binding, do not add a duplicate.
+    // Mod+W { spawn "qs" "ipc" "call" "wallpaper" "toggle"; }
     Mod+Alt+L { spawn "qs" "ipc" "call" "lock" "lock"; }
     Mod+Shift+L { spawn "qs" "ipc" "call" "lock" "lock"; }
     Mod+Alt+C { spawn "qs" "ipc" "call" "calendar" "toggle"; }

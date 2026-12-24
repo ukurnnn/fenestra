@@ -10,6 +10,7 @@ ShellRoot {
     id: root
     property int checks: 0
     property string routed: ""
+    property int wallpaperOpenRequests: 0
     function check(ok, label) {
         checks += 1
         if (!ok) console.error("LAUNCHER_CHECK_FAILED", label)
@@ -27,6 +28,7 @@ ShellRoot {
                         {id:"updates", label:"Packages", section:"System"}]
         settingsIndex: [{page:"updates", label:"Package Updates", kw:"pacman"}]
         onSettingsRequested: page => root.routed = page
+        onWallpaperRequested: root.wallpaperOpenRequests += 1
     }
     ClipboardMenu { id: menu }
 
@@ -61,6 +63,14 @@ ShellRoot {
             root.check(!root.routed && app.displayItems[0].actionId === "updates", "typing runs nothing")
             app.launchItem(app.displayItems[0])
             root.check(root.routed === "updates", "explicit quick action opens the page")
+            app.filterApps("> wallpaper")
+            root.check(app.displayItems.length === 1 && app.displayItems[0].actionId === "wallpaper"
+                && !root.wallpaperOpenRequests, "wallpaper search only lists the action")
+            app.filterApps("> обои")
+            root.check(app.displayItems.length === 1 && app.displayItems[0].actionId === "wallpaper"
+                && !root.wallpaperOpenRequests, "localized wallpaper search does not open the picker")
+            app.launchItem(app.displayItems[0])
+            root.check(root.wallpaperOpenRequests === 1, "explicit wallpaper action opens the gallery by signal")
             app.filterApps("> unknown shell text")
             root.check(app.displayItems[0].type === "info", "arbitrary shell text is not an action")
             app.filterApps("pacman")

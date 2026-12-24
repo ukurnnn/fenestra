@@ -46,7 +46,7 @@ class LauncherRoadmapTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertNotIn("LAUNCHER_CHECK_FAILED", result.stdout)
             self.assertNotIn("TypeError", result.stdout)
-            self.assertIn("LAUNCHER_CHECKS 20", result.stdout)
+            self.assertIn("LAUNCHER_CHECKS 23", result.stdout)
 
 
 if __name__ == "__main__":

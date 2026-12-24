@@ -71,6 +71,7 @@ PanelWindow {
     property var settingsPages: []
     property var settingsIndex: []
     signal settingsRequested(string page)
+    signal wallpaperRequested()
     onSettingsPagesChanged: queueRefresh()
     onSettingsIndexChanged: queueRefresh()
 
@@ -513,6 +514,7 @@ PanelWindow {
             ["clipboard", "󰅇", I18n.t("Найти в истории буфера", "Search clipboard history"), "буфер история clipboard search"],
             ["calc", "󰃬", I18n.t("Открыть калькулятор", "Open calculator"), "вычислить калькулятор calculator"],
             ["dnd", "󰂛", I18n.t("Переключить «Не беспокоить»", "Toggle Do Not Disturb"), "dnd не беспокоить тишина focus"],
+            ["wallpaper", "󰸉", I18n.t("Открыть галерею обоев", "Open wallpaper gallery"), "wallpaper wallpapers background gallery обои фон галерея"],
             ["updates", "󰚰", I18n.t("Посмотреть обновления пакетов", "View package updates"), "pacman packages пакеты"],
             ["shellupdates", "󰚰", I18n.t("Посмотреть обновления Fenestra", "View Fenestra updates"), "shell updates обновления оболочки"]
         ]
@@ -694,6 +696,7 @@ PanelWindow {
             case "clipboard": searchField.text = "@"; break
             case "calc": searchField.text = "="; break
             case "dnd": NotificationService.toggleDnd(); launcher.visible = false; break
+            case "wallpaper": launcher.wallpaperRequested(); break
             case "updates": case "shellupdates": launcher.settingsRequested(item.actionId); break
             }
             return
