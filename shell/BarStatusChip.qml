@@ -19,7 +19,7 @@ Item {
     readonly property color labelInk: Theme.readableInk(Theme.fg, surface.color)
     implicitWidth: badge.width + (text === "" ? 0 : padding + label.width + padding)
     implicitHeight: capHeight
-    scale: pressed ? 0.96 : 1
+    scale: pressed && Theme.motionEnabled ? 1 - 0.04 * Theme.motionIntensity : 1
     Behavior on scale { enabled: Theme.motionEnabled; NumberAnimation { duration: Theme.motionFeedback } }
 
     Rectangle {
