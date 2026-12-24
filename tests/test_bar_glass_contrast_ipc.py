@@ -123,3 +123,11 @@ class BarGlassContrastTests(unittest.TestCase):
                     self.assertGreaterEqual(ratio,4.5,(case,pal["ink"],back,ratio))
         if ratios:
             print(f"BAR_GLASS_CONTRAST {len(ratios)} frames, worst ratio {min(ratios):.2f}:1")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

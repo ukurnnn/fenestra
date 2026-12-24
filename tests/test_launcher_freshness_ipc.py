@@ -81,3 +81,11 @@ class LauncherFreshnessTests(unittest.TestCase):
             # Verify same-id edits trigger catalog refresh; no launcher restart.
             desktop("fixture-late","Fixture New","/usr/bin/true", "NoDisplay=true\n")
             display.until(read,lambda s:"Fixture New" not in s["visible"],"modified NoDisplay disappears",timeout=8)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

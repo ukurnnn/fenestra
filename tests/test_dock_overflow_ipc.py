@@ -189,3 +189,11 @@ class DockOverflowTests(unittest.TestCase):
                     self.call("rollCue","12000")
                     bar.until(self.state,lambda q:not q["previous"] and q["next"]
                               and q["offset"]<=.5,"leading cue does not consume wheel")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

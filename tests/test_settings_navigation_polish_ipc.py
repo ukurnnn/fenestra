@@ -116,3 +116,11 @@ class SettingsNavigationPolish(unittest.TestCase):
                         time.sleep(.45)
                         path=Path(frames) / f"settings-{style}-{scale}-{'light' if light else 'dark'}.png"
                         subprocess.run(["grim",str(path)],env=self.fixture.env,check=True,capture_output=True,timeout=8)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

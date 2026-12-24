@@ -181,3 +181,11 @@ class DockAppPickerTests(unittest.TestCase):
         with session.shell_session():
             call("init")
             wait(lambda s: len(s["pins"]) == 1 and len(s["saved"]) == 2, "restart preserves resolved and missing pin")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

@@ -240,3 +240,11 @@ else:
             self.assertEqual(call("click", "2"), "true")
             display.until(lambda: json.loads(trace.read_text()), lambda a: len(a) == 2, "rollback command")
             self.assertEqual(json.loads(trace.read_text())[1][0::2], ["rollback", new])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

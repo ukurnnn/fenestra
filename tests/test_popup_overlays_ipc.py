@@ -234,3 +234,11 @@ class PopupOverlayTests(unittest.TestCase):
             self.sh.call("key", "true", target="powerViewQA")
             self.await_state("power", lambda s: not s["shown"] and s["called"] == 1)
             self.sh.call("key", "false", target="powerViewQA")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

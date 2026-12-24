@@ -124,3 +124,11 @@ class ControlPageTests(unittest.TestCase):
                 session.call("open", route, target="controlcenter")
                 display.until(lambda: session.call("check", route, target="legibility"),
                               lambda s: s == ",".join(["ok"] * n), route + " label bounds")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

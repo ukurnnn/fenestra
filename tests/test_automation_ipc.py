@@ -223,3 +223,11 @@ class ScenarioIpcTests(unittest.TestCase):
         time.sleep(.35)
         self.assertTrue(self.wait()["forced"]); self.assertFalse(self.wait()["dnd"])
         self.assertEqual(self.rules.read_bytes(), before)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

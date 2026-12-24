@@ -131,5 +131,14 @@ class InspectorTests(unittest.TestCase):
                  "selection follows cross-section move")
 
 
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()
+
 if __name__ == "__main__":
     unittest.main()

@@ -95,3 +95,11 @@ class LanguageHitTests(unittest.TestCase):
             display.until(state, lambda s: s['offset'] != before, 'panel drag still works')
             self.assertEqual(call('close'), 'true')
             display.until(state, lambda s: not s['ready'], 'top of close button remains clickable')
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

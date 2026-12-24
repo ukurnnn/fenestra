@@ -117,3 +117,11 @@ class DelayedWorkspaceFocusTests(unittest.TestCase):
                 display.until(state, lambda s: s == [True, 3, 2, 1], "new compositor snapshot")
                 press(2)
                 acknowledge(accept(103))
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

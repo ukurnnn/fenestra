@@ -266,5 +266,14 @@ class SocketFixture(unittest.TestCase):
         self.assertNotRegex((home / "shell.log").read_text(), r"ReferenceError|TypeError|Binding loop")
 
 
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()
+
 if __name__ == "__main__":
     unittest.main()

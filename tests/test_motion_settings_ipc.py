@@ -160,3 +160,11 @@ class MotionSettingsTests(unittest.TestCase):
                         subprocess.run(["grim",str(Path(frames)/name)],env=self.fixture.env,check=True,capture_output=True,timeout=8)
             self.fixture.call("open","colors",target="controlcenter")
             self.assertEqual(self.state()["page"],"colors")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

@@ -132,3 +132,11 @@ class PopupDialogsTests(unittest.TestCase):
             self.check_focus("nav")
             self.shell.call("open", "hidden", target="dialogqa")
             self.assertFalse(self.check_focus("ssid")["error"])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

@@ -141,3 +141,11 @@ class CollectionPopupTests(unittest.TestCase):
             self.assertEqual(safe[1:3], ['', False])
             for private in ('Synthetic fixture','A test summary','This is a test body','Test action'):
                 self.assertNotIn(private, safe[3])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

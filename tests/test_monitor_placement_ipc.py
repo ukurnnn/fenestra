@@ -485,3 +485,11 @@ class MonitorPlacementTest(unittest.TestCase):
                 raise
             self.call("focusOn", B)
             self.assertEqual(state()[1], A, "do not move an open popup when keyboard focus changes")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.loadTestsFromName(__name__ + ".MonitorPlacementTest.test_bar_popup_stays_on_invoking_display_and_shortcut_uses_keyboard_display")

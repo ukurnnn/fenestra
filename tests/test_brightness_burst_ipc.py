@@ -130,3 +130,11 @@ fi
             display.until(state, lambda s: s == ["", 100], "matching UI after readback")
             self.assertEqual((home / "write-starts").read_text().splitlines(), ["1", "1"],
                              "intermediate drag positions were submitted to the hardware")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

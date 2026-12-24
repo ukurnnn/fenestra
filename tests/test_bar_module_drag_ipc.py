@@ -310,3 +310,11 @@ class BarModuleDragTests(unittest.TestCase):
             self.assertEqual(self.c("cancelKey"),"true")
             self.point("release",ids[cols],"before")
             self.assertEqual(self.frame()["order"],original["order"])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

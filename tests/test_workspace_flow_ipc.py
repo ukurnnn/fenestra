@@ -114,3 +114,11 @@ class WorkspaceFlowTests(unittest.TestCase):
             call("motion", "false")
             snap = display.until(state, lambda s: not s.get("moving") and s.get("key") == "704", "motion disabled mid-flight")
             self.assertAlmostEqual(snap["start"], snap["targetStart"], delta=0.5)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

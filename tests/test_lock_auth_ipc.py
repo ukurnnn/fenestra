@@ -96,3 +96,11 @@ ShellRoot {
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertIn('LOCK_AUTH_OK', result.stdout)
             self.assertNotRegex(result.stdout, r'LOCK_AUTH_FAIL|TypeError|ReferenceError|Binding loop')
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

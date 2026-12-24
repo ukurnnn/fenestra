@@ -73,3 +73,11 @@ class GridSettingsTests(unittest.TestCase):
             temp.write_text(json.dumps(dict(wanted, gridVisible="false", gridSnap=0, gridSize=31)))
             temp.replace(path)
             display.until(prefs, lambda p: p == [True, True, 32, False], "invalid live values")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

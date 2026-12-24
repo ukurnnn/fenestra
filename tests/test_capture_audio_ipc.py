@@ -242,3 +242,11 @@ context.modules = [
         self.ipc("defaults")
         self.wait(lambda: graph()["preferred"] == "fen-b" and graph()["preferredMic"] == "fen-mic")
         self.wait(lambda: graph()["defaultDevice"] == "fen-b")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

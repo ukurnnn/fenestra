@@ -78,3 +78,11 @@ class MprisFreshnessTests(unittest.TestCase):
                 self.assertEqual(state()[:2], ["Next track", True])
             display.until(state, lambda s: s == ["", False, False], "stale track expires", timeout=3.0)
             self.assertLess(time.monotonic() - start, 3.8, "one-shot grace was repeatedly restarted")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

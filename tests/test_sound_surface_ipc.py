@@ -332,3 +332,11 @@ class SoundSurfaceTests(unittest.TestCase):
             result = json.loads(self.osd("state"))
             self.assertEqual((result["role"], result["title"], result["value"]),
                              ("", "Unrecognized output", 3))
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

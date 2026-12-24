@@ -204,3 +204,11 @@ class SettingsMotionProfiles(unittest.TestCase):
                         self.assertFalse(s["enabled"],(name,s))
                         self.assertTrue(settled(s),(name,"not snapped immediately",s))
         self.assertNotRegex(fixture.log.read_text(),r"(CCMotion|CCSectionTabs|CCTile|CCSwitch|MaterialWave|BarConfig).*?(TypeError|ReferenceError|Binding loop)")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

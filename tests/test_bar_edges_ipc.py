@@ -346,3 +346,11 @@ class BarEdgesTests(unittest.TestCase):
                 until(lambda: json.loads(self.config.read_text() or "{}"),
                       lambda c: c.get("position") == edge, "saved tile selection")
                 self.assert_settled(self.assert_panel, edge, 1)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

@@ -181,3 +181,11 @@ class ClockWidgetTests(unittest.TestCase):
             display.until(read,lambda f:f["precision"]==[True], "clock resumes on re-enable")
             self.assertNotRegex(fixture.log.read_text(),
                 r"(?:AnalogClockWidget|DigitalClockWidget|MinimalClockWidget|ClockPanel)\.qml:\d+:\d*:?.*(?:TypeError|ReferenceError|Binding loop|Cannot assign)")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

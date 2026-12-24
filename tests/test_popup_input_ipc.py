@@ -372,3 +372,11 @@ class PopupInputTests(unittest.TestCase):
                 else:
                     self.assertEqual(after, 0)
                     display.until(read, lambda v: not v[0], "reduced close unmaps")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

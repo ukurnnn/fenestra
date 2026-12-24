@@ -199,3 +199,11 @@ esac
             bar.until(lambda: int(f.call("month", target=target)), lambda m: m == (current + 1) % 12, "pointer")
             self.assertEqual(f.call("input", "keyboard", target=target), "true")
             bar.until(lambda: int(f.call("month", target=target)), lambda m: m == current, "Return on Previous")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

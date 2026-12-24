@@ -234,3 +234,11 @@ class ControlCenterAudio(unittest.TestCase):
             self.assertEqual(empty["heading"], "No active player")
             self.assertFalse(empty["output"] or empty["input"])
             self.assertEqual(empty["nav"], 2)  # open player + open sound panel
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

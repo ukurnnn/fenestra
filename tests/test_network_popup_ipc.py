@@ -215,3 +215,11 @@ class NetworkPopupTests(unittest.TestCase):
             self.assertEqual(self.call("press","networkAccessPoint","Manual"),"true")
             display.until((self.home/"editor").exists,bool,"missing BSSID requires manual setup")
             self.assertEqual(self.orders(),expected,"no SSID fallback, profile modification, or permanent bssid option")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

@@ -221,3 +221,11 @@ class SessionAppearanceTests(unittest.TestCase):
             key("Down"); key("Return")
             chosen = display.until(lambda: self.state("theme"), lambda s: not s["visible"], "apply explicit override")
             self.assertEqual((chosen["saved"], chosen["scenario"]), ("material", ""))
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

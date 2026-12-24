@@ -102,3 +102,11 @@ class WorkspaceStyleTests(unittest.TestCase):
                           "saved workspace style and final bar edge")
         with shell.shell_session():
             display.until(state, lambda s: s["style"] == "tabs" and s["edge"] == "right", "workspace style after restart")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()

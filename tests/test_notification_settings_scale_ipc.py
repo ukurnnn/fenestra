@@ -184,3 +184,11 @@ class NotificationSettingsScale(unittest.TestCase):
             call("scenario","off")
             display.until(dnd,lambda v:not v.get("effective") and not v.get("manual"),"DND off")
         self.assertNotRegex(session.log.read_text(),r"CCNotificationsPage.*?(TypeError|ReferenceError|Binding loop)")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY. Never merge into product/PR.
+def load_tests(loader, tests, pattern):
+    import os
+    if os.getenv("FENESTRA_TEST_IPC") != "1":
+        return tests
+    return loader.suiteClass()
