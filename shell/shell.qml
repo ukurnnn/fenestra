@@ -242,8 +242,14 @@ ShellRoot {
             power: powerIsland
         })
 
+        readonly property bool trayAvailable: trayRow.implicitWidth > 0
+        onTrayAvailableChanged: Qt.callLater(applyBarLayout)
+        function availableOrder(section, visual) {
+            const order = visual ? BarConfig.visualOrder(section) : BarConfig.visibleOrder(section)
+            return order.filter(id => id !== "tray" || trayAvailable)
+        }
         function sectionWidth(section, gap) {
-            const ids = BarConfig.visibleOrder(section)
+            const ids = availableOrder(section, false)
             return ids.reduce((sum, id) => sum + (moduleItems[id]?.width || 0), 0)
                    + Math.max(0, ids.length - 1) * gap
         }
@@ -302,7 +308,7 @@ ShellRoot {
                     item.visible = false
                 }
                 for (const section of ["left", "center", "right"]) {
-                    for (const id of BarConfig.visualOrder(section)) {
+                    for (const id of availableOrder(section, true)) {
                         const item = moduleItems[id]
                         if (!item) continue
                         item.parent = overflowRow
@@ -331,7 +337,7 @@ ShellRoot {
                 let visibleIds = []
                 for (let s = 0; s < sections.length; s++) {
                     let sec = sections[s]
-                    const dorder = BarConfig.visualOrder(sec)
+                    const dorder = availableOrder(sec, true)
                     for (let k = 0; k < dorder.length; k++) {
                         let did = dorder[k]
                         let ditem = moduleItems[did]
@@ -365,7 +371,7 @@ ShellRoot {
             }
 
             function applySection(section, side) {
-                const order = BarConfig.visibleOrder(section)
+                const order = availableOrder(section, false)
                 var prev = null
                 for (let i = 0; i < order.length; i++) {
                     let id = order[i]
@@ -545,7 +551,7 @@ ShellRoot {
             anchors.topMargin: BarConfig.style === "full" ? 0 : 6
             height: BarConfig.style === "full" ? mainPanel.implicitHeight : 40
             radius: BarConfig.style === "full" ? 0 : 20
-            base: Theme.glassPanel
+            base: Theme.barSurfaceTint(Theme.glassPanel)
             edge: Theme.glassBorder
             highlight: BarConfig.style !== "full"
             borderWidth: BarConfig.style === "full" ? 0 : 1
@@ -642,7 +648,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? wsRow.implicitWidth + 6
                    : wsRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -669,6 +675,14 @@ ShellRoot {
                 // only the gaps so the scroll viewport can still expose all cells.
                 spacing: BarConfig.style === "dynamic" || wsRepeater.count > 12 ? 4 : 6
 
+                Text {
+                    visible: wsRepeater.count === 0
+                    text: "—"
+                    color: Theme.fgMuted
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(12 * FontConfig.scale)
+                    Accessible.name: I18n.t("Нет данных о рабочих столах", "No workspace data")
+                }
                 Repeater {
                     id: wsRepeater
                     model: CompositorService.allWorkspaces
@@ -700,7 +714,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? windowRow.implicitWidth + 4
                    : windowRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -730,7 +744,7 @@ ShellRoot {
                    ? mprisContent.implicitWidth + 8 + (cavaRow.active ? cavaRow.implicitWidth + 4 : 0)
                    : mprisContent.implicitWidth + 28 + (cavaRow.active ? cavaRow.implicitWidth + 10 : 0)
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -772,7 +786,7 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: centerRow.implicitWidth + (BarConfig.style === "dynamic" ? 10 : 24)
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -860,7 +874,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? powerRow.implicitWidth + 8
                    : powerRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -903,7 +917,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? trayRow.implicitWidth + 8
                    : trayRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -935,7 +949,7 @@ ShellRoot {
                    : BarConfig.style === "dynamic" ? netRow.implicitWidth + 8
                    : netRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -980,7 +994,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? layoutRow.implicitWidth + 8
                    : layoutRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -1025,7 +1039,7 @@ ShellRoot {
                    : BarConfig.style === "dynamic" ? sysRow.implicitWidth + 8
                    : sysRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -1072,7 +1086,7 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: updRow.implicitWidth + (BarConfig.style === "dynamic" ? 8 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -1127,7 +1141,7 @@ ShellRoot {
                    : BarConfig.style === "dynamic" ? volRow.implicitWidth + 8
                    : volRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
-            base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+            base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
             borderWidth: BarConfig.style === "islands" ? 1 : 0

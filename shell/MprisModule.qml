@@ -283,8 +283,8 @@ Item {
 
                 Text {
                     id: titleText
-                    width: Math.min(implicitWidth, 80)
-                    text: root.trackText !== "" ? root.trackText : (root.player ? (root.player.identity || I18n.t("Медиа", "Media")) : I18n.t("Ничего не играет", "Nothing playing"))
+                    width: Math.min(implicitWidth, Math.round(80 * FontConfig.scale))
+                    text: root.trackText !== "" ? root.trackText : (root.player ? (root.player.identity || I18n.t("Медиа", "Media")) : I18n.t("Нет трека", "No track"))
                     color: root.hasTrack ? (trackArea.containsMouse ? Theme.accent : Theme.fg) : Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((13) * FontConfig.scale)
@@ -300,7 +300,7 @@ Item {
                     visible: root.artistText !== "" || (root.length > 0 && root.hasTrack)
 
                     Text {
-                        width: visible ? Math.min(implicitWidth, 72) : 0
+                        width: visible ? Math.min(implicitWidth, Math.round(72 * FontConfig.scale)) : 0
                         text: root.artistText
                         visible: root.artistText !== ""
                         color: Theme.fgMuted

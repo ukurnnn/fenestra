@@ -580,6 +580,13 @@ Item {
     property color glassCard: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.07)) : surface)
     property color glassCardHover: root.materialActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : surface1)
     property color glassIsland: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
+    // Bar glyphs are much smaller than popup text and may sit against any
+    // wallpaper/window. Only the bar gets a minimum-density palette tint;
+    // preserve translucent popup material and all Classic/Material colors.
+    function barSurfaceTint(fallback) {
+        if (!root.glassEnabled) return fallback
+        return Qt.rgba(root.bg.r, root.bg.g, root.bg.b, Math.max(0.88, 0.96 * root.glassDensity))
+    }
     property color glassBorder: root.materialActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.24) : "transparent")
     property color glassBorderStrong: root.materialActive ? root.solidBorderStrong : (root.glassEnabled ? root.glassLine(0.40) : surface1)
     property color glassHighlight: (root.glassEnabled ? root.glassSpec(0.55) : "transparent")
