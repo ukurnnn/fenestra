@@ -222,7 +222,10 @@ Flickable {
                     }
                 }
                 Hint {
-                    wrapMode: Text.WrapAnywhere
+                    objectName: "capture-result-path"
+                    // Ordinary empty-state copy wraps on word boundaries, while
+                    // a real path may be one very long, unbroken filename.
+                    wrapMode: capturePage.hasResult ? Text.WrapAnywhere : Text.WrapAtWordBoundaryOrAnywhere
                     text: {
                         if (!capturePage.hasResult)
                             return I18n.t("Снимите экран, окно или область. Здесь появятся файл и предпросмотр.",
