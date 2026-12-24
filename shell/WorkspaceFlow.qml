@@ -23,7 +23,8 @@ Item {
     property real crossStart: 0
     property real crossSize: 0
     property color selectionColor: Theme.accent
-    readonly property real stretch: Math.min(Math.max(1, actualEnd - actualStart), Math.max(1, (targetEnd - targetStart) * 1.65))
+    readonly property real maxStretch: Theme.materialMotion ? Math.min(1.65, 1 + 0.5 * (Theme.motionIntensity ?? 1)) : 1.65
+    readonly property real stretch: Math.min(Math.max(1, actualEnd - actualStart), Math.max(1, (targetEnd - targetStart) * maxStretch))
     readonly property real axisStart: (actualStart + actualEnd - stretch) / 2
     readonly property bool moving: travel.running
     property bool initialized: false
@@ -93,8 +94,10 @@ Item {
             // settles. A long jump never stretches across the whole strip.
             startMotion.from = actualStart; startMotion.to = start
             endMotion.from = actualEnd; endMotion.to = end
-            startMotion.duration = forward ? Theme.motionLayout : Theme.motionEnter
-            endMotion.duration = forward ? Theme.motionEnter : Theme.motionLayout
+            const slow = Theme.materialMotion ? Theme.materialSpatial : Theme.motionLayout
+            const fast = Theme.materialMotion ? Theme.materialFast : Theme.motionEnter
+            startMotion.duration = forward ? slow : fast
+            endMotion.duration = forward ? fast : slow
             travel.start()
         }
         initialized = true

@@ -41,7 +41,7 @@ Item {
         property real progress: Math.max(0, Math.min(1, root.value / 100))
         Behavior on progress {
             enabled: root.animationsEnabled && Theme.motionEnabled && root.visible
-            NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.materialMotion ? Theme.materialFast : Theme.motionEnter; easing.type: Easing.OutCubic }
         }
         Shape {
             anchors.fill: parent

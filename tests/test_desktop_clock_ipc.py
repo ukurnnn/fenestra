@@ -29,7 +29,7 @@ PANEL_HOOK = """
         return {style:WidgetConfig.clockStyle, theme:Theme.renderStyle,
             lang:I18n.language, light:Theme.luminance(Theme.bg)>0.5, font:FontConfig.scale, seconds:WidgetConfig.clockShowSeconds,
             scale:root.effectiveScale, size:[0,0,surface.width,surface.height],
-            mask:rect(root.mask.item), labels:labels, precision:secondsPrecision}
+            mask:root.mask.item ? rect(root.mask.item) : [0,0,0,0], labels:labels, precision:secondsPrecision}
     }
 """
 

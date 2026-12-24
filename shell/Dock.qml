@@ -29,7 +29,7 @@ PanelWindow {
     readonly property int iconInset: Math.round(iconCellSize * (1 - root.iconFill))
     readonly property int dockPadding: Math.round(iconCellSize * 0.22)
     readonly property int dockRadius: Math.round(iconCellSize * 0.3)
-    readonly property int hiddenDirection: root.revealed ? 0 : (root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1)
+    readonly property int hiddenDirection: root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1
     // Bound the long axis to this output's usable extent, not the number of pins.
     // The short dock retains its original icon size and centered footprint.
     readonly property int dockW: root.vertical ? root.iconCellSize + root.dockPadding * 2
@@ -67,6 +67,27 @@ PanelWindow {
     }
 
     property bool revealed: false
+    // Animate presentation, never the geometry inputs. A bar/dock edge
+    // change or a pin count change must not leave the hitbox travelling.
+    property real revealProgress: 0
+    readonly property bool revealMotion: Theme.motionEnabled && !root.dragging && root.visible
+    function syncReveal(withMotion) {
+        revealAnimation.stop()
+        const target = revealed ? 1 : 0
+        const duration = revealed ? (Theme.materialMotion ? Theme.materialSpatial : Theme.motionEnter) : Theme.motionExit
+        if (!withMotion || !revealMotion || duration <= 0 || Math.abs(target-revealProgress) < 0.001) {
+            revealProgress = target
+            return
+        }
+        revealAnimation.from = revealProgress
+        revealAnimation.to = target
+        revealAnimation.duration = Math.max(1, Math.round(duration * Math.abs(target-revealProgress)))
+        revealAnimation.easing.type = revealed ? Easing.OutCubic : Easing.InCubic
+        revealAnimation.start()
+    }
+    onRevealedChanged: syncReveal(true)
+    onRevealMotionChanged: if (!revealMotion) syncReveal(false)
+    NumberAnimation { id: revealAnimation; target: root; property: "revealProgress" }
     readonly property var runningIds: {
         const ids = Object.create(null)
         if (root.visible) {
@@ -166,14 +187,14 @@ PanelWindow {
         id: dockSurface
         x: {
             if (root.vertical) {
-                let shift = root.hiddenDirection * (root.dockW + root.stripHeight + 4)
+                let shift = root.hiddenDirection * (1-root.revealProgress) * (root.dockW + root.stripHeight + 4)
                 return root.normalizedEdge === "left" ? root.barOffset + root.stripHeight + shift : parent.width - root.barOffset - root.stripHeight - root.dockW + shift
             }
             return root.horizontalDockX
         }
         y: {
             if (!root.vertical) {
-                let shift = root.hiddenDirection * (root.dockH + root.stripHeight + 4)
+                let shift = root.hiddenDirection * (1-root.revealProgress) * (root.dockH + root.stripHeight + 4)
                 return root.topEdge ? root.barOffset + root.stripHeight + shift : parent.height - root.barOffset - root.stripHeight - root.dockH + shift
             }
             return root.verticalDockY
@@ -186,8 +207,9 @@ PanelWindow {
         borderWidth: 1
         highlight: true
         sheen: false
-        opacity: root.revealed ? 1 : 0
-        scale: root.revealed ? 1 : 0.96
+        opacity: root.revealProgress
+        scale: Theme.motionEnabled ? 1 - (Theme.materialMotion ? 0.075 : 0.04)
+            * (Theme.motionIntensity ?? 1) * (1 - root.revealProgress) : 1
 
         HoverHandler {
             id: dockHover
@@ -197,10 +219,6 @@ PanelWindow {
             }
         }
 
-        Behavior on x { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: Theme.motionEnter } }
-        Behavior on scale { NumberAnimation { duration: Theme.motionEnter; easing.type: Easing.OutCubic } }
 
         // Reserve stable space at both ends only if the un-guttered pin
         // strip would already overflow. The indicator cannot cover a pin,
@@ -305,6 +323,9 @@ PanelWindow {
                     property var entry: modelData
                     property bool dragged: false
                     readonly property bool hovered: iconMouse.containsMouse
+                    readonly property bool running: !!root.runningIds[normalizedId]
+                    readonly property bool focusedApp: root.runningIds[normalizedId]?.some(w => w.is_focused) ?? false
+                    readonly property bool feedbackMotion: Theme.materialMotion && !root.dragging && root.revealed
                     z: iconMouse.drag.active ? 2 : 0
                     opacity: iconMouse.drag.active ? 0.8 : 1
                     property string iconName: String(entry.icon || "")
@@ -327,16 +348,26 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: Math.round(root.iconCellSize * 0.28)
-                        color: iconDelegate.hovered ? Theme.glassCardHover : "transparent"
+                        color: iconMouse.pressed && Theme.materialActive && !root.dragging ? Theme.primaryContainer
+                            : iconDelegate.hovered ? Theme.glassCardHover : "transparent"
+                        Behavior on color {
+                            enabled: iconDelegate.feedbackMotion
+                            ColorAnimation { duration: Theme.motionFeedback }
+                        }
                     }
 
                     Item {
                         width: parent.width - root.iconInset
                         height: parent.height - root.iconInset
                         anchors.centerIn: parent
-                        scale: iconDelegate.hovered && !iconMouse.drag.active ? 1.14 : 1.0
+                        scale: !Theme.motionEnabled || root.dragging ? 1
+                            : iconMouse.pressed && Theme.materialActive ? 1 - 0.085 * (Theme.motionIntensity ?? 1)
+                            : iconDelegate.hovered ? 1 + (Theme.materialMotion ? 0.075 : 0.14) * (Theme.motionIntensity ?? 1) : 1
                         transformOrigin: Item.Center
-                        Behavior on scale { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic } }
+                        Behavior on scale {
+                            enabled: Theme.motionEnabled && !root.dragging && root.revealed
+                            NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
+                        }
 
                         IconImage {
                             id: dockIcon
@@ -376,11 +407,26 @@ PanelWindow {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: Math.round(root.iconCellSize * 0.055)
-                        width: Math.round(root.iconCellSize * 0.11)
-                        height: Math.round(root.iconCellSize * 0.11)
-                        radius: width / 2
+                        readonly property real dot: Math.round(root.iconCellSize * 0.11)
+                        width: Theme.materialActive && iconDelegate.focusedApp ? dot * 2.4 : dot
+                        height: dot
+                        radius: height / 2
                         color: Theme.accent
-                        visible: !!root.runningIds[iconDelegate.normalizedId]
+                        opacity: iconDelegate.running ? 1 : 0
+                        visible: opacity > 0
+                        scale: iconDelegate.feedbackMotion && !iconDelegate.running ? 0.6 : 1
+                        Behavior on opacity {
+                            enabled: iconDelegate.feedbackMotion
+                            NumberAnimation { duration: Theme.motionFeedback }
+                        }
+                        Behavior on scale {
+                            enabled: iconDelegate.feedbackMotion
+                            NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
+                        }
+                        Behavior on width {
+                            enabled: iconDelegate.feedbackMotion
+                            NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
+                        }
                     }
 
                     MouseArea {

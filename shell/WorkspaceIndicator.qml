@@ -71,7 +71,12 @@ Item {
         visible: cell.visible
         radius: cell.pills ? height / 2 : 5
         color: cell.pills && cell.current && !cell.sharedActive ? cell.stateColor
+            : hit.pressed && Theme.materialActive ? Theme.primaryContainer
             : hit.containsMouse ? Theme.chipFillHover : cell.pills ? Theme.chipFill : "transparent"
+        Behavior on color {
+            enabled: Theme.materialMotion && cell.interactive
+            ColorAnimation { duration: Theme.motionFeedback }
+        }
     }
     Rectangle {
         anchors.fill: parent
@@ -88,6 +93,14 @@ Item {
         anchors.centerIn: parent
         readonly property real diameter: Math.round(8 * cell.uiScale)
         readonly property real length: Math.min(cell.vertical ? cell.height - 4 : cell.width - 4, Math.round(22 * cell.uiScale))
+        Behavior on width {
+            enabled: Theme.materialMotion && cell.interactive && !cell.flow
+            NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
+        }
+        Behavior on height {
+            enabled: Theme.materialMotion && cell.interactive && !cell.flow
+            NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
+        }
         width: cell.current && !cell.vertical ? length : diameter
         height: cell.current && cell.vertical ? length : diameter
         radius: Math.min(width, height) / 2
