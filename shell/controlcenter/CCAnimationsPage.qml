@@ -289,13 +289,13 @@ Item {
                     width: parent.width
                     anchors.top: parent.top
                     minTileWidth: Math.round(122 * FontConfig.scale)
-                    maxColumns: 2
+                    maxColumns: width >= Math.round(594 * FontConfig.scale) ? 4 : 2
                     spacing: 8
                     tileHeight: Math.max(64, Math.round(59 * FontConfig.scale))
                     model: [
-                        { id:"calm", icon:"󰾆", name:I18n.t("Спокойные", "Calm"), detail:I18n.t("Мягкие, без резких скачков", "Gentle, less bounce") },
-                        { id:"standard", icon:"󰾅", name:I18n.t("Стандартные", "Standard"), detail:I18n.t("Сбалансированное движение", "Balanced motion") },
-                        { id:"expressive", icon:"󰓅", name:I18n.t("Выразительные", "Expressive"), detail:I18n.t("Больше упругости", "More expressive bounce") },
+                        { id:"calm", icon:"󰾆", name:I18n.t("Спокойные", "Calm"), detail:I18n.t("Меньше упругости", "Less bounce") },
+                        { id:"standard", icon:"󰾅", name:I18n.t("Стандартные", "Standard"), detail:I18n.t("Сбалансировано", "Balanced motion") },
+                        { id:"expressive", icon:"󰓅", name:I18n.t("Выразительные", "Expressive"), detail:I18n.t("Больше упругости", "More bounce") },
                         { id:"reduced", icon:"󰏤", name:I18n.t("Без движения", "Reduced motion"), detail:I18n.t("Мгновенные переходы", "Instant transitions") }
                     ]
                     tileDelegate: CCTile {
