@@ -179,6 +179,11 @@ Flickable {
                             enabled: !page.busy && !card.modelData.conflict && (card.modelData.detected || card.modelData.managed)
                             active: card.modelData.managed
                             keyboardFocused: page.gridNavigation.isFocused(cards, card.index)
+                            // The row and tile share a palette; a quiet outline keeps the
+                            // action distinct even when Material's ordinary tiles have no border.
+                            border.width: keyboardFocused ? Theme.focusWidth : 1
+                            border.color: keyboardFocused ? Theme.controlFocusInk(color, ink)
+                                : Theme.readableInk(Theme.fgMuted, color)
                             text: active ? I18n.t("Отключить", "Disable") : I18n.t("Настроить…", "Set up…")
                             Accessible.name: active ? I18n.t("Отключить и откатить", "Disable and roll back") : text
                             onClicked: {
