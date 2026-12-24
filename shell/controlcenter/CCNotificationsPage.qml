@@ -45,6 +45,22 @@ Flickable {
     contentHeight: notifCol.implicitHeight
     boundsBehavior: Flickable.StopAtBounds
 
+    FontMetrics {
+        id: tileIconMetrics
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(20 * FontConfig.scale)
+    }
+    FontMetrics {
+        id: tileTitleMetrics
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(11 * FontConfig.scale)
+    }
+    FontMetrics {
+        id: tileDetailMetrics
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(10 * FontConfig.scale)
+    }
+
     Column {
         id: notifCol
         width: parent.width
@@ -53,9 +69,14 @@ Flickable {
         CCTileGrid {
             id: tilesGrid
             width: parent.width
-            minTileWidth: 128
-            tileHeight: 68
-            maxColumns: 4
+            minTileWidth: Math.round(128 * FontConfig.scale)
+            // CCTile can occupy an icon, two title lines and a detail line.
+            // Account for actual active-font metrics and both 4px gaps.
+            tileHeight: Math.max(76, Math.ceil(tileIconMetrics.height + 2 * tileTitleMetrics.height
+                                               + tileDetailMetrics.height + 8 + 16))
+            // A balanced two-column grid at large typography and on narrower
+            // windows; no clipped four-up cards or orphan third column.
+            maxColumns: FontConfig.scale > 1.2 || width < 4 * minTileWidth + 3 * spacing ? 2 : 4
             model: [
                 { idx: 0, kind: "dnd" },
                 { idx: 1, kind: "clear" },
@@ -65,6 +86,7 @@ Flickable {
             tileDelegate: CCTile {
                 required property var modelData
                 required property int index
+                objectName: "cc-notif-quick-" + modelData.kind
                 Layout.preferredWidth: tilesGrid.tileWidth
                 Layout.preferredHeight: tilesGrid.tileHeight
                 width: tilesGrid.tileWidth
@@ -123,7 +145,7 @@ Flickable {
             Accessible.description: NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
             Accessible.onPressAction: activate()
             width: parent.width
-            height: 44
+            height: Math.max(44, scheduleBody.implicitHeight + 20)
             radius: 12
             color: scheduleMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
             border.color: pageNotif.isFocused(4) ? Theme.accent : Theme.chipFillHover
@@ -132,6 +154,7 @@ Flickable {
             Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
 
             RowLayout {
+                id: scheduleBody
                 anchors.fill: parent
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
@@ -143,11 +166,12 @@ Flickable {
                     font.family: FontConfig.family; font.pixelSize: Math.round((15) * FontConfig.scale)}
                 Text {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: I18n.t("Расписание DND: ", "DND schedule: ") + NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
                           + (NotificationService.scheduleActive ? I18n.t(" · действует сейчас", " · active now") : "")
                     color: Theme.fg
                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
                 }
                 Text {
                     text: I18n.t("Изменить", "Edit")
