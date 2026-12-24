@@ -212,7 +212,22 @@ Niri handles focused-screen and focused-window screenshots natively. Hyprland us
 - Screenshots have an explicit destination. Fenestra does not rely on Niri's `screenshot-path` or a Hyprland key binding.
 - Screen recording uses `wf-recorder` if installed, otherwise `wl-screenrec`; when neither is present the shell reports a clear error. While recording, a red `REC` indicator appears in the bar — click it to stop. Stopping sends `SIGINT` so the file is finalized, with a hard-kill fallback.
 
-`lock` starts `LockScreen.qml` in a separate Quickshell process; it uses `WlSessionLock` and PAM (`/etc/pam.d/quickshell`, with `auth required pam_unix.so` and `account required pam_unix.so`). Configure a PAM service for your user if the file is not present. Keep an emergency TTY or a kill command available when testing lock screens.
+## Session lock and PAM
+
+The supported lock action (`qs ipc call lock lock` or Power → Lock screen) first checks the `quickshell` PAM service for a missing, unreadable or plainly malformed file. It reports **Screen is NOT locked** on a failed preflight rather than knowingly trapping you in an unusable password screen. A plausible file permits the normal compositor session lock (`WlSessionLock`), which can only unlock on successful PAM authentication. There is no password bypass or automatic fallback to another service. The check is not a full PAM parser or authentication test: included policies, modules, account lockouts and runtime availability still matter.
+
+Use `./install.sh --check` or Control Center → Diagnostics before your first lock. Fenestra does not change PAM system files during installation, updates or diagnostics. If the check reports a missing/malformed `/etc/pam.d/quickshell`, ask your administrator to repair that service according to your distribution's screen-lock policy. Do not copy shell command lines (`sudo tee ...`, `EOF`, prompts, or Markdown fences) into a PAM file. Quickshell uses `/etc/pam.d` explicitly, so a vendor-only service may need an administrator-managed file or symlink in that directory. Repairing a malformed local service is essential.
+
+For a standard Arch Linux setup using the distro's normal login authentication policy (as Arch's swaylock package does), a minimal service can use the following **file contents**. This is not a shell command; use `sudoedit /etc/pam.d/quickshell` after backing up any existing custom policy, and review it against your installation first.
+
+```pam
+#%PAM-1.0
+auth include login
+```
+
+Keep distribution-specific/custom authentication, smartcard, fingerprint or MFA policies if you use them; do not blindly replace them with a weaker stack. The current lock UI supports a single non-echoing password prompt. Additional prompts are rejected with an explicit error and never unlock the session. Quickshell resolves the current process user and runs its configured PAM authentication method.
+
+Before testing on a desktop, confirm that you can log into a separate TTY with your own credentials and that recovery is available; prefer an isolated compositor session. A wrong password or PAM failure must leave an already locked session locked. If locked out, use your authenticated TTY to repair the PAM configuration, then retry; consult your compositor's documented recovery process if the locker itself has failed. Do not kill or bypass an active locker as a normal recovery method.
 
 ## Greeter polkit rule
 

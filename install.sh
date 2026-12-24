@@ -306,9 +306,16 @@ check_features() {
   check_feature 'Fast file search' optional fd
   if command -v python3 >/dev/null 2>&1 && python3 -B -c 'import PIL' 2>/dev/null; then ok "Image previews / album-art colors"; else warn "Image previews / album-art colors: missing Python Pillow"; fi
   check_feature 'Headset battery' optional 'headsetcontrol|upower'
-  if [[ ( -f /etc/pam.d/quickshell && -r /etc/pam.d/quickshell ) || ( -f /usr/lib/pam.d/quickshell && -r /usr/lib/pam.d/quickshell ) ]]; then
-    ok 'Session lock: quickshell PAM service file found (authentication not tested)'
-  else warn 'Session lock: no quickshell PAM service found in standard paths; verify PAM before locking. greetd is unrelated.'; fi
+  local pam_state
+  if pam_state=$(python3 -B "$SCRIPT_DIR/shell/tools/lock_pam.py" 2>/dev/null); then
+    ok 'Session lock: quickshell PAM syntax looks plausible (authentication NOT tested)'
+  else
+    case "$pam_state" in
+      missing) warn 'Session lock: quickshell PAM service not found; configure it before locking.' ;;
+      invalid) warn 'Session lock: malformed quickshell PAM service; repair it before locking (see docs/CONFIGURATION.md).' ;;
+      *) warn 'Session lock: could not read or check quickshell PAM service; verify it before locking.' ;;
+    esac
+  fi
   info 'Optional desktop apps (terminal, files, images): preview with --apps --dry-run.'
   if [[ "$CHECK_FAILED" -eq 0 ]]; then ok 'Core command checks passed'; else error 'Core runtime incomplete'; fi
   return "$CHECK_FAILED"

@@ -72,6 +72,12 @@ Flickable {
                     : snapshot.install === "directory" ? I18n.t("Каталог", "Directory")
                     : I18n.t("Не найдена (это возможно при запуске через qs -p)", "Not found (expected for a standalone qs -p run)")
             add(I18n.t("Установка в XDG_CONFIG_HOME/quickshell", "Installation in XDG_CONFIG_HOME/quickshell"), present)
+            const lockPam = snapshot.lockPam
+            add(I18n.t("Блокировка экрана · PAM", "Session lock · PAM"),
+                lockPam === "plausible" ? I18n.t("Синтаксис выглядит корректным; пароль не проверялся.", "Syntax looks plausible; password not tested.")
+                : lockPam === "invalid" ? I18n.t("Некорректная конфигурация quickshell. Исправьте до блокировки.", "Malformed quickshell configuration. Repair it before locking.")
+                : lockPam === "missing" ? I18n.t("Нет службы PAM quickshell. Настройте её до блокировки.", "Missing quickshell PAM service. Configure it before locking.")
+                : I18n.t("Не удалось проверить PAM. См. документацию.", "Could not check PAM. See the documentation."))
             const states = snapshot.settings
             const byState = state => Object.keys(states).filter(k => states[k] === state)
             const lines = [I18n.t("Корректный JSON: %1. Не заданы: %2.", "Valid JSON: %1. Unset: %2.")
