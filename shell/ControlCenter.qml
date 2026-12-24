@@ -1750,7 +1750,7 @@ PanelWindow {
             anchors.margins: 1
             radius: Math.max(0, panel.radius - 1)
             visible: Theme.glassEnabled && !root.useGlassLayer
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.70)
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.82)
         }
 
         MouseArea { anchors.fill: parent; onClicked: {} }
