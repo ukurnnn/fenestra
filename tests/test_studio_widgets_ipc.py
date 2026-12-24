@@ -30,6 +30,7 @@ import Quickshell.Io
 import "."
 import "widgets/WidgetGeometry.js" as Geometry
 import "widgets" as Widgets
+import "controlcenter" as Settings
 ShellRoot {
     id: harness
     ControlCenter { id: cc }
@@ -47,6 +48,20 @@ ShellRoot {
                 if (nav.itemAt(i)?.objectName === id) { harness.activate(i); return true }
             }
             return false
+        }
+        function widgetNavigation(): bool {
+            const page = cc.activePage, nav = page?.gridNavigation
+            if (cc.currentPage !== "widgets" || !nav) return false
+            let arrange = false, size = 0, grid = 0
+            for (let i=0; i<nav.count; ++i) {
+                const item = nav.itemAt(i)
+                if (!item || item instanceof Settings.CCCornerTile) return false
+                if (item.objectName === "widget-placement") arrange = true
+                if (item.objectName.startsWith("widget-clock-size-")
+                        || item.objectName.startsWith("widget-stats-size-")) size++
+                if (item.objectName.startsWith("widget-grid-")) grid++
+            }
+            return arrange && size === 6 && grid === 7
         }
         function scrollToLastSetting(): void {
             const p = cc.activePage
@@ -197,6 +212,8 @@ ShellRoot {
                     self.assertEqual(json.loads(watch[3].read_text())["active"], "nord")
                     call("open", "widgets")
                     wait(route="widgets", loaded=True, clock=1, stats=1)
+                    self.assertEqual(call("widgetNavigation"), "true")
+                    self.assertEqual(watch[4].read_bytes(), origin[4])
                     self.assertEqual(call("clickControl", "widget-placement"), "true")
                     wait(editing=True, centerVisible=False)  # Arrange hands pointer input to the desktop.
                     call("open", "widgets")

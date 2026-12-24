@@ -86,6 +86,10 @@ class ControlPageTests(unittest.TestCase):
             walk(root.activePage, function(item) {
                 const corner = item instanceof CCCornerTile
                 const step = item.objectName.startsWith("widget-grid-step-")
+                if (route === "widgets" && corner) {
+                    seen.push("unexpected widget corner")
+                    return
+                }
                 if (!corner && !step && !(item instanceof CCSwitch)) return
                 const title = corner ? item.label(item.corner) : item.text
                 let fits = false
@@ -107,7 +111,7 @@ class ControlPageTests(unittest.TestCase):
     }
 """)
         with session.shell_session():
-            for route, n in [("widgets", 15), ("colors", 2), ("dock", 1)]:
+            for route, n in [("widgets", 7), ("colors", 2), ("dock", 1)]:
                 session.call("open", route, target="controlcenter")
                 display.until(lambda: session.call("check", route, target="legibility"),
                               lambda s: s == ",".join(["ok"] * n), route + " label bounds")
