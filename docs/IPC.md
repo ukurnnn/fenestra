@@ -15,14 +15,14 @@ qs ipc call <target> <function> [args...]
 qs -p /path/to/quickshell ipc call <target> <function> [args...]
 ```
 
-The launcher, Control Center and Workspace Overview share exclusive keyboard focus. Opening one closes the others. To check a shortcut, run `qs ipc call launcher isOpen` or `qs ipc call controlcenter isOpen` before and after toggling. Both commands return `true` or `false`. If a target is missing, use `qs list` to check that the running configuration is the main `shell/shell.qml` and that the shortcut selects the same instance.
+The launcher, Settings and Workspace Overview share exclusive keyboard focus. Opening one closes the others. To check a shortcut, run `qs ipc call launcher isOpen` or `qs ipc call controlcenter isOpen` before and after toggling. Both commands return `true` or `false`. If a target is missing, use `qs list` to check that the running configuration is the main `shell/shell.qml` and that the shortcut selects the same instance.
 
 | Target | Functions | Examples |
 |---|---|---|
-| `controlcenter` | `toggle()`, `isOpen()`, `current()` (selected page id), `open(page)`, `search(query)` where page is a Control Center page id (`network`, `bluetooth`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `studio`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
+| `controlcenter` | `toggle()`, `isOpen()`, `current()` (selected page id), `open(page)`, `search(query)` where page is a Settings page ID (`network`, `bluetooth`, `audio`, `display`, `notifications`, `bar`, `dock`, `widgets`, `fonts`, `studio`, `updates`, `colors`, `power`, `general`) | `qs ipc call controlcenter toggle`<br>`qs ipc call controlcenter open notifications`<br>`qs ipc call controlcenter search шрифт` |
 | `launcher` | `toggle()`, `isOpen()` | `qs ipc call launcher toggle` |
 | `workspaceoverview` | `toggle()`, `isOpen()` | `qs ipc call workspaceoverview toggle` |
-| `notifications` | `open()` (opens Control Center on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
+| `notifications` | `open()` (opens Settings on the Notifications page), `clear()`, `count()` | `qs ipc call notifications open`<br>`qs ipc call notifications clear` |
 | `dnd` | `toggle()`, `enable()`, `disable()`, `set(on\|off\|toggle)`, `status()` | `qs ipc call dnd toggle`<br>`qs ipc call dnd status` |
 | `style` | `set(glass\|classic\|material)`, `cycle()`, `current()` (committed style), `effective()` (displayed style, including a Theme Studio preview) | `qs ipc call style set classic`<br>`qs ipc call style cycle` |
 | `screenshot` | `captureArea()`, `captureScreen()`, `captureWindow()`, `recordStart()`, `recordStop()`, `recordToggle()`, `status()`, `setDirectory(path)`, `setRecordingDirectory(path)` | `qs ipc call screenshot captureArea`<br>`qs ipc call screenshot recordToggle`<br>`qs ipc call screenshot status` |
@@ -44,14 +44,14 @@ Functions that return a value (for example `style current`, `dnd status`, `notif
 Open the launcher (for example with `qs ipc call launcher toggle`), then type
 `:` to list settings pages, or narrow it down with `: fonts`, `: dnd`, or
 `: шрифт`. Use ↑/↓ and Enter or click a result to open the corresponding
-Control Center page. Its language follows the shell, and search reuses the
-Control Center's aliases. Results only navigate: they do not change a setting,
+Settings page. Its language follows the shell, and search reuses the
+settings panel’s aliases. Results only navigate: they do not change a setting,
 start an update, or perform a power action. The existing `=`, `>`, `?`, and
 `/` modes are unchanged.
 
 ## Layout Studio
 
-Open Control Center → Layout Studio, use `qs ipc call controlcenter open layoutstudio`,
+Open Settings → Layout Studio, use `qs ipc call controlcenter open layoutstudio`,
 or search for `: layout studio` in the launcher. The desktop diagram follows the
 existing bar module order, dock edge and normalized widget positions. Toggle the dock,
 clock or monitor, or select a bar module to move it, reorder it or change its visibility.

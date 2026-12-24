@@ -8,20 +8,20 @@
 
 - `shell.qml` — main shell entrypoint (bar, popups, windows wiring, IPC handlers)
 - `ControlCenter.qml`, `*Popup.qml`, `*Module.qml` — UI components/modules
-- `controlcenter/CC*Page.qml` + `CCTile.qml`, `CCTileGrid.qml` — страницы и плитки центра управления
+- `controlcenter/CC*Page.qml` + `CCTile.qml`, `CCTileGrid.qml` — страницы и плитки панели настроек
 - `widgets/` — настольные виджеты (часы, статистика) и их панели
 - `GlassSurface.qml`, `StatusMessage.qml`, `I18n.qml` — общие поверхности, пустые состояния/ошибки и локализация
 - `Theme.qml`, `BarConfig.qml`, `DockConfig.qml`, `WidgetConfig.qml`, `CompositorService.qml`, `NotificationService.qml`, `ScreenshotService.qml`, `Dependencies.qml` — singletons/services
 - `ConfigGuard.qml` — проверка конфигов при старте, бэкапы `.bak` и одно уведомление о проблемах
 - `greeter/` — greetd greeter (`shell.qml`, `launch.sh`, `deploy.sh`, polkit rule)
-- `shell/tools/settings-backup.py` — экспорт/импорт/сброс настроек (вызывается из Control Center)
+- `shell/tools/settings-backup.py` — экспорт/импорт/сброс настроек (вызывается из настроек)
 - `install.sh` — dependency/config/greeter installer
 - `docs/screenshots/` — скриншоты трёх стилей интерфейса
 - Defaults in repo: `*.default.json`; runtime state/config/cache are created in XDG directories on first run
 
 Desktop-facing components should consume `CompositorService`, not a compositor-specific socket, command or identifier format. Treat window IDs as opaque and handle disconnected/unsupported state. Use the current user’s HOME or XDG base directory when constructing paths; do not write an account name into a config or test fixture. See [compositor setup](COMPOSITORS.md).
 
-## Добавление настроек и страниц Control Center
+## Добавление параметров и страниц настроек
 
 Порядок для новой настройки:
 
@@ -39,7 +39,7 @@ Desktop-facing components should consume `CompositorService`, not a compositor-s
 1. Create a module component (usually `*Module.qml`) and expose a compact bar API (`implicitWidth/implicitHeight`, popup hooks/properties as needed).
 2. Register it in `shell.qml` as a bar island/item with a `moduleId` and layout anchoring compatible with `BarConfig.visibleOrder(...)`.
 3. Add module metadata/id to `BarConfig.qml` (`defaultModuleOrder`, `moduleMeta`, and any layout expectations).
-4. If it needs Control Center controls, add a page/section in `ControlCenter.qml` and wire service/singleton state.
+4. If it needs Settings controls, add a page/section in `ControlCenter.qml` and wire service/singleton state.
 5. External commands проверяйте через `Dependencies` (`Dependencies.available("id")` / `Dependencies.has("cmd")`), а не отдельными `command -v` в каждом сервисе.
 6. Run `qmllint` for touched QML files and verify in a running `qs` session.
 
