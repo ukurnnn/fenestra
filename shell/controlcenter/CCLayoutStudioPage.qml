@@ -159,8 +159,8 @@ Flickable {
         CCLayoutMonitor {
             id: monitor
             width: parent.width
-            // Leave room for first actions on compact windows and large text.
-            height: Math.max(94, Math.min(174 * FontConfig.scale, studio.height * 0.39))
+            // Prioritize the draggable map without making the scrollable inspector huge.
+            height: Math.max(114, Math.min(224 * FontConfig.scale, studio.height * 0.52))
             output: studio.previewScreen
             controller: studio.cc
             selection: studio.tab === "widgets" ? studio.widget : studio.tab
@@ -220,8 +220,8 @@ Flickable {
             text: WidgetConfig.editMode
                 ? I18n.t("Расстановка включена. Перетащи часы или мониторинг на рабочем столе. Здесь можно её завершить.",
                          "Editing is on. Drag the clock or system monitor on the desktop, then finish here.")
-                : I18n.t("На карте можно двигать и менять размер виджетов. Для расстановки в натуральную величину перейди на рабочий стол.",
-                         "Move or resize widgets on the map above. For full-size placement, switch to desktop editing.")
+                : I18n.t("Перетащите виджет на карте или откройте расстановку на рабочем столе.",
+                         "Drag a widget on the map, or arrange it on the desktop.")
         }
         Heading {
             visible: studio.tab === "widgets"
@@ -255,7 +255,7 @@ Flickable {
         }
         Label {
             visible: studio.tab === "widgets" && studio.widgetHere
-            text: I18n.t("Готовые углы обходят панель и док. На карте можно поставить виджет прямо под ними.",
+            text: I18n.t("Углы учитывают панель и док; вручную можно разместить виджет под ними.",
                          "Corner presets avoid the bar and dock. Drag on the map to use the whole screen, including the space behind them.")
         }
         Heading {
@@ -364,7 +364,7 @@ Flickable {
             }
         }
 
-        Heading { text: I18n.t("Все настройки", "Full settings") }
+        Heading { text: I18n.t("Перейти к отдельным настройкам", "Open detailed settings") }
         Actions {
             id: editors
             maxColumns: 3

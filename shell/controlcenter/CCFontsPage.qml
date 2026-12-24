@@ -24,7 +24,7 @@ Flickable {
         bottomPadding: 16
 
         Text {
-            text: I18n.t("Шрифт интерфейса", "Interface font")
+            text: I18n.t("Предпросмотр шрифта", "Font preview")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((14) * FontConfig.scale)
@@ -59,7 +59,7 @@ Flickable {
                         font.pixelSize: Math.round((20) * FontConfig.scale)}
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: I18n.t("Aa Бб Вв 0123 — 50%", "Aa Bb Cc 0123 — 50%")
+                        text: I18n.t("Aa Бб 0123", "Aa Bb 0123")
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((22) * FontConfig.scale)
@@ -108,7 +108,7 @@ Flickable {
 
         Text {
             width: parent.width
-            text: I18n.t("Все варианты — Nerd Font с иконками, поэтому глифы интерфейса остаются на месте. Изменение применяется сразу ко всему интерфейсу.", "All options include Nerd Font icons. Changes apply immediately throughout the shell.")
+            text: I18n.t("Изменения сразу видны по всей оболочке. Все шрифты поддерживают иконки.", "Changes apply immediately across the shell. All fonts support icons.")
             color: Theme.fgMuted
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)

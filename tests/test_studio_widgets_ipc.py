@@ -197,7 +197,7 @@ ShellRoot {
                     self.assertEqual(json.loads(watch[3].read_text())["active"], "nord")
                     call("open", "widgets")
                     wait(route="widgets", loaded=True, clock=1, stats=1)
-                    call("click", "0")
+                    self.assertEqual(call("clickControl", "widget-placement"), "true")
                     wait(editing=True, centerVisible=False)  # Arrange hands pointer input to the desktop.
                     call("open", "widgets")
                     wait(editing=True, centerVisible=True)
@@ -215,7 +215,7 @@ ShellRoot {
                     call("dragClock")
                     self.assertEqual(call("panelCheck"), "true")
                     self.assertEqual(json.loads(watch[4].read_text())["clockPosition"], "custom")
-                    call("click", "0")  # Done locks widgets without dismissing the center.
+                    self.assertEqual(call("clickControl", "widget-placement"), "true")  # Done locks widgets without dismissing the center.
                     wait(editing=False, centerVisible=True)
                     self.assertNotRegex(path.read_text(), r"(?:StudioPresetDialog|CCThemeStudioPage|CCWidgetsPage|WidgetConfig)\.qml:\d+: (?:TypeError|ReferenceError|Binding loop|Cannot assign)")
                 finally:
