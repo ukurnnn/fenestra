@@ -78,6 +78,14 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "wallpaper"
+        function toggle(): void { wallpaperPicker.toggleOn(rootShell.invocationScreen("")) }
+        function open(): void { wallpaperPicker.openOn(rootShell.invocationScreen("")) }
+        function close(): void { wallpaperPicker.dismiss() }
+        function isOpen(): bool { return wallpaperPicker.visible && !wallpaperPicker.closing }
+    }
+
+    IpcHandler {
         target: "lock"
         function lock(): void { rootShell.lockNow() }
     }
@@ -1159,7 +1167,7 @@ ShellRoot {
 
     // Centralize focus handoff for both IPC and bar entry points. Passive
     // notifications and the OSD never own the keyboard.
-    readonly property var interactiveWindows: [appLauncher, controlCenter, overviewLoader.item,
+    readonly property var interactiveWindows: [appLauncher, controlCenter, overviewLoader.item, wallpaperPicker,
         calendarPopup, weatherPopup, powerMenu, clipboardMenu, themeMenu, audioPopup,
         networkPopup, playerPopup, sysPopup]
     Instantiator {
@@ -1184,10 +1192,16 @@ ShellRoot {
         settingsPages: controlCenter.pages
         settingsIndex: controlCenter.searchIndex
         onSettingsRequested: page => controlCenter.openFrom(appLauncher.screen, page)
+        onWallpaperRequested: wallpaperPicker.openOn(appLauncher.screen ?? rootShell.invocationScreen(""))
         onVisibleChanged: if (visible) {
             controlCenter.visible = false
             overviewLoader.close()
         } else invokedOutput = ""
+    }
+
+    WallpaperPicker {
+        id: wallpaperPicker
+        paletteMode: controlCenter.wallpaperColorMode
     }
 
     Loader {
