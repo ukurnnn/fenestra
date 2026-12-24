@@ -4,9 +4,11 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import time
 import unittest
 
 import test_bar_edges_ipc as display
+from wayland_pointer import VirtualPointer
 
 
 HOOK = """
@@ -42,6 +44,28 @@ HOOK = """
         target: calendarPopup
         function onRevealProgressChanged() { if (rootShell.qaAction) Qt.callLater(rootShell.qaInterrupt) }
     }
+    FloatingWindow {
+        id: qaApp
+        visible: false
+        title: "Popup pointer QA"
+        implicitWidth: 480
+        implicitHeight: 320
+        property int clicks: 0
+        Rectangle {
+            anchors.fill: parent
+            color: "black"
+            MouseArea {
+                anchors.fill: parent
+                onClicked: { qaApp.clicks++; qaAppText.forceActiveFocus() }
+            }
+            TextInput {
+                id: qaAppText
+                anchors.bottom: parent.bottom
+                width: parent.width
+                color: "white"
+            }
+        }
+    }
     IpcHandler {
         target: "popupinputqa"
         function input(): bool {
@@ -74,17 +98,33 @@ HOOK = """
             return control.activeFocus
         }
         function key(): bool { return rootShell.qaEvent.keyClick(Qt.Key_Escape, Qt.NoModifier, 0) }
-        function clickOutside(second: bool): bool {
-            const win = networkPopup
-            return rootShell.qaEvent.mouseClick(win.contentItem,1,1,second ? Qt.RightButton : Qt.LeftButton,Qt.NoModifier,0)
+        function calendarOpen(): bool { return calendarPopup.visible && !calendarPopup.closing }
+        function openApp(): void { qaApp.visible = true }
+        function appState(): string { return JSON.stringify([qaApp.clicks, qaAppText.text, qaApp.contentItem.Window.window?.active]) }
+        function clockButton(): string {
+            const b = BarConfig.vertical ? sideRailLoader.item?.itemFor("clock") : clockText
+            const pt = b.mapToItem(mainPanel.contentItem, b.width / 2, b.height / 2)
+            return JSON.stringify([pt.x, pt.y])
         }
         function openMonitor(): void { sysPopup.toggleFromBar() }
+        function popupFor(name: string): var {
+            return ({weather:weatherPopup, audiopopup:audioPopup, networkpopup:networkPopup,
+                     powermenu:powerMenu, sysmon:sysPopup.item, clipboard:clipboardMenu})[name]
+        }
         function mapped(name: string): string {
-            const w = ({weather:weatherPopup, audiopopup:audioPopup, networkpopup:networkPopup,
-                        powermenu:powerMenu, sysmon:sysPopup.item, clipboard:clipboardMenu})[name]
+            const w = popupFor(name)
             return JSON.stringify([!!w?.visible, !!w?.contentItem.Window.window?.active])
         }
+        function cardRect(name: string): string {
+            const c = popupFor(name).interactionItem
+            return JSON.stringify([c.x,c.y,c.width,c.height])
+        }
         function clipboardText(): string { return clipboardMenu.searchText }
+        function clipboardSearchPoint(): string {
+            const f = clipboardMenu.qaSearchField
+            const pt = f.mapToItem(clipboardMenu.contentItem, f.width/2, f.height/2)
+            return JSON.stringify([pt.x,pt.y])
+        }
         function motion(on: bool): void { Theme.sheenEnabled = on }
         function interrupt(op: string): void { rootShell.qaAction = op; rootShell.qaObservation = []; calendarPopup.dismiss() }
         function transition(): string {
@@ -102,6 +142,8 @@ class PopupInputTests(unittest.TestCase):
         fixture.setUp()
         fixture.use_fixture_stream()
         display.inject(Path(fixture.shell), "    id: rootShell\n", HOOK)
+        display.inject(Path(fixture.shell).parent / "ClipboardMenu.qml", "    id: root\n",
+                       "    property alias qaSearchField: searchField\n")
         self.wtype = shutil.which("wtype") if os.getenv("FENESTRA_TEST_LAUNCHER_KEYS") == "1" else None
 
     def qa(self, *args):
@@ -110,17 +152,33 @@ class PopupInputTests(unittest.TestCase):
     def state(self):
         return json.loads(self.qa("sample"))
 
+    def pointer_socket(self):
+        try:
+            self.pointer = VirtualPointer()
+        except RuntimeError as err:
+            self.skipTest(str(err))
+        self.addCleanup(self.pointer.close)
+
+    def pointer_click(self, x, y):
+        w, h = self.state()["output"]
+        self.pointer.click(round(x), round(y), w, h)
+
     def test_compact_trigger_four_edges_and_outside_click(self):
+        self.pointer_socket()
         with self.shell.shell_session():
-            if self.qa("input") != "true":
-                self.skipTest("QtTest required for simulated real pointer input")
             for edge in display.EDGES:
                 with self.subTest(edge=edge):
                     self.qa("configure", edge)
                     vert = edge in ("left", "right")
                     display.until(self.shell.state, lambda s: s["edge"] == edge and s["rail"] == vert
                                   and (s["panel"][0] == 68 if vert else s["panel"][1] == 52), "bar configured")
-                    self.assertEqual(self.qa("clickBar"), "true")
+                    # Pointer events go through the compositor, not directly into
+                    # the QML window: an input-mask regression must fail this test.
+                    time.sleep(.2)
+                    initial = self.state()
+                    ox = initial["output"][0] - initial["panel"][0] if edge == "right" else 0
+                    oy = initial["output"][1] - initial["panel"][1] if edge == "bottom" else 0
+                    self.pointer_click(initial["button"][0] + ox, initial["button"][1] + oy)
                     s = display.until(self.state, lambda d: d["open"] and d["reveal"] == 1
                                       and d["edge"] == edge and min(d["rect"][2:]) > 50, "actual bar click")
                     x, y, w, h = s["rect"]; sw, sh = s["output"]; bx, by = s["button"]
@@ -132,8 +190,55 @@ class PopupInputTests(unittest.TestCase):
                     else:
                         self.assertAlmostEqual(x, max(8, min(sw-w-8, bx-w/2)), delta=1)
                         self.assertEqual(y if edge == "top" else sh-h-y, s["inset"]+8)
-                    self.assertEqual(self.qa("clickOutside", str(edge in ("bottom", "right")).lower()), "true")
-                    display.until(self.state, lambda d: not d["open"], "click outside restores underlying surface")
+                    cx, cy = json.loads(self.qa("clockButton"))
+                    self.pointer_click(cx + ox, cy + oy)
+                    display.until(lambda: self.qa("calendarOpen"), lambda d: d == "true",
+                                  "first outside click opens the underlying calendar button")
+                    display.until(self.state, lambda d: not d["open"], "previous popup unmapped")
+                    # This is a separate toggle action, not the second half
+                    # of a deliberate double click on the clock button.
+                    time.sleep(.5)
+                    self.pointer_click(cx + ox, cy + oy)
+                    display.until(lambda: self.qa("calendarOpen"), lambda d: d == "false",
+                                  "same trigger dismisses calendar")
+
+    def test_first_click_reaches_ordinary_window_and_keyboard(self):
+        self.pointer_socket()
+        if not self.wtype:
+            self.skipTest("requires isolated virtual keyboard")
+        self.start_keyboard()
+        with self.shell.shell_session():
+            self.qa("configure", "top")
+            self.qa("openApp")
+            display.until(lambda: json.loads(self.qa("appState")), lambda s: s[2], "application mapped")
+            self.shell.call("toggle", target="networkpopup")
+            display.until(self.state, lambda s: s["open"] and s["reveal"] == 1, "network opened")
+            display.until(self.state, lambda s: s["open"] and s["reveal"] == 1, "popup remains open on ordinary desktop")
+            s = self.state()
+            x, y, w, h = s["rect"]; sw, sh = s["output"]
+            # The ordinary tiled xdg window is behind the transparent
+            # positioning canvas. Click an uncovered point far below the card.
+            cx = 50 if x > 100 else sw - 50
+            cy = sh - 120
+            self.assertFalse(x <= cx <= x+w and y <= cy <= y+h)
+            self.pointer_click(cx, cy)
+            display.until(lambda: json.loads(self.qa("appState")), lambda s: s[0] == 1 and s[2],
+                          "single outside click delivered and application gained focus")
+            self.send_keys("needle")
+            display.until(lambda: json.loads(self.qa("appState")), lambda s: s[1] == "needle",
+                          "application now receives native typing")
+            # A compositor may have restored the application's focus on the
+            # initial nonexclusive transition. If the card remains mapped,
+            # click into it to acquire OnDemand focus, then prove a real
+            # focus loss dismisses it without swallowing the next app press.
+            if self.state()["open"]:
+                self.pointer_click(x + 20, y + 20)
+                display.until(lambda: self.qa("mapped", "networkpopup"),
+                              lambda s: json.loads(s) == [True, True], "card acquires on-demand focus")
+                self.pointer_click(cx, cy)
+                display.until(lambda: json.loads(self.qa("appState")), lambda s: s[0] == 2 and s[2],
+                              "second application press delivered after popup interaction")
+                display.until(self.state, lambda s: not s["open"], "popup closes on real focus loss")
 
     def test_open_popup_follows_live_reorder_and_releases_on_edge_change(self):
         def anchored(s, vertical):
@@ -172,33 +277,76 @@ class PopupInputTests(unittest.TestCase):
         if not self.wtype:
             self.skipTest("requires isolated compositor virtual keyboard")
         self.start_keyboard()
+        self.pointer_socket()
         def mapped(name):
             return json.loads(self.qa("mapped", name))
         with self.shell.shell_session():
-            # No synthetic focusControl(), pointer click, or Tab between
-            # mapping and Escape: this is how a newly opened card is used.
+            # Exercise the settled native keyboard focus, using a real card
+            # click only if this compositor restores focus while mapping.
             for name in ("weather", "audiopopup", "networkpopup", "powermenu", "sysmon"):
                 with self.subTest(popup=name):
                     if name == "sysmon":
                         self.qa("openMonitor")
                     else:
                         self.shell.call("toggle", target=name)
-                    display.until(lambda: mapped(name), lambda s: s == [True, True], "mapped " + name)
+                    display.until(lambda: mapped(name), lambda s: s[0], "mapped " + name)
+                    self.focus_if_needed(name)
                     self.send_keys("-k", "Escape")
                     display.until(lambda: mapped(name), lambda s: not s[0], "native Escape closes " + name)
             self.shell.call("toggle", target="clipboard")
-            display.until(lambda: mapped("clipboard"), lambda s: s == [True, True], "mapped clipboard")
+            display.until(lambda: mapped("clipboard"), lambda s: s[0], "mapped clipboard")
+            self.focus_if_needed("clipboard")
             self.send_keys("needle")
             display.until(lambda: self.qa("clipboardText"), lambda s: s == "needle", "initial text input retained")
+
+    def focus_if_needed(self, name):
+        # OnDemand layer focus is compositor policy. If the short initial
+        # activation is restored to the old application (e.g. Niri), one
+        # genuine click inside the card must acquire it without an exclusive
+        # grab. Don't send keys to a background app and mistake a transient
+        # focus grant for the settled state.
+        time.sleep(.4)
+        if not json.loads(self.qa("mapped", name))[1]:
+            if name == "clipboard":
+                x,y = json.loads(self.qa("clipboardSearchPoint"))
+            else:
+                x,y,w,h = json.loads(self.qa("cardRect", name))
+                x += 20
+                y += 20
+            self.pointer_click(x, y)
+        display.until(lambda: self.qa("mapped", name), lambda s: json.loads(s) == [True,True],
+                      "popup owns on-demand focus")
+
+    def test_clipboard_typing_with_existing_app(self):
+        if not self.wtype:
+            self.skipTest("requires isolated virtual keyboard")
+        self.pointer_socket()
+        self.start_keyboard()
+        with self.shell.shell_session():
+            self.qa("openApp")
+            display.until(lambda: json.loads(self.qa("appState")), lambda s: s[2], "application mapped")
+            self.shell.call("toggle", target="clipboard")
+            display.until(lambda: self.qa("mapped", "clipboard"), lambda s: json.loads(s)[0],
+                          "clipboard mapped")
+            self.focus_if_needed("clipboard")
+            self.send_keys("needle")
+            display.until(lambda: self.qa("clipboardText"), lambda s: s == "needle", "clipboard search typing")
+            self.assertEqual(json.loads(self.qa("appState"))[1], "", "no typing leaked to background app")
+            self.send_keys("-k", "Escape")
+            display.until(lambda: self.qa("mapped", "clipboard"), lambda s: not json.loads(s)[0],
+                          "native Escape closes clipboard")
 
     def test_escape_from_focused_descendant(self):
         if self.wtype:
             self.start_keyboard()
+            self.pointer_socket()
         with self.shell.shell_session():
             if not self.wtype and self.qa("input") != "true":
                 self.skipTest("requires isolated virtual keyboard or QtTest")
             self.shell.call("toggle", target="networkpopup")
             display.until(self.state, lambda d: d["open"] and d["reveal"] == 1, "shortcut opened network")
+            if self.wtype:
+                self.focus_if_needed("networkpopup")
             display.until(lambda: self.qa("focusControl"), lambda r: r == "true", "focus inside network card")
             if self.wtype:
                 self.send_keys("-k", "Escape")

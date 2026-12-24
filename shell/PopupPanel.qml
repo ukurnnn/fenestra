@@ -10,7 +10,14 @@ PanelWindow {
     color: "transparent"
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !visible || closing ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: !visible || closing ? WlrKeyboardFocus.None : keyboardRequested ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+    // Request initial keyboard focus for shortcuts (including clipboard search),
+    // then immediately relinquish exclusivity once the compositor grants it.
+    property Item interactionItem: null
+    property real interactionRadius: 0
+    readonly property bool keyboardActive: !!contentItem.Window.window?.active
+    property bool keyboardRequested: false
+    property bool pointerFocused: false
     property bool closing: false
     readonly property real revealProgress: reveal.progress
     readonly property real popupScale: 1 - (1 - revealProgress) * (Theme.materialActive ? 0.06 : Theme.glassEnabled ? 0.025 : 0)
@@ -18,14 +25,23 @@ PanelWindow {
     function dismiss() {
         if (!visible || closing) return
         closing = true
+        keyboardRequested = false
+        activationTimeout.stop()
+        initialHandoff.stop()
+        focusLost.stop()
         finishExit()
     }
     function finishExit() {
         if (closing && revealProgress === 0) visible = false
     }
     function showPanel() {
+        keyboardRequested = true
+        focusLost.stop()
+        pointerFocused = false
         closing = false
         visible = true
+        initialHandoff.restart()
+        activationTimeout.restart()
     }
     function togglePanel() {
         if (visible && !closing) dismiss()
@@ -41,14 +57,58 @@ PanelWindow {
             contentItem.forceActiveFocus(Qt.PopupFocusReason)
     }
     onVisibleChanged: {
-        if (!visible) closing = false
-        else Qt.callLater(ensureInitialFocus)
+        if (!visible) {
+            closing = false
+            keyboardRequested = false
+            pointerFocused = false
+            activationTimeout.stop()
+            initialHandoff.stop()
+            focusLost.stop()
+        } else Qt.callLater(ensureInitialFocus)
     }
     onClosingChanged: if (!closing && visible) Qt.callLater(ensureInitialFocus)
     Connections {
         target: panel.contentItem.Window.window
-        function onActiveChanged() { Qt.callLater(panel.ensureInitialFocus) }
+        function onActiveChanged() {
+            if (!panel.visible || panel.closing) return
+            if (panel.contentItem.Window.window?.active) {
+                focusLost.stop()
+                if (panel.keyboardRequested) Qt.callLater(panel.releaseKeyboard)
+                else if (!initialHandoff.running) panel.pointerFocused = true
+            } else if (panel.pointerFocused && !panel.keyboardRequested) {
+                // A bar click may have taken focus on press and will toggle
+                // the same popup on release. Let that click complete first.
+                focusLost.restart()
+            }
+        }
         function onActiveFocusItemChanged() { Qt.callLater(panel.ensureInitialFocus) }
+    }
+    function releaseKeyboard() {
+        ensureInitialFocus()
+        keyboardRequested = false
+        activationTimeout.stop()
+    }
+    // Slow or nested compositors may emit several native focus changes while
+    // committing the layer's initial keyboard mode. Do not treat them as
+    // pointer focus until the handoff settles.
+    Timer { id: initialHandoff; interval: 350 }
+    Timer {
+        id: focusLost
+        interval: 180
+        onTriggered: if (!panel.keyboardActive && panel.visible && !panel.closing) panel.dismiss()
+    }
+    // A native click inside the card establishes on-demand keyboard ownership.
+    // Compositors may restore the previous application after the initial
+    // activation pulse; don't treat that automatic transition as a dismissal.
+    TapHandler {
+        target: null
+        acceptedButtons: Qt.AllButtons
+        onPressedChanged: if (pressed) panel.pointerFocused = true
+    }
+    Timer {
+        id: activationTimeout
+        interval: 250
+        onTriggered: panel.releaseKeyboard()
     }
     PopupReveal {
         id: reveal
@@ -60,10 +120,10 @@ PanelWindow {
     // Escape. If it doesn't, normal key propagation reaches the root item.
     contentItem.Keys.onEscapePressed: panel.dismiss()
     contentItem.enabled: !closing
-    mask: Region { item: panel.closing ? null : panel.contentItem }
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.AllButtons
-        onClicked: panel.dismiss()
+    // A fullscreen layer is only a positioning canvas. The Wayland input
+    // region is limited to the card, so outside presses reach other surfaces.
+    mask: Region {
+        item: panel.visible && !panel.closing ? panel.interactionItem : null
+        radius: panel.interactionRadius
     }
 }

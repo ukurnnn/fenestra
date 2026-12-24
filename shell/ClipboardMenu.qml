@@ -10,6 +10,8 @@ import "menuparts" as MenuParts
 
 PopupPanel {
     id: root
+    interactionItem: clipboardBox
+    interactionRadius: clipboardBox.effectiveRadius
     WlrLayershell.namespace: "quickshell-clipboard"
 
     BackgroundEffect.blurRegion: Region {
@@ -346,8 +348,8 @@ PopupPanel {
                     Layout.preferredHeight: Math.round(40 * Theme.popupWidthScale)
                     radius: Theme.tileRadius
                     color: Theme.chipFill
-                    border.width: searchField.activeFocus ? Theme.focusWidth : 1
-                    border.color: searchField.activeFocus ? Theme.controlFocusInk(color, Theme.accent) : Theme.glassBorder
+                    border.width: root.keyboardActive && searchField.activeFocus ? Theme.focusWidth : 1
+                    border.color: root.keyboardActive && searchField.activeFocus ? Theme.controlFocusInk(color, Theme.accent) : Theme.glassBorder
                     Text {
                         id: searchMark
                         anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
@@ -359,7 +361,9 @@ PopupPanel {
                         anchors.fill: parent
                         anchors.leftMargin: searchMark.x + searchMark.width + 6
                         anchors.rightMargin: 10
-                        placeholderText: I18n.t("Поиск по истории…", "Search history…")
+                        placeholderText: root.keyboardActive
+                            ? I18n.t("Поиск по истории…", "Search history…")
+                            : I18n.t("Нажмите для поиска…", "Click to search…")
                         Accessible.name: I18n.t("Поиск по истории буфера", "Search clipboard history")
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg

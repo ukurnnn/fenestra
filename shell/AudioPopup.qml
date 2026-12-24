@@ -11,6 +11,8 @@ import "AudioGraph.js" as AudioGraph
 
 BarPopupWindow {
     id: root
+    interactionItem: card
+    interactionRadius: card.effectiveRadius
     WlrLayershell.namespace: "quickshell-audiopopup"
 
     BackgroundEffect.blurRegion: Region {

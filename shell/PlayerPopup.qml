@@ -11,6 +11,8 @@ import "player-selection.js" as PlayerSelection
 
 BarPopupWindow {
     id: root
+    interactionItem: playerCard
+    interactionRadius: playerCard.effectiveRadius
     WlrLayershell.namespace: "quickshell-playerpopup"
 
     BackgroundEffect.blurRegion: Region {

@@ -9,6 +9,8 @@ import "menuparts" as MenuParts
 
 BarPopupWindow {
     id: root
+    interactionItem: panel
+    interactionRadius: panel.effectiveRadius
     WlrLayershell.namespace: "quickshell-powermenu"
 
     BackgroundEffect.blurRegion: Region {
@@ -41,13 +43,6 @@ BarPopupWindow {
         root.dismiss()
     }
     CloseHandler { target: root }
-
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.18)
-        opacity: root.revealProgress
-        MouseArea { anchors.fill: parent; onClicked: root.dismiss() }
-    }
 
     BarPopupSurface {
         id: panel

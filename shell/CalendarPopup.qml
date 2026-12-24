@@ -9,6 +9,8 @@ import Quickshell.Io
 
 BarPopupWindow {
     id: root
+    interactionItem: calendarBox
+    interactionRadius: calendarBox.effectiveRadius
     WlrLayershell.namespace: "quickshell-calendar"
 
     BackgroundEffect.blurRegion: Region {

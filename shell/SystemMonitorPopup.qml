@@ -7,6 +7,8 @@ import "menuparts" as Parts
 
 BarPopupWindow {
     id: root
+    interactionItem: card
+    interactionRadius: card.effectiveRadius
     WlrLayershell.namespace: "quickshell-systemmonitorpopup"
     BackgroundEffect.blurRegion: Region {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
