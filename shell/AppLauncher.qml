@@ -132,6 +132,74 @@ PanelWindow {
         target: DesktopEntries
         function onApplicationsChanged() { launcher.loadApps() }
     }
+    // Track edits to properties of existing entries as well as added/removed
+    // IDs. This uses the native watched model; no filesystem polling timer.
+    readonly property var catalogFingerprint: (DesktopEntries.applications.values || []).map(e =>
+        [e.id, e.name, e.noDisplay, e.execString, e.workingDirectory])
+    onCatalogFingerprintChanged: if (appsRetryTimer) loadApps()
+    property var catalogCandidates: []
+    property var confirmedDesktopIds: []
+    property var invalidDesktopIds: ({})
+    property int catalogRevision: 0
+
+    // One debounced, batched, read-only check after opening or desktop-entry
+    // changes. A generation prevents an older result reviving removed apps.
+    Timer {
+        id: catalogDelay
+        interval: 80
+        onTriggered: launcher.validateCatalog()
+    }
+    Timer {
+        id: catalogDeadline
+        interval: 1800
+        onTriggered: {
+            // Missing Python or an inaccessible data filesystem must never
+            // permanently hide a previously rejected shortcut.
+            if (catalogProc.revision === launcher.catalogRevision) {
+                launcher.invalidDesktopIds = ({})
+                launcher.publishApps()
+            }
+            if (catalogProc.running) catalogProc.running = false
+        }
+    }
+    Process {
+        id: catalogProc
+        property int revision: 0
+        property string request: ""
+        command: ["python3", "-I", "-B", launcher.repoDir + "/tools/launcher_catalog.py"]
+        stdinEnabled: true
+        stdout: StdioCollector { id: catalogReply }
+        onStarted: catalogProc.write(request + "\n")
+        onExited: (code, status) => {
+            catalogDeadline.stop()
+            if (revision !== launcher.catalogRevision) {
+                if (launcher.visible) catalogDelay.restart()
+                return
+            }
+            // Failure must not hide otherwise valid entries.
+            try {
+                if (code !== 0 || status !== 0) throw new Error("catalog unavailable")
+                const result = JSON.parse(catalogReply.text)
+                if (!Array.isArray(result.known) || !result.invalid || Array.isArray(result.invalid))
+                    throw new Error("invalid catalog result")
+                launcher.confirmedDesktopIds = result.known
+                launcher.invalidDesktopIds = result.invalid
+            } catch (_) {
+                launcher.invalidDesktopIds = ({})
+            }
+            launcher.publishApps()
+        }
+    }
+    function validateCatalog() {
+        if (!visible || !catalogCandidates.length || catalogProc.running) return
+        catalogProc.request = JSON.stringify({
+            entries: catalogCandidates.map(e => ({id: String(e.id || ""), command: Array.from(e.command || [])})),
+            known: confirmedDesktopIds
+        })
+        catalogProc.revision = catalogRevision
+        catalogDeadline.restart()
+        catalogProc.running = true
+    }
 
     property var exeCounts: ({})
 
@@ -172,7 +240,10 @@ PanelWindow {
         }
     }
 
-    function loadUsage() { usageFileView.reload() }
+    function loadUsage() {
+        if (visible) loadApps()
+        usageFileView.reload()
+    }
 
     function saveUsage() {
         try {
@@ -260,6 +331,9 @@ PanelWindow {
             // leaving the launcher permanently empty.
             if (launcher.appLoadRetries < 40 && appsRetryTimer)
                 appsRetryTimer.start()
+            catalogRevision++
+            catalogCandidates = []
+            publishApps()
             return
         }
         launcher.appLoadRetries = 0
@@ -279,6 +353,17 @@ PanelWindow {
             apps.push(entry)
         }
 
+        catalogRevision++
+        catalogCandidates = apps
+        publishApps()
+        if (visible && catalogDelay) catalogDelay.restart()
+    }
+
+    function publishApps() {
+        // Cached validation never prevents a newly valid app from returning:
+        // opening or entry changes re-check current candidates.
+        const apps = catalogCandidates.filter(entry =>
+            entry && !Object.prototype.hasOwnProperty.call(invalidDesktopIds, String(entry.id || "")))
         var counts = {}
         for (let k = 0; k < apps.length; k++) {
             let cmd0 = apps[k].command || []
