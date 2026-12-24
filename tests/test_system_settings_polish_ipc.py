@@ -1,0 +1,120 @@
+"""Actual Control Center loader using only synthetic device data in a disposable session."""
+import itertools
+import json
+import os
+from pathlib import Path
+import subprocess
+import unittest
+
+import test_bar_edges_ipc as display
+
+HOOK = """
+    IpcHandler {
+        target: "syssettingsqa"
+        function configure(style: string, mode: string, scale: real, lang: string): void {
+            Theme.sheenEnabled=false; Theme.uiStyle=style; FontConfig.setScale(scale); I18n.language=lang
+            Theme.matugenColors=root.studioPaletteVariants[mode === "light" ? "catppuccin-latte" : "nord"]
+        }
+        function bluetooth(state: string): void {
+            BluetoothService.applyStatus(state, state === "on" ? [
+                {name:"Studio headphones with exceptionally long name", mac:"02:00:00:00:00:01", connected:true, paired:true, battery:84},
+                {name:"Wireless controller", mac:"02:00:00:00:00:02", connected:false, paired:true,battery:-1},
+                {name:"Mechanical keyboard",mac:"02:00:00:00:00:03",connected:false,paired:false,battery:-1}
+            ] : [])
+        }
+        function wifi(): void {
+            root.netConnType="wifi"; root.netSsid="Studio access point"; root.netSignal=84
+            root.netWifiNetworks=[
+                {ssid:"Studio access point",signal:84,security:"WPA2",inUse:true},
+                {ssid:"Another very long synthetic network name",signal:44,security:"WPA3",inUse:false},
+                {ssid:"Guest network",signal:19,security:"--",inUse:false}]
+            root.netScanning=false
+        }
+        function check(route: string): string {
+            const p=root.activePage
+            if (root.currentPage !== route || !p?.visible || !p.gridNavigation || p.width<1) return "{}"
+            const nav=p.gridNavigation
+            const items=[]
+            for (let i=0;i<nav.count;i++) {
+                const item=nav.itemAt(i)
+                if (!item || !item.objectName.startsWith("cc-")) continue
+                const box=item.mapToItem(p, 0, 0, item.width, item.height)
+                items.push({name:item.objectName, enabled:item.enabled, x:box.x,w:box.width,h:box.height,
+                    fit:box.x>=-1 && box.x+box.width<=p.width+1 && box.height>=30})
+            }
+            return JSON.stringify({style:Theme.renderStyle, scale:FontConfig.scale, light:Theme.bg.hslLightness > .5, route, items,
+                width:p.width, contentHeight:p.contentHeight, language:I18n.language})
+        }
+        function tryDisabledBluetooth(): bool {
+            const nav=root.activePage?.gridNavigation
+            if (!nav || root.currentPage!=="bluetooth") return false
+            nav.itemAt(0).activate()
+            nav.itemAt(1).activate()
+            return !BluetoothService.busy && !BluetoothService.scanning
+        }
+    }
+"""
+
+@unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1", "requires isolated Wayland and qs")
+class SystemSettingsPolish(unittest.TestCase):
+    def test_device_rows_and_shortcuts(self):
+        fixture=display.BarEdgesTests("runTest")
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture.use_fixture_stream()
+        shell=Path(fixture.shell).parent
+        fixture.env["PIPEWIRE_RUNTIME_DIR"]=str(shell/"absent-private-pipewire")
+        fixture.env["PULSE_SERVER"]="unix:"+str(shell/"absent-private-pulse")
+        # No device commands or access to the login compositor or D-Bus.
+        bt=shell/"BluetoothService.qml"
+        bt.write_text(bt.read_text().replace("function refresh() { if (!detectProc.running) detectProc.running = true }",
+                                             "function refresh() {}"))
+        cc=shell/"ControlCenter.qml"
+        cc.write_text(cc.read_text().replace("netStatusProc.running = true\n        netScanProc.running = true\n        root.netScanning = true","root.netScanning = false"))
+        display.inject(cc,"    id: root\n",HOOK)
+        out=os.getenv("FENESTRA_SYSSETTINGS_FRAMES")
+        if out:
+            Path(out).mkdir(parents=True, exist_ok=True)
+        def page(route):
+            fixture.call("open",route,target="controlcenter")
+            display.until(lambda: fixture.call("pageReady",route),lambda s:s=="true",route)
+        def call(*args):
+            return fixture.call(*args,target="syssettingsqa")
+        def state(route, expected):
+            return display.until(lambda: json.loads(call("check",route)),
+                                 lambda data: len(data.get("items",[]))==expected and all(i["fit"] for i in data["items"]),
+                                 f"geometry {route}")
+        def frame(name):
+            if out:
+                subprocess.run(["grim",str(Path(out)/(name+".png"))],env=fixture.env,check=True,timeout=8)
+        with fixture.shell_session():
+            for style,mode,scale in itertools.product(("classic","material","glass"),("light","dark"),(1,1.5)):
+                name=f"{style}-{mode}-{scale}"
+                with self.subTest(case=name):
+                    call("configure",style,mode,str(scale),"ru" if scale==1.5 else "en")
+                    page("bluetooth")
+                    call("bluetooth","on")
+                    check=state("bluetooth",6)
+                    self.assertTrue(all(i["enabled"] for i in check["items"]),check)
+                    self.assertEqual((check["style"],check["scale"],check["light"]),(style,scale,mode=="light"))
+                    frame(name+"-bluetooth")
+                    call("bluetooth","off")
+                    check=state("bluetooth",3)
+                    self.assertEqual([i["enabled"] for i in check["items"]],[True,False,True])
+                    call("bluetooth","no-controller")
+                    check=state("bluetooth",3)
+                    self.assertEqual([i["enabled"] for i in check["items"]],[False,False,True])
+                    self.assertEqual(call("tryDisabledBluetooth"),"true")
+                    page("network")
+                    call("wifi")
+                    check=state("network",3)
+                    self.assertTrue(all(i["w"] > .95*check["width"] for i in check["items"]),check)
+                    frame(name+"-wifi")
+                    page("general")
+                    check=state("general",7)
+                    frame(name+"-general")
+            fixture.call("open","display",target="controlcenter")
+            display.until(lambda: json.loads(call("check","display")),
+                          lambda data: data.get("route")=="display" and data.get("contentHeight",0)>0,
+                          "Display opens without a brightness device")
+        self.assertNotRegex(fixture.log.read_text(),r"(CCBluetoothPage|CCNetworkPage|CCGeneralPage|CCDisplayPage).*?(TypeError|ReferenceError|Binding loop)")

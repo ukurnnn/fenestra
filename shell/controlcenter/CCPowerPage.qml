@@ -105,14 +105,14 @@ Flickable {
                                 Item {
                                     width: parent.width
                                     readonly property int rows: Math.ceil(5 / tiles.cols)
-                                    height: rows * 80 + Math.max(0, rows - 1) * 10
+                                    height: rows * tiles.tileH + Math.max(0, rows - 1) * 10
 
                                     GridLayout {
                                         id: tiles
                                         anchors.top: parent.top
                                         width: parent.width
                                         readonly property real tileW: Math.max(0, (width - gap * (cols - 1)) / cols)
-                                        readonly property int tileH: 80
+                                        readonly property int tileH: Math.max(88, Math.round(88 * FontConfig.scale))
                                         readonly property int gap: 10
                                         readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (108 * FontConfig.scale + gap))))
                                         columns: cols
@@ -144,7 +144,8 @@ Flickable {
                                                 opacity: enabled ? 1 : 0.5
                                                 Layout.preferredWidth: tiles.tileW
                                                 width: tiles.tileW
-                                                height: 80
+                                                height: tiles.tileH
+                                                Layout.preferredHeight: tiles.tileH
                                                 radius: 14
                                                 color: pHoldArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                                 border.color: (pagePower.cc.navZone === "content" && pagePower.cc.currentPage === "power" && pagePower.cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.chipFillHover)
@@ -175,11 +176,14 @@ Flickable {
                                                         text: powerTile.modelData.label
                                                         color: Theme.fg
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                        elide: Text.ElideRight
+                                                        wrapMode: Text.Wrap
                                                     }
                                                     Text {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         visible: powerTile.modelData.danger
+                                                        width: tiles.tileW - 8
+                                                        horizontalAlignment: Text.AlignHCenter
+                                                        wrapMode: Text.Wrap
                                                         text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать мышью", "Hold with mouse")
                                                         color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
                                                         font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}

@@ -31,10 +31,11 @@ ColumnLayout {
     }
 
     Rectangle {
+        id: card
         Layout.fillWidth: true
         implicitHeight: header.implicitHeight + 24
         radius: Theme.tileRadius
-        color: Theme.chipFill
+        color: Theme.tileFill(false, false)
         border.color: Theme.chipFillHover
 
         ColumnLayout {
@@ -49,12 +50,13 @@ ColumnLayout {
                 Label {
                     text: btPage.powered ? "󰂯" : "󰂲"
                     font.pixelSize: Math.round(24 * FontConfig.scale)
-                    color: Theme.readableInk(btPage.powered ? Theme.accent : Theme.fgMuted, Theme.chipFill)
+                    color: Theme.glassEnabled ? Theme.tileInk(false, false, false, card.color)
+                        : Theme.readableInk(btPage.powered ? Theme.accent : Theme.fgMuted, card.color)
                 }
                 Label {
                     Layout.fillWidth: true; Layout.minimumWidth: 0
                     text: BluetoothService.statusMessage
-                    color: Theme.readableInk(Theme.fg, Theme.chipFill)
+                    color: Theme.tileInk(false, false, false, card.color)
                     font.weight: Font.DemiBold
                 }
             }
@@ -124,7 +126,8 @@ ColumnLayout {
             readonly property string deviceName: modelData.name || modelData.mac
             readonly property string actionText: connected ? I18n.t("Отключить", "Disconnect")
                 : modelData.paired ? I18n.t("Подключить", "Connect") : I18n.t("Сопрячь", "Pair")
-            readonly property color ink: Theme.readableInk(Theme.fg, color)
+            readonly property color ink: Theme.tileInk(false, pointer.containsMouse && enabled, false, color)
+            readonly property color detailInk: Theme.tileInk(false, pointer.containsMouse && enabled, true, color)
             color: Theme.tileFill(false, pointer.containsMouse && enabled)
             border.color: selected ? Theme.controlFocusInk(color, ink) : connected ? Theme.accent : Theme.chipFillHover
             border.width: selected ? Theme.focusWidth : 1
@@ -147,7 +150,7 @@ ColumnLayout {
                 Label {
                     text: deviceRow.modelData.iconGlyph || "󰂯"
                     font.pixelSize: Math.round(20 * FontConfig.scale)
-                    color: Theme.readableInk(deviceRow.connected ? Theme.accent : Theme.fg, deviceRow.color)
+                    color: Theme.glassEnabled ? deviceRow.ink : Theme.readableInk(deviceRow.connected ? Theme.accent : Theme.fg, deviceRow.color)
                 }
                 ColumnLayout {
                     Layout.fillWidth: true; Layout.minimumWidth: 0
@@ -162,7 +165,7 @@ ColumnLayout {
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         text: (deviceRow.connected ? I18n.t("Подключено", "Connected") : deviceRow.modelData.paired ? I18n.t("Сопряжено", "Paired") : I18n.t("Найдено", "Found"))
                               + (deviceRow.modelData.battery >= 0 ? " · " + deviceRow.modelData.battery + "%" : "")
-                        color: Theme.readableInk(Theme.fgMuted, deviceRow.color)
+                        color: deviceRow.detailInk
                         font.pixelSize: Math.round(11 * FontConfig.scale)
                     }
                 }
@@ -172,7 +175,7 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignRight
                     font.pixelSize: Math.round(11 * FontConfig.scale)
                     font.weight: Font.DemiBold
-                    color: Theme.readableInk(deviceRow.connected ? Theme.red : Theme.accent, deviceRow.color)
+                    color: Theme.glassEnabled ? deviceRow.ink : Theme.readableInk(deviceRow.connected ? Theme.red : Theme.accent, deviceRow.color)
                 }
             }
 
