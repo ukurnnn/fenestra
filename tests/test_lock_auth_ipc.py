@@ -24,9 +24,13 @@ class LockAuthIpcTests(unittest.TestCase):
             services = root / 'pam'
             services.mkdir()
             verifier = root / 'check-fixture-password'
-            verifier.write_text("#!/usr/bin/env python3\nimport sys\nraise SystemExit(0 if sys.stdin.buffer.read().rstrip(b'\\0') == b'fixture-expected' else 1)\n")
+            verifier.write_text('#!/usr/bin/env python3\nimport sys, os, pwd\n'
+                'assert os.environ["PAM_USER"] == pwd.getpwuid(os.getuid()).pw_name\n'
+                "raise SystemExit(0 if sys.stdin.buffer.read().rstrip(b'\\0') == b'fixture-expected' else 1)\n")
             verifier.chmod(0o700)
-            (services / 'quickshell').write_text(f'auth required pam_exec.so expose_authtok {verifier}\n')
+            (services / 'quickshell').write_text(
+                f'auth [success=done default=ignore] pam_exec.so expose_authtok {verifier}\n'
+                'auth required pam_deny.so\n')
             invalid_services = root / 'bad-pam'
             invalid_services.mkdir()
             (invalid_services / 'quickshell').write_text('auth required pam_deny.so\n')
@@ -37,6 +41,7 @@ import "lock" as LockVisual
 import "."
 ShellRoot {
     id: root
+    Component.onCompleted: I18n.language = "en"
     property int step: 0
     property int unlocked: 0
     LockVisual.LockAuth {
@@ -52,8 +57,8 @@ ShellRoot {
                 root.step = 1
                 auth.submit("fixture-wrong")
             } else if (root.step === 1) {
-                if (root.unlocked !== 0 || !auth.errorText) {
-                    console.error("LOCK_AUTH_FAIL wrong password"); Qt.quit(); return
+                if (root.unlocked !== 0 || auth.errorText !== "Password rejected by PAM policy") {
+                    console.error("LOCK_AUTH_FAIL wrong password", auth.errorText); Qt.quit(); return
                 }
                 // Test retry with the same service before switching to deny.
                 root.step = 3
