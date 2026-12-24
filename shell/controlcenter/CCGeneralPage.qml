@@ -129,35 +129,6 @@ Flickable {
                                     }
                                 }
 
-                                Rectangle {
-                                    width: parent.width
-                                    radius: 12
-                                    color: Theme.chipFill
-                                    border.color: Theme.chipFillHover
-                                    border.width: 1
-                                    implicitHeight: stRow.implicitHeight + 16
-                                    Row {
-                                        id: stRow
-                                        anchors.fill: parent
-                                        anchors.margins: 8
-                                        spacing: 12
-                                        Text {
-                                            width: (parent.width - 12) / 2
-                                            text: "󰖐 " + (pageGeneral.cc.weatherModule ? (pageGeneral.cc.weatherModule.weatherText + (pageGeneral.cc.weatherModule.condition ? " · " + pageGeneral.cc.weatherModule.condition : "")) : "--")
-                                            color: Theme.fg
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            width: (parent.width - 12) / 2
-                                            text: "󰖩 " + (pageGeneral.cc.netConnType === "wifi" ? (pageGeneral.cc.netSsid || "Wi-Fi") : (pageGeneral.cc.netConnType === "ethernet" ? "Ethernet" : I18n.offline)) + (pageGeneral.cc.netIpAddr ? " · " + pageGeneral.cc.netIpAddr : "")
-                                            color: Theme.fgMuted
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-                                }
-
                                 Text { text: I18n.t("Устройство", "Device"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Rectangle {
@@ -338,6 +309,37 @@ Flickable {
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((13) * FontConfig.scale)
                                     font.bold: true
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    radius: 12
+                                    color: Theme.chipFill
+                                    border.color: Theme.chipFillHover
+                                    border.width: 1
+                                    implicitHeight: stRow.implicitHeight + 16
+                                    Row {
+                                        id: stRow
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 12
+                                        Text {
+                                            id: weatherStatus
+                                            visible: !!pageGeneral.cc.weatherModule && !!pageGeneral.cc.weatherModule.weatherText && !["N/A","--","—"].includes(pageGeneral.cc.weatherModule.weatherText)
+                                            width: (parent.width - 12) / 2
+                                            text: "󰖐 " + (pageGeneral.cc.weatherModule ? (pageGeneral.cc.weatherModule.weatherText + (pageGeneral.cc.weatherModule.condition ? " · " + pageGeneral.cc.weatherModule.condition : "")) : "--")
+                                            color: Theme.fg
+                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
+                                            elide: Text.ElideRight
+                                        }
+                                        Text {
+                                            width: weatherStatus.visible ? (parent.width - 12) / 2 : parent.width
+                                            text: "󰖩 " + (pageGeneral.cc.netConnType === "wifi" ? (pageGeneral.cc.netSsid || "Wi-Fi") : (pageGeneral.cc.netConnType === "ethernet" ? "Ethernet" : I18n.offline)) + (pageGeneral.cc.netIpAddr ? " · " + pageGeneral.cc.netIpAddr : "")
+                                            color: Theme.fgMuted
+                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
+                                            elide: Text.ElideRight
+                                        }
+                                    }
                                 }
 
                                 Item {

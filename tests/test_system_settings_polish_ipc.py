@@ -45,6 +45,46 @@ HOOK = """
             return JSON.stringify({style:Theme.renderStyle, scale:FontConfig.scale, light:Theme.bg.hslLightness > .5, route, items,
                 width:p.width, contentHeight:p.contentHeight, language:I18n.language})
         }
+        function pageVisualCheck(route: string): string {
+            const p=root.activePage
+            if (root.currentPage !== route || !p?.visible) return "{}"
+            const find=(item,name)=>{
+                if (item.objectName===name) return item
+                for (const child of item.children ?? []) {
+                    const found=find(child,name)
+                    if (found) return found
+                }
+                return null
+            }
+            if (route==="audio") {
+                const hero=find(p,"cc-media"), label=find(p,"cc-media-title")
+                if (!hero || !label || hero.width<10) return "{}"
+                const ratio=(a,b)=>{
+                    const x=Theme.luminance(a), y=Theme.luminance(b)
+                    return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)
+                }
+                return JSON.stringify({contrast:ratio(label.color,hero.color), opacity:hero.color.a})
+            }
+            if (route==="power") {
+                const grid=p.gridNavigation.groups[0]
+                if (grid.count!==5) return "{}"
+                let fit=true
+                for (let i=0;i<grid.count;i++) {
+                    const tile=grid.itemAt(i)
+                    if (!tile || tile.height<1) return "{}"
+                    for (const row of tile.children) {
+                        if (!(row instanceof Column)) continue
+                        for (const label of row.children) {
+                            if (!(label instanceof Text) || !label.visible) continue
+                            const box=label.mapToItem(tile,0,0,label.width,label.height)
+                            fit=fit && box.x>=-1 && box.x+box.width<=tile.width+1 && box.y>=-1 && box.y+box.height<=tile.height+1
+                        }
+                    }
+                }
+                return JSON.stringify({fit})
+            }
+            return "{}"
+        }
         function tryDisabledBluetooth(): bool {
             const nav=root.activePage?.gridNavigation
             if (!nav || root.currentPage!=="bluetooth") return false
@@ -113,6 +153,15 @@ class SystemSettingsPolish(unittest.TestCase):
                     page("general")
                     check=state("general",7)
                     frame(name+"-general")
+                    page("audio")
+                    visual=display.until(lambda: json.loads(call("pageVisualCheck","audio")),
+                                         lambda obj: obj.get("contrast",0)>=4.5 and obj.get("opacity",0)>=.99,
+                                         "readable media on opaque surface")
+                    frame(name+"-audio")
+                    page("power")
+                    display.until(lambda: json.loads(call("pageVisualCheck","power")),
+                                  lambda obj: obj.get("fit") is True,"power labels fit")
+                    frame(name+"-power")
             fixture.call("open","display",target="controlcenter")
             display.until(lambda: json.loads(call("check","display")),
                           lambda data: data.get("route")=="display" and data.get("contentHeight",0)>0,
