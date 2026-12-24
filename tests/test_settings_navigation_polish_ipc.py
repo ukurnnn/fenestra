@@ -20,6 +20,15 @@ HOOK = """
                 ? {bg:"#f4f1f8",surface:"#e5dfeb",surface1:"#d8d0e0",fg:"#24212a",fgMuted:"#51495b",accent:"#76559d",accent2:"#665a80"}
                 : {bg:"#1e1e2e",surface:"#313244",surface1:"#45475a",fg:"#cdd6f4",fgMuted:"#a6adc8",accent:"#89b4fa",accent2:"#b4befe"}
         }
+        function activeVisible(): bool {
+            for (let i=0; i<navRows.count; ++i) {
+                const item = navRows.itemAt(i)
+                if (item && !item.modelData.group && item.modelData.id === root.currentPage)
+                    return item.height > 0 && item.y >= navFlick.contentY - 1
+                        && item.y + item.height <= navFlick.contentY + navFlick.height + 1
+            }
+            return false
+        }
         function state(): string {
             const row = (item) => [item.x,item.y,item.width,item.height]
             return JSON.stringify({style:Theme.renderStyle, scale:FontConfig.scale,
@@ -91,6 +100,7 @@ class SettingsNavigationPolish(unittest.TestCase):
                     def settled(s):
                         return s["ready"] and (s["style"],s["scale"],s["light"],s["lang"]) == (style,scale,light,language) and s["quick"][3] > 0 and s["esc"][1]+s["esc"][3] <= s["panel"][3]-12+2
                     s = display.until(self.state, settled, "chrome matrix")
+                    display.until(lambda:self.call("activeVisible"), lambda value:value == "true", "active sidebar row visible")
                     self.assertEqual(len(s["buttons"]), 5)
                     for button in s["buttons"]:
                         self.assertTrue(display.within(button, [0,0,s["quick"][2],s["quick"][3]],epsilon=2),s)

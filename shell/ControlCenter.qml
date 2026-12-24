@@ -1833,6 +1833,10 @@ PanelWindow {
                         color: searchInput.activeFocus ? Theme.chipFillHover : Theme.chipFill
                         border.color: searchInput.activeFocus ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.chipFillHover)
                         border.width: searchInput.activeFocus ? 2 : 1
+                        readonly property color ink: Theme.glassEnabled ? root.labelInk
+                            : Theme.readableInk(root.labelInk, color)
+                        readonly property color hintInk: Theme.glassEnabled ? root.detailInk
+                            : Theme.readableInk(root.detailInk, color)
                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
                         RowLayout {
@@ -1844,7 +1848,7 @@ PanelWindow {
                             Text {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: "󰍉"
-                                color: searchInput.activeFocus ? Theme.accent : root.detailInk
+                                color: searchInput.activeFocus && !Theme.glassEnabled ? Theme.readableInk(Theme.accent, searchBox.color) : searchBox.hintInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((13) * FontConfig.scale)
                             }
@@ -1854,7 +1858,7 @@ PanelWindow {
                                 Layout.alignment: Qt.AlignVCenter
                                 Layout.fillWidth: true
                                 Layout.minimumWidth: 0
-                                color: root.labelInk
+                                color: searchBox.ink
                                 selectionColor: Theme.accent
                                 selectedTextColor: Theme.accentInk
                                 font.family: FontConfig.family
@@ -1890,7 +1894,7 @@ PanelWindow {
                                     elide: Text.ElideRight
                                     visible: searchInput.text === ""
                                     text: I18n.t("Поиск настроек", "Search settings")
-                                    color: root.detailInk
+                                    color: searchBox.hintInk
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)
                                 }
@@ -1903,7 +1907,7 @@ PanelWindow {
                                 Accessible.role: Accessible.Button
                                 Accessible.name: I18n.t("Очистить поиск", "Clear search")
                                 Accessible.onPressAction: { searchInput.text = ""; root.searchQuery = "" }
-                                color: clearSearchArea.containsMouse ? Theme.red : root.detailInk
+                                color: clearSearchArea.containsMouse && !Theme.glassEnabled ? Theme.readableInk(Theme.red, searchBox.color) : searchBox.hintInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((12) * FontConfig.scale)
                                 MouseArea {
@@ -1931,6 +1935,18 @@ PanelWindow {
                         // (переключение страниц с клавиатуры).
                         property string revealingGroup: ""
                         property bool revealActivePending: false
+                        Connections {
+                            target: FontConfig
+                            function onScaleChanged() {
+                                if (root.searchQuery !== "") {
+                                    Qt.callLater(navFlick.ensureSearchVisible)
+                                } else {
+                                    navFlick.revealActivePending = true
+                                    revealTimeout.restart()
+                                    Qt.callLater(navFlick.ensureActiveVisible)
+                                }
+                            }
+                        }
                         Timer {
                             id: revealTimeout
                             interval: 250
@@ -2238,6 +2254,7 @@ PanelWindow {
                             radius: 8
                             Accessible.role: Accessible.Button
                             Accessible.name: I18n.t("Закрыть настройки", "Close settings")
+                            id: closeButton
                             Accessible.onPressAction: root.visible = false
                             color: closeArea.containsMouse
                                 ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red)
@@ -2248,7 +2265,8 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
-                                color: closeArea.containsMouse ? Theme.accentInk : root.detailInk
+                                color: Theme.glassEnabled ? (closeArea.containsMouse ? Theme.accentInk : root.detailInk)
+                                    : Theme.readableInk(closeArea.containsMouse ? Theme.accentInk : root.detailInk, closeButton.color)
                                 font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                             MouseArea {
                                 id: closeArea
@@ -2292,15 +2310,19 @@ PanelWindow {
                                     if (modelData === "bt") return "BT"
                                     if (modelData === "dnd") return "DND"
                                     if (modelData === "mic") return I18n.t("Мик", "Mic")
-                                    if (!PowerProfileService.available) return I18n.t("Питание", "Power")
-                                    return PowerProfileService.current === "performance" ? I18n.t("Произв.", "Perf.") : (PowerProfileService.current === "power-saver" ? I18n.t("Эконом.", "Saver") : I18n.t("Баланс", "Balanced"))
+                                    if (!PowerProfileService.available) return I18n.t("Пит.", "Pwr")
+                                    return PowerProfileService.current === "performance" ? I18n.t("Произв.", "Perf.") : (PowerProfileService.current === "power-saver" ? I18n.t("Эконом.", "Saver") : I18n.t("Бал.", "Bal."))
                                 }
                                 fullLabel: {
                                     if (modelData === "wifi") return "Wi-Fi"
                                     if (modelData === "bt") return "Bluetooth"
                                     if (modelData === "dnd") return I18n.t("Не беспокоить", "Do not disturb")
                                     if (modelData === "mic") return I18n.t("Микрофон", "Microphone")
-                                    return I18n.t("Профиль питания", "Power profile") + ": " + text
+                                    return I18n.t("Профиль питания", "Power profile") + ": " + (!PowerProfileService.available
+                                        ? I18n.t("Недоступен", "Unavailable")
+                                        : PowerProfileService.current === "performance" ? I18n.t("Производительность", "Performance")
+                                        : PowerProfileService.current === "power-saver" ? I18n.t("Экономия", "Power saver")
+                                        : I18n.t("Сбалансированный", "Balanced"))
                                 }
                                 checkable: modelData !== "profile"
                                 enabled: modelData !== "mic" || !!root.sourceAudio
