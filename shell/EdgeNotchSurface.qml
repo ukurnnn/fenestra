@@ -23,7 +23,7 @@ Item {
         radius: root.radius
         notch: true
         notchFlare: root.notchFlare
-        base: Theme.glassIsland
+        base: Theme.barSurfaceTint(Theme.glassIsland)
         edge: Theme.glassEdge
         borderWidth: 1
         highlight: true

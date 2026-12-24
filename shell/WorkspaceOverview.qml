@@ -166,7 +166,42 @@ PanelWindow {
         }
     }
 
+    // Qt's default Button visuals otherwise ignore the selected shell style.
+    // Keep Control keyboard semantics, while painting Fenestra roles.
+    component OverviewButton: Button {
+        id: action
+        property bool primary: false
+        font.family: FontConfig.family
+        font.pixelSize: Math.round(12 * FontConfig.scale)
+        leftPadding: Math.round(14 * FontConfig.scale)
+        rightPadding: leftPadding
+        topPadding: Math.round(8 * FontConfig.scale)
+        bottomPadding: topPadding
+        opacity: enabled ? 1 : Theme.disabledOpacity
+        contentItem: Text {
+            text: action.text
+            color: action.primary ? Theme.tileSelectedInk
+                : Theme.tileInk(false, action.hovered || action.down, false, action.background.color)
+            font: action.font
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            implicitHeight: Math.round(36 * FontConfig.scale)
+            radius: Theme.materialActive ? height / 2 : Theme.tileRadius
+            color: action.primary ? Theme.tileSelectedFill : Theme.tileFill(false, action.hovered || action.down)
+            border.width: action.visualFocus ? Theme.focusWidth : 1
+            border.color: action.visualFocus
+                ? Theme.controlFocusInk(color, action.primary ? Theme.tileSelectedInk : Theme.fg)
+                : action.primary ? "transparent" : Theme.glassBorder
+        }
+    }
+
     PopupReveal { id: reveal; shown: root.visible }
+    BackgroundEffect.blurRegion: Region {
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null; radius: Theme.popupRadius }
+    }
 
     Item {
         anchors.fill: parent
@@ -179,7 +214,7 @@ PanelWindow {
             onClicked: root.visible = false
         }
 
-        Rectangle {
+        GlassSurface {
             id: panel
             anchors.centerIn: parent
             width: Math.min(parent.width - 24, 880)
@@ -187,16 +222,17 @@ PanelWindow {
             radius: Theme.materialActive ? 28 : Theme.popupRadius
             opacity: reveal.progress
             scale: 1 - (1 - reveal.progress) * (Theme.materialActive ? 0.045 : 0.015)
-            color: Theme.bg
-            border.width: 1
-            border.color: Theme.glassBorder
+            base: Theme.glassPanel
+            edge: Theme.glassBorderStrong
+            borderWidth: 1
+            readingSurface: true
             clip: true
 
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 20
+                anchors.margins: Math.min(20, Math.max(8, panel.width * 0.025))
                 spacing: 10
 
                 RowLayout {
@@ -210,7 +246,7 @@ PanelWindow {
                         font.bold: true
                         elide: Text.ElideRight
                     }
-                    Button {
+                    OverviewButton {
                         text: I18n.t("Закрыть", "Close")
                         onClicked: root.visible = false
                     }
@@ -296,11 +332,10 @@ PanelWindow {
                             width: workspaceRail.width - 7
                             height: Math.round(40 * FontConfig.scale)
                             radius: Theme.materialActive ? 18 : 8
-                            color: (spaceRow.modelData ? spaceRow.modelData.id : null) === root.workspaceId
-                                ? Theme.chipFillHover : Theme.chipFill
+                            readonly property bool selected: (spaceRow.modelData ? spaceRow.modelData.id : null) === root.workspaceId
+                            color: selected ? Theme.tileSelectedFill : Theme.tileFill(false, spacePointer.containsMouse)
                             border.width: 1
-                            border.color: (spaceRow.modelData ? spaceRow.modelData.id : null) === root.workspaceId
-                                ? Theme.accent : Theme.glassBorder
+                            border.color: Theme.glassBorder
                             Text {
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
@@ -311,12 +346,15 @@ PanelWindow {
                                     ? (spaceRow.modelData.is_focused ? "• " : "") + root.workspaceLabel(spaceRow.modelData)
                                     : I18n.t("Все окна", "All windows")
                                 elide: Text.ElideRight
-                                color: Theme.fg
+                                color: Theme.tileInk(spaceRow.selected, spacePointer.containsMouse, false, spaceRow.color)
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round(13 * FontConfig.scale)
                             }
                             MouseArea {
+                                id: spacePointer
                                 anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: root.selectSpace(spaceRow.modelData ? spaceRow.modelData.id : null)
                             }
                         }
@@ -345,22 +383,38 @@ PanelWindow {
                             width: choices.width - 7
                             height: Math.round((root.moveId === null ? 54 : 42) * FontConfig.scale)
                             radius: Theme.materialActive ? 18 : 8
-                            color: choiceRow.index === root.row ? Theme.chipFillHover : Theme.chipFill
+                            readonly property bool selected: choiceRow.index === root.row
+                            color: selected ? Theme.tileSelectedFill : Theme.tileFill(false, choicePointer.containsMouse)
                             border.width: 1
-                            border.color: choiceRow.index === root.row ? Theme.accent : Theme.glassBorder
+                            border.color: Theme.glassBorder
 
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.margins: 8
                                 spacing: 10
 
-                                IconImage {
+                                Item {
                                     visible: root.moveId === null
-                                    Layout.preferredWidth: 28
-                                    Layout.preferredHeight: 28
+                                    Layout.preferredWidth: Math.round(28 * FontConfig.scale)
+                                    Layout.preferredHeight: Math.round(28 * FontConfig.scale)
                                     readonly property string desktopId: String(choiceRow.modelData.app_id || "")
-                                    source: Quickshell.iconPath(/^[A-Za-z0-9._-]+$/.test(desktopId) && desktopId !== "." && desktopId !== ".."
-                                        ? desktopId : "application-x-executable", "application-x-executable")
+                                    IconImage {
+                                        id: choiceIcon
+                                        anchors.fill: parent
+                                        source: /^[A-Za-z0-9._-]+$/.test(parent.desktopId) && parent.desktopId !== "." && parent.desktopId !== ".."
+                                            ? Quickshell.iconPath(parent.desktopId, true) : ""
+                                        asynchronous: true
+                                        visible: String(source) !== "" && status === Image.Ready
+                                    }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: !choiceIcon.visible
+                                        text: root.windowLabel(choiceRow.modelData).charAt(0).toUpperCase()
+                                        font.family: FontConfig.family
+                                        font.bold: true
+                                        font.pixelSize: Math.round(16 * FontConfig.scale)
+                                        color: Theme.tileInk(choiceRow.selected, choicePointer.containsMouse, false, choiceRow.color)
+                                    }
                                 }
 
                                 ColumnLayout {
@@ -371,7 +425,7 @@ PanelWindow {
                                         textFormat: Text.PlainText
                                         text: root.moveId === null
                                             ? root.windowLabel(choiceRow.modelData) : root.workspaceLabel(choiceRow.modelData)
-                                        color: Theme.fg
+                                        color: Theme.tileInk(choiceRow.selected, choicePointer.containsMouse, false, choiceRow.color)
                                         elide: Text.ElideRight
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round(14 * FontConfig.scale)
@@ -381,7 +435,7 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         textFormat: Text.PlainText
                                         text: root.workspaceLabel(OverviewModel.lookup(root.spaces, choiceRow.modelData.workspace_id))
-                                        color: Theme.fgMuted
+                                        color: Theme.tileInk(choiceRow.selected, choicePointer.containsMouse, true, choiceRow.color)
                                         elide: Text.ElideRight
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round(11 * FontConfig.scale)
@@ -389,7 +443,10 @@ PanelWindow {
                                 }
                             }
                             MouseArea {
+                                id: choicePointer
                                 anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     root.row = choiceRow.index
                                     if (root.moveId !== null) root.selectedTarget = choiceRow.modelData.id
@@ -422,9 +479,9 @@ PanelWindow {
                     wrapMode: Text.Wrap
                 }
 
-                RowLayout {
+                ColumnLayout {
                     Layout.fillWidth: true
-
+                    spacing: 5
                     Label {
                         Layout.fillWidth: true
                         text: root.moveId === null ? I18n.t("↑↓ Окна · Ctrl+Tab Пространство · Esc", "↑↓ Windows · Ctrl+Tab Workspace · Esc")
@@ -434,29 +491,36 @@ PanelWindow {
                         font.pixelSize: Math.round(11 * FontConfig.scale)
                         elide: Text.ElideRight
                     }
-                    Button {
-                        visible: root.moveId === null && root.matches.length > 0
-                        enabled: !root.pendingAction
-                        text: I18n.t("Открыть окно", "Focus window")
-                        onClicked: root.activate(root.row)
-                    }
-                    Button {
-                        visible: root.workspaceId !== null && root.moveId === null
-                        enabled: !root.pendingAction
-                        text: I18n.t("Открыть пространство", "Focus workspace")
-                        onClicked: root.dispatch(OverviewModel.focusWorkspace(CompositorService.allWorkspaces, root.workspaceId), true)
-                    }
-                    Button {
-                        visible: root.moveId !== null
-                        text: I18n.t("Отмена", "Cancel")
-                        onClicked: root.cancelMove()
-                    }
-                    Button {
-                        enabled: !root.pendingAction && (root.moveId === null
-                            ? root.matches.length > 0 && root.spaces.length > 1 : root.selectedTarget !== null)
-                        text: root.moveId === null ? I18n.t("Переместить…", "Move…") : I18n.t("Переместить", "Move")
-                        onClicked: if (root.moveId === null) root.beginMove(); else root.activate(root.row)
-                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: implicitHeight
+                        spacing: 6
+                        OverviewButton {
+                            primary: true
+                            visible: root.moveId === null && root.matches.length > 0
+                            enabled: !root.pendingAction
+                            text: I18n.t("Открыть окно", "Focus window")
+                            onClicked: root.activate(root.row)
+                        }
+                        OverviewButton {
+                            visible: root.workspaceId !== null && root.moveId === null
+                            enabled: !root.pendingAction
+                            text: I18n.t("Открыть пространство", "Focus workspace")
+                            onClicked: root.dispatch(OverviewModel.focusWorkspace(CompositorService.allWorkspaces, root.workspaceId), true)
+                        }
+                        OverviewButton {
+                            visible: root.moveId !== null
+                            text: I18n.t("Отмена", "Cancel")
+                            onClicked: root.cancelMove()
+                        }
+                        OverviewButton {
+                            primary: root.moveId !== null
+                            enabled: !root.pendingAction && (root.moveId === null
+                                ? root.matches.length > 0 && root.spaces.length > 1 : root.selectedTarget !== null)
+                            text: root.moveId === null ? I18n.t("Переместить…", "Move…") : I18n.t("Переместить", "Move")
+                            onClicked: if (root.moveId === null) root.beginMove(); else root.activate(root.row)
+                        }
+                        }
                 }
             }
         }

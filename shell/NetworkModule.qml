@@ -97,7 +97,7 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon
-            color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.yellow : root.stateColor
+            color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.barStatusInk(Theme.yellow) : Theme.barStatusInk(root.stateColor)
             font.family: FontConfig.family
             font.pixelSize: Math.round((15) * FontConfig.scale)
             Behavior on color { ColorAnimation { duration: Theme.motionLayout } }
@@ -110,7 +110,7 @@ Item {
                 if (root.connType === "ethernet") return "Ethernet"
                 return root.ssid !== "" ? root.ssid : "Wi-Fi"
             }
-            color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.yellow : Theme.fg
+            color: mouseArea.containsMouse || (root.popup && root.popup.visible) ? Theme.barStatusInk(Theme.yellow) : Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((13) * FontConfig.scale)
             elide: Text.ElideRight

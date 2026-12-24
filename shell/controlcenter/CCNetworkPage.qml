@@ -62,8 +62,8 @@ Flickable {
                                                 }
                                                 Text {
                                                     width: parent.width
-                                                    visible: pageNetwork.cc.netActionBusy || pageNetwork.cc.netActionError !== ""
-                                                    text: pageNetwork.cc.netActionBusy ? pageNetwork.cc.netPendingText() : pageNetwork.cc.netActionError
+                                                    visible: pageNetwork.cc.netActionBusy
+                                                    text: pageNetwork.cc.netPendingText()
                                                     color: pageNetwork.cc.netActionBusy ? Theme.accent : Theme.red
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale); elide: Text.ElideRight
                                                 }
@@ -71,8 +71,8 @@ Flickable {
                                             Rectangle {
                                                 id: forgetNetBtn
                                                 Layout.alignment: Qt.AlignVCenter
-                                                Layout.preferredWidth: 72
-                                                Layout.preferredHeight: 26
+                                                Layout.preferredWidth: forgetLabel.implicitWidth + 18
+                                                Layout.preferredHeight: Math.max(30, forgetLabel.implicitHeight + 10)
                                                 radius: 8
                                                 visible: pageNetwork.cc.netConnType === "wifi" && pageNetwork.cc.netSsid !== "" && !pageNetwork.cc.netActionBusy
                                                 color: forgetNetMouse.containsMouse ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red) : Theme.chipFillHover
@@ -81,6 +81,7 @@ Flickable {
                                                 Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                                                 Text {
                                                     anchors.centerIn: parent
+                                                    id: forgetLabel
                                                     text: I18n.t("Забыть", "Forget")
                                                     color: forgetNetMouse.containsMouse ? Theme.accentInk : Theme.fgMuted
                                                     font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
@@ -94,8 +95,8 @@ Flickable {
                                                 id: openNetBtn
                                                 function activate() { pageNetwork.cc.openAndClose(pageNetwork.cc.networkPopup) }
                                                 Layout.alignment: Qt.AlignVCenter
-                                                Layout.preferredWidth: 28
-                                                Layout.preferredHeight: 28
+                                                Layout.preferredWidth: Math.max(34, 28 * FontConfig.scale)
+                                                Layout.preferredHeight: Math.max(34, 28 * FontConfig.scale)
                                                 radius: 8
                                                 readonly property bool kbFocus: pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 1
                                                 color: Theme.emphasis(false, openNetBtn.kbFocus, openNetMouse.containsMouse)
@@ -158,7 +159,7 @@ Flickable {
                                         id: hiddenNetBtn
                                         function activate() { pageNetwork.cc.openWifiDialog("hidden", "") }
                                         Layout.preferredWidth: hiddenNetLabel.implicitWidth + 20
-                                        Layout.preferredHeight: 26
+                                        Layout.preferredHeight: Math.max(30, hiddenNetLabel.implicitHeight + 10)
                                         radius: 8
                                         color: hiddenNetMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                         border.color: pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === 2 ? Theme.accent : Theme.chipFillHover; border.width: 1
@@ -184,9 +185,9 @@ Flickable {
                                         id: wifiTiles
                                         width: parent.width
                                         minTileWidth: 150
-                                        tileHeight: 84
-                                        spacing: 12
-                                        maxColumns: 3
+                                        tileHeight: Math.max(56, 52 * FontConfig.scale)
+                                        spacing: 6
+                                        maxColumns: 1
                                         shrinkToCount: false
                                         model: pageNetwork.cc.netWifiNetworks
 
@@ -194,43 +195,70 @@ Flickable {
                                             required property var modelData
                                             required property int index
                                             id: networkTile
+                                            objectName: "cc-wifi-network-" + index
                                             function activate() { pageNetwork.cc.activateNetwork(modelData) }
                                             Layout.preferredWidth: wifiTiles.tileWidth
                                             Layout.preferredHeight: wifiTiles.tileHeight
-                                            radius: 14
-                                            color: (modelData.inUse || netItemMouse.containsMouse) ? Theme.emphasis(modelData.inUse, false, netItemMouse.containsMouse) : Theme.chipFillHover
-                                            border.color: (pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === index + 3) ? Theme.accent : Theme.chipFillHover
-                                            border.width: (pageNetwork.cc.navZone === "content" && pageNetwork.cc.contentFocusIndex === index + 3) ? 2 : 1
-                                            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+                                            radius: Theme.tileRadius
+                                            readonly property bool connected: modelData.inUse
+                                            readonly property bool focusedRow: pageNetwork.gridNavigation.isFocused(wifiTiles, index)
+                                            readonly property bool pendingConnect: pageNetwork.cc.netActionBusy && pageNetwork.cc.netPendingSsid === modelData.ssid && (pageNetwork.cc.netPendingAction === "connect" || pageNetwork.cc.netPendingAction === "up")
+                                            readonly property bool pendingDisconnect: pageNetwork.cc.netActionBusy && pageNetwork.cc.netPendingSsid === modelData.ssid && pageNetwork.cc.netPendingAction === "disconnect"
+                                            color: Theme.tileFill(connected, netItemMouse.containsMouse)
+                                            readonly property color ink: Theme.tileInk(connected, netItemMouse.containsMouse, false, color)
+                                            readonly property color detailInk: Theme.tileInk(connected, netItemMouse.containsMouse, true, color)
+                                            border.color: focusedRow ? Theme.controlFocusInk(color, ink) : connected ? Theme.accent : Theme.chipFillHover
+                                            border.width: focusedRow ? Theme.focusWidth : (Theme.materialActive ? 0 : 1)
+                                            Accessible.role: Accessible.Button
+                                            Accessible.name: modelData.ssid
+                                            Accessible.description: networkStatus.text
+                                            Accessible.onPressAction: networkTile.activate()
+                                            Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
-                                            Column {
-                                                anchors.centerIn: parent
-                                                width: parent.width - 24
-                                                spacing: 3
-                                                readonly property bool pendingConnect: pageNetwork.cc.netActionBusy && pageNetwork.cc.netPendingSsid === networkTile.modelData.ssid && (pageNetwork.cc.netPendingAction === "connect" || pageNetwork.cc.netPendingAction === "up")
-                                                readonly property bool pendingDisconnect: pageNetwork.cc.netActionBusy && pageNetwork.cc.netPendingSsid === networkTile.modelData.ssid && pageNetwork.cc.netPendingAction === "disconnect"
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.margins: 10
+                                                spacing: 10
                                                 Text {
-                                                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: (parent.pendingConnect || parent.pendingDisconnect) ? "󰑓" : pageNetwork.cc.netSignalIcon(networkTile.modelData.signal)
-                                                    color: (networkTile.modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.green
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
-                                                Text {
-                                                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: networkTile.modelData.ssid
-                                                    color: (networkTile.modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fg
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale); elide: Text.ElideRight
+                                                    text: (networkTile.pendingConnect || networkTile.pendingDisconnect) ? "󰑓" : pageNetwork.cc.netSignalIcon(networkTile.modelData.signal)
+                                                    color: networkTile.ink
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round(20 * FontConfig.scale)
+                                                }
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    Layout.minimumWidth: 0
+                                                    spacing: 3
+                                                    Text {
+                                                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                                                        text: networkTile.modelData.ssid
+                                                        textFormat: Text.PlainText
+                                                        color: networkTile.ink
+                                                        font.family: FontConfig.family; font.pixelSize: Math.round(13 * FontConfig.scale)
+                                                        font.bold: true; elide: Text.ElideRight
+                                                    }
+                                                    Text {
+                                                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                                                        text: networkTile.modelData.security && networkTile.modelData.security !== "--" ? networkTile.modelData.security : I18n.t("Открытая сеть", "Open network")
+                                                        textFormat: Text.PlainText
+                                                        color: networkTile.detailInk
+                                                        font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale); elide: Text.ElideRight
+                                                    }
                                                 }
                                                 Text {
-                                                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: networkTile.modelData.security && networkTile.modelData.security !== "--" ? networkTile.modelData.security : I18n.t("Открытая", "Open")
-                                                    color: (networkTile.modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
+                                                    id: networkStatus
+                                                    Layout.maximumWidth: networkTile.width * 0.4
+                                                    text: networkTile.pendingConnect ? I18n.t("Подключение…", "Connecting…") : networkTile.pendingDisconnect ? I18n.t("Отключение…", "Disconnecting…") : networkTile.connected ? I18n.t("Подключено", "Connected") : ""
+                                                    visible: !!text
+                                                    color: networkTile.ink
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
+                                                    wrapMode: Text.Wrap
+                                                    horizontalAlignment: Text.AlignRight
                                                 }
                                                 Text {
-                                                    width: parent.width; horizontalAlignment: Text.AlignHCenter
-                                                    text: parent.pendingConnect ? I18n.t("Подключение…", "Connecting…") : (parent.pendingDisconnect ? I18n.t("Отключение…", "Disconnecting…") : (networkTile.modelData.inUse ? I18n.t("Подключено · ", "Connected · ") + networkTile.modelData.signal + "%" : networkTile.modelData.signal + "%"))
-                                                    color: (networkTile.modelData.inUse || netItemMouse.containsMouse) ? Theme.accentInk : Theme.fgMuted
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
+                                                    visible: !networkTile.pendingConnect && !networkTile.pendingDisconnect && networkTile.modelData.signal >= 0
+                                                    text: networkTile.modelData.signal + "%"
+                                                    color: networkTile.detailInk
+                                                    font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                                                 }
                                             }
                                             MouseArea {
@@ -246,6 +274,7 @@ Flickable {
                                         kind: pageNetwork.cc.netScanning ? "info" : "empty"
                                         icon: pageNetwork.cc.netScanning ? "" : "󰖪"
                                         title: pageNetwork.cc.netScanning ? I18n.t("Поиск сетей…", "Scanning for networks…") : I18n.t("Сети не найдены", "No networks found")
+                                        hint: pageNetwork.cc.netScanning ? "" : I18n.t("Проверьте Wi-Fi или повторите поиск.", "Check Wi-Fi or refresh to scan again.")
                                     }
                                 }
                             }

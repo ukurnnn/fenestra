@@ -34,7 +34,7 @@ Rectangle {
     readonly property color secondaryInk: controller?.detailInk ?? Theme.fg
     readonly property bool wide: width >= 426 * FontConfig.scale && height >= 120 * FontConfig.scale
     readonly property real pad: Math.min(12 * FontConfig.scale, width / 10)
-    readonly property real viewportWidth: Math.max(1, (wide ? width * 0.62 : width) - 2 * pad)
+    readonly property real viewportWidth: Math.max(1, (wide ? width * 0.67 : width) - 2 * pad)
     readonly property real ratio: Math.max(0, Math.min(viewportWidth / ow, (height - 2 * pad) / oh))
 
     readonly property string helpText: !clockHere && !statsHere
@@ -117,7 +117,7 @@ Rectangle {
     }
     Rectangle {
         id: screenFrame
-        x: plan.wide ? (plan.width * 0.62 - width) / 2 : (plan.width - width) / 2
+        x: plan.wide ? (plan.width * 0.67 - width) / 2 : (plan.width - width) / 2
         y: (plan.height - height) / 2
         width: plan.ow * plan.ratio
         height: plan.oh * plan.ratio
@@ -349,7 +349,7 @@ Rectangle {
 
     Column {
         visible: plan.wide
-        x: plan.width * 0.62 + plan.pad / 2
+        x: plan.width * 0.67 + plan.pad / 2
         width: Math.max(0, plan.width - x - plan.pad)
         anchors.verticalCenter: parent.verticalCenter
         spacing: 5

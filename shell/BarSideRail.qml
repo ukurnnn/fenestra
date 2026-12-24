@@ -96,7 +96,7 @@ Item {
         height: implicitHeight
         implicitHeight: Math.max(Math.round(34 * uiScale), (compactMeter ? meter.height : tileContent.implicitHeight) + Math.round(8 * uiScale))
         radius: BarConfig.style === "full" ? 8 : 13
-        base: mouse.containsMouse ? Theme.chipFillHover : BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+        base: mouse.containsMouse ? Theme.chipFillHover : BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
         highlight: BarConfig.style === "islands"
@@ -212,7 +212,7 @@ Item {
         implicitHeight: workspaceRepeater.count > 0 ? list.implicitHeight + Math.round(8 * FontConfig.scale)
             : Math.round(34 * FontConfig.scale)
         radius: 13
-        base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+        base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
         highlight: BarConfig.style === "islands"
@@ -265,7 +265,7 @@ Item {
         height: implicitHeight
         visible: icons.implicitHeight > 0
         radius: 13
-        base: BarConfig.style === "islands" ? Theme.glassIsland : "transparent"
+        base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
         highlight: BarConfig.style === "islands"
@@ -297,7 +297,8 @@ Item {
                 id: slot
                 required property string modelData
                 width: group.width
-                height: item && item.visible ? item.implicitHeight : 0
+                height: item && (modelData !== "tray" || item.implicitHeight > 12) ? item.implicitHeight : 0
+                visible: height > 0
                 sourceComponent: modelData === "workspaces" ? workspacesComponent
                     : modelData === "tray" ? trayComponent : statusComponent
                 onLoaded: item.module = modelData
@@ -348,7 +349,7 @@ Item {
                 height: parent.height - 2 * y
                 radius: BarConfig.style === "full" ? 0 : 20
                 visible: !rail.dynamic && BarConfig.style !== "islands"
-                base: Theme.glassPanel
+                base: Theme.barSurfaceTint(Theme.glassPanel)
                 edge: Theme.glassBorder
                 borderWidth: BarConfig.style === "full" ? 0 : 1
                 highlight: BarConfig.style !== "full"

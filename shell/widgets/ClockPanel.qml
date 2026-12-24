@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import ".."
+import "." as Parts
 import "WidgetGeometry.js" as Geometry
 
 PanelWindow {
@@ -112,14 +113,7 @@ PanelWindow {
     }
 
     readonly property bool showPlate: !root.minimal || WidgetConfig.editMode
-    readonly property color plateTone: Theme.materialActive ? Theme.solidSurface : Theme.bg
-    readonly property color plateFill: Theme.glassEnabled
-        ? Theme.glassTint(root.plateTone, 0.78 + 0.12 * Theme.glassDensity) : root.plateTone
-    // Actual wallpaper pixels are unavailable here. Contrast-test against the
-    // most adverse backdrop (white behind dark glass; black behind light).
-    readonly property color inkReference: Theme.glassEnabled
-        ? Qt.tint(Theme.luminance(Theme.fg) > Theme.luminance(root.plateTone) ? "white" : "black", root.plateFill)
-        : root.plateTone
+    readonly property color inkReference: surface.inkReference
 
     BackgroundEffect.blurRegion: Region {
         radius: surface.radius
@@ -140,7 +134,7 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    Parts.WidgetPlate {
         id: surface
         opacity: root.shown ? 1 : 0
 
@@ -150,12 +144,8 @@ PanelWindow {
         height: root.surfaceHeight
         x: root.resolveX()
         y: root.resolveY()
-        radius: Math.min(width / 2, height / 2,
-            (Theme.materialActive ? 22 : Theme.glassEnabled ? 20 : 12) * root.effectiveScale)
-        color: root.showPlate ? root.plateFill : "transparent"
-        border.width: !root.showPlate ? 0 : WidgetConfig.editMode ? 2 : Theme.materialActive ? 0 : 1
-        border.color: WidgetConfig.editMode ? Theme.accent : Theme.glassEnabled
-            ? Theme.glassTint(Theme.fg, 0.16) : Theme.surface1
+        furnished: root.showPlate
+        uiScale: root.effectiveScale
 
         Component {
             id: digitalClock
@@ -164,6 +154,7 @@ PanelWindow {
                 height: root.cardHeight
                 showSeconds: WidgetConfig.clockShowSeconds
                 readingFill: root.inkReference
+                accentColor: surface.readableAccent(Theme.accent)
             }
         }
 
@@ -174,6 +165,7 @@ PanelWindow {
                 height: root.cardHeight
                 showSeconds: WidgetConfig.clockShowSeconds
                 readingFill: root.inkReference
+                accentColor: surface.readableAccent(Theme.accent)
             }
         }
 

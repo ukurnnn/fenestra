@@ -71,7 +71,7 @@ HOOK = '''
             WidgetConfig.setEditMode(false)
         }
         function read(): string {
-            const p = statsPanel, labels=[], cells=[], plots=[], dials=[]
+            const p = statsPanel, labels=[], cells=[], plots=[], dials=[], contrasts=[]
             function walk(i) {
                 if (!i || !i.visible) return
                 if (typeof i.onWallpaper === 'boolean' && typeof i.number === 'string') {
@@ -82,6 +82,11 @@ HOOK = '''
                     // Use the actually painted glyph run, even for a right-aligned face.
                     const rect = i.mapToItem(p.contentItem,i.horizontalAlignment === Text.AlignRight ? i.width-i.paintedWidth : 0,0,i.paintedWidth,i.paintedHeight)
                     labels.push([i.text,[rect.x,rect.y,rect.width,rect.height],i.paintedWidth,i.width])
+                    if (WidgetConfig.statsMode !== "minimal") {
+                        const fill = i.parent.readingFill ?? i.parent.parent.readingFill ?? Theme.bg
+                        const a = Theme.luminance(i.color), b = Theme.luminance(fill)
+                        contrasts.push((Math.max(a,b)+0.05)/(Math.min(a,b)+0.05))
+                    }
                 }
                 if (typeof i.progress === 'number' && typeof i.stroke === 'number') {
                     const r = i.mapToItem(p.contentItem,0,0,i.width,i.height)
@@ -95,7 +100,7 @@ HOOK = '''
             return JSON.stringify({style:Theme.renderStyle,mode:WidgetConfig.statsMode,direction:WidgetConfig.statsOrientation,
                 scale:WidgetConfig.statsScale,zoom:FontConfig.scale,lang:I18n.language,position:WidgetConfig.statsPosition,
                 edge:[p.leftReserve,p.topReserve,p.rightReserve,p.bottomReserve], output:[p.width,p.height],
-                surface:[p.resolveX(),p.resolveY(),p.surfaceWidth,p.surfaceHeight], light:Theme.materialLight,cells,labels,plots,dials})
+                surface:[p.resolveX(),p.resolveY(),p.surfaceWidth,p.surfaceHeight], light:Theme.materialLight,cells,labels,plots,dials,contrasts})
         }
     }
 '''
@@ -140,6 +145,8 @@ class DesktopStatsIpc(unittest.TestCase):
             return display.until(read, settled, str(requested))
 
         def verify_geometry(state):
+            if state["mode"] != "minimal":
+                self.assertGreaterEqual(min(state["contrasts"]), 4.5)
             self.assertFalse(display.overlaps(state["cells"][0][3], state["cells"][1][3]))
             for text, rect, painted, width in state["labels"]:
                 self.assertTrue(display.within(rect, state["surface"], 1.6), (text, rect, state["surface"]))
@@ -173,8 +180,8 @@ class DesktopStatsIpc(unittest.TestCase):
                     self.assertEqual(len(state["plots"]), 2 if face == "graph" else 0)
                     for points in state["plots"]:
                         self.assertEqual(len(points), 60)
-                    if font == 1 and scale == 1 and layout == "row":
-                        screenshot(style + "-" + face)
+                    if scale == 1 and layout == "row":
+                        screenshot(style + "-" + face + "-dark-" + str(font))
 
             call("peak")
             state = configure("glass", "rings", "row", font=1.5, scale=1.8, lang="ru")
@@ -192,6 +199,10 @@ class DesktopStatsIpc(unittest.TestCase):
                     state = configure(style, face, "column", font=1.5, scale=1.8, lang="ru")
                     self.assertTrue(state["light"])
                     verify_geometry(state)
+                    for zoom in (1, 1.5):
+                        state = configure(style, face, "row", font=zoom, scale=1, lang="ru")
+                        verify_geometry(state)
+                        screenshot(style + "-" + face + "-light-" + str(zoom))
             for corner in ("top-left", "top-right", "bottom-right", "bottom-left"):
                 call("position", corner)
                 state = display.until(read, lambda st: st["position"] == corner, corner)

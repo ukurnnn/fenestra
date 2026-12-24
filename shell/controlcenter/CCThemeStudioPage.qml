@@ -86,13 +86,13 @@ Item {
                         Layout.minimumWidth: 0
                         spacing: 5
                         StudioText {
-                            text: I18n.t("Соберите свою тему", "Build your theme")
+                            text: I18n.t("Черновик темы", "Theme draft")
                             font.bold: true
                             font.pixelSize: Math.round(18 * FontConfig.scale)
                         }
                         StudioText {
-                            text: I18n.t("Выберите стиль, палитру и шрифт. Панели покажут результат сразу, но настройки сохранятся только после «Применить».",
-                                         "Choose a style, palette and font. Panels preview your choices immediately, but nothing is saved until you choose Apply.")
+                            text: I18n.t("Проверьте сочетание стиля, цветов и шрифта. «Применить» сохранит весь образ.",
+                                         "Try a combination of style, colors and font. Apply saves the whole look.")
                             color: studio.cc.detailInk
                         }
                     }
@@ -127,7 +127,7 @@ Item {
             }
 
             StudioText {
-                text: I18n.t("1. Стиль панелей", "1. Panel style")
+                text: I18n.t("Стиль панелей", "Panel style")
                 font.bold: true
             }
 
@@ -141,7 +141,9 @@ Item {
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
-                    Layout.preferredWidth: styleGrid.tileWidth
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.floor(styleGrid.tileWidth)
                     Layout.preferredHeight: styleGrid.tileHeight
                     enabled: studio.cc.studioEditable
                     keyboardFocused: studio.gridNavigation.isFocused(styleGrid, index)
@@ -153,7 +155,7 @@ Item {
             }
 
             StudioText {
-                text: I18n.t("2. Цветовая палитра", "2. Color palette")
+                text: I18n.t("Цветовая палитра", "Color palette")
                 font.bold: true
             }
 
@@ -167,7 +169,9 @@ Item {
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
-                    Layout.preferredWidth: paletteGrid.tileWidth
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.floor(paletteGrid.tileWidth)
                     Layout.preferredHeight: paletteGrid.tileHeight
                     enabled: studio.cc.studioEditable
                     keyboardFocused: studio.gridNavigation.isFocused(paletteGrid, index)
@@ -196,13 +200,13 @@ Item {
             }
 
             StudioText {
-                text: I18n.t("Для автоподбора цветов по обоям откройте «Тема → Цвета».",
-                             "For automatic wallpaper colors, open Theme → Colors.")
+                text: I18n.t("Цвета из обоев выбираются в разделе «Цвета».",
+                             "Select wallpaper colors in Colors.")
                 color: studio.cc.detailInk
             }
 
             StudioText {
-                text: I18n.t("3. Шрифт интерфейса", "3. Interface font")
+                text: I18n.t("Шрифт интерфейса", "Interface font")
                 font.bold: true
             }
 
@@ -216,7 +220,9 @@ Item {
                 tileDelegate: CCTile {
                     required property var modelData
                     required property int index
-                    Layout.preferredWidth: fontGrid.tileWidth
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.floor(fontGrid.tileWidth)
                     Layout.preferredHeight: fontGrid.tileHeight
                     enabled: studio.cc.studioEditable
                     keyboardFocused: studio.gridNavigation.isFocused(fontGrid, index)
@@ -227,7 +233,7 @@ Item {
             }
 
             StudioText {
-                text: I18n.t("4. Масштаб интерфейса", "4. Interface scale")
+                text: I18n.t("Масштаб интерфейса", "Interface scale")
                 font.bold: true
             }
 
@@ -241,7 +247,9 @@ Item {
                 tileDelegate: CCTile {
                     required property real modelData
                     required property int index
-                    Layout.preferredWidth: scaleGrid.tileWidth
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: Math.floor(scaleGrid.tileWidth)
                     Layout.preferredHeight: scaleGrid.tileHeight
                     enabled: studio.cc.studioEditable
                     keyboardFocused: studio.gridNavigation.isFocused(scaleGrid, index)

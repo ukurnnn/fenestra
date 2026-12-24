@@ -12,6 +12,12 @@ Item {
     property real uiScale: 1
     property bool alignRight: false
     property bool onWallpaper: false
+    property color readingFill: Theme.bg
+    property color accent: Theme.accent
+    readonly property color ink: onWallpaper ? Theme.fg : Theme.readableInk(Theme.fg, readingFill)
+    readonly property color secondaryInk: onWallpaper ? Theme.fg : Theme.readableInk(Theme.fgMuted, readingFill)
+    readonly property color valueInk: !onWallpaper && Theme.materialActive
+        ? Theme.readableInk(accent, readingFill) : ink
     readonly property real typeScale: FontConfig.scale * uiScale
     readonly property bool available: Number.isFinite(value) && value >= 0
     readonly property string number: available ? String(Math.round(Math.min(100, value))) : "—"
@@ -33,7 +39,7 @@ Item {
         id: nameText
         width: parent.width
         text: root.label
-        color: root.onWallpaper ? Theme.fg : Theme.fgMuted
+        color: root.secondaryInk
         font.pixelSize: Math.max(1, Math.round(14 * root.typeScale))
         font.weight: Font.Medium
     }
@@ -46,7 +52,7 @@ Item {
         Ink {
             id: digits
             text: root.number
-            color: Theme.fg
+            color: root.valueInk
             font.pixelSize: Math.max(1, Math.round(36 * root.typeScale))
             font.weight: Font.DemiBold
             font.features: ({"tnum": 1})
@@ -59,7 +65,7 @@ Item {
             anchors.baseline: digits.baseline
             visible: root.available
             text: "%"
-            color: root.onWallpaper ? Theme.fg : Theme.fgMuted
+            color: root.secondaryInk
             font.pixelSize: Math.max(1, Math.round(17 * root.typeScale))
             font.weight: Font.Medium
         }
@@ -69,7 +75,7 @@ Item {
         width: parent.width
         y: reading.y + reading.height + 2 * root.typeScale
         text: root.detail
-        color: root.onWallpaper ? Theme.fg : Theme.fgMuted
+        color: root.secondaryInk
         font.pixelSize: Math.max(1, Math.round(12 * root.typeScale))
         font.features: ({"tnum": 1})
     }

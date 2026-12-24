@@ -20,7 +20,9 @@ Rectangle {
     readonly property color softInk: Theme.readableInk(Theme.fgMuted, color)
     objectName: "cc-media"
     radius: Theme.tileRadius
-    color: Qt.tint(Theme.chipFill, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, .08))
+    // A translucent white chip has high RGB luminance but renders dark over glass.
+    // Use an opaque local surface for stable media text/artwork contrast.
+    color: Qt.tint(Theme.glassEnabled ? Theme.surface : Theme.chipFill, Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, .08))
     implicitHeight: body.implicitHeight + 2 * pad
 
     component Control: Rectangle {
@@ -33,7 +35,8 @@ Rectangle {
         implicitHeight: Math.round(32 * Theme.popupWidthScale)
         implicitWidth: symbol ? implicitHeight : content.implicitWidth + 18
         radius: Math.min(height / 2, Theme.tileRadius)
-        color: primary && enabled ? Theme.accentButton(hit.containsMouse)
+        color: Theme.glassEnabled ? (primary && enabled ? Theme.tileSelectedFill : Theme.bg)
+            : primary && enabled ? Theme.accentButton(hit.containsMouse)
                                   : (hit.containsMouse && enabled ? Theme.chipFillHover : Theme.bg)
         opacity: enabled ? 1 : .53
         border.width: hero.focusedItem === control ? Theme.focusWidth : 0
@@ -43,7 +46,8 @@ Rectangle {
             anchors.centerIn: parent
             text: control.symbol || control.label
             textFormat: Text.PlainText
-            color: Theme.readableInk(control.primary && control.enabled ? Theme.accentInk : Theme.fg, control.color)
+            color: Theme.glassEnabled && control.primary && control.enabled ? Theme.tileSelectedInk
+                : Theme.readableInk(control.primary && control.enabled ? Theme.accentInk : Theme.fg, control.color)
             font.family: FontConfig.family; font.pixelSize: Math.round((control.symbol ? 16 : 11) * FontConfig.scale)
         }
         PopupParts.BarPopupAction {
@@ -64,7 +68,7 @@ Rectangle {
             Rectangle {
                 Layout.preferredWidth: Math.round((hero.player ? 65 : 42) * Theme.popupWidthScale)
                 Layout.preferredHeight: Layout.preferredWidth
-                radius: 8; color: Theme.chipFill
+                radius: 8; color: Theme.glassEnabled ? Theme.surface1 : Theme.chipFill
                 Text {
                     anchors.centerIn: parent; text: "♫"; color: Theme.readableInk(Theme.accent, parent.color)
                     font.pixelSize: Math.round(24 * FontConfig.scale)

@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import Quickshell.Io
 import ".."
 
@@ -104,22 +105,32 @@ Flickable {
         width: page.width
         spacing: 10
         bottomPadding: 16
-        Label {
-            text: I18n.t("Цвета Matugen вне оболочки", "Matugen colors outside the shell")
-            font.bold: true
-            font.pixelSize: Math.round(16 * FontConfig.scale)
-        }
-        Label {
-            text: I18n.t("Выберите приложение, проверьте пути и разрешите синхронизацию. Настройки не изменяются без вашего выбора. Браузеры и Neovim требуют ручного подключения; файлы затем обновляются вместе с палитрой.", "Choose an app, review the paths and enable sync. No settings change without your selection. Browsers and Neovim need manual activation; generated files then follow the palette.")
-        }
-        CCTile {
-            id: rescan
+        RowLayout {
             width: parent.width
-            height: Math.round(42 * FontConfig.scale)
-            text: page.busy ? I18n.t("Проверка…", "Working…") : I18n.t("Обнаружить приложения", "Detect applications")
-            enabled: !page.busy
-            keyboardFocused: page.gridNavigation.focused && page.cc.contentFocusIndex === 0
-            onClicked: page.refresh()
+            spacing: 10
+            Text {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                wrapMode: Text.Wrap
+                color: page.cc?.labelInk ?? Theme.fg
+                font.family: FontConfig.family
+                text: I18n.t("Цвета из оболочки", "Shell colors")
+                font.bold: true
+                font.pixelSize: Math.round(14 * FontConfig.scale)
+            }
+            CCTile {
+                id: rescan
+                Layout.preferredWidth: Math.min(210 * FontConfig.scale, parent.width * 0.53)
+                Layout.preferredHeight: Math.round(38 * FontConfig.scale)
+                text: page.busy ? I18n.t("Проверка…", "Working…") : I18n.t("Обновить список", "Refresh apps")
+                enabled: !page.busy
+                keyboardFocused: page.gridNavigation.focused && page.cc.contentFocusIndex === 0
+                onClicked: page.refresh()
+            }
+        }
+        Label {
+            text: I18n.t("Перед подключением покажем изменяемые файлы.", "Review changed files before connecting.")
+            color: page.cc?.detailInk ?? Theme.fgMuted
         }
         Label { visible: !!page.error; color: Theme.red; text: page.error }
         Label { visible: !!page.note; text: page.note }
@@ -143,30 +154,64 @@ Flickable {
                     anchors.centerIn: parent
                     width: parent.width - 22
                     spacing: 6
-                    Label {
-                        text: card.modelData.name + " · " + (card.modelData.managed ? (card.modelData.auto ? I18n.t("Автосинхронизация", "Auto-sync") : I18n.t("Одноразовый экспорт", "One-time export"))
-                            : card.modelData.detected ? I18n.t("Найдено", "Detected") : I18n.t("Не найдено", "Not detected"))
-                        font.bold: true
+                    RowLayout {
+                        width: parent.width
+                        spacing: 8
+                        Column {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            spacing: 3
+                            Label {
+                                text: card.modelData.name
+                                font.bold: true
+                            }
+                            Label {
+                                text: card.modelData.managed
+                                    ? (card.modelData.auto ? I18n.t("Автосинхронизация", "Auto-sync") : I18n.t("Одноразовый экспорт", "One-time export"))
+                                    : card.modelData.detected ? I18n.t("Найдено", "Detected") : I18n.t("Не найдено", "Not detected")
+                                color: page.cc?.detailInk ?? Theme.fgMuted
+                            }
+                        }
+                        CCTile {
+                            id: actionTile
+                            Layout.preferredWidth: Math.min(206 * FontConfig.scale, parent.width * 0.51)
+                            Layout.preferredHeight: Math.max(42, Math.round(40 * FontConfig.scale))
+                            enabled: !page.busy && !card.modelData.conflict && (card.modelData.detected || card.modelData.managed)
+                            active: card.modelData.managed
+                            keyboardFocused: page.gridNavigation.isFocused(cards, card.index)
+                            // The row and tile share a palette; a quiet outline keeps the
+                            // action distinct even when Material's ordinary tiles have no border.
+                            border.width: keyboardFocused ? Theme.focusWidth : 1
+                            border.color: keyboardFocused ? Theme.controlFocusInk(color, ink)
+                                : Theme.readableInk(Theme.fgMuted, color)
+                            text: active ? I18n.t("Отключить", "Disable") : I18n.t("Настроить…", "Set up…")
+                            Accessible.name: active ? I18n.t("Отключить и откатить", "Disable and roll back") : text
+                            onClicked: {
+                                page.proposal = null
+                                page.request(active ? "rollback" : "preview", card.modelData.id)
+                            }
+                        }
                     }
-                    Label { text: page.instruction(card.modelData.id) }
+                    Label {
+                        text: page.instruction(card.modelData.id)
+                        visible: card.modelData.managed
+                    }
+                    Label {
+                        visible: !card.modelData.managed && card.modelData.detected
+                            && ["neovim", "chromium", "firefox"].includes(card.modelData.id)
+                        text: I18n.t("Нужно ручное подключение", "Manual activation required")
+                        color: page.cc?.detailInk ?? Theme.fgMuted
+                    }
                     Label { visible: !!card.modelData.conflict; color: Theme.red; text: card.modelData.conflict || "" }
                     Label {
                         visible: card.modelData.managed
                         text: card.modelData.paths.join("\n")
                         color: page.cc?.detailInk ?? Theme.fgMuted
                     }
-                    CCTile {
-                        id: actionTile
-                        width: parent.width
-                        height: Math.round(42 * FontConfig.scale)
-                        enabled: !page.busy && !card.modelData.conflict && (card.modelData.detected || card.modelData.managed)
-                        active: card.modelData.managed
-                        keyboardFocused: page.gridNavigation.isFocused(cards, card.index)
-                        text: active ? I18n.t("Отключить и откатить", "Disable and roll back") : I18n.t("Предпросмотр", "Preview")
-                        onClicked: {
-                            page.proposal = null
-                            page.request(active ? "rollback" : "preview", card.modelData.id)
-                        }
+                    Label {
+                        visible: card.modelData.managed
+                        text: I18n.t("Отключение откатывает управляемые файлы.", "Disabling rolls back managed files.")
+                        color: page.cc?.detailInk ?? Theme.fgMuted
                     }
                 }
             }
@@ -183,6 +228,13 @@ Flickable {
                 anchors.centerIn: parent
                 width: parent.width - 22
                 spacing: 8
+                Label {
+                    text: I18n.t("Подключение: ", "Set up: ") + (page.entries.find(e => e.id === page.proposal?.target)?.name || "")
+                    font.bold: true
+                }
+                Label {
+                    text: page.instruction(page.proposal?.target)
+                }
                 Label { text: I18n.t("Будут изменены только эти файлы", "Only these files will change"); font.bold: true }
                 Row {
                     spacing: 5

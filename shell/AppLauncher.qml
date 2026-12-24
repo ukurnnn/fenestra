@@ -352,7 +352,7 @@ PanelWindow {
             base.sort(compareApps)
             let out0 = []
             for (let i = 0; i < base.length; i++)
-                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? I18n.t("ЗАП", "REC") : "" })
+                out0.push({ type: "app", app: base[i], badge: launcher.isRunningByUser(base[i]) ? I18n.t("ЗАП", "RUN") : "" })
             return out0
         }
         var scored = []
@@ -378,7 +378,7 @@ PanelWindow {
         })
         var out = []
         for (let j = 0; j < scored.length && j < launcher.maxSearchResults; j++)
-            out.push({ type: "app", app: scored[j].app, score: scored[j].score, badge: launcher.isRunningByUser(scored[j].app) ? I18n.t("ЗАП", "REC") : "" })
+            out.push({ type: "app", app: scored[j].app, score: scored[j].score, badge: launcher.isRunningByUser(scored[j].app) ? I18n.t("ЗАП", "RUN") : "" })
         return out
     }
 
@@ -834,6 +834,7 @@ PanelWindow {
             base: Theme.glassPanel
             edge: Theme.glassBorderStrong
             highlight: true
+            readingSurface: true
             opacity: reveal.progress
             scale: 1 - (Theme.materialActive ? 0.08 : 0.015) * (1 - reveal.progress)
             transformOrigin: Item.Bottom
@@ -843,31 +844,41 @@ PanelWindow {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 8
-                spacing: 5
+                anchors.margins: Math.round(10 * Math.min(FontConfig.scale, 1.25))
+                spacing: 6
                 z: 1
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.max(34, searchField.implicitHeight)
-                    radius: 9
+                    Layout.preferredHeight: Math.max(Math.round(42 * FontConfig.scale), searchField.implicitHeight)
+                    radius: Theme.materialActive ? height / 2 : Theme.glassEnabled ? 12 : 7
                     color: Theme.glassCard
-                    border.color: Theme.glassBorder
+                    border.color: searchField.activeFocus ? Theme.controlFocusInk(color, Theme.fg) : Theme.glassBorder
                     border.width: 1
                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
+
+                    Text {
+                        id: searchGlyph
+                        anchors.left: parent.left
+                        anchors.leftMargin: Math.round(12 * FontConfig.scale)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰍉"
+                        color: Theme.fgMuted
+                        font.family: FontConfig.family
+                        font.pixelSize: Math.round(17 * FontConfig.scale)
+                    }
 
                     TextField {
                         id: searchField
                         anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
+                        anchors.leftMargin: searchGlyph.x + searchGlyph.width + 6
+                        anchors.rightMargin: Math.round(12 * FontConfig.scale)
                         Accessible.name: I18n.t("Поиск в лаунчере", "Launcher search")
-                        placeholderText: I18n.t("Поиск  ·  @ буфер  ·  : настройки  ·  = кальк.  ·  > действия  ·  # окна",
-                                                "Search  ·  @ clips  ·  : settings  ·  = calc  ·  > actions  ·  # windows")
+                        placeholderText: I18n.t("Приложения, окна и настройки", "Apps, windows and settings")
                         placeholderTextColor: Theme.fgMuted
                         color: Theme.fg
                         font.family: FontConfig.family
-                        font.pixelSize: Math.round((12) * FontConfig.scale)
+                        font.pixelSize: Math.round(14 * FontConfig.scale)
                         background: null
                         focus: true
                         selectByMouse: true
@@ -941,14 +952,14 @@ PanelWindow {
                         Accessible.onPressAction: if (actionable) launcher.launchItem(modelData)
 
                         width: resultsList.width
-                        height: Math.max(34, resultRow.implicitHeight + 6)
-                        radius: Theme.materialMotion && resultItem.selected ? height / 2 : 8
+                        height: Math.max(Math.round(40 * FontConfig.scale), resultRow.implicitHeight + 8)
+                        radius: Theme.materialActive && resultItem.selected ? height / 2 : 8
                         Behavior on radius {
                             enabled: Theme.materialMotion && launcher.visible
                             NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
                         }
-                        color: resultItem.selected ? Theme.emphasis(true, false, false) : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
-                        border.color: resultItem.selected ? Theme.accent : "transparent"
+                        color: resultItem.selected ? Theme.tileSelectedFill : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
+                        border.color: resultItem.selected && !Theme.materialActive ? Theme.accent : "transparent"
                         border.width: 1
                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                         Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -959,11 +970,11 @@ PanelWindow {
                             if (!isApp || iconName === "") return ""
                             if (iconName.indexOf("/") !== -1 || iconName.indexOf("file://") === 0)
                                 return iconName.indexOf("file://") === 0 ? iconName : ("file://" + iconName)
-                            return Quickshell.iconPath(iconName, "application-x-executable")
+                            return Quickshell.iconPath(iconName, true)
                         }
                         property string glyph: {
                             if (!isApp && modelData.icon) return modelData.icon
-                            if (isApp) return "󰣆"
+                            if (isApp) return String(modelData.app.name || "?").charAt(0).toUpperCase()
                             return "󰘔"
                         }
 
@@ -975,23 +986,23 @@ PanelWindow {
                             spacing: 8
 
                             Item {
-                                Layout.preferredWidth: 22
-                                Layout.preferredHeight: 22
+                                Layout.preferredWidth: Math.round(23 * FontConfig.scale)
+                                Layout.preferredHeight: Math.round(23 * FontConfig.scale)
                                 Layout.alignment: Qt.AlignVCenter
                                 IconImage {
                                     id: appIcon
                                     anchors.fill: parent
                                     source: resultItem.iconSource
-                                    visible: resultItem.iconSource !== "" && status !== Image.Error
+                                    visible: resultItem.iconSource !== "" && status === Image.Ready
                                     asynchronous: true
                                     mipmap: true
                                     smooth: true
                                 }
                                 Text {
                                     anchors.centerIn: parent
-                                    visible: resultItem.iconSource === "" || appIcon.status === Image.Error
+                                    visible: !appIcon.visible
                                     text: resultItem.glyph
-                                    color: resultItem.selected ? Theme.accentInk : Theme.fg
+                                    color: resultItem.selected ? Theme.tileSelectedInk : Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((14) * FontConfig.scale)}
                             }
@@ -1009,7 +1020,7 @@ PanelWindow {
                                         Layout.fillWidth: true
                                         textFormat: Text.PlainText
                                         text: resultItem.isApp ? (resultItem.modelData.app.name || "") : (resultItem.modelData.title || "")
-                                        color: resultItem.selected ? Theme.accentInk : Theme.fg
+                                        color: resultItem.selected ? Theme.tileSelectedInk : Theme.fg
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                         font.bold: true
@@ -1026,7 +1037,7 @@ PanelWindow {
                                             id: badgeText
                                             anchors.centerIn: parent
                                             text: resultItem.modelData.badge || ""
-                                            color: resultItem.selected ? Theme.accentInk : Theme.fgMuted
+                                            color: resultItem.selected ? Theme.tileSelectedInk : Theme.fgMuted
                                             font.family: FontConfig.family
                                             font.pixelSize: Math.round((8) * FontConfig.scale)
                                             font.bold: true
@@ -1040,9 +1051,9 @@ PanelWindow {
                                     visible: text !== ""
                                     textFormat: Text.PlainText
                                     text: resultItem.isApp ? (resultItem.modelData.app.genericName || resultItem.modelData.app.comment || "") : (resultItem.modelData.subtitle || "")
-                                    color: resultItem.selected ? Theme.accentInk : Theme.fgMuted
+                                    color: resultItem.selected ? Theme.tileSelectedInk : Theme.fgMuted
                                     font.family: FontConfig.family
-                                    font.pixelSize: Math.round((9) * FontConfig.scale)
+                                    font.pixelSize: Math.round(10 * FontConfig.scale)
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1055,6 +1066,34 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: launcher.launchItem(resultItem.modelData)
+                        }
+                    }
+                }
+
+                // Keep every supported prefix discoverable, including file and web
+                // search. Unlike a placeholder, the hints wrap on narrow screens.
+                Flow {
+                    id: prefixHints
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: implicitHeight
+                    visible: launcher.searchText === ""
+                    spacing: Math.round(8 * FontConfig.scale)
+                    Repeater {
+                        model: [
+                            "@ " + I18n.t("Буфер", "Clipboard"),
+                            ": " + I18n.t("Настройки", "Settings"),
+                            "# " + I18n.t("Окна", "Windows"),
+                            "= " + I18n.t("Кальк.", "Calc"),
+                            "> " + I18n.t("Действия", "Actions"),
+                            "? " + I18n.t("Веб", "Web"),
+                            "/ " + I18n.t("Файлы", "Files")
+                        ]
+                        delegate: Text {
+                            required property string modelData
+                            text: modelData
+                            color: Theme.readableInk(Theme.fgMuted, Theme.bg)
+                            font.family: FontConfig.family
+                            font.pixelSize: Math.round(10 * FontConfig.scale)
                         }
                     }
                 }

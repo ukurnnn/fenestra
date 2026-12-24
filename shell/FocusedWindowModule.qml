@@ -11,7 +11,7 @@ Item {
     readonly property bool hasWindow: rawTitle !== "" || appId !== ""
     readonly property var desktopEntry: findEntry(appId)
     readonly property string appName: {
-        if (!hasWindow) return I18n.t("Рабочий стол", "Desktop")
+        if (!hasWindow) return I18n.t("Стол", "Desktop")
         if (desktopEntry && desktopEntry.name) return String(desktopEntry.name)
         return appId !== "" ? prettyAppId(appId) : I18n.t("Окно", "Window")
     }
@@ -21,7 +21,7 @@ Item {
                                           ? Quickshell.iconPath(String(desktopEntry.icon), "") : ""
     readonly property string glyph: hasWindow ? appGlyph(appId) : "󰊢"
 
-    readonly property int maxTextWidth: 48
+    readonly property int maxTextWidth: Math.round(72 * FontConfig.scale)
 
     implicitWidth: contentRow.implicitWidth
     implicitHeight: 28

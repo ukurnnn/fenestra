@@ -580,6 +580,36 @@ Item {
     property color glassCard: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.07)) : surface)
     property color glassCardHover: root.materialActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : surface1)
     property color glassIsland: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
+    // Bar glyphs are much smaller than popup text and may sit against any
+    // wallpaper/window. Only the bar gets a minimum-density palette tint;
+    // preserve translucent popup material and all Classic/Material colors.
+    function barSurfaceTint(fallback) {
+        if (!root.glassEnabled) return fallback
+        return Qt.rgba(root.bg.r, root.bg.g, root.bg.b, Math.max(0.88, 0.96 * root.glassDensity))
+    }
+    // Status text should retain its warning hue, not fade into a light
+    // palette. For translucent glass, measure against the worst backdrop
+    // polarity at the bar's minimum tint coverage.
+    function barStatusInk(preferred) {
+        const tone = root.materialActive ? root.solidSurface : root.bg
+        const light = luminance(tone) >= 0.18
+        const pole = light ? 0 : 1
+        const coverage = root.glassEnabled ? 0.88 : 1
+        const back = Qt.rgba(tone.r * coverage + pole * (1 - coverage),
+            tone.g * coverage + pole * (1 - coverage),
+            tone.b * coverage + pole * (1 - coverage), 1)
+        const level = luminance(back)
+        for (let step = 0; step < 20; step++) {
+            const amount = step / 20
+            const ink = Qt.rgba(preferred.r * (1 - amount) + pole * amount,
+                preferred.g * (1 - amount) + pole * amount,
+                preferred.b * (1 - amount) + pole * amount, 1)
+            const a = luminance(ink)
+            if ((Math.max(a, level) + 0.05) / (Math.min(a, level) + 0.05) >= 4.65)
+                return ink
+        }
+        return readableInk(preferred, back)
+    }
     property color glassBorder: root.materialActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.24) : "transparent")
     property color glassBorderStrong: root.materialActive ? root.solidBorderStrong : (root.glassEnabled ? root.glassLine(0.40) : surface1)
     property color glassHighlight: (root.glassEnabled ? root.glassSpec(0.55) : "transparent")

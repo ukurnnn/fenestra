@@ -9,9 +9,10 @@ Item {
     implicitHeight: 104 * FontConfig.scale
     property bool showSeconds: true
     property color readingFill: Theme.bg
+    property color accentColor: Theme.accent
     readonly property color ink: Theme.readableInk(Theme.fg, root.readingFill)
     readonly property color secondary: Theme.readableInk(Theme.fgMuted, root.readingFill)
-    readonly property color accent: Theme.readableInk(Theme.accent, root.readingFill)
+    readonly property color accent: Theme.readableInk(root.accentColor, root.readingFill)
 
     SystemClock {
         id: clock
@@ -26,6 +27,17 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.min(root.height, 104 * FontConfig.scale)
         height: width
+
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            visible: Theme.materialActive || Theme.glassEnabled
+            color: Theme.materialActive
+                ? Theme.glassTint(root.accent, 0.10)
+                : Theme.glassTint(root.ink, 0.055)
+            border.width: 1
+            border.color: Theme.glassTint(root.ink, 0.14)
+        }
 
         Repeater {
             model: 12
@@ -121,7 +133,7 @@ Item {
         }
         Text {
             text: String(clock.date.getDate())
-            color: root.ink
+            color: Theme.materialActive ? root.accent : root.ink
             font.family: FontConfig.family
             font.pixelSize: Math.round(38 * FontConfig.scale)
             font.weight: Font.DemiBold

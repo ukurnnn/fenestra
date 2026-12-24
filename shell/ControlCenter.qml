@@ -10,6 +10,7 @@ import Quickshell.Services.Mpris
 import "player-selection.js" as PlayerSelection
 import "AudioGraph.js" as AudioGraph
 import "controlcenter"
+import "controlcenter/SettingsSearch.js" as SettingsSearch
 
 PanelWindow {
     id: root
@@ -164,11 +165,11 @@ PanelWindow {
         { page: "general", label: I18n.t("Язык интерфейса", "Interface language"), kw: "language язык русский английский english ru en" },
         { page: "bluetooth", label: "Bluetooth", kw: "bt блютуз блютус устройства сопряжение pair devices" },
         { page: "network", label: "Wi-Fi", kw: "вайфай беспроводная сеть wifi вкл выкл радио" },
-        { page: "network", label: I18n.t("Wi-Fi сети", "Wi-Fi networks"), kw: "список доступные подключиться точка доступа" },
-        { page: "network", label: I18n.t("Пароль Wi-Fi", "Wi-Fi password"), kw: "ввод пароля подключение сеть" },
+        { page: "network", label: I18n.t("Wi-Fi сети", "Wi-Fi networks"), kw: "wifi networks wi-fi сети список доступные подключиться точка доступа" },
+        { page: "network", label: I18n.t("Пароль Wi-Fi", "Wi-Fi password"), kw: "wifi wi-fi password пароль ввод пароля подключение сеть" },
         { page: "network", label: I18n.t("Скрытая сеть", "Hidden network"), kw: "hidden ssid подключиться" },
         { page: "network", label: I18n.t("Забыть сеть", "Forget network"), kw: "удалить подключение" },
-        { page: "network", label: I18n.t("Сохранённые сети", "Saved networks"), kw: "профили известные подключения" },
+        { page: "network", label: I18n.t("Сохранённые сети", "Saved networks"), kw: "saved networks сохраненные сети профили известные подключения" },
         { page: "audio", label: I18n.t("Громкость", "Volume"), kw: "звук volume громче тише громкость" },
         { page: "audio", label: I18n.t("Микрофон", "Microphone"), kw: "mic mute заглушить источник" },
         { page: "audio", label: I18n.t("Вывод звука", "Audio output"), kw: "устройства вывода колонки наушники sink" },
@@ -223,25 +224,13 @@ PanelWindow {
         { page: "general", label: I18n.t("Устройство", "Device"), kw: "железо cpu ram gpu информация" },
         { page: "general", label: I18n.t("Раскладка клавиатуры", "Keyboard layout"), kw: "keyboard layout язык en ru" }
     ]
-    readonly property var searchResults: {
-        var q = root.searchQuery.toLowerCase().trim()
-        if (q === "") return []
-        var out = []
-        var idx = root.searchIndex
-        for (let i = 0; i < idx.length; i++) {
-            let it = idx[i]
-            if (it.label.toLowerCase().indexOf(q) !== -1
-                    || it.kw.toLowerCase().indexOf(q) !== -1)
-                out.push(it)
-        }
-        return out
-    }
+    readonly property var searchResults: SettingsSearch.rank(root.searchQuery, root.searchIndex)
     onSearchQueryChanged: root.searchCursor = 0
     onSearchResultsChanged: root.searchCursor = Math.max(0, Math.min(searchCursor, searchResults.length - 1))
     function labelForPage(id) {
-        var entry = pages[pageIndex(id)]
-        var group = entry.parentId ? pages[pageIndex(entry.parentId)] : entry
-        return group.section ? group.section + "  ›  " + entry.label : entry.label
+        const entry = pages[pageIndex(id)]
+        const group = entry.parentId ? pages[pageIndex(entry.parentId)] : entry
+        return group.section ? group.section + " › " + entry.label : entry.label
     }
     function gotoSearchResult(id) {
         selectPage(id)
@@ -470,7 +459,7 @@ PanelWindow {
     readonly property var sectionTabs: sectionEntry.section
         ? pages.filter(p => p.id === sectionId || p.parentId === sectionId) : []
 
-    readonly property int menuHeight: Math.max(38, Math.round(30 * FontConfig.scale))
+    readonly property int menuHeight: Math.max(38, Math.round(34 * FontConfig.scale))
     property var expanded: ({})
     readonly property var menuRows: {
         const rows = []
@@ -1750,6 +1739,20 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
         Behavior on scale { enabled: Theme.motionEnabled && root.visible; SpringAnimation { spring: Theme.materialMotion ? 5 : 4; damping: Theme.materialMotion ? 0.46 : 0.35; epsilon: 0.0005 } }
 
+        // BackgroundEffect on Quickshell 0.3 exposes a requested region, not
+        // whether its compositor actually supports blur. Keep the known
+        // Niri-glass refraction path unchanged; give other glass reading
+        // surfaces a local rounded tint so unblurred windows cannot compete
+        // with settings text. This does not cover the reflective outer rim.
+        Rectangle {
+            id: settingsReadingScrim
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: Math.max(0, panel.radius - 1)
+            visible: Theme.glassEnabled && !root.useGlassLayer
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.82)
+        }
+
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         MouseArea {
@@ -1788,7 +1791,7 @@ PanelWindow {
             spacing: 12
             Rectangle {
                 id: sidebarRect
-                Layout.preferredWidth: Math.round(190 + 96 * Math.max(0, FontConfig.scale - 1))
+                Layout.preferredWidth: Math.min(Math.round(196 + 132 * Math.max(0, FontConfig.scale - 1)), Math.round(panel.width * 0.34))
                 Layout.fillHeight: true
                 radius: 14
                 color: root.useGlassLayer ? root.groupFill : Theme.glassCard
@@ -1825,32 +1828,37 @@ PanelWindow {
                     Rectangle {
                         id: searchBox
                         width: parent.width
-                        height: 34
+                        height: Math.max(34, Math.round(31 * FontConfig.scale))
                         radius: 10
                         color: searchInput.activeFocus ? Theme.chipFillHover : Theme.chipFill
                         border.color: searchInput.activeFocus ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.chipFillHover)
                         border.width: searchInput.activeFocus ? 2 : 1
+                        readonly property color ink: Theme.glassEnabled ? root.labelInk
+                            : Theme.readableInk(root.labelInk, color)
+                        readonly property color hintInk: Theme.glassEnabled ? root.detailInk
+                            : Theme.readableInk(root.detailInk, color)
                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
 
-                        Row {
+                        RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 9
                             anchors.rightMargin: 6
                             spacing: 6
 
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
+                                Layout.alignment: Qt.AlignVCenter
                                 text: "󰍉"
-                                color: searchInput.activeFocus ? Theme.accent : root.detailInk
+                                color: searchInput.activeFocus && !Theme.glassEnabled ? Theme.readableInk(Theme.accent, searchBox.color) : searchBox.hintInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((13) * FontConfig.scale)
                             }
 
                             TextInput {
                                 id: searchInput
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 46
-                                color: root.labelInk
+                                Layout.alignment: Qt.AlignVCenter
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                color: searchBox.ink
                                 selectionColor: Theme.accent
                                 selectedTextColor: Theme.accentInk
                                 font.family: FontConfig.family
@@ -1886,17 +1894,20 @@ PanelWindow {
                                     elide: Text.ElideRight
                                     visible: searchInput.text === ""
                                     text: I18n.t("Поиск настроек", "Search settings")
-                                    color: root.detailInk
+                                    color: searchBox.hintInk
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)
                                 }
                             }
 
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
+                                Layout.alignment: Qt.AlignVCenter
                                 visible: searchInput.text !== ""
                                 text: "󰅖"
-                                color: clearSearchArea.containsMouse ? Theme.red : root.detailInk
+                                Accessible.role: Accessible.Button
+                                Accessible.name: I18n.t("Очистить поиск", "Clear search")
+                                Accessible.onPressAction: { searchInput.text = ""; root.searchQuery = "" }
+                                color: clearSearchArea.containsMouse && !Theme.glassEnabled ? Theme.readableInk(Theme.red, searchBox.color) : searchBox.hintInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((12) * FontConfig.scale)
                                 MouseArea {
@@ -1924,6 +1935,18 @@ PanelWindow {
                         // (переключение страниц с клавиатуры).
                         property string revealingGroup: ""
                         property bool revealActivePending: false
+                        Connections {
+                            target: FontConfig
+                            function onScaleChanged() {
+                                if (root.searchQuery !== "") {
+                                    Qt.callLater(navFlick.ensureSearchVisible)
+                                } else {
+                                    navFlick.revealActivePending = true
+                                    revealTimeout.restart()
+                                    Qt.callLater(navFlick.ensureActiveVisible)
+                                }
+                            }
+                        }
                         Timer {
                             id: revealTimeout
                             interval: 250
@@ -2101,6 +2124,8 @@ PanelWindow {
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(12 * FontConfig.scale)
                                                 font.bold: menuRow.active
+                                                wrapMode: Text.Wrap
+                                                maximumLineCount: 2
                                                 elide: Text.ElideRight
                                             }
                                             Text {
@@ -2131,22 +2156,19 @@ PanelWindow {
                             spacing: 6
                             visible: root.searchQuery !== ""
 
-                            Rectangle {
+                            Text {
                                 width: parent.width
-                                height: 30
-                                radius: 8
-                                color: "transparent"
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 6
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.searchResults.length === 0
-                                        ? I18n.t("Ничего не найдено", "No results")
-                                        : (I18n.t("Найдено: ", "Results: ") + root.searchResults.length)
-                                    color: root.detailInk
-                                    font.family: FontConfig.family
-                                    font.pixelSize: Math.round((10) * FontConfig.scale)
-                                }
+                                leftPadding: 6
+                                rightPadding: 4
+                                topPadding: 8
+                                bottomPadding: 4
+                                wrapMode: Text.Wrap
+                                text: root.searchResults.length === 0
+                                    ? I18n.t("Ничего не найдено. Попробуйте другое слово.", "No results. Try another word.")
+                                    : (I18n.t("Найдено: ", "Results: ") + root.searchResults.length)
+                                color: root.detailInk
+                                font.family: FontConfig.family
+                                font.pixelSize: Math.round(10 * FontConfig.scale)
                             }
 
                             Repeater {
@@ -2193,14 +2215,29 @@ PanelWindow {
                         width: parent.width
                         spacing: 8
 
-                        Text {
+                        Column {
                             Layout.fillWidth: true
-                            text: root.currentEntry.label
-                            elide: Text.ElideRight
-                            color: root.labelInk
-                            font.family: FontConfig.family
-                            font.pixelSize: Math.round((17) * FontConfig.scale)
-                            font.bold: true
+                            Layout.minimumWidth: 0
+                            spacing: 1
+                            Text {
+                                width: parent.width
+                                visible: !!root.sectionEntry.section
+                                text: root.sectionEntry.section || ""
+                                color: root.detailInk
+                                font.family: FontConfig.family
+                                font.pixelSize: Math.round(10 * FontConfig.scale)
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                width: parent.width
+                                text: root.currentEntry.label
+                                Accessible.name: root.labelForPage(root.currentPage)
+                                elide: Text.ElideRight
+                                color: root.labelInk
+                                font.family: FontConfig.family
+                                font.pixelSize: Math.round(17 * FontConfig.scale)
+                                font.bold: true
+                            }
                         }
 
                         CCSectionTabs {
@@ -2212,7 +2249,13 @@ PanelWindow {
                         }
 
                         Rectangle {
-                            implicitWidth: 28; implicitHeight: 28; radius: 8
+                            implicitWidth: Math.max(28, Math.round(24 * FontConfig.scale))
+                            implicitHeight: implicitWidth
+                            radius: 8
+                            Accessible.role: Accessible.Button
+                            Accessible.name: I18n.t("Закрыть настройки", "Close settings")
+                            id: closeButton
+                            Accessible.onPressAction: root.visible = false
                             color: closeArea.containsMouse
                                 ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red)
                                 : Theme.chipFill
@@ -2222,7 +2265,8 @@ PanelWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
-                                color: closeArea.containsMouse ? Theme.accentInk : root.detailInk
+                                color: Theme.glassEnabled ? (closeArea.containsMouse ? Theme.accentInk : root.detailInk)
+                                    : Theme.readableInk(closeArea.containsMouse ? Theme.accentInk : root.detailInk, closeButton.color)
                                 font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                             MouseArea {
                                 id: closeArea
@@ -2242,17 +2286,18 @@ PanelWindow {
                             id: quickGrid
                             anchors.top: parent.top
                             width: parent.width
-                            minTileWidth: 96
-                            tileHeight: Math.max(56, Math.ceil(46 * FontConfig.scale))
-                            spacing: 12
-                            maxColumns: 6
+                            minTileWidth: 64
+                            tileHeight: Math.max(34, Math.ceil(27 * FontConfig.scale))
+                            spacing: 6
+                            maxColumns: 5
                             model: ["wifi", "bt", "dnd", "mic", "profile"]
-                            tileDelegate: CCTile {
+                            tileDelegate: CCQuickToggle {
                                 required property string modelData
                                 Layout.preferredWidth: quickGrid.tileWidth
                                 Layout.preferredHeight: quickGrid.tileHeight
-                                width: quickGrid.tileWidth
-                                height: quickGrid.tileHeight
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.fillHeight: true
                                 icon: {
                                     if (modelData === "wifi") return root.netWifiEnabled ? "󰖩" : "󰖪"
                                     if (modelData === "bt") return BluetoothService.powered ? "󰂯" : "󰂲"
@@ -2265,9 +2310,21 @@ PanelWindow {
                                     if (modelData === "bt") return "BT"
                                     if (modelData === "dnd") return "DND"
                                     if (modelData === "mic") return I18n.t("Мик", "Mic")
-                                    if (!PowerProfileService.available) return I18n.t("Питание", "Power")
-                                    return PowerProfileService.current === "performance" ? I18n.t("Произв.", "Perf.") : (PowerProfileService.current === "power-saver" ? I18n.t("Эконом.", "Saver") : I18n.t("Баланс", "Balanced"))
+                                    if (!PowerProfileService.available) return I18n.t("Пит.", "Pwr")
+                                    return PowerProfileService.current === "performance" ? I18n.t("Произв.", "Perf.") : (PowerProfileService.current === "power-saver" ? I18n.t("Эконом.", "Saver") : I18n.t("Бал.", "Bal."))
                                 }
+                                fullLabel: {
+                                    if (modelData === "wifi") return "Wi-Fi"
+                                    if (modelData === "bt") return "Bluetooth"
+                                    if (modelData === "dnd") return I18n.t("Не беспокоить", "Do not disturb")
+                                    if (modelData === "mic") return I18n.t("Микрофон", "Microphone")
+                                    return I18n.t("Профиль питания", "Power profile") + ": " + (!PowerProfileService.available
+                                        ? I18n.t("Недоступен", "Unavailable")
+                                        : PowerProfileService.current === "performance" ? I18n.t("Производительность", "Performance")
+                                        : PowerProfileService.current === "power-saver" ? I18n.t("Экономия", "Power saver")
+                                        : I18n.t("Сбалансированный", "Balanced"))
+                                }
+                                checkable: modelData !== "profile"
                                 enabled: modelData !== "mic" || !!root.sourceAudio
                                 opacity: enabled ? 1 : Theme.disabledOpacity
                                 active: {

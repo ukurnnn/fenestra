@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import ".."
+import "." as Parts
 import "WidgetGeometry.js" as Geometry
 
 PanelWindow {
@@ -153,19 +154,14 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    Parts.WidgetPlate {
         id: surface
         width: root.surfaceWidth
         height: root.surfaceHeight
         x: root.resolveX()
         y: root.resolveY()
-        radius: (Theme.materialActive ? 22 : Theme.glassEnabled ? 20 : 12) * root.effectiveScale
-        color: !root.showGlass ? "transparent" : Theme.glassEnabled
-            ? Theme.glassTint(Theme.bg, 0.78 + 0.12 * Theme.glassDensity)
-            : Theme.materialActive ? Theme.solidSurface : Theme.bg
-        border.width: WidgetConfig.editMode ? 2 : !root.showGlass || Theme.materialActive ? 0 : 1
-        border.color: WidgetConfig.editMode ? Theme.accent : Theme.glassEnabled
-            ? Theme.glassTint(Theme.fg, 0.16) : Theme.surface1
+        furnished: root.showGlass
+        uiScale: root.effectiveScale
 
         component MetricCell: Loader {
             id: cell
@@ -176,11 +172,12 @@ PanelWindow {
             readonly property string name: memory ? root.ramName : root.cpuName
             readonly property string description: memory ? root.ramDetail : root.cpuDetail
             readonly property real reading: memory ? root.ramReading : root.cpuReading
-            readonly property color ink: memory ? Theme.accent2 : Theme.accent
+            readonly property color ink: surface.readableAccent(memory ? Theme.accent2 : Theme.accent)
             Component {
                 id: dial
                 MetricRingWidget {
                     label: cell.name; detail: cell.description; value: cell.reading; accent: cell.ink
+                    readingFill: surface.inkReference
                     animationsEnabled: WidgetConfig.statsEnabled
                 }
             }
@@ -188,6 +185,7 @@ PanelWindow {
                 id: graph
                 MetricGraphWidget {
                     label: cell.name; detail: cell.description; value: cell.reading; accent: cell.ink
+                    readingFill: surface.inkReference
                     history: cell.memory ? SystemStats.ramHistory : root.cpuTrace
                 }
             }
@@ -208,7 +206,7 @@ PanelWindow {
                 y: root.column ? Math.floor(root.gridHeight / 2) + root.pad : root.pad + 3
                 width: root.column ? root.cardWidth : 1
                 height: root.column ? 1 : root.cardHeight - 6
-                color: Theme.glassTint(Theme.fg, 0.14)
+                color: Theme.glassTint(Theme.readableInk(Theme.fg, surface.inkReference), 0.14)
             }
         }
         Loader {

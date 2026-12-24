@@ -57,7 +57,7 @@ Item {
                         if (root.sourceAudio.muted) return "󰍭 " + Math.round(root.sourceAudio.volume * 100) + "%"
                         return "󰍬 " + Math.round(root.sourceAudio.volume * 100) + "%"
                     }
-                    color: (micArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.yellow : (root.sourceAudio && root.sourceAudio.muted ? Theme.red : Theme.fg)
+                    color: (micArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.barStatusInk(Theme.yellow) : (root.sourceAudio && root.sourceAudio.muted ? Theme.barStatusInk(Theme.red) : Theme.fg)
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((15) * FontConfig.scale)
                     Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -117,7 +117,7 @@ Item {
                     if (root.sinkAudio.volume < 0.7) return "󰖀 " + Math.round(root.sinkAudio.volume * 100) + "%"
                     return "󰕾 " + Math.round(root.sinkAudio.volume * 100) + "%"
                 }
-                color: (volArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.yellow : Theme.fg
+                color: (volArea.containsMouse || (root.popup && root.popup.visible)) ? Theme.barStatusInk(Theme.yellow) : Theme.fg
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((15) * FontConfig.scale)
                 Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
