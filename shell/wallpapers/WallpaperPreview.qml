@@ -16,7 +16,15 @@ Item {
     signal favoriteRequested(string path)
 
     readonly property real uiScale: FontConfig.scale
-    readonly property int pad: Math.round(12 * uiScale)
+    readonly property bool compactHeight: height < Math.round(500 * uiScale)
+    readonly property int pad: Math.round((compactHeight ? 8 : 12) * uiScale)
+    // Keep every palette swatch and the primary action in view on a short
+    // inspector. Optional explanatory lines yield first, then the image.
+    readonly property real chromeHeight: previewHeading.height + nameHeading.height
+        + paletteHeading.height + swatchPanel.height
+        + (filenameCaption.visible ? filenameCaption.height : 0)
+        + (endCaption.visible ? endCaption.height : 0)
+        + body.spacing * (4 + Number(filenameCaption.visible) + Number(endCaption.visible))
     readonly property bool hasWallpaper: !!wallpaper && !!wallpaper.path
     readonly property bool current: hasWallpaper && wallpaper.current === true
     readonly property bool favorite: hasWallpaper && wallpaper.favorite === true
@@ -68,9 +76,10 @@ Item {
         Column {
             id: body
             width: scroll.width
-            spacing: Math.round(10 * root.uiScale)
+            spacing: Math.round((root.compactHeight ? 6 : 10) * root.uiScale)
 
             RowLayout {
+                id: previewHeading
                 width: parent.width
                 spacing: 6
                 Heading {
@@ -105,7 +114,11 @@ Item {
             Rectangle {
                 id: mount
                 width: parent.width
-                height: Math.max(Math.round(128 * root.uiScale), Math.min(Math.round(260 * root.uiScale), Math.round(width * 9 / 16))) + 10
+                readonly property real idealHeight: Math.max(Math.round(128 * root.uiScale),
+                    Math.min(Math.round(260 * root.uiScale), Math.round(width * 9 / 16))) + 10
+                height: root.compactHeight
+                    ? Math.max(Math.round(75 * root.uiScale), Math.min(idealHeight, scroll.height - root.chromeHeight))
+                    : idealHeight
                 radius: Math.min(Theme.tileRadius, 13)
                 color: Theme.bg
                 border.width: 1
@@ -125,7 +138,7 @@ Item {
                     // with a real, valid palette for the selected image.
                     Loader {
                         anchors.fill: parent
-                        active: root.validPalette && photo.ready && viewport.width >= 160
+                        active: root.validPalette && photo.ready && viewport.width >= 160 && viewport.height >= 100
                         sourceComponent: WallpaperPreviewDesktop { palette: root.palette }
                         opacity: active ? 1 : 0
                         Behavior on opacity { enabled: Theme.motionEnabled; NumberAnimation { duration: Theme.motionEnter } }
@@ -162,16 +175,19 @@ Item {
             }
 
             Heading {
+                id: nameHeading
                 width: parent.width
                 font.pixelSize: Math.round(15 * root.uiScale)
                 text: root.hasWallpaper ? String(root.wallpaper.name || root.wallpaper.path.split("/").pop()) : I18n.t("Обои не выбраны", "No wallpaper selected")
             }
             Caption {
+                id: filenameCaption
                 width: parent.width
                 text: root.hasWallpaper ? (root.wallpaper.path.split("/").pop() || "") : I18n.t("Демонстрация не меняет рабочий стол", "Preview does not change your desktop")
-                visible: !root.hasWallpaper || text !== root.wallpaper.name
+                visible: !root.compactHeight && (!root.hasWallpaper || text !== root.wallpaper.name)
             }
             RowLayout {
+                id: paletteHeading
                 width: parent.width
                 Heading {
                     Layout.fillWidth: true
@@ -185,9 +201,9 @@ Item {
             Rectangle {
                 id: swatchPanel
                 width: parent.width
-                readonly property int columns: width >= Math.round(350 * root.uiScale) ? 5
+                readonly property int columns: width >= Math.round((root.compactHeight ? 210 : 350) * root.uiScale) ? 5
                     : width >= Math.round(150 * root.uiScale) ? 3 : 2
-                readonly property int swatchHeight: Math.round(47 * root.uiScale)
+                readonly property int swatchHeight: Math.round((root.compactHeight ? 40 : 47) * root.uiScale)
                 height: root.validPalette ? 10 + Math.ceil(5 / columns) * swatchHeight
                     + (Math.ceil(5 / columns) - 1) * 3 : Math.round(52 * root.uiScale)
                 radius: Math.min(Theme.tileRadius, 10)
@@ -202,11 +218,11 @@ Item {
                     visible: root.validPalette
                     Repeater {
                         model: root.validPalette ? [
-                            { value: root.palette.bg, title: I18n.t("Фон", "Background") },
-                            { value: root.palette.surface, title: I18n.t("Слой", "Surface") },
-                            { value: root.palette.fg, title: I18n.t("Текст", "Text") },
-                            { value: root.palette.accent, title: I18n.t("Акцент", "Accent") },
-                            { value: root.palette.accent2, title: I18n.t("Доп.", "Secondary") }
+                            { value: root.palette.bg, title: I18n.t("Фон", "Background"), short: I18n.t("Фон", "Bg") },
+                            { value: root.palette.surface, title: I18n.t("Слой", "Surface"), short: I18n.t("Слой", "Layer") },
+                            { value: root.palette.fg, title: I18n.t("Текст", "Text"), short: I18n.t("Текст", "Text") },
+                            { value: root.palette.accent, title: I18n.t("Акцент", "Accent"), short: I18n.t("Акц.", "Accent") },
+                            { value: root.palette.accent2, title: I18n.t("Доп.", "Secondary"), short: I18n.t("Доп.", "Alt") }
                         ] : []
                         delegate: Rectangle {
                             id: swatch
@@ -225,7 +241,7 @@ Item {
                                 spacing: 2
                                 Text {
                                     width: parent.width
-                                    text: swatch.modelData.title
+                                    text: root.compactHeight ? swatch.modelData.short : swatch.modelData.title
                                     color: Theme.readableInk(Theme.fg, swatch.color)
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round(9 * root.uiScale)
@@ -263,18 +279,33 @@ Item {
                 }
             }
             Caption {
+                id: endCaption
                 width: parent.width
+                visible: !root.compactHeight
                 text: root.validPalette ? I18n.t("Образец · цвета ещё не сохранены", "Specimen · colors not saved yet")
                     : I18n.t("Обои меняются только по кнопке ниже", "Wallpaper changes only with the button below")
             }
         }
     }
 
+    // Very small windows may still need scrolling. Show a subtle passive
+    // thumb rather than leaving the overflow undiscoverable.
+    Rectangle {
+        anchors.right: parent.right
+        anchors.rightMargin: 2
+        y: scroll.y + (scroll.contentHeight > 0 ? scroll.contentY / scroll.contentHeight * scroll.height : 0)
+        height: scroll.contentHeight > 0 ? Math.max(12, scroll.height * scroll.height / scroll.contentHeight) : 0
+        width: 3
+        radius: 2
+        color: Theme.overlay
+        visible: scroll.contentHeight > scroll.height + 1
+    }
+
     RowLayout {
         id: footer
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.margins: root.pad
-        height: Math.round(43 * root.uiScale)
+        height: Math.round((root.compactHeight ? 38 : 43) * root.uiScale)
         spacing: 7
 
         Rectangle {
