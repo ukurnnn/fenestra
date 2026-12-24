@@ -33,11 +33,17 @@ HOOK = """
         function press(which: string, value: string): bool {
             const page = controlCenter.activePage, chooser = rootShell.qaChooser(page)
             if (!chooser) return false
+            // Settings pages can insert/reorder controls independently of
+            // this fixture. Identify the edge grid by its stable model ids,
+            // not by its ordinal in the keyboard-navigation groups.
+            const edges = ["top", "bottom", "left", "right"]
             const grid = which === "target" ? chooser.targets : which === "option" ? chooser.options
-                : page.gridNavigation.groups[controlCenter.currentPage === "bar" ? 1 : 2]
+                : page.gridNavigation.groups.find(group => group?.model?.length === edges.length
+                    && edges.every(edge => group.model.some(row => row?.id === edge)))
+            if (!grid) return false
             for (let i=0; i<grid.count; ++i) {
                 const t = grid.itemAt(i)
-                if ((which === "edge" ? t.modelData.id : t.modelData) === value) {
+                if (t && (which === "edge" ? t.modelData?.id : t.modelData) === value) {
                     t.clicked()
                     return true
                 }
