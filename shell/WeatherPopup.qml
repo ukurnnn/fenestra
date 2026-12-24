@@ -7,6 +7,8 @@ import Quickshell.Io
 
 BarPopupWindow {
     id: root
+    interactionItem: popupBox
+    interactionRadius: popupBox.effectiveRadius
     WlrLayershell.namespace: "quickshell-weather"
 
     BackgroundEffect.blurRegion: Region {

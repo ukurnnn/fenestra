@@ -49,7 +49,7 @@ HOOK = """
         function calendar(): void { calendarPopup.toggleFromBar() }
         function calendarState(): string {
             return JSON.stringify([calendarPopup.visible, calendarPopup.screen?.name ?? "", calendarPopup.invokedOutput,
-                calendarPopup.WlrLayershell.keyboardFocus === WlrKeyboardFocus.Exclusive])
+                calendarPopup.WlrLayershell.keyboardFocus === WlrKeyboardFocus.OnDemand])
         }
         function overlayScreens(): string {
             return JSON.stringify([appLauncher.visible, appLauncher.screen?.name,
@@ -285,8 +285,8 @@ class MonitorPlacementTest(unittest.TestCase):
             self.call("focusOn", A)
             self.call("calendar")
             opened = [True, B, B, True]
-            wait(calendar, lambda s: s == opened, "calendar grabbed the keyboard on its invoking monitor")
-            # Losing or restoring the *other* monitor must not transfer/release this grab.
+            wait(calendar, lambda s: s == opened, "calendar interactive without a grab on its invoking monitor")
+            # Losing or restoring the *other* monitor must not transfer/release this interactive popup.
             self.assertTrue(self.run_sway("output", A, "disable")[0]["success"])
             wait(self.state, lambda s: [v[0] for v in s.get("screens", [])] == [B], "unrelated monitor gone")
             self.assertEqual(calendar(), opened)
@@ -296,7 +296,7 @@ class MonitorPlacementTest(unittest.TestCase):
             self.assertTrue(self.run_sway("output", B, "disable")[0]["success"])
             wait(self.state, lambda s: len(s.get("screens", [])) == 1 and s["bar"][:2] == [A, "top"], "fallback monitor")
             wait(calendar, lambda s: s and not s[0] and s[2:] == ["", False],
-                 "unplug releases overlay and keyboard grab, rather than migrating them")
+                 "unplug releases overlay and keyboard focus, rather than migrating them")
             self.call("toggle", target="calendar")
             wait(calendar, lambda s: s == [True, A, A, True], "new keyboard invocation uses the remaining output")
             self.call("toggle", target="calendar")

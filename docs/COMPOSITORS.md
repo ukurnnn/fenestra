@@ -32,3 +32,13 @@ Run `python3 -B shell/tools/maintenance.py compositor` from the checkout to prin
 User configuration stays under `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`. No source path, keybinding or settings file needs your Linux login spelled out. Use `$HOME` or an XDG variable for personal paths and quote paths in shell commands.
 
 See the [real-compositor checks and Hyprland screenshots](COMPOSITOR-VALIDATION.md) for the tested versions and coverage.
+
+## Popup focus
+
+Small bar popups receive pointer input only inside their visible card. Click another
+bar button or an application directly; there is no fullscreen dismissal shield.
+Opening a popup briefly requests keyboard focus and then returns to the
+compositor's on-demand focus policy. Some compositors, including Niri, may restore
+the previous application's keyboard focus during this handoff. If the clipboard
+search shows “Click to search…”, click the field once before typing. Escape closes
+a popup after it has keyboard focus.

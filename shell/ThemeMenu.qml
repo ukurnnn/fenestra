@@ -9,6 +9,8 @@ import "menuparts" as MenuParts
 
 PopupPanel {
     id: root
+    interactionItem: menuBox
+    interactionRadius: menuBox.effectiveRadius
     WlrLayershell.namespace: "quickshell-thememenu"
     property string paletteName: ""
 
