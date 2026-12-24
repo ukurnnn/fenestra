@@ -9,6 +9,7 @@ CCOutputChooser 1.0 CCOutputChooser.qml
 CCDockPage 1.0 CCDockPage.qml
 DockAppPicker 1.0 DockAppPicker.qml
 CCColorsPage 1.0 CCColorsPage.qml
+CCAppThemesPage 1.0 CCAppThemesPage.qml
 CCFontsPage 1.0 CCFontsPage.qml
 CCUpdatesPage 1.0 CCUpdatesPage.qml
 CCShellUpdatesPage 1.0 CCShellUpdatesPage.qml
