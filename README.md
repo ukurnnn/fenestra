@@ -28,11 +28,11 @@
 
 ---
 
-## Fenestra 0.3.0
+## Fenestra 0.4.0
 
 [Latest release](https://github.com/ukurnnn/fenestra/releases/latest) · [Changelog](CHANGELOG.md) · [Update and rollback, keyboard commands, audit and roadmap](docs/FENESTRA-2.md)
 
-Arrange the desktop clock and resource widget on an optional snap grid, even along the bar and dock edges. Layout Studio now shows placement on the selected monitor. Capture Hub keeps the last successful result when you cancel a selection.
+Explore [Wallpaper Studio](docs/WALLPAPERS.md): a native animated gallery, search, favorites, transitions and a Matugen desktop preview. Opt in to [application themes](docs/APP-THEMES.md) for Kitty, GTK 3/4, Neovim and supported browsers. Settings navigation, dock ordering, widget placement, audio, popups and the optional greetd screen have been refined; bar popups no longer block clicks on unrelated windows. All three interface styles are preserved.
 
 ## 📸 Gallery
 
