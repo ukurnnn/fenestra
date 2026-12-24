@@ -20,6 +20,23 @@ from qml_fixture import niri_fixture
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 A, B = "HEADLESS-1", "HEADLESS-2"
 BAR_MARK, DOCK_MARK = bytes.fromhex("b00b7f"), bytes.fromhex("19ed53")
+POPUP_MARK = bytes.fromhex("b118b6")
+# Software compositing can quantize opaque card pixels by a single channel
+# codepoint, even before grim rescales fractional outputs (e.g. #b018b5).
+# Match only aligned RGB pixels within exactly ±1 of the test marker.
+POPUP_MARK_PATTERN = re.compile(rb"[\xb0-\xb2][\x17-\x19][\xb5-\xb7]")
+
+
+def popup_marker_count(raw):
+    match = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\n", raw)
+    if not match:
+        raise AssertionError(f"Invalid popup PPM header: {raw[:32]!r}")
+    w, h = map(int, match.groups())
+    pixels = raw[match.end():]
+    if len(pixels) != w*h*3:
+        raise AssertionError(f"Invalid popup PPM pixel count: {len(pixels)} != {w*h*3}")
+    return sum(hit.start() % 3 == 0 for hit in POPUP_MARK_PATTERN.finditer(pixels))
+
 HOOK = """
     function qaChooser(item) {
         if (!item) return null
@@ -420,14 +437,14 @@ class MonitorPlacementTest(unittest.TestCase):
         """)
         def state():
             return json.loads(self.call("state", target="popupdisplayqa"))
-        marker = bytes.fromhex("b118b6")
+        marker = POPUP_MARK
 
         def capture(output, scale="1"):
             return subprocess.run(["grim", "-s", scale, "-t", "ppm", "-o", output, "-"], env=self.env,
                                   check=True, capture_output=True, timeout=5).stdout
 
         def painted(output):
-            return capture(output).count(marker) > 16
+            return popup_marker_count(capture(output)) > 16
 
         def pixel_diagnostics():
             current = state()
@@ -445,6 +462,7 @@ class MonitorPlacementTest(unittest.TestCase):
                                  for c in range(max(0,x-24), min(w,x+25)))
                 nearest = sorted(sample, key=lambda rgb: sum((a-b)**2 for a,b in zip(rgb, marker)))[:5]
                 print("popup framebuffer", output, scale, (w,h), "exact marker count", raw.count(marker),
+                      "±1 aligned marker count", popup_marker_count(raw),
                       "center", (x,y), "common", [(rgb.hex(), n) for rgb,n in sample.most_common(8)],
                       "nearest", [(rgb.hex(), sample[rgb]) for rgb in nearest])
                 out = os.environ.get("FENESTRA_TEST_DIAGNOSTICS")
