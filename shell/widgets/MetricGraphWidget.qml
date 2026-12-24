@@ -9,6 +9,9 @@ Item {
     property string detail: ""
     property real value: -1
     property color accent: Theme.accent
+    property color readingFill: Theme.bg
+    readonly property color chartInk: Theme.glassEnabled || Theme.materialActive
+        ? Theme.readableInk(accent, readingFill) : accent
     property var history: []
     property int capacity: SystemStats.historyLimit
     implicitWidth: 158 * FontConfig.scale
@@ -21,6 +24,8 @@ Item {
         label: root.label
         detail: root.detail
         value: root.value
+        readingFill: root.readingFill
+        accent: root.accent
     }
 
     Item {
@@ -47,14 +52,14 @@ Item {
         Rectangle {
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
             height: 1
-            color: Theme.glassTint(Theme.fg, 0.14)
+            color: Theme.glassTint(Theme.readableInk(Theme.fg, root.readingFill), 0.14)
         }
         Shape {
             anchors.fill: parent
             visible: plot.points.length > 1
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
-                strokeColor: root.accent
+                strokeColor: root.chartInk
                 strokeWidth: 1.8 * FontConfig.scale
                 fillColor: "transparent"
                 joinStyle: ShapePath.RoundJoin
@@ -67,7 +72,7 @@ Item {
             visible: plot.points.length > 0
             width: 4.5 * FontConfig.scale; height: width; radius: width / 2
             x: last.x - width / 2; y: last.y - height / 2
-            color: root.accent
+            color: root.chartInk
         }
     }
 }

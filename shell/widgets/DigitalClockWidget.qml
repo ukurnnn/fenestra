@@ -9,6 +9,8 @@ Item {
     implicitHeight: 84 * FontConfig.scale
     property bool showSeconds: true
     property color readingFill: Theme.bg
+    property color accentColor: Theme.accent
+    readonly property bool centered: Theme.materialActive || Theme.glassEnabled
 
     SystemClock {
         id: clock
@@ -21,13 +23,14 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         Item {
-            width: stack.width
+            width: timeText.implicitWidth + (root.showSeconds ? secondsText.implicitWidth + 3 * FontConfig.scale : 0)
+            x: root.centered ? (stack.width - width) / 2 : 0
             height: timeText.implicitHeight
 
             Text {
                 id: timeText
                 text: I18n.time(clock.date)
-                color: Theme.readableInk(Theme.fg, root.readingFill)
+                color: Theme.readableInk(Theme.materialActive ? root.accentColor : Theme.fg, root.readingFill)
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(54 * FontConfig.scale)
                 font.weight: Font.DemiBold
@@ -35,12 +38,13 @@ Item {
                 font.features: ({ "tnum": 1 })
             }
             Text {
+                id: secondsText
                 anchors.left: timeText.right
                 anchors.leftMargin: 3 * FontConfig.scale
                 anchors.baseline: timeText.baseline
                 visible: root.showSeconds
                 text: ":" + I18n.pad2(clock.date.getSeconds())
-                color: Theme.readableInk(Theme.accent, root.readingFill)
+                color: Theme.readableInk(root.accentColor, root.readingFill)
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(20 * FontConfig.scale)
                 font.weight: Font.Medium
@@ -49,6 +53,8 @@ Item {
         }
 
         Text {
+            width: stack.width
+            horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
             text: I18n.dateFull(clock.date)
             color: Theme.readableInk(Theme.fgMuted, root.readingFill)
             font.family: FontConfig.family

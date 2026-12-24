@@ -144,9 +144,9 @@ class ClockWidgetTests(unittest.TestCase):
                         self.assertGreaterEqual(min(l["contrast"] for l in state["labels"]), 4.5)
                     else:
                         self.assertLess(state["mask"][2],state["size"][2], "transparent margins must pass clicks")
-                    if out and shutil.which("grim") and (zoom==size==1. or (theme=="glass" and zoom==1.5)):
+                    if out and shutil.which("grim") and size==1.:
                         time.sleep(.10)
-                        subprocess.run(["grim", str(out / f"{mode}-{theme}-{zoom}-{size}.png")],
+                        subprocess.run(["grim", str(out / f"{mode}-{theme}-dark-{zoom}-{size}.png")],
                                        env=fixture.env, timeout=5, check=True)
             # Also exercise a light palette on the exact same dark backdrop.
             # FileView observes the normal Matugen output, not a QA-only ink.
@@ -158,11 +158,18 @@ class ClockWidgetTests(unittest.TestCase):
             fixture.call("open", "widgets", target="controlcenter")
             for mode in ("minimal","analog","digital"):
                 select("widget-clock-styles", mode)
-                call("settings","glass","1","1","ru")
-                state = display.until(read,lambda f:f["light"] and f["style"]==mode and f["scale"]==1.
-                                      and f["labels"], "light palette " + mode)
-                if mode!="minimal":
-                    self.assertGreaterEqual(min(l["contrast"] for l in state["labels"]), 4.5)
+                fixture.call("toggle", target="controlcenter")
+                for theme, zoom in itertools.product(("glass", "material", "classic"), (1., 1.5)):
+                    call("settings",theme,str(zoom),"1","ru")
+                    state = display.until(read,lambda f:f["light"] and f["style"]==mode and f["scale"]==1.
+                                          and f["theme"]==theme and f["font"]==zoom and f["labels"], "light palette " + mode)
+                    if mode!="minimal":
+                        self.assertGreaterEqual(min(l["contrast"] for l in state["labels"]), 4.5)
+                    if out and shutil.which("grim"):
+                        time.sleep(.10)
+                        subprocess.run(["grim", str(out / f"{mode}-{theme}-light-{zoom}-1.0.png")],
+                                       env=fixture.env, timeout=5, check=True)
+                fixture.call("open", "widgets", target="controlcenter")
             select("widget-visibility", "clocks")
             display.until(read,lambda f:not f["precision"], "disabled clock unloads its timer")
             select("widget-visibility", "clocks")

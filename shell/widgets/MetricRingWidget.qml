@@ -9,6 +9,9 @@ Item {
     property string detail: ""
     property real value: -1
     property color accent: Theme.accent
+    property color readingFill: Theme.bg
+    readonly property color chartInk: Theme.glassEnabled || Theme.materialActive
+        ? Theme.readableInk(accent, readingFill) : accent
     property bool animationsEnabled: true
     implicitWidth: 148 * FontConfig.scale
     implicitHeight: readout.implicitHeight
@@ -21,6 +24,8 @@ Item {
         label: root.label
         detail: root.detail
         value: root.value
+        readingFill: root.readingFill
+        accent: root.accent
     }
 
     // An open dial alongside the value, not a frame squeezing the value into
@@ -43,7 +48,7 @@ Item {
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeWidth: dial.stroke
-                strokeColor: Theme.glassTint(Theme.fg, 0.19)
+                strokeColor: Theme.glassTint(Theme.materialActive ? root.chartInk : Theme.readableInk(Theme.fg, root.readingFill), 0.19)
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 PathAngleArc {
@@ -54,7 +59,7 @@ Item {
             }
             ShapePath {
                 strokeWidth: dial.stroke
-                strokeColor: dial.progress > 0 && root.value >= 0 ? root.accent : "transparent"
+                strokeColor: dial.progress > 0 && root.value >= 0 ? root.chartInk : "transparent"
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 PathAngleArc {
