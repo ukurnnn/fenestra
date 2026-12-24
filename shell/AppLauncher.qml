@@ -1211,6 +1211,9 @@ PanelWindow {
             // not after the last painted frame. Never retain clipboard history
             // merely to animate a closing search.
             modelRefresh.stop()
+            catalogDelay.stop()
+            catalogRevision++
+            if (catalogProc.running) catalogProc.running = false
             fileDelay.stop()
             if (fileProc.running) fileProc.running = false
             if (clipListProc.running) clipListProc.running = false
