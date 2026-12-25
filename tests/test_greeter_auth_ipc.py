@@ -32,6 +32,7 @@ class GreeterAuthTests(unittest.TestCase):
             data.mkdir()
             (data / ".last-user").write_text("test-user")
             (data / ".last-session").write_text("hyprland")
+            (data / "matugen-colors.json").write_text('{"accent":"#123456"}')
             entries = root / "data/wayland-sessions"
             entries.mkdir(parents=True)
             (entries / "hyprland.desktop").write_text("[Desktop Entry]\nType=Application\nName=Hyprland\nExec=/usr/bin/true\nDesktopNames=Hyprland\n")
@@ -40,6 +41,16 @@ class GreeterAuthTests(unittest.TestCase):
             entry = shell / "shell.qml"
             # Relocate the production data paths in the fixture, not the auth flow.
             entry.write_text(entry.read_text().replace("/var/lib/greeter", str(data)))
+            # Probe the parsed color in the real UI, not a separate renderer.
+            entry.write_text(entry.read_text().replace(
+                "root.paletteData = parsed", """{
+                    root.paletteData = parsed
+                    if (root.paletteData.accent === "#123456")
+                        console.log("GREETER_PALETTE_LOADED")
+                }"""))
+            palette_reader = shell / "palette.py"
+            palette_reader.write_text(palette_reader.read_text().replace(
+                "/var/lib/fenestra-greeter-palette", str(root / "absent-share")))
             fake_bin = root / "bin"
             fake_bin.mkdir()
             # Defense in depth: never permit a power action during a fixture.
@@ -164,6 +175,7 @@ class GreeterAuthTests(unittest.TestCase):
                     self.assertEqual((data / ".last-user").read_text(), "test-user")
                     self.assertEqual((data / ".last-session").read_text(), "hyprland")
                     output = logpath.read_text()
+                    self.assertIn("GREETER_PALETTE_LOADED", output)
                     self.assertNotRegex(output, r"TypeError|ReferenceError|Binding loop|Cannot assign")
                     for secret in ("wrong-guess", "cancel-guess", "never-send-this", "valid-secret"):
                         self.assertNotIn(secret, output)

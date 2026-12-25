@@ -16,7 +16,7 @@ ShellRoot {
     property var paletteData: ({})
     readonly property var fallback: ({ bg: "#1e1e2e", surface: "#313244", surface1: "#45475a",
         fg: "#cdd6f4", fgMuted: "#a6adc8", accent: "#89b4fa", red: "#f38ba8",
-        materialBorder: "#6c7086" })
+        materialBorder: "#6c7086", materialOnPrimary: "#1e1e2e" })
     function role(name) {
         const value = root.paletteData[name]
         return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : root.fallback[name]
@@ -43,7 +43,7 @@ ShellRoot {
     readonly property color fieldInk: readable(ink, field, 4.5)
     readonly property color fieldMuted: readable(muted, field, 4.5)
     readonly property color accent: role("accent")
-    readonly property color accentInk: readable(canvas, accent, 4.5)
+    readonly property color accentInk: readable(Qt.color(role("materialOnPrimary")), accent, 4.5)
     readonly property color border: role("materialBorder")
     readonly property color danger: readable(Qt.color(role("red")), card, 4.5)
     readonly property color clockInk: readable(Qt.color(role("fg")), canvas, 4.5)
@@ -67,7 +67,9 @@ ShellRoot {
 
     Process {
         running: true
-        command: ["bash", "-c", "cache=\"${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/matugen-colors.json\"; cfg=\"${XDG_CONFIG_HOME:-$HOME/.config}/quickshell\"; for f in /var/lib/greeter/matugen-colors.json \"$cache\" \"$cfg/matugen-colors.json\" \"$cfg/matugen-colors.default.json\"; do if [ -f \"$f\" ]; then cat -- \"$f\"; exit 0; fi; done"]
+        command: ["python3", "-I", "-B", "-S",
+            decodeURIComponent(String(Qt.resolvedUrl("palette.py")).replace(/^file:\/\//, "")),
+            "read", "--legacy-dir", "/var/lib/greeter"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
