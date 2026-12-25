@@ -25,7 +25,7 @@ PanelWindow {
         cornerRadius: pill.radius
     }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged ? pill : null; radius: pill.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged && pill.opacity > 0 ? pill : null; radius: pill.radius }
     }
 
     property bool showing: false

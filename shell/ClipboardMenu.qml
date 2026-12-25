@@ -15,7 +15,7 @@ PopupPanel {
     WlrLayershell.namespace: "quickshell-clipboard"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive ? clipboardBox : null; radius: clipboardBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive && clipboardBox.opacity > 0 ? clipboardBox : null; radius: clipboardBox.radius }
     }
 
     property var items: []

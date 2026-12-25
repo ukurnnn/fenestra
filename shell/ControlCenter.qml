@@ -90,7 +90,7 @@ PanelWindow {
     }
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.useGlassLayer ? panel : null; radius: panel.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.useGlassLayer && panel.opacity > 0 ? panel : null; radius: panel.radius }
     }
 
     property var panelWindow: null

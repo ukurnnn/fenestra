@@ -11,7 +11,7 @@ BarPopupWindow {
     interactionRadius: card.effectiveRadius
     WlrLayershell.namespace: "quickshell-systemmonitorpopup"
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive ? card : null; radius: card.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive && card.opacity > 0 ? card : null; radius: card.radius }
     }
     CloseHandler { target: root }
 

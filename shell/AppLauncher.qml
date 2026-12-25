@@ -39,7 +39,7 @@ PanelWindow {
         cornerRadius: launcherSurface.radius
     }
     BackgroundEffect.blurRegion: Region {
-        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged ? launcherBox : null; radius: Theme.popupRadius }
+        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged && launcherSurface.opacity > 0 ? launcherSurface : null; radius: Theme.popupRadius }
     }
 
     property var allApps: []

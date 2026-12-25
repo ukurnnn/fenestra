@@ -15,7 +15,7 @@ PopupPanel {
     property string paletteName: ""
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive ? menuBox : null; radius: menuBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive && menuBox.opacity > 0 ? menuBox : null; radius: menuBox.radius }
     }
     IpcHandler { target: "thememenu"; function toggle(): void { root.togglePanel() } }
     onVisibleChanged: if (visible && !closing) menuBox.openPicker()
