@@ -26,14 +26,25 @@ ShellRoot {
         id: lockScreenProc
         command: ["qs", "-p", rootShell.lockScreenPath]
         running: false
+        onExited: (code, status) => {
+            // A valid PAM service is only a preflight: the actual lock child
+            // can still fail. A normal successful authentication exits zero.
+            if (code !== 0 || status !== 0) rootShell.lockUnavailable("process")
+        }
     }
 
     function lockUnavailable(state) {
-        const reason = state === "missing" ? I18n.t("Файл PAM quickshell не найден.", "The quickshell PAM service is missing.")
+        const reason = state === "process" ? I18n.t("Процесс экрана блокировки завершился с ошибкой. Проверьте состояние сеанса.",
+                                                    "The lock process exited with an error. Verify the session is locked.")
+            : state === "missing" ? I18n.t("Файл PAM quickshell не найден.", "The quickshell PAM service is missing.")
             : state === "invalid" ? I18n.t("Некорректная конфигурация PAM quickshell.", "The quickshell PAM configuration is malformed.")
             : I18n.t("Не удалось прочитать конфигурацию PAM quickshell.", "Could not read the quickshell PAM configuration.")
         // Unlike a notification, the OSD is visible even in Do Not Disturb.
-        const title = I18n.t("Экран НЕ заблокирован", "Screen is NOT locked")
+        // An errored child is not a secure-state oracle: the compositor may
+        // remain locked after a crash. Never claim that it did or did not lock.
+        const title = state === "process"
+            ? I18n.t("Блокировка экрана не подтверждена", "Screen lock could not be confirmed")
+            : I18n.t("Экран НЕ заблокирован", "Screen is NOT locked")
         osd.showOsd({kind: "lock-error", icon: "!", label: title, muted: true})
         NotificationService.addNotification({appName: "Fenestra", summary: title,
             body: reason + " " + I18n.t("См. Диагностика и docs/CONFIGURATION.md.", "See Diagnostics and docs/CONFIGURATION.md."), urgency: 2})

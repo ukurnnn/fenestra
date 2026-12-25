@@ -13,6 +13,8 @@ import tempfile
 import time
 import unittest
 
+import test_bar_edges_ipc as display
+
 SHELL = Path(__file__).resolve().parents[1] / 'shell'
 
 
@@ -25,6 +27,67 @@ def replace_once(path, original, new):
 
 @unittest.skipUnless(os.getenv('FENESTRA_TEST_IPC') == '1', 'requires isolated Wayland and qs')
 class LockSurfaceIpcTests(unittest.TestCase):
+    def test_failed_lock_child_warns_after_valid_preflight(self):
+        # Exercise the production preflight/Process/OSD flow, not authentication
+        # or a live session. Both the PAM directory and child command are only
+        # replaced in the disposable fixture, and no lock protocol is invoked.
+        fixture = display.BarEdgesTests("runTest")
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture.use_fixture_stream()
+        shell = Path(fixture.shell).parent
+        home = Path(fixture.env["HOME"])
+        services = home / "pam"
+        services.mkdir()
+        (services / "quickshell").write_text("auth required pam_unix.so\n")
+        (shell / "language.json").write_text('{"language":"en"}')
+        replace_once(shell / "tools/lock_pam.py", "DEFAULT_DIR = Path('/etc/pam.d')",
+                     f"DEFAULT_DIR = Path({str(services)!r})")
+        code_file = home / "child-exit-code"
+        events = home / "child-exits"
+        child = shell / "tools/fixture-lock.py"
+        child.write_text("from pathlib import Path\n"
+                         f"code = int(Path({str(code_file)!r}).read_text())\n"
+                         f"with Path({str(events)!r}).open('a') as out: print(code, file=out)\n"
+                         "raise SystemExit(code)\n")
+        replace_once(shell / "shell.qml", '["qs", "-p", rootShell.lockScreenPath]',
+                     '["python3", "-B", rootShell.repoDir + "/tools/fixture-lock.py"]')
+        display.inject(shell / "shell.qml", "    id: rootShell\n", '''
+    IpcHandler {
+        target: "lockchildqa"
+        function quiet(): void { NotificationService.setManualDnd(true) }
+        function state(): string {
+            const alerts = NotificationService.history.filter(n => n.summary === "Screen lock could not be confirmed")
+            return JSON.stringify({busy:lockPreflight.running || lockScreenProc.running,
+                kind:osd.kind, title:osd.title, showing:osd.showing,
+                alerts:alerts.map(n => ({body:n.body, urgency:n.urgency}))})
+        }
+    }
+''')
+        def state():
+            return json.loads(fixture.call("state", target="lockchildqa"))
+        def recorded():
+            return events.read_text().splitlines() if events.exists() else []
+        with fixture.shell_session():
+            fixture.call("quiet", target="lockchildqa")
+            # A successful exit must not produce either a failure or a success
+            # claim about the compositor's lock state.
+            code_file.write_text("0")
+            fixture.call("lock", target="lock")
+            normal = display.until(state, lambda s: recorded() == ["0"] and not s["busy"],
+                                   "normal lock child exited")
+            self.assertNotEqual(normal["kind"], "lock-error", normal)
+            self.assertEqual(normal["alerts"], [])
+            code_file.write_text("7")
+            fixture.call("lock", target="lock")
+            failed = display.until(state, lambda s: recorded() == ["0", "7"] and not s["busy"]
+                                   and s["kind"] == "lock-error" and s["showing"],
+                                   "failed lock child visibly reported even in DND")
+            self.assertEqual(failed["title"], "Screen lock could not be confirmed")
+            self.assertEqual(len(failed["alerts"]), 1)
+            self.assertEqual(failed["alerts"][0]["urgency"], 2)
+            self.assertIn("The lock process exited with an error", failed["alerts"][0]["body"])
+
     def test_preflight_then_real_secure_lock_wrong_and_right(self):
         if os.getuid() == 0 or any(not shutil.which(c) for c in ('sway', 'qs', 'wtype')):
             self.skipTest('requires unprivileged user, headless Sway, Quickshell and wtype')
