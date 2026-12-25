@@ -1,6 +1,43 @@
 --- a/src/layer/mapped.rs
 +++ b/src/layer/mapped.rs
-@@ -236,7 +236,34 @@
+@@ -64,6 +64,36 @@
+     }
+ }
+
++// Only dedicated, input-transparent lens surfaces get the new profile. A
++// namespace carries the exact corner radius of the backing window (logical
++// pixels). Do not use this for a fullscreen layer with a blur-region union:
++// the Wayland region protocol does not convey individual shape identities.
++fn fenestra_lens_radius(namespace: &str) -> Option<f32> {
++    let digits = namespace.strip_prefix("fenestra-liquid-glass-v2-r")?;
++    if digits.is_empty() || digits.len() > 3 || !digits.bytes().all(|b| b.is_ascii_digit())
++        || (digits.len() > 1 && digits.starts_with('0')) {
++        return None;
++    }
++    let radius = digits.parse::<u16>().ok()?;
++    (radius <= 256).then_some(f32::from(radius))
++}
++
++#[cfg(test)]
++#[test]
++fn fenestra_lens_namespaces() {
++    for (name, radius) in [("0", 0.), ("18", 18.), ("256", 256.)] {
++        assert_eq!(fenestra_lens_radius(&format!("fenestra-liquid-glass-v2-r{name}")), Some(radius));
++    }
++    for name in ["quickshell", "quickshell-controlcenter", "fenestra-controlcenter-glass",
++                 "fenestra-liquid-glass-v2-r", "fenestra-liquid-glass-v2-r-2",
++                 "fenestra-liquid-glass-v2-r+2", "fenestra-liquid-glass-v2-r257",
++                 "fenestra-liquid-glass-v2-r0030", "fenestra-liquid-glass-v2-r018",
++                 "fenestra-liquid-glass-v2-r18-tail",
++                 "fenestra-liquid-glass-v2-r 18", "fenestra-liquid-glass-v2-r١٨"] {
++        assert_eq!(fenestra_lens_radius(name), None);
++    }
++}
++
+ impl MappedLayer {
+     pub fn new(
+         surface: LayerSurface,
+@@ -236,7 +266,83 @@
          let geometry = Rectangle::new(location, self.block_out_buffer.size());
          let surface_off = Point::new(0., 0.); // No geometry on layer surfaces.
          let surface_anim_scale = Scale::from(1.);
@@ -32,11 +69,60 @@
 +                fringing: 0.,
 +                ..Default::default()
 +            });
++        } else if let Some(lens_radius) = fenestra_lens_radius(self.surface.namespace()) {
++            // Fail closed on an invalid backing canvas or unavailable clipping
++            // shaders rather than drawing a rectangular full-output effect.
++            if self.surface.layer() != Layer::Top
++                || (geometry.size.w >= self.view_size.w && geometry.size.h >= self.view_size.h)
++                || geometry.size.w <= 0. || geometry.size.h <= 0.
++                || smithay::wayland::compositor::with_states(surface, |states| {
++                    crate::handlers::background_effect::get_cached_blur_region(states).is_some()
++                })
++            {
++                return;
++            }
++            let shaders = crate::render_helpers::shaders::Shaders::get(ctx.renderer);
++            if shaders.postprocess_and_clip.is_none() || shaders.blur.is_none() {
++                return;
++            }
++            // Radius follows the shell-provided painted bounds. A matching
++            // custom KDL rule may tune optical parameters, but never switch
++            // this profile to xray or affect the rest of the output.
++            radius = lens_radius.into();
++            blur.passes = 2;
++            blur.offset = 1.0;
++            blur.noise = 0.;
++            effect.blur = Some(true);
++            effect.xray = Some(false);
++            effect.noise = Some(0.);
++            effect.saturation = Some(1.);
++            let lens = effect.liquid_glass.get_or_insert(niri_config::LiquidGlass {
++                // Dilute refraction averages four samples and leaves the
++                // centre unaffected. Keep chromatic separation restrained.
++                refraction_strength: 8.,
++                power_factor: 2.4,
++                refraction_power: 8.,
++                glow_weight: 0.045,
++                edge_lighting: 0.35,
++                brightness: 1.,
++                saturation: 1.,
++                vibrancy: 0.16,
++                adaptive_dim: 0.35,
++                adaptive_boost: 0.12,
++                refraction_dilute: 3.,
++                dilute_strength: 12.,
++                dilute_fringing: 0.04,
++                lens_distortion: 0.,
++                fringing: 0.,
++                edge_padding: 0.,
++                ..Default::default()
++            });
++            lens.edge_padding = 0.;
 +        }
          background_effect::render_for_tile(
              ctx.as_gles(),
              ns,
-@@ -246,9 +273,9 @@
+@@ -246,9 +352,9 @@
              surface,
              surface_off,
              surface_anim_scale,
@@ -69,3 +155,25 @@
              let elem = self
                  .nonxray
                  .render(ns, params, blur_options, noise, saturation, self.options.liquid_glass, padding_pixels);
+--- a/src/utils/mod.rs
++++ b/src/utils/mod.rs
+@@ -142,7 +142,7 @@
+
+ pub fn version() -> String {
+     if let Some(v) = option_env!("NIRI_BUILD_VERSION_STRING") {
+-        return String::from(v);
++        return format!("{v} [fenestra-liquid-glass-v2]");
+     }
+
+     const MAJOR: &str = env!("CARGO_PKG_VERSION_MAJOR");
+@@ -153,9 +153,9 @@
+         option_env!("NIRI_BUILD_COMMIT").unwrap_or(git_version!(fallback = "unknown commit"));
+
+     if PATCH == "0" {
+-        format!("{MAJOR}.{MINOR:0>2} ({commit})")
++        format!("{MAJOR}.{MINOR:0>2} ({commit}) [fenestra-liquid-glass-v2]")
+     } else {
+-        format!("{MAJOR}.{MINOR:0>2}.{PATCH} ({commit})")
++        format!("{MAJOR}.{MINOR:0>2}.{PATCH} ({commit}) [fenestra-liquid-glass-v2]")
+     }
+ }

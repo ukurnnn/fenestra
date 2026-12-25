@@ -18,6 +18,50 @@ Item {
     readonly property string layoutLabel: backend?.layoutLabel ?? "—"
     readonly property bool streamConnected: backend?.streamConnected ?? false
     readonly property string socketPath: backend?.socketPath ?? ""
+    // A shell environment flag is permission to probe, not proof that the
+    // currently running compositor has the native v2 lens implementation.
+    // Don't infer capability from the client binary (it may be newer than
+    // the server), cached marker files or the presence of a blur region.
+    readonly property bool nativeGlassOptIn: compositorId === "niri"
+        && Quickshell.env("FENESTRA_NIRI_GLASS") === "1"
+    readonly property bool nativeGlassAvailable: nativeGlassOptIn
+        && streamConnected && _nativeGlassServer
+    property bool _nativeGlassServer: false
+    property bool _nativeGlassPending: false
+
+    function finishNativeGlass(available) {
+        if (!_nativeGlassPending) return
+        _nativeGlassPending = false
+        nativeGlassTimeout.stop()
+        nativeGlassProbe.connected = false
+        _nativeGlassServer = available === true && nativeGlassOptIn && streamConnected
+    }
+    function refreshNativeGlass() {
+        finishNativeGlass(false)
+        _nativeGlassServer = false
+        if (!nativeGlassOptIn || !streamConnected || !socketPath) return
+        _nativeGlassPending = true
+        nativeGlassTimeout.restart()
+        nativeGlassProbe.connected = true
+    }
+    Socket {
+        id: nativeGlassProbe
+        path: root.nativeGlassOptIn ? root.socketPath : ""
+        onConnectedChanged: if (connected && root._nativeGlassPending) {
+            write('"Version"\n')
+            flush()
+        }
+        onError: _error => root.finishNativeGlass(false)
+        parser: SplitParser { onRead: line => {
+            try {
+                const version = JSON.parse(line).Ok?.Version
+                root.finishNativeGlass(typeof version === "string"
+                    && version.endsWith(" [fenestra-liquid-glass-v2]"))
+            } catch (_error) { root.finishNativeGlass(false) }
+        } }
+    }
+    Timer { id: nativeGlassTimeout; interval: 2000; onTriggered: root.finishNativeGlass(false) }
+    Component.onCompleted: refreshNativeGlass()
     readonly property var logoutCommand: compositorId === "niri" ? ["niri", "msg", "action", "quit", "-s"]
             : compositorId === "hyprland" ? HyprlandService.command("logout", null) : []
     signal layoutSwitched()
@@ -76,7 +120,10 @@ Item {
         } else return reject()
         return true
     }
-    onStreamConnectedChanged: if (!streamConnected) finish(false)
+    onStreamConnectedChanged: {
+        if (!streamConnected) finish(false)
+        refreshNativeGlass()
+    }
     Socket {
         id: niriAction
         path: root.compositorId === "niri" ? root.socketPath : ""

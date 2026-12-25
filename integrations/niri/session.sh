@@ -46,6 +46,9 @@ if [[ $1 == build ]]; then
     patch -d "$work/niri" -p1 --batch --fuzz=0 < "$here/fenestra.patch"
     export CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/fenestra-niri/target"
     (cd "$work/niri" && cargo build --locked --release --bin niri)
+    built="$CARGO_TARGET_DIR/release/niri"
+    [[ $("$built" --version) == *' [fenestra-liquid-glass-v2]' ]] || die 'Native lens capability marker is missing.'
+    "$built" validate -c "$here/lens-v2-test.kdl"
     "$CARGO_TARGET_DIR/release/niri" validate
     mkdir -p "$app"
     temp=$(mktemp "$app/niri.XXXXXX")
