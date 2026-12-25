@@ -26,10 +26,11 @@ SHELL_HOOK = """
         function reveal(): void { dock.revealed = true; dock.cancelHide() }
         function motion(on: bool): void { Theme.sheenEnabled = on }
         function manualAppearance(light: bool, density: real): void {
-            Theme.setUiStyle("glass")
-            Theme.setMotionProfile("reduced")
-            Theme.glassAdaptive = false
-            Theme.glassOpacity = density
+            // The test starts from a fully persisted manual style. Use the
+            // real slider setter (including its save debounce) rather than
+            // writing unsaved fields after separate style/profile saves.
+            if (Math.abs(Theme.glassOpacity - density) > 0.001)
+                Theme.setGlassOpacity(density)
             Theme.matugenColors = light
                 ? {bg:"#eff1f5",surface:"#e6e9ef",surface1:"#ccd0da",fg:"#4c4f69",fgMuted:"#5c5f77",accent:"#1e66f5"}
                 : {bg:"#1e1e2e",surface:"#313244",surface1:"#45475a",fg:"#cdd6f4",fgMuted:"#a6adc8",accent:"#89b4fa"}
@@ -153,6 +154,16 @@ class DockOverflowTests(unittest.TestCase):
                          and q["count"] == len(self.pins) and min(q["surface"][2:]) > 50, "dock aligned")
 
     def test_manual_clear_glyphs_keep_local_contrast(self):
+        # Seed the complete current-version style *before* starting the
+        # production watcher; no default seeding/migration or separate
+        # profile save can race this test's first slider update.
+        shell = self.config.parent
+        style = shell / "ui-style.json"
+        defaults = json.loads((shell / "ui-style.default.json").read_text())
+        style.write_text(json.dumps(dict(defaults, uiStyle="glass", glassAdaptive=False,
+                                         glassOpacity=0.5, glassPreset="", motionProfile="reduced",
+                                         sheenEnabled=False)) + "\n")
+        (shell / "matugen-colors.json").write_bytes((shell / "matugen-colors.default.json").read_bytes())
         with self.fixture.shell_session():
             self.select("top")
             for launcher in (False, True):
@@ -165,6 +176,14 @@ class DockOverflowTests(unittest.TestCase):
                     with self.subTest(launcher=launcher, light=light, density=density):
                         self.call("manualAppearance", str(light).lower(), str(density))
                         self.call("reveal")
+                        # Wait for the real debounced atomic write before
+                        # another case changes the slider. An onLoaded echo
+                        # now contains the same complete configuration.
+                        bar.until(lambda: json.loads(style.read_text()),
+                            lambda cfg: cfg["uiStyle"] == "glass" and cfg["glassAdaptive"] is False
+                                and cfg["motionProfile"] == "reduced"
+                                and abs(cfg["glassOpacity"] - density) < .001,
+                            "manual slider persisted")
                         state = bar.until(lambda: json.loads(self.call("glyphState")),
                             lambda q: q.get("ready") and q["manual"] and q["launcher"] == launcher
                                 and q["light"] == light and abs(q["density"]-density) < .001
