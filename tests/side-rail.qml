@@ -95,7 +95,7 @@ ShellRoot {
             }
             function check() {
                 const c = step % 48
-                const compact = step >= 48
+                const compact = BarConfig.compact
                 const volume = rail.itemFor("volume")
                 const ram = rail.itemFor("sysmon")
                 if (!volume || !ram || !rail.itemFor("clock")) return false
@@ -127,11 +127,20 @@ ShellRoot {
                         || !rail.itemFor("network").fullDescription.includes("long SSID")) {
                         fail("wrong status values"); return false
                     }
-                    for (const id of ["volume", "sysmon", "network", "updates", "power"]) {
-                        const row = label(id, "sideMainMetric"), glyph = find(row, "sideMetricIcon")
+                    for (const [id, name] of [["volume", "sideMainMetric"], ["sysmon", "sideMainMetric"],
+                             ["network", "sideMainMetric"], ["updates", "sideMainMetric"], ["power", "sideMainMetric"],
+                             ["volume", "sideSecondaryMetric"], ["sysmon", "sideSecondaryMetric"], ["clock", "sideWeather"]]) {
+                        const row = label(id, name), glyph = find(row, "sideMetricIcon")
                         const value = find(row, "sideMetricValue")
                         if (!row.visible || value.truncated || !within(glyph, row) || !within(value, row)) {
-                            fail("clipped status row " + id + " " + value.text); return false
+                            fail("clipped status row " + id + " " + name + " " + value.text
+                                + " requestedFont=" + value.font.family + "/" + value.font.pixelSize
+                                + " row=" + JSON.stringify([row.width, row.height])
+                                + " glyph=" + JSON.stringify([glyph.x, glyph.y, glyph.width, glyph.height,
+                                                             glyph.contentWidth, glyph.contentHeight])
+                                + " label=" + JSON.stringify([value.x, value.y, value.width, value.height,
+                                                             value.contentWidth, value.contentHeight, value.truncated]))
+                            return false
                         }
                     }
                 } else {
@@ -169,6 +178,18 @@ ShellRoot {
                         fail("overflow indicator doesn't follow scroll"); return
                     }
                     console.log("SIDE_RAIL_OVERFLOW_OK")
+                    // Even on an Arch machine with Nerd Fonts installed,
+                    // exercise the wider/taller fresh-install fallback.
+                    preview.height = 900
+                    BarConfig.style = "dynamic"
+                    BarConfig.position = "right"
+                    FontConfig.savedScale = 1
+                    FontConfig.savedFamily = "DejaVu Sans"
+                    step = 99; restart(); return
+                }
+                if (step === 99) {
+                    if (!check()) { Qt.quit(); return }
+                    console.log("SIDE_RAIL_FALLBACK_OK")
                     Qt.quit(); return
                 }
                 if (!inspecting) {

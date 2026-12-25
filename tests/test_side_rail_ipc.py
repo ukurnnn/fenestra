@@ -34,6 +34,7 @@ class SideRailTests(unittest.TestCase):
             self.assertNotRegex(result.stdout, r"SIDE_RAIL_FAIL|TypeError|ReferenceError|Cannot assign|Binding loop")
             self.assertCountEqual(re.findall(r"SIDE_RAIL_OK (\d+)", result.stdout), [str(i) for i in range(96)], result.stdout)
             self.assertIn("SIDE_RAIL_OVERFLOW_OK", result.stdout)
+            self.assertIn("SIDE_RAIL_FALLBACK_OK", result.stdout)
             frames = re.findall(r"SIDE_RAIL_FRAME ([\w-]+-\d+)", result.stdout)
             expected = [f"sidebar-{edge}-islands-{family}-{scale}"
                         for edge in ("left", "right") for family in ("classic", "glass", "material")

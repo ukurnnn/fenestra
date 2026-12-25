@@ -106,12 +106,21 @@ Item {
             color: metric.colored ? metric.tone : Theme.chipFill
             Text {
                 objectName: "sideMetricIcon"
-                anchors.centerIn: parent
+                // Font fallback (e.g. DejaVu on a fresh install) has
+                // different ascent and descent than the selected Nerd Font.
+                // Fit it to the badge, rather than centering an unbounded
+                // natural-height text item that can spill outside the row.
+                anchors.fill: parent
+                anchors.margins: Math.max(1, Math.round(rail.uiScale))
                 text: metric.glyph
                 color: metric.colored ? Theme.readableInk(Theme.accentInk, badge.color)
                     : Theme.barStatusInk(metric.tone)
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(13 * rail.uiScale)
+                fontSizeMode: Text.Fit
+                minimumPixelSize: Math.max(1, Math.round(8 * rail.uiScale))
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
             }
         }
         Text {
@@ -119,14 +128,21 @@ Item {
             anchors.left: badge.right
             anchors.leftMargin: Math.round(2 * rail.uiScale)
             anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
             text: metric.value
             color: Theme.barStatusInk(Theme.fg)
             font.family: FontConfig.family
             font.pixelSize: Math.round(10 * rail.uiScale)
+            // Reserve the entire row width and fit wider fallback digits
+            // by at most one logical pixel at 100%, without changing the
+            // row geometry as a metric moves from 99% to 100%.
+            fontSizeMode: Text.Fit
+            minimumPixelSize: Math.max(1, Math.round(9 * rail.uiScale))
             font.weight: Font.DemiBold
             textFormat: Text.PlainText
             horizontalAlignment: Text.AlignRight
+            verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
     }
@@ -150,8 +166,8 @@ Item {
             : module === "sysmon" && SystemStats.cpuUsage > 50 ? Theme.yellow
             : module === "updates" && !UpdatesService.hasUpdates ? Theme.fgMuted
             : Theme.accent
-        readonly property real innerWidth: Math.max(1, width - 2 * Math.round(3 * uiScale))
-        readonly property real metricWidth: Math.min(innerWidth, Math.round(49 * uiScale))
+        readonly property real innerWidth: Math.max(1, width - 2 * Math.round(2 * uiScale))
+        readonly property real metricWidth: innerWidth
         readonly property color ink: Theme.barStatusInk(module === "recording" ? Theme.red : Theme.fg)
         readonly property string networkLabel: rail.networkSource.connType === "wifi" ? "WiFi"
             : rail.networkSource.connType === "ethernet" ? "LAN" : "—"
