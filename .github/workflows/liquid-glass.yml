@@ -186,7 +186,14 @@ jobs:
           set -o pipefail
           fixture_home=$(getent passwd tester | cut -d: -f6)
           test -d "$fixture_home"
-          runuser -u tester -- env HOME="$fixture_home" XDG_CONFIG_HOME="$fixture_home/.config" \
+          # session.sh validates the user's intended config as well as the
+          # optical grammar sample before staging a candidate. Seed only this
+          # disposable CI account with that real, pinned fixture; never skip
+          # the production validation or write a config for real users.
+          runuser -u tester -- install -D -m 600 "$PWD/integrations/niri/lens-v2-test.kdl" \
+            "$fixture_home/.config/niri/config.kdl"
+          cmp "$PWD/integrations/niri/lens-v2-test.kdl" "$fixture_home/.config/niri/config.kdl"
+          runuser -u tester -- env -u NIRI_CONFIG HOME="$fixture_home" XDG_CONFIG_HOME="$fixture_home/.config" \
             XDG_CACHE_HOME="$fixture_home/.cache" CARGO_HOME="$fixture_home/.cargo" \
             PATH="/opt/fenestra-rust/bin:$PATH" CARGO_BUILD_JOBS=2 CARGO_NET_GIT_FETCH_WITH_CLI=true \
             bash -eu -c 'test "$(id -u)" -ne 0; exec bash integrations/niri/session.sh build' 2>&1 | tee /tmp/fenestra-native-build.log
