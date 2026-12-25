@@ -684,10 +684,12 @@ Item {
         }
         return amount
     }
-    readonly property real glassNativePanelCoverage: glassMinimumCoverage(glassPanelTone, fg, fgMuted,
-        0.52 + 0.32*glassDensity)
-    readonly property real glassFallbackPanelCoverage: glassMinimumCoverage(glassPanelTone, fg, fgMuted,
-        0.65 + 0.28*glassDensity)
+    readonly property real glassPanelCoverageFloor: glassMinimumCoverage(glassPanelTone, fg, fgMuted, 0.50)
+    readonly property real glassNativePanelCoverage: Math.min(1, Math.max(
+        glassPanelCoverageFloor, 0.52 + 0.32*glassDensity,
+        glassPanelCoverageFloor + Math.max(0, glassDensity - 0.74)*0.42))
+    readonly property real glassFallbackPanelCoverage: Math.min(1, Math.max(
+        glassNativePanelCoverage, 0.65 + 0.28*glassDensity))
     function glassPanelBacking(backed) {
         if (!glassEnabled) return materialActive ? solidBg : bg
         return glassTint(glassPanelTone, backed ? glassNativePanelCoverage : glassFallbackPanelCoverage)
@@ -734,8 +736,8 @@ Item {
 
     // On compact bars glyphs start close to the rim. Use an independently
     // contrast-tested center, without mixing a second scrim in the shader.
-    readonly property real glassBarCoverage: glassMinimumCoverage(bg, fg, fgMuted,
-        Math.max(0.79, 0.96*glassDensity))
+    readonly property real glassBarCoverage: Math.min(1, Math.max(
+        glassMinimumCoverage(bg, fg, fgMuted, 0.50), 0.79, 0.96*glassDensity))
     function barSurfaceTint(fallback) {
         if (!root.glassEnabled) return fallback
         return glassTint(bg, glassBarCoverage)

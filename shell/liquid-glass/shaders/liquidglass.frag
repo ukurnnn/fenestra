@@ -158,7 +158,9 @@ void main() {
     // are thin optical films rather than an additional pane of back glass.
     if (backed && (profile.w > 0. || shine.w > 0.)) {
         float face = smoothstep(0.25,1.0,t);
-        glass *= mix(panel ? 0.20 : 0.32, 1.0, face);
+        float density = sat((finish.w-0.5)*2.);
+        float lip = panel ? mix(0.10,0.38,density) : mix(0.22,0.50,density);
+        glass *= mix(lip,1.0,face);
     }
 
     if (t < 1.0 && (shine.w > 0. || finish.x > 0.)) {

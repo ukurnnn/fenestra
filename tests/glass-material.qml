@@ -46,7 +46,7 @@ ShellRoot {
                     // Center pigment with any underlying black-to-white
                     // pixel must preserve contrast of both public ink roles.
                     ok=ok && nativePanel.nativeBackdrop && !fallback.nativeBackdrop
-                        && fallback.glassCoverage>=nativePanel.glassCoverage-0.01
+                        && fallback.glassCoverage>=nativePanel.glassCoverage
                         && checkedInk(nativePanel.glassFace,Theme.glassPanelInk,nativePanel.glassCoverage)
                         && checkedInk(nativePanel.glassFace,Theme.glassPanelMutedInk,nativePanel.glassCoverage)
                         && checkedInk(nativePanel.glassFace,Theme.glassPanelAccentInk,nativePanel.glassCoverage)
