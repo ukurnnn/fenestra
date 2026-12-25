@@ -14,6 +14,7 @@ rather than animate unconditionally. Non-Glass themes are not part of this visua
 | --- | --- |
 | Real background, not wallpaper | A separate Wayland client with an ordinary maximized (not fullscreen) application window fills the private output and visibly repaints while Settings stays mapped. The private config uses DND for unrelated notification banners; the nested compositor skips its startup hotkey overlay. |
 | Native optical refraction | A verified running Niri-glass v2 compositor bends a live, independent, phase-inverted stripe pattern in opposite directions at opposite edges of the same transparent lens. The lens has no client texture, screenshot or shader; both edge-normal displacements must be at least 2 logical pixels with improved correlation over zero displacement. A mere layer namespace, translucency or blur is **not** proof. |
+| Fullscreen native optics | The isolated real witness enters true fullscreen; an ordinary Top marker disappears while an Overlay marker remains visible. The same broad displacement/correlation thresholds must pass over the live fullscreen window with exactly one passive native Top namespace, unchanged pixels outside the lens and no lingering effect after unmap. The renderer's pass partition is also tested in Rust. |
 | Readable regular glass | The actual local painted backing under primary labels retains at least 4.5:1 contrast, using the fifth-percentile local sample (3:1 for isolated symbol glyphs). Measure over both bright and dark patterned cells; do not infer contrast from alpha alone. |
 | Graceful fallback | Stock Sway/Niri and supported Hyprland fallback preserve readable panel content without pretending to provide native optical displacement. |
 | Geometry and interaction | Four bar edges at 100% and 150% font scale; 150% horizontal check repeats all bar styles, with text line boxes contained by their actual clock backing; reduced motion uses zero movement duration; switching Classic → Material → Glass must not alter the settled clock geometry. |
@@ -67,7 +68,7 @@ Set `FENESTRA_TEST_NATIVE_GLASS=1 FENESTRA_TEST_IPC=1 QT_QPA_PLATFORM=wayland`,
 leave `QT_QUICK_BACKEND=software` unset for real rendering, and run the same
 test module. The test requires the running IPC version marker, and verifies
 the production Settings namespace as well as an entirely transparent native
-probe namespace `fenestra-liquid-glass-v2-r24`.
+probe namespace `fenestra-liquid-glass-v2-r24`. A second native test toggles that independent witness into stationary fullscreen, preserves normal Top/Overlay stacking with visible markers, and repeats the identical displacement gate; ordinary fallback CI skips this dedicated native test.
 
 Native tests and patterned fallback checks are opt-in due capture overhead.
 The two dependency-free pixel-math tests run in ordinary unittest discovery.
