@@ -73,6 +73,7 @@ ShellRoot {
             since = Date.now()
             startFrames = harness.frames
             startChanges = harness.changes
+            console.log("GLASS_MOTION_PHASE", number, diagnostics())
             if ([2, 5, 7, 11, 14, 17, 20].includes(number)) {
                 stop()
                 quietWait.running = true
@@ -80,9 +81,17 @@ ShellRoot {
                 start()
             }
         }
+        function diagnostics() {
+            return JSON.stringify({phase:phase, elapsed:Date.now()-since,
+                style:Theme.renderStyle, motion:Theme.motionEnabled, visible:sample.visible,
+                shaderActive:sample.shaderActive, sheenPresented:sample.sheenPresented,
+                shaderVisible:harness.lens?.visible ?? false,
+                sweep:harness.lens?.sweep ?? null, sweepOpacity:harness.lens?.sweepOpacity ?? null,
+                changes:harness.changes-startChanges, submissions:harness.frames-startFrames})
+        }
         function fail(reason) {
             stop()
-            console.error("GLASS_MOTION_FAILURE", reason)
+            console.error("GLASS_MOTION_FAILURE", reason, diagnostics())
             Qt.quit()
         }
         function geometry(rect) {
@@ -98,6 +107,11 @@ ShellRoot {
         }
         function motionEnded(now) {
             return harness.changes - startChanges > 2 && now - harness.lastChange > 220
+                && harness.lens.sweep === 1.5 && harness.lens.sweepOpacity === 0
+        }
+        function motionInProgress() {
+            return harness.changes - startChanges >= 2 && harness.lens.sweep > -0.5
+                && harness.lens.sweep < 1.5 && harness.lens.sweepOpacity > 0
         }
         function quiet(name) {
             const record = {sweepUpdates: harness.changes - startChanges,
@@ -114,17 +128,28 @@ ShellRoot {
         function step() {
             const now = Date.now()
             const elapsed = now - since
+            if (elapsed > 5000) return fail("phase did not reach expected state")
             if (phase === 0) {
-                if (!Theme.glassEnabled || !sample.shaderActive) return
+                // The test surface starts hidden. Production shaderActive is
+                // deliberately false while hidden; waiting for it here would
+                // deadlock before the first opening. Wait for the configured
+                // theme and actual host-window submission, not the hidden lens.
+                if (!Theme.glassEnabled || harness.frames === 0) return
                 harness.lens = sample.children.find(child => child.fragmentShader !== undefined)
                 if (!harness.lens) return fail("production shader missing")
+                if (sample.shaderActive || harness.lens.visible) return fail("hidden surface retained shader")
                 if (!geometry(harness.normalGeometry)) return fail("initial geometry mismatch")
                 Theme.motionProfile = "standard"
                 Theme.sheenEnabled = true
                 open(1, 0.5)
             } else if (phase === 1 || phase === 4) {
                 if (!geometry(harness.normalGeometry)) return fail("geometry drift during reveal")
+                if (!sample.shaderActive || !harness.lens.visible || !sample.sheenPresented) {
+                    if (elapsed > 500) return fail("visible Glass shader did not present")
+                    return
+                }
                 if (!motionEnded(now)) return
+                if (harness.frames <= startFrames) return fail("opening submitted no RHI frames")
                 const measured = harness.lastChange - since
                 if (phase === 1) {
                     slow = measured
@@ -138,7 +163,7 @@ ShellRoot {
                     next(5)
                 }
             } else if (phase === 2 || phase === 5 || phase === 7) {
-                if (elapsed < 850) return
+                if (elapsed < 850) return fail("quiet interval too short")
                 if (!quiet(phase === 2 ? "slowSettled" : phase === 5 ? "fastSettled" : "resizeSettled")) return
                 if (phase === 2) {
                     sample.visible = false
@@ -166,18 +191,20 @@ ShellRoot {
                 if (elapsed < 120) return
                 open(9, 0.5)
             } else if (phase === 9) {
-                if (harness.changes - startChanges < 2) return
+                if (!motionInProgress()) return
                 sample.visible = false
                 next(10)
             } else if (phase === 10) {
                 if (elapsed < 220) return
+                if (sample.shaderActive || harness.lens.visible || harness.lens.sweepOpacity !== 0)
+                    return fail("hidden surface retained active motion")
                 next(11)
             } else if (phase === 11) {
-                if (elapsed < 850) return
+                if (elapsed < 850) return fail("quiet interval too short")
                 if (!quiet("hiddenMidSweep")) return
                 open(12, 0.5)
             } else if (phase === 12) {
-                if (harness.changes - startChanges < 2) return
+                if (!motionInProgress()) return
                 Theme.motionProfile = "reduced"
                 next(13)
             } else if (phase === 13) {
@@ -185,7 +212,7 @@ ShellRoot {
                 if (harness.lens.sweepOpacity !== 0) return fail("reduced motion sweep visible")
                 next(14)
             } else if (phase === 14) {
-                if (elapsed < 850) return
+                if (elapsed < 850) return fail("quiet interval too short")
                 if (!quiet("reducedMidSweep")) return
                 sample.visible = false
                 next(15)
@@ -195,9 +222,10 @@ ShellRoot {
                 next(16)
             } else if (phase === 16) {
                 if (elapsed < 220) return
+                if (harness.lens.sweepOpacity !== 0) return fail("reduced reopen sweep visible")
                 next(17)
             } else if (phase === 17) {
-                if (elapsed < 850) return
+                if (elapsed < 850) return fail("quiet interval too short")
                 if (!quiet("reducedReopen")) return
                 sample.visible = false
                 Theme.motionProfile = "standard"
@@ -212,7 +240,7 @@ ShellRoot {
                 if (harness.lens.sweepOpacity !== 0) return fail("master off sweep visible")
                 next(20)
             } else if (phase === 20) {
-                if (elapsed < 850) return
+                if (elapsed < 850) return fail("quiet interval too short")
                 if (!quiet("masterOffReopen")) return
                 Theme.uiStyle = "material"
                 next(21)
