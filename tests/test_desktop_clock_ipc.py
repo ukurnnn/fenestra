@@ -13,6 +13,13 @@ import test_bar_edges_ipc as display
 PANEL_HOOK = """
     function clockFrame() {
         const labels = [], secondsPrecision = []
+        // Evaluate both ends of the translucent gradient on both extreme
+        // wallpapers. Testing only the nominal palette misses a light/dark
+        // scrim with too little coverage.
+        const fills = Theme.glassEnabled
+            ? [Qt.tint("#000000", surface.glassTop), Qt.tint("#ffffff", surface.glassTop),
+               Qt.tint("#000000", surface.glassBottom), Qt.tint("#ffffff", surface.glassBottom)]
+            : [root.inkReference]
         function rect(item) {
             const r = item.mapToItem(surface, Qt.rect(0,0,item.width,item.height))
             return [r.x,r.y,r.width,r.height]
@@ -20,8 +27,12 @@ PANEL_HOOK = """
         function walk(item) {
             if (item.secondsPrecision !== undefined) secondsPrecision.push(item.secondsPrecision)
             if (item.visible && typeof item.text === "string" && item.text !== "") {
-                const a = Theme.luminance(item.color), b = Theme.luminance(root.inkReference)
-                labels.push({text:item.text, box:rect(item), contrast:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)})
+                const a = Theme.luminance(item.color)
+                const contrast = Math.min(...fills.map(fill => {
+                    const b = Theme.luminance(fill)
+                    return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)
+                }))
+                labels.push({text:item.text, box:rect(item), contrast:contrast})
             }
             for (const child of item.children) walk(child)
         }
@@ -29,7 +40,9 @@ PANEL_HOOK = """
         return {style:WidgetConfig.clockStyle, theme:Theme.renderStyle,
             lang:I18n.language, light:Theme.luminance(Theme.bg)>0.5, font:FontConfig.scale, seconds:WidgetConfig.clockShowSeconds,
             scale:root.effectiveScale, size:[0,0,surface.width,surface.height],
-            mask:root.mask.item ? rect(root.mask.item) : [0,0,0,0], labels:labels, precision:secondsPrecision}
+            mask:root.mask.item ? rect(root.mask.item) : [0,0,0,0], labels:labels, precision:secondsPrecision,
+            glassCoverage:surface.glassAlpha, glassOpacity:Theme.glassOpacity,
+            glassAdaptive:Theme.glassAdaptive, backing:surface.border.width}
     }
 """
 
@@ -49,6 +62,9 @@ SHELL_HOOK = """
         }
         function settings(style: string, zoom: real, size: real, lang: string): void {
             Theme.setUiStyle(style); FontConfig.setScale(zoom); WidgetConfig.setClockScale(size); I18n.select(lang)
+        }
+        function glassDensity(value: real, adaptive: bool): void {
+            Theme.glassOpacity = value; Theme.glassAdaptive = adaptive
         }
         function frame(): string { return JSON.stringify(clockPanel.clockFrame()) }
     }
@@ -114,6 +130,21 @@ class ClockWidgetTests(unittest.TestCase):
         def select(group, id):
             return display.until(lambda:call("select",str(group),id), lambda s:s=="true", id)
 
+        def verify_glass_density():
+            call("settings", "glass", "1", "1", "ru")
+            call("glassDensity", "0.5", "false")
+            low = display.until(read, lambda f: f["theme"] == "glass" and f["font"] == 1 and f["scale"] == 1
+                                and f["lang"] == "ru" and f["glassOpacity"] == 0.5 and not f["glassAdaptive"]
+                                and f["labels"], "low glass density")
+            self.assertLess(low["glassCoverage"], 0.90)
+            self.assertGreaterEqual(min(l["contrast"] for l in low["labels"]), 4.5)
+            call("glassDensity", "1", "false")
+            high = display.until(read, lambda f: f["glassOpacity"] == 1 and
+                                 f["glassCoverage"] > low["glassCoverage"], "denser glass")
+            self.assertGreaterEqual(min(l["contrast"] for l in high["labels"]), 4.5)
+            self.assertEqual(low["size"], high["size"], "appearance must not reflow the plate")
+            call("glassDensity", "0.75", "true")
+
         with fixture.shell_session():
             for mode in ("digital", "analog", "minimal"):
                 fixture.call("open", "widgets", target="controlcenter")
@@ -142,12 +173,16 @@ class ClockWidgetTests(unittest.TestCase):
                     state = display.until(read,settled,f"{mode}/{theme}/{zoom}/{size}")
                     if mode!="minimal":
                         self.assertGreaterEqual(min(l["contrast"] for l in state["labels"]), 4.5)
+                        if theme == "material":
+                            self.assertEqual(state["backing"], 1, "tonal card keeps its silhouette")
                     else:
                         self.assertLess(state["mask"][2],state["size"][2], "transparent margins must pass clicks")
                     if out and shutil.which("grim") and size==1.:
                         time.sleep(.10)
                         subprocess.run(["grim", str(out / f"{mode}-{theme}-dark-{zoom}-{size}.png")],
                                        env=fixture.env, timeout=5, check=True)
+                if mode == "digital":
+                    verify_glass_density()
             # Also exercise a light palette on the exact same dark backdrop.
             # FileView observes the normal Matugen output, not a QA-only ink.
             palette_path = Path(fixture.shell).parent / "matugen-colors.json"
@@ -174,6 +209,8 @@ class ClockWidgetTests(unittest.TestCase):
                         time.sleep(.10)
                         subprocess.run(["grim", str(out / f"{mode}-{theme}-light-{zoom}-1.0.png")],
                                        env=fixture.env, timeout=5, check=True)
+                if mode == "digital":
+                    verify_glass_density()
                 fixture.call("open", "widgets", target="controlcenter")
             select("widget-visibility", "clocks")
             display.until(read,lambda f:not f["precision"], "disabled clock unloads its timer")

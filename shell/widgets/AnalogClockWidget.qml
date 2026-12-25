@@ -32,9 +32,17 @@ Item {
             anchors.fill: parent
             radius: width / 2
             visible: Theme.materialActive || Theme.glassEnabled
-            color: Theme.materialActive
-                ? Theme.glassTint(root.accent, 0.10)
-                : Theme.glassTint(root.ink, 0.055)
+            // Tone the dial towards the plate, not its ink. A light
+            // scrim on dark glass (or the reverse) could lower contrast
+            // exactly where the small cardinal numbers are painted.
+            color: {
+                const level = Theme.luminance(root.readingFill)
+                // Near the black/white ink crossover both polarities can
+                // pass; keep the backing unchanged in that narrow interval.
+                if (level > 0.16 && level < 0.21) return "transparent"
+                return Theme.glassTint(level > 0.179 ? "#ffffff" : "#000000",
+                    Theme.materialActive ? 0.18 : 0.09)
+            }
             border.width: 1
             border.color: Theme.glassTint(root.ink, 0.14)
         }
