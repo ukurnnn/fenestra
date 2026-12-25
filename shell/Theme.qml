@@ -688,9 +688,9 @@ Item {
         0.52 + 0.32*glassDensity)
     readonly property real glassFallbackPanelCoverage: glassMinimumCoverage(glassPanelTone, fg, fgMuted,
         0.65 + 0.28*glassDensity)
-    function glassPanelBacking(native) {
+    function glassPanelBacking(backed) {
         if (!glassEnabled) return materialActive ? solidBg : bg
-        return glassTint(glassPanelTone, native ? glassNativePanelCoverage : glassFallbackPanelCoverage)
+        return glassTint(glassPanelTone, backed ? glassNativePanelCoverage : glassFallbackPanelCoverage)
     }
     // Preserve warning hues instead of discarding them at low contrast.
     function glassSafeInk(preferred, tone, amount) {
@@ -714,9 +714,9 @@ Item {
     // Face pigment for compact standalone chrome. Explicit dense consumer
     // fills (e.g. bar glyph contrast) stay intact. Thin decorative cards do
     // not use this function; their nested film is passed through untouched.
-    function glassChromeBacking(tint, native) {
+    function glassChromeBacking(tint, backed) {
         if (!glassEnabled || tint.a >= 0.50) return tint
-        const amount = (native ? 0.26 : 0.36) + 0.20*glassDensity
+        const amount = (backed ? 0.26 : 0.36) + 0.20*glassDensity
         const out = tint.a + amount*(1-tint.a)
         return Qt.rgba((tint.r*tint.a + glassPanelTone.r*amount*(1-tint.a))/out,
             (tint.g*tint.a + glassPanelTone.g*amount*(1-tint.a))/out,
