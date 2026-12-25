@@ -15,6 +15,8 @@ ShellRoot {
             GlassSurface { id:nested; y:120; width:180; height:100; materialKind:"nested"; base:"#36446688"; enabled:false }
             GlassSurface { id:custom; y:120; x:200; width:180; height:100; readingSurface:true; customReadingTint:true; base:"#e01a2030"; enabled:false }
             GlassSurface { id:empty; width:20; height:20; base:"transparent"; borderWidth:0; highlight:false; enabled:false }
+            GlassSurface { id:chrome; width:180; height:42; base:Theme.barSurfaceTint(Theme.glassIsland); enabled:false }
+            GlassSurface { id:plainChrome; width:180; height:42; base:Theme.glassIsland; enabled:false }
         }
         Timer {
             id: runner
@@ -42,7 +44,22 @@ ShellRoot {
                 let ok=String(nested.glassFace)===String(nested.base)
                     && String(custom.glassFace)===String(custom.base) && empty.glassCoverage===0
                     && fallback.width===180 && nativePanel.width===180
-                if (Theme.glassEnabled) {
+                if (Theme.glassManual) {
+                    // Manual mode opts out of arbitrary-backdrop contrast at
+                    // the outer face, not the local reading/control pigment.
+                    const expected = [0.10,0.55,1][Math.floor(step/2)%3]
+                    const card = Theme.glassControlFill(false)
+                    const controlCoverage = card.a + fallback.glassCoverage*(1-card.a)
+                    ok=ok && Math.abs(Theme.glassManualCoverage-expected)<0.001
+                        && Math.abs(fallback.glassCoverage-expected)<0.005
+                        && Math.abs(nativePanel.glassCoverage-expected)<0.005
+                        && Math.abs(chrome.glassCoverage-expected)<0.005
+                        && Math.abs(plainChrome.glassCoverage-expected)<0.005
+                        && checkedInk(Theme.glassPanelTone,Theme.glassPanelInk,controlCoverage)
+                        && checkedInk(Theme.glassPanelTone,Theme.glassPanelMutedInk,controlCoverage)
+                        && checkedInk(Theme.glassPanelTone,Theme.glassPanelAccentInk,controlCoverage)
+                        && String(nativePanel.glassFace)===String(Theme.glassPanelBacking(true))
+                } else if (Theme.glassEnabled) {
                     // Center pigment with any underlying black-to-white
                     // pixel must preserve contrast of both public ink roles.
                     ok=ok && nativePanel.nativeBackdrop && !fallback.nativeBackdrop
@@ -65,7 +82,29 @@ ShellRoot {
                     Theme.glassAdaptive,fallback.glassCoverage,nativePanel.glassCoverage)
                 if (!ok) { stop(); Qt.quit(); return }
                 armed=false
-                if (++step===54) { stop(); console.log("GLASS_ROLE_OK"); Qt.quit() }
+                if (++step===54) {
+                    // Clear can always return to the exact old Balanced /
+                    // Vivid defaults. UI setter retains the saved domain.
+                    Theme.uiStyle="glass"
+                    Theme.applyGlassPreset("light")
+                    const clear = !Theme.glassAdaptive && Theme.glassPreset==="light"
+                        && Math.abs(Theme.glassManualCoverage-0.19)<0.001
+                    Theme.setGlassManualCoverage(0.10)
+                    const minimum = Theme.glassOpacity===0.5
+                    Theme.setGlassManualCoverage(1)
+                    const maximum = Theme.glassOpacity===1
+                    Theme.applyGlassPreset("balanced")
+                    const balanced = Theme.glassAdaptive && Theme.glassOpacity===0.75
+                        && Theme.glassPreset==="balanced" && Math.abs(Theme.glassNativePanelCoverage
+                        - Math.min(1,Math.max(Theme.glassPanelCoverageFloor,0.52+0.32*Theme.glassDensity,
+                            Theme.glassPanelCoverageFloor+Math.max(0,Theme.glassDensity-0.74)*0.42)))<0.001
+                    Theme.applyGlassPreset("strong")
+                    const vivid = Theme.glassAdaptive && Theme.glassOpacity===1 && Theme.glassPreset==="strong"
+                    stop()
+                    if(clear && minimum && maximum && balanced && vivid) console.log("GLASS_ROLE_OK")
+                    else console.error("GLASS_PRESET_FAIL",clear,minimum,maximum,balanced,vivid)
+                    Qt.quit()
+                }
             }
         }
     }
