@@ -28,7 +28,11 @@ PanelWindow {
     readonly property int iconGap: Math.round(iconCellSize * 0.11)
     readonly property int iconInset: Math.round(iconCellSize * (1 - root.iconFill))
     readonly property int dockPadding: Math.round(iconCellSize * 0.22)
-    readonly property int dockRadius: Math.round(iconCellSize * 0.3)
+    // One continuous lens around the whole dock. Icons remain an inset
+    // layer, not a row of separate glass effects.
+    readonly property int dockRadius: Theme.glassEnabled
+        ? Math.round((iconCellSize + 2 * dockPadding) * 0.36)
+        : Math.round(iconCellSize * 0.3)
     readonly property int hiddenDirection: root.normalizedEdge === "bottom" || root.normalizedEdge === "right" ? 1 : -1
     // Bound the long axis to this output's usable extent, not the number of pins.
     // The short dock retains its original icon size and centered footprint.
@@ -61,8 +65,10 @@ PanelWindow {
 
     BackgroundEffect.blurRegion: Region {
         Region {
-            item: Theme.glassEnabled && Theme.glassBlur && root.revealed && dockSurface.visible ? dockSurface : null
-            radius: dockSurface.radius
+            // Retain the backdrop until the last exiting frame disappears.
+            // Input still detaches immediately when revealed becomes false.
+            item: Theme.glassEnabled && Theme.glassBlur && root.revealProgress > 0 && dockSurface.visible ? dockSurface : null
+            radius: dockSurface.effectiveRadius
         }
     }
 
@@ -202,6 +208,7 @@ PanelWindow {
         width: root.dockW
         height: root.dockH
         radius: root.dockRadius
+        materialKind: "chrome"
         base: Theme.glassPanel
         edge: Theme.glassBorder
         borderWidth: 1
@@ -347,9 +354,15 @@ PanelWindow {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: Math.round(root.iconCellSize * 0.28)
-                        color: iconMouse.pressed && Theme.materialActive && !root.dragging ? Theme.primaryContainer
+                        radius: Math.round(root.iconCellSize * (Theme.glassEnabled ? 0.33 : 0.28))
+                        // A recessed, local highlight instead of a shader/backdrop
+                        // for each app. The lens belongs to dockSurface alone.
+                        color: Theme.glassEnabled
+                            ? Theme.glassTint(Theme.fg, iconMouse.pressed && !root.dragging ? 0.20 : iconDelegate.hovered ? 0.11 : 0)
+                            : iconMouse.pressed && Theme.materialActive && !root.dragging ? Theme.primaryContainer
                             : iconDelegate.hovered ? Theme.glassCardHover : "transparent"
+                        border.width: Theme.glassEnabled && iconDelegate.hovered ? 1 : 0
+                        border.color: Theme.glassTint(Theme.fg, iconMouse.pressed ? 0.24 : 0.13)
                         Behavior on color {
                             enabled: iconDelegate.feedbackMotion
                             ColorAnimation { duration: Theme.motionFeedback }
@@ -361,12 +374,23 @@ PanelWindow {
                         height: parent.height - root.iconInset
                         anchors.centerIn: parent
                         scale: !Theme.motionEnabled || root.dragging ? 1
-                            : iconMouse.pressed && Theme.materialActive ? 1 - 0.085 * (Theme.motionIntensity ?? 1)
-                            : iconDelegate.hovered ? 1 + (Theme.materialMotion ? 0.075 : 0.14) * (Theme.motionIntensity ?? 1) : 1
+                            : iconMouse.pressed && (Theme.materialActive || Theme.glassEnabled) ? 1 - 0.085 * (Theme.motionIntensity ?? 1)
+                            : iconDelegate.hovered ? 1 + (Theme.materialMotion ? 0.075 : Theme.glassEnabled ? 0.10 : 0.14) * (Theme.motionIntensity ?? 1) : 1
                         transformOrigin: Item.Center
                         Behavior on scale {
                             enabled: Theme.motionEnabled && !root.dragging && root.revealed
                             NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
+                        }
+
+                        // Fallback glyphs are text, unlike app artwork. A
+                        // small local reading plate keeps them legible even
+                        // when the dock is over an opposing bright window.
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Math.round(width * 0.30)
+                            visible: Theme.glassEnabled && (root.launcherOnly
+                                || iconDelegate.iconSource === "" || dockIcon.status === Image.Error)
+                            color: Theme.barSurfaceTint(Theme.glassPanel)
                         }
 
                         IconImage {
@@ -389,7 +413,7 @@ PanelWindow {
                                     width: Math.round(root.iconCellSize / 7)
                                     height: width
                                     radius: width / 2
-                                    color: Theme.fg
+                                    color: Theme.glassEnabled ? Theme.barStatusInk(Theme.fg) : Theme.fg
                                 }
                             }
                         }
@@ -398,7 +422,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             visible: !root.launcherOnly && (iconDelegate.iconSource === "" || dockIcon.status === Image.Error)
                             text: "󰣆"
-                            color: Theme.fg
+                            color: Theme.glassEnabled ? Theme.barStatusInk(Theme.fg) : Theme.fg
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((Math.round(root.iconCellSize * root.iconFill * 0.82)) * FontConfig.scale)}
                     }
@@ -408,10 +432,12 @@ PanelWindow {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: Math.round(root.iconCellSize * 0.055)
                         readonly property real dot: Math.round(root.iconCellSize * 0.11)
-                        width: Theme.materialActive && iconDelegate.focusedApp ? dot * 2.4 : dot
+                        width: (Theme.materialActive || Theme.glassEnabled) && iconDelegate.focusedApp ? dot * 2.4 : dot
                         height: dot
                         radius: height / 2
                         color: Theme.accent
+                        border.width: Theme.glassEnabled ? 1 : 0
+                        border.color: Theme.glassTint(Theme.readableInk(Theme.accentInk, color), 0.65)
                         opacity: iconDelegate.running ? 1 : 0
                         visible: opacity > 0
                         scale: iconDelegate.feedbackMotion && !iconDelegate.running ? 0.6 : 1
@@ -425,7 +451,7 @@ PanelWindow {
                         }
                         Behavior on width {
                             enabled: iconDelegate.feedbackMotion
-                            NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.glassEnabled ? Theme.motionFeedback : Theme.materialFast; easing.type: Easing.OutCubic }
                         }
                     }
 

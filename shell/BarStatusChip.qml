@@ -16,7 +16,8 @@ Item {
     readonly property real uiScale: FontConfig.scale
     readonly property real capHeight: Math.round(22 * uiScale)
     readonly property real padding: Math.round(5 * uiScale)
-    readonly property color labelInk: Theme.readableInk(Theme.fg, surface.color)
+    readonly property color labelInk: Theme.glassEnabled
+        ? Theme.barStatusInk(Theme.fg) : Theme.readableInk(Theme.fg, surface.color)
     implicitWidth: badge.width + (text === "" ? 0 : padding + label.width + padding)
     implicitHeight: capHeight
     scale: pressed && Theme.motionEnabled ? 1 - 0.04 * Theme.motionIntensity : 1
@@ -26,13 +27,18 @@ Item {
         id: surface
         objectName: "statusChipSurface"
         anchors.fill: parent
-        radius: Theme.materialActive ? height / 2 : Math.round(height * 0.32)
+        radius: Theme.materialActive || Theme.glassEnabled ? height / 2 : Math.round(height * 0.32)
         color: {
+            // The surrounding status island provides the glass and contrast
+            // backing; these are inset pigment, never another glass lens.
+            // Reinforce the bar pigment instead of injecting opposing white.
+            if (Theme.glassEnabled)
+                return Theme.glassTint(Theme.bg, root.pressed ? 0.48 : root.hovered ? 0.34 : 0.18)
             const base = root.hovered ? Theme.surface1 : Theme.surface
             return Qt.rgba(base.r, base.g, base.b, 1)
         }
         border.width: 1
-        border.color: Theme.glassEdge
+        border.color: Theme.glassEnabled ? Theme.glassTint(Theme.fg, root.hovered ? 0.20 : 0.11) : Theme.glassEdge
         Behavior on color { enabled: Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
     }
     Rectangle {
@@ -43,13 +49,15 @@ Item {
         width: root.capHeight
         height: root.capHeight
         radius: surface.radius
-        color: root.tone
+        color: Theme.glassEnabled
+            ? Qt.tint(Theme.bg, Theme.glassTint(root.tone, root.pressed ? 0.42 : root.hovered ? 0.32 : 0.22))
+            : root.tone
         Behavior on color { enabled: Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
         Text {
             objectName: "statusChipIcon"
             anchors.centerIn: parent
             text: root.icon
-            color: Theme.readableInk(Theme.accentInk, badge.color)
+            color: Theme.readableInk(Theme.glassEnabled ? root.tone : Theme.accentInk, badge.color)
             font.family: FontConfig.family
             font.pixelSize: Math.round(14 * root.uiScale)
         }

@@ -21,6 +21,7 @@ Item {
         rotation: root.attachedEdge === "bottom" ? 180 : root.attachedEdge === "left" ? -90
             : root.attachedEdge === "right" ? 90 : 0
         radius: root.radius
+        materialKind: "chrome"
         notch: true
         notchFlare: root.notchFlare
         base: Theme.barSurfaceTint(Theme.glassIsland)

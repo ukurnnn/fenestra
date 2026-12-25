@@ -35,7 +35,7 @@ Item {
         height: root.capHeight
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        radius: Math.round(height * 0.32)
+        radius: Theme.glassEnabled ? height / 2 : Math.round(height * 0.32)
         // A small opaque keycap stays readable over arbitrary glass backdrops.
         color: root.available ? (root.hovered ? Theme.accent2 : Theme.accent) : Theme.solidSurface
         border.width: 1
