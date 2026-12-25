@@ -331,7 +331,17 @@ class GlassVisualTests(unittest.TestCase):
                         or state["rail"]!=(edge in ("left","right"))
                         or props["barStyle"]!=style):
                     return None
-                return state,props
+                # A switch into Full changes layer height. Wait for the
+                # compositor configure, not merely the style setter, before
+                # computing screenshot-global offsets on the bottom edge.
+                if edge in ("top","bottom") and state["panel"][1]!=(44 if style=="full" else 52):
+                    return None
+                time.sleep(.08)
+                confirmed=self.f.state()
+                if (state["panel"]!=confirmed["panel"]
+                        or state["modules"]!=confirmed["modules"]):
+                    return None
+                return confirmed,props
             state,props=display.until(settled,bool,case)
             sw,sh=state["screen"]; pw,ph=state["panel"]
             offset=(sw-pw if edge=="right" else 0,sh-ph if edge=="bottom" else 0)
@@ -347,8 +357,14 @@ class GlassVisualTests(unittest.TestCase):
                 # plate even though this particular fallback glyph fit.
                 self.assertTrue(probe["labels"],f"{case}: no visible clock labels")
                 for label in probe["labels"]:
-                    self.assertTrue(display.within(label["rect"],probe["module"]),
-                        (case,"clock label outside its backing",label,probe["module"]))
+                    box=probe["module"]
+                    # At large horizontal scale specifically protect a
+                    # 2px interior guard band from font fallback ascenders.
+                    if zoom==1.5 and style=="islands" and edge in ("top","bottom"):
+                        x,y,w,h=box
+                        box=[x+2,y+2,w-4,h-4]
+                    self.assertTrue(display.within(label["rect"],box,epsilon=.5),
+                        (case,"clock label outside its backing",label,box))
                 ratio=self.assert_labels(frame,probe["labels"],offset,case)
                 print(f"{case}: local contrast {ratio:.2f}:1")
             finally:
