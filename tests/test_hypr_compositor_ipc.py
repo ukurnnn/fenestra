@@ -194,6 +194,33 @@ class SocketFixture(unittest.TestCase):
         conn.close()
         self.assertEqual(p.wait(timeout=4), 0)
 
+    def test_duplicate_events_query_state_without_republishing_unchanged_view(self):
+        p = subprocess.Popen([sys.executable, "-B", str(TOOLS / "hypr_ipc.py"), "watch"],
+                             env=dict(os.environ, **self.env), stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(lambda: (p.kill() if p.poll() is None else None, p.communicate()))
+        conn, _ = self.events.accept()
+        self.addCleanup(conn.close)
+
+        def read():
+            self.assertTrue(select.select([p.stdout], [], [], 4)[0], "no snapshot")
+            return json.loads(p.stdout.readline())
+
+        self.assertEqual(read()["layout"], "EN")
+        self.assertEqual(len(self.commands), 5)
+        conn.sendall(b"activelayout>>keyboard,English\n")
+        deadline = time.monotonic() + 4
+        while self.commands.count("j/devices") < 2 and time.monotonic() < deadline:
+            time.sleep(.01)
+        self.assertEqual(self.commands.count("j/devices"), 2, "must query the new event")
+        self.assertFalse(select.select([p.stdout], [], [], .15)[0], "duplicate view published")
+
+        self.data["devices"]["keyboards"][0]["active_keymap"] = "Russian"
+        conn.sendall(b"activelayout>>keyboard,Russian\n")
+        self.assertEqual(read()["layout"], "RU", "real changes still reach the client")
+        conn.close()
+        self.assertEqual(p.wait(timeout=4), 0)
+
     @unittest.skipUnless(shutil.which("qs"), "requires Quickshell")
     def test_quickshell_facade_stable_handles_acknowledgements_and_reconnect(self):
         home = Path(self.env["XDG_RUNTIME_DIR"])
@@ -249,10 +276,15 @@ class SocketFixture(unittest.TestCase):
         stream.sendall(b"activelayout>>wtype,error\nwindowtitlev2>>x,new title\n")
         transition = state(lambda v: v["windows"][0]["title"] == "post-virtual-keyboard")
         self.assertEqual((transition["layout"], transition["changes"]), ("EN", 0))
+        self.assertEqual(transition["workspaceChanges"], initial["workspaceChanges"], "title-only changes must not publish workspaces")
+        self.assertGreater(transition["windowChanges"], initial["windowChanges"])
+        self.assertGreater(transition["focusChanges"], initial["focusChanges"])
         self.data["devices"]["keyboards"][0]["active_keymap"] = "Russian"
         stream.sendall(b"activelayout>>main,Russian\n")
         changed = state(lambda v: v["changes"] == 1 and v["layout"] == "RU")
         self.assertEqual((changed["focus"], [w["id"] for w in changed["ws"]]), (wid, ws))
+        for counter in ("workspaceChanges", "windowChanges", "focusChanges"):
+            self.assertEqual(changed[counter], transition[counter], "keyboard-only event published " + counter)
         stream.close()
         state(lambda v: not v["up"] and not v["windows"] and not v["ws"] and not v["logout"])
         again, _ = self.events.accept()
@@ -263,6 +295,40 @@ class SocketFixture(unittest.TestCase):
         self.assertEqual(call("focus", wid), "false")
         state(lambda v: v["ack"] == 0)
         self.assertEqual(attempts, sum(c.startswith("/dispatch ") for c in self.commands))
+        # The same offscreen fixture can exercise Niri's real event handler
+        # without an event-stream process or another compositor session.
+        def niri(event):
+            return json.loads(call("niriEvent", json.dumps(event)))
+
+        windows = [dict(id=11, is_focused=True, title="Foreground", layout={"width": 100}),
+                   dict(id=12, is_focused=False, title="Background")]
+        workspaces = [dict(id=1, idx=1, output="DP-2", is_focused=True, is_active=True, is_urgent=False),
+                      dict(id=2, idx=2, output="DP-2", is_focused=False, is_active=False, is_urgent=False)]
+        niri({"WindowsChanged": {"windows": windows}})
+        baseline = niri({"WorkspacesChanged": {"workspaces": workspaces}})
+        for event in ({"WindowFocusChanged": {"id": 11}},
+                      {"WindowsChanged": {"windows": [dict(reversed(list(w.items()))) for w in windows]}},
+                      {"WorkspaceActivated": {"id": 1, "focused": True}},
+                      {"WorkspaceUrgencyChanged": {"id": 2, "urgent": False}},
+                      {"WorkspacesChanged": {"workspaces": workspaces}}):
+            unchanged = niri(event)
+            self.assertEqual(unchanged, baseline, "no-op Niri event emitted a signal")
+        changed_title = niri({"WindowOpenedOrChanged": {"window": dict(windows[1], title="Updated")}})
+        self.assertEqual(changed_title["windowChanges"], baseline["windowChanges"] + 1)
+        self.assertEqual(changed_title["focusChanges"], baseline["focusChanges"])
+        self.assertEqual(changed_title["windows"][1]["title"], "Updated")
+        changed_layout = niri({"WindowOpenedOrChanged": {"window": dict(windows[0], layout={"width": 200})}})
+        self.assertEqual(changed_layout["windowChanges"], changed_title["windowChanges"] + 1)
+        self.assertEqual(changed_layout["focusChanges"], changed_title["focusChanges"] + 1)
+        focus = niri({"WindowFocusChanged": {"id": 12}})
+        self.assertEqual(focus["focus"], 12)
+        self.assertEqual(focus["focusChanges"], changed_layout["focusChanges"] + 1)
+        activated = niri({"WorkspaceActivated": {"id": 2, "focused": True}})
+        self.assertTrue(activated["ws"][1]["is_focused"])
+        self.assertEqual(activated["workspaceChanges"], baseline["workspaceChanges"] + 1)
+        urgent = niri({"WorkspaceUrgencyChanged": {"id": 2, "urgent": True}})
+        self.assertTrue(urgent["ws"][1]["is_urgent"])
+        self.assertEqual(urgent["workspaceChanges"], activated["workspaceChanges"] + 1)
         self.assertNotRegex((home / "shell.log").read_text(), r"ReferenceError|TypeError|Binding loop")
 
 

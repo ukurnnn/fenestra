@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "CompositorEnvironment.js" as Env
+import "CompositorSnapshot.js" as Snapshot
 
 Item {
     id: root
@@ -13,7 +14,8 @@ Item {
     readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("tools/hypr_ipc.py")).replace(/^file:\/\//, ""))
     property var allWorkspaces: []
     property var windows: []
-    readonly property var focusedWindow: windows.find(w => w.is_focused) ?? null
+    property var _focusedWindow: null
+    readonly property var focusedWindow: _focusedWindow
     property string outputName: ""
     readonly property var focusedScreen: Quickshell.screens.find(s => s.name === outputName) ?? Quickshell.screens[0] ?? null
     property string layoutLabel: "—"
@@ -35,6 +37,7 @@ Item {
         _windows = ({})
         allWorkspaces = []
         windows = []
+        _focusedWindow = null
         outputName = ""
         layoutLabel = "—"
         focusJob.queued = null
@@ -69,7 +72,11 @@ Item {
                                          workspace_id:spaceIds[JSON.stringify(w.workspace_ref)] ?? null})
         })
         _spaces = spaceIds; _windows = windowIds
-        allWorkspaces = spaces; windows = wins
+        // Layout-only or title-only events need not invalidate both models.
+        if (!Snapshot.same(allWorkspaces, spaces)) allWorkspaces = spaces
+        if (!Snapshot.same(windows, wins)) windows = wins
+        const focus = wins.find(w => w.is_focused) ?? null
+        if (!Snapshot.same(_focusedWindow, focus)) _focusedWindow = focus
         layoutLabel = view.layout || "—"; outputName = view.output || ""
         instance = view.instance
         _retry = 250

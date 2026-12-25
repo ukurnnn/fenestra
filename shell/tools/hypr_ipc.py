@@ -305,6 +305,7 @@ def watch(env=None):
         dirty = set(QUERIES)
         pending = bytearray()
         urgent = set()
+        previous_view = None
         while True:
             if dirty:
                 for key in sorted(dirty):
@@ -317,7 +318,12 @@ def watch(env=None):
                     ws["is_urgent"] = ws["ref"] in urgent_spaces
                 if _identity(path) != identity:
                     return
-                print(json.dumps({**view, "instance": identity}, separators=(",", ":")), flush=True)
+                # Hyprland can emit both legacy and v2 events for the same
+                # state, even in different coalescing windows. Keep querying
+                # authoritative domains, but don't publish identical views.
+                if view != previous_view:
+                    print(json.dumps({**view, "instance": identity}, separators=(",", ":")), flush=True)
+                    previous_view = view
                 dirty.clear()
             deadline = None
             while True:
