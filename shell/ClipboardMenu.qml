@@ -15,7 +15,7 @@ PopupPanel {
     WlrLayershell.namespace: "quickshell-clipboard"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive && clipboardBox.opacity > 0 ? clipboardBox : null; radius: clipboardBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? clipboardBox : null; radius: clipboardBox.radius }
     }
 
     property var items: []
@@ -230,7 +230,8 @@ PopupPanel {
         highlight: true
         readingSurface: true; materialKind: "panel"; compositorGlass: root.nativeBackdropActive
         animateColor: true
-        opacity: root.revealProgress
+        opacity: root.nativeBackdropActive ? 1 : root.revealProgress
+        contentOpacity: root.nativeBackdropActive ? root.revealProgress : 1
         scale: root.popupScale
         transformOrigin: Item.Bottom
 

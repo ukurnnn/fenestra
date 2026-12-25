@@ -12,7 +12,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-weather"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive && popupBox.opacity > 0 ? popupBox : null; radius: popupBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? popupBox : null; radius: popupBox.radius }
     }
 
     property var weatherModule: null

@@ -86,11 +86,12 @@ PanelWindow {
         target: panel
         cornerRadius: panel.radius
         requested: Theme.controlCenterRefraction
+        presenting: panel.presentationProgress > 0
         legacySettings: !Theme.nativeGlassAvailable
     }
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.useGlassLayer && panel.opacity > 0 ? panel : null; radius: panel.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested && panel.presentationProgress > 0 ? panel : null; radius: panel.radius }
     }
 
     property var panelWindow: null
@@ -1713,7 +1714,8 @@ PanelWindow {
         materialKind: "panel"
         compositorGlass: root.useGlassLayer
         x: Math.round((parent.width - width) / 2 + root.panelOffsetX)
-        y: Math.round((parent.height - height) / 2 + root.panelOffsetY)
+        y: Math.round((parent.height - height) / 2 + root.panelOffsetY
+            + (nativeBackdrop.requested ? (1 - presentationProgress) * 10 * Theme.motionIntensity : 0))
         width: Math.min(860, parent.width - 40)
         height: Math.min(640, parent.height - 40,
                          Math.max(contentRow.implicitHeight, root.sidebarMinHeight - 24) + 24)
@@ -1722,15 +1724,19 @@ PanelWindow {
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : Theme.materialMotion ? 0.91 : 0.97
+        property real presentationProgress: root.visible ? 1 : 0
+        // The native layer has no opacity control. Translate the optical
+        // plate and fade its content separately; its rounded radius stays fixed.
+        opacity: root.useGlassLayer ? 1 : presentationProgress
+        contentOpacity: root.useGlassLayer ? presentationProgress : 1
+        scale: nativeBackdrop.requested || root.visible ? 1 : Theme.materialMotion ? 0.91 : 0.97
         animateColor: true
         sheen: true
         sheenActive: root.visible
         sheenOpacity: 0.55
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { enabled: Theme.motionEnabled && root.visible; SpringAnimation { spring: Theme.materialMotion ? 5 : 4; damping: Theme.materialMotion ? 0.46 : 0.35; epsilon: 0.0005 } }
+        Behavior on presentationProgress { NumberAnimation { duration: Theme.motionFeedback } }
+        Behavior on scale { enabled: !nativeBackdrop.requested && Theme.motionEnabled && root.visible; SpringAnimation { spring: Theme.materialMotion ? 5 : 4; damping: Theme.materialMotion ? 0.46 : 0.35; epsilon: 0.0005 } }
 
         // GlassSurface owns the complete reading tint; no second opaque
         // rectangle may cover its optical shoulder or compositor backdrop.

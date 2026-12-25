@@ -37,7 +37,8 @@ GlassSurface {
        : Math.round(Math.max(8, Math.min(parent.height - height - 8, originPoint.y - height / 2)))
     transformOrigin: !side ? Item.Center : vertical ? (side === "left" ? Item.Left : Item.Right)
                               : (side === "bottom" ? Item.Bottom : Item.Top)
-    opacity: host.revealProgress
+    opacity: host.nativeBackdropActive ? 1 : host.revealProgress
+    contentOpacity: host.nativeBackdropActive ? host.revealProgress : 1
     scale: host.popupScale
     transform: Translate {
         x: surface.side === "left" ? -surface.host.popupTravel

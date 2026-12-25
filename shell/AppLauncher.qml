@@ -37,9 +37,10 @@ PanelWindow {
         host: launcher
         target: launcherSurface
         cornerRadius: launcherSurface.radius
+        presenting: reveal.progress > 0
     }
     BackgroundEffect.blurRegion: Region {
-        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged && launcherSurface.opacity > 0 ? launcherSurface : null; radius: Theme.popupRadius }
+        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested && reveal.progress > 0 ? launcherSurface : null; radius: Theme.popupRadius }
     }
 
     property var allApps: []
@@ -938,8 +939,9 @@ PanelWindow {
             readingSurface: true
             materialKind: "panel"
             compositorGlass: nativeBackdrop.engaged
-            opacity: reveal.progress
-            scale: 1 - (Theme.materialActive ? 0.08 : 0.015) * Theme.motionIntensity * (1 - reveal.spatialProgress)
+            opacity: nativeBackdrop.engaged ? 1 : reveal.progress
+            contentOpacity: nativeBackdrop.engaged ? reveal.progress : 1
+            scale: nativeBackdrop.requested ? 1 : 1 - (Theme.materialActive ? 0.08 : 0.015) * Theme.motionIntensity * (1 - reveal.spatialProgress)
             transformOrigin: Item.Bottom
             animateColor: true
 

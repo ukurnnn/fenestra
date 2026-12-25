@@ -52,6 +52,7 @@ Item {
                                           && visible && opacity > 0 && width > 0 && height > 0
                                           && paintsSurface
     default property alias content: contentLayer.data
+    property alias contentOpacity: contentLayer.opacity
 
     // Animate the tint once, regardless of which rendering path is active.
     property color surfaceTint: base

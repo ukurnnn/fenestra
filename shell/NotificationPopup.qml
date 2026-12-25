@@ -28,7 +28,7 @@ PanelWindow {
         cornerRadius: stackSheet.radius
     }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged ? stackSheet : null; radius: stackSheet.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested ? stackSheet : null; radius: stackSheet.radius }
     }
 
     readonly property string edge: BarConfig.edgeOn(screen)

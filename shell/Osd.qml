@@ -23,9 +23,10 @@ PanelWindow {
         host: root
         target: pill
         cornerRadius: pill.radius
+        presenting: reveal.progress > 0
     }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged && pill.opacity > 0 ? pill : null; radius: pill.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested && reveal.progress > 0 ? pill : null; radius: pill.radius }
     }
 
     property bool showing: false
@@ -85,8 +86,9 @@ PanelWindow {
         materialKind: "panel"
         compositorGlass: nativeBackdrop.engaged
         animateColor: true
-        opacity: reveal.progress
-        scale: 1 - (1 - reveal.spatialProgress) * 0.04 * Theme.motionIntensity
+        opacity: nativeBackdrop.engaged ? 1 : reveal.progress
+        contentOpacity: nativeBackdrop.engaged ? reveal.progress : 1
+        scale: nativeBackdrop.requested ? 1 : 1 - (1 - reveal.spatialProgress) * 0.04 * Theme.motionIntensity
         transformOrigin: Item.Bottom
         Accessible.role: Accessible.StaticText
         Accessible.name: root.label || root.title

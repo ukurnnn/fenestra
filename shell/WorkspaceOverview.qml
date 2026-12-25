@@ -204,9 +204,10 @@ PanelWindow {
         host: root
         target: panel
         cornerRadius: panel.radius
+        presenting: reveal.progress > 0
     }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged && panel.opacity > 0 ? panel : null; radius: Theme.popupRadius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested && reveal.progress > 0 ? panel : null; radius: Theme.popupRadius }
     }
 
     Item {
@@ -226,8 +227,10 @@ PanelWindow {
             width: Math.min(parent.width - 24, 880)
             height: Math.min(parent.height - 24, 620)
             radius: Theme.materialActive ? 28 : Theme.popupRadius
-            opacity: reveal.progress
-            scale: 1 - (1 - reveal.progress) * (Theme.materialActive ? 0.045 : 0.015)
+            opacity: nativeBackdrop.engaged ? 1 : reveal.progress
+            contentOpacity: nativeBackdrop.engaged ? reveal.progress : 1
+            scale: nativeBackdrop.requested ? 1 : 1 - (1 - reveal.progress) * (Theme.materialActive ? 0.045 : 0.015)
+            transform: Translate { y: nativeBackdrop.requested ? (1 - reveal.spatialProgress) * 10 * Theme.motionIntensity : 0 }
             base: Theme.glassPanel
             edge: Theme.glassBorderStrong
             borderWidth: 1

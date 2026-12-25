@@ -16,7 +16,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-audiopopup"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive && card.opacity > 0 ? card : null; radius: card.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? card : null; radius: card.radius }
     }
 
     property var osd: null

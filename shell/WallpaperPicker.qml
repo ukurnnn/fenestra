@@ -24,9 +24,10 @@ PanelWindow {
         host: root
         target: panel
         cornerRadius: panel.radius
+        presenting: reveal.progress > 0
     }
     BackgroundEffect.blurRegion: Region {
-        item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged && panel.opacity > 0 ? panel : null
+        item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested && reveal.progress > 0 ? panel : null
         radius: panel.radius
     }
 
@@ -399,8 +400,8 @@ PanelWindow {
             height: Math.max(1, Math.min(parent.height - 24, 850 * FontConfig.scale))
             radius: Theme.materialActive ? 30 : Theme.popupRadius
             color: "transparent"
-            opacity: reveal.progress
-            scale: 1 - (1 - reveal.progress) * .045
+            opacity: nativeBackdrop.engaged ? 1 : reveal.progress
+            scale: nativeBackdrop.requested ? 1 : 1 - (1 - reveal.progress) * .045
             transform: Translate { y: (1 - reveal.progress) * 24 }
             clip: true
 
@@ -418,6 +419,7 @@ PanelWindow {
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
             ColumnLayout {
                 id: body
+                opacity: nativeBackdrop.engaged ? reveal.progress : 1
                 anchors.fill: parent
                 anchors.margins: Math.round((root.shortPanel ? 8 : root.narrow ? 12 : 20) * FontConfig.scale)
                 spacing: Math.round((root.shortPanel ? 6 : 10) * FontConfig.scale)

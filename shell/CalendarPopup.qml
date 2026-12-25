@@ -14,7 +14,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-calendar"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive && calendarBox.opacity > 0 ? calendarBox : null; radius: calendarBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? calendarBox : null; radius: calendarBox.radius }
     }
 
     property date viewDate: new Date()
