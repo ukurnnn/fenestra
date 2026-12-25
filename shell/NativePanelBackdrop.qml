@@ -37,13 +37,14 @@ Scope {
             Math.round(rect.y + rect.height) - top)
     }
     readonly property rect bounds: mappedBounds(geometryWatcher.transform)
-    readonly property bool engaged: requested && host?.visible && host.screen && target?.visible
+    readonly property bool engaged: requested && host?.visible === true && !!host.screen && target?.visible === true
         && target.opacity > 0 && host.WlrLayershell.layer === WlrLayer.Overlay
         && (host.anchors.left || host.anchors.right) && (host.anchors.top || host.anchors.bottom)
         && bounds.width > 0 && bounds.height > 0 && bounds.x >= 0 && bounds.y >= 0
         && bounds.x + bounds.width <= coordinateSpace.width && bounds.y + bounds.height <= coordinateSpace.height
 
     LazyLoader {
+        id: backingLoader
         active: root.engaged
         PanelWindow {
             id: backing
