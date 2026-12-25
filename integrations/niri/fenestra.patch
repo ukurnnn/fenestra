@@ -282,10 +282,10 @@
  uniform float lg_refraction_strength;
  uniform float lg_power_factor;
  uniform float lg_refraction_a;
-@@ -43,6 +45,61 @@
- // Refraction mode: 0.0 = kwin (SDF gradient, pode inverter em cantos)
- //                  1.0 = HyprGlass (direção ao centro, nunca inverte)
- uniform float lg_physical_refraction;
+@@ -234,6 +236,61 @@
+     return GlassFragment(color, dist, edgeFactor, concaveFactor, glassNormal, ior);
+ }
+
 +// Fenestra v2 dedicated lens: derive a true rounded-rect edge normal in
 +// logical geometry coordinates. A finite, broad optical shoulder prevents
 +// straight features from collapsing into a thin blurry rim: the outer 35%
@@ -342,8 +342,8 @@
 +}
 +
  // Dilute refraction
- uniform float lg_refraction_dilute;
- uniform float lg_dilute_strength;
+ GlassFragment diluteRefraction(vec2 uv_tex, vec2 uv_min, vec2 uv_max, vec2 position, vec2 halfBlurSize, float dist, float edgeFactor, float concaveFactor, float refractionStrength, float refractionRGBFringing, float intensity)
+ {
 @@ -431,7 +488,11 @@
 
      GlassFragment s;
