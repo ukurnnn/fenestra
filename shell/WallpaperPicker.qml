@@ -85,7 +85,12 @@ PanelWindow {
         if (!visible || closing) return
         closing = true
         previewDelay.stop()
-        if (!Theme.motionEnabled) visible = false
+        // An open+close in one event-loop turn can leave progress at zero.
+        // In that case the animation emits no progress change to unmap us.
+        finishExit()
+    }
+    function finishExit() {
+        if (closing && (!Theme.motionEnabled || reveal.progress === 0)) visible = false
     }
     function toggleOn(output) {
         if (visible && !closing) dismiss()
@@ -290,9 +295,11 @@ PanelWindow {
         id: reveal
         shown: root.visible && !root.closing
         animateExit: true
-        enterDuration: Math.max(Theme.motionEnter, Theme.motionEnabled ? 320 : 0)
-        exitDuration: Math.max(Theme.motionExit, Theme.motionEnabled ? 180 : 0)
-        onProgressChanged: if (progress === 0 && root.closing) Qt.callLater(() => { if (root.closing) root.visible = false })
+        // Preserve the gallery's deliberate pacing at standard 1× while
+        // respecting every profile, speed, and reduced-motion preference.
+        enterDuration: Theme.motionDuration(320)
+        exitDuration: Theme.motionDuration(180)
+        onProgressChanged: if (progress === 0 && root.closing) Qt.callLater(root.finishExit)
     }
     contentItem.Keys.onEscapePressed: event => { root.onEscape(); event.accepted = true }
 
