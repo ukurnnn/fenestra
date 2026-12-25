@@ -16,7 +16,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-audiopopup"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? card : null; radius: card.radius }
     }
 
     property var osd: null
@@ -177,16 +177,9 @@ BarPopupWindow {
     BarPopupSurface {
         id: card
         host: root
+        readingSurface: true
         preferredWidth: 392
         preferredHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 548 * Theme.popupWidthScale)
-
-        // Local tint keeps small labels readable over bright or patterned windows.
-        Rectangle {
-            visible: Theme.glassEnabled
-            anchors.fill: parent; anchors.margins: 1
-            radius: Math.max(0, card.radius - 1)
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .73)
-        }
 
         Flickable {
             id: flick
@@ -204,7 +197,7 @@ BarPopupWindow {
                     Text {
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         text: I18n.t("Звук", "Sound")
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family; font.pixelSize: Math.round(21 * FontConfig.scale)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
@@ -316,20 +309,20 @@ BarPopupWindow {
                         Text {
                             Layout.fillWidth: true
                             text: I18n.t("Приложения", "Applications")
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round(13 * FontConfig.scale)
                             font.weight: Font.DemiBold
                         }
                         Text {
                             text: String(root.streams.length)
-                            color: Theme.fgMuted; font.family: FontConfig.family
+                            color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                             font.pixelSize: Math.round(12 * FontConfig.scale)
                         }
                     }
                     Text {
                         width: parent.width; visible: !root.streams.length
                         text: I18n.t("Нет активных аудиопотоков", "No active audio streams")
-                        color: Theme.fgMuted; font.family: FontConfig.family
+                        color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                         font.pixelSize: Math.round(12 * FontConfig.scale); wrapMode: Text.Wrap
                     }
                     Repeater {
@@ -368,7 +361,7 @@ BarPopupWindow {
                     Text {
                         width: parent.width
                         text: I18n.t("Заряд наушников", "Headset battery")
-                        color: Theme.fg; font.family: FontConfig.family
+                        color: Theme.glassPanelInk; font.family: FontConfig.family
                         font.pixelSize: Math.round(12 * FontConfig.scale); font.weight: Font.DemiBold
                     }
                     Repeater {
@@ -384,12 +377,12 @@ BarPopupWindow {
                             Text {
                                 Layout.fillWidth: true; Layout.minimumWidth: 0
                                 text: batteryRow.modelData.name; textFormat: Text.PlainText
-                                elide: Text.ElideRight; color: Theme.fg
+                                elide: Text.ElideRight; color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
                             }
                             Text {
                                 text: batteryRow.modelData.percent + "%"
-                                color: Theme.fgMuted; font.family: FontConfig.family
+                                color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                                 font.pixelSize: Math.round(12 * FontConfig.scale)
                             }
                         }

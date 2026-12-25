@@ -73,39 +73,25 @@ PanelWindow {
         }
     }
 
-    // Refraction follows the geometry of the layer, not its blur region.
-    // Keep input, dialogs and the outside click target on the original overlay.
-    readonly property bool useGlassLayer: Theme.controlCenterRefraction
+    // The legacy, dark-mode Settings lens remains compatible with its old
+    // dedicated namespace. The v2 compositor supports the palette-adaptive
+    // material on either light or dark backgrounds.
+    readonly property bool useGlassLayer: nativeBackdrop.engaged
+    readonly property color labelInk: Theme.glassPanelInk
+    readonly property color detailInk: Theme.glassPanelMutedInk
 
-    // Keep contrast local to the controls so the clear rim remains visible.
-    readonly property color labelInk: useGlassLayer ? "#ffffff" : Theme.fg
-    readonly property color detailInk: useGlassLayer ? "#eef3ff" : Theme.fgMuted
-    readonly property color groupFill: useGlassLayer ? "#54081321" : Theme.chipFill
-
-    LazyLoader {
-        active: root.visible && root.useGlassLayer && panel.width > 0 && panel.height > 0
-        PanelWindow {
-            id: backing
-            screen: root.screen
-            anchors { top: true; left: true }
-            margins { top: Math.round(panel.y); left: Math.round(panel.x) }
-            implicitWidth: Math.round(panel.width)
-            implicitHeight: Math.round(panel.height)
-            exclusiveZone: 0
-            color: "transparent"
-            mask: Region {}
-            WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            visible: false
-            Component.onCompleted: {
-                backing.WlrLayershell.namespace = "fenestra-controlcenter-glass"
-                backing.visible = true
-            }
-        }
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: root
+        target: panel
+        cornerRadius: panel.radius
+        requested: Theme.controlCenterRefraction
+        presenting: panel.presentationProgress > 0
+        legacySettings: !Theme.nativeGlassAvailable
     }
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.useGlassLayer ? panel : null; radius: panel.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested && panel.presentationProgress > 0 ? panel : null; radius: panel.radius }
     }
 
     property var panelWindow: null
@@ -1725,9 +1711,11 @@ PanelWindow {
     GlassSurface {
         id: panel
         readingSurface: true
+        materialKind: "panel"
         compositorGlass: root.useGlassLayer
         x: Math.round((parent.width - width) / 2 + root.panelOffsetX)
-        y: Math.round((parent.height - height) / 2 + root.panelOffsetY)
+        y: Math.round((parent.height - height) / 2 + root.panelOffsetY
+            + (nativeBackdrop.requested ? (1 - presentationProgress) * 10 * Theme.motionIntensity : 0))
         width: Math.min(860, parent.width - 40)
         height: Math.min(640, parent.height - 40,
                          Math.max(contentRow.implicitHeight, root.sidebarMinHeight - 24) + 24)
@@ -1736,29 +1724,22 @@ PanelWindow {
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : Theme.materialMotion ? 0.91 : 0.97
+        property real presentationProgress: root.visible ? 1 : 0
+        // The native layer has no opacity control. Translate the optical
+        // plate and fade its content separately; its rounded radius stays fixed.
+        opacity: root.useGlassLayer ? 1 : presentationProgress
+        contentOpacity: root.useGlassLayer ? presentationProgress : 1
+        scale: nativeBackdrop.requested || root.visible ? 1 : Theme.materialMotion ? 0.91 : 0.97
         animateColor: true
         sheen: true
         sheenActive: root.visible
         sheenOpacity: 0.55
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
-        Behavior on scale { enabled: Theme.motionEnabled && root.visible; SpringAnimation { spring: Theme.materialMotion ? 5 : 4; damping: Theme.materialMotion ? 0.46 : 0.35; epsilon: 0.0005 } }
+        Behavior on presentationProgress { NumberAnimation { duration: Theme.motionFeedback } }
+        Behavior on scale { enabled: !nativeBackdrop.requested && Theme.motionEnabled && root.visible; SpringAnimation { spring: Theme.materialMotion ? 5 : 4; damping: Theme.materialMotion ? 0.46 : 0.35; epsilon: 0.0005 } }
 
-        // BackgroundEffect on Quickshell 0.3 exposes a requested region, not
-        // whether its compositor actually supports blur. Keep the known
-        // Niri-glass refraction path unchanged; give other glass reading
-        // surfaces a local rounded tint so unblurred windows cannot compete
-        // with settings text. This does not cover the reflective outer rim.
-        Rectangle {
-            id: settingsReadingScrim
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: Math.max(0, panel.radius - 1)
-            visible: Theme.glassEnabled && !root.useGlassLayer
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.82)
-        }
+        // GlassSurface owns the complete reading tint; no second opaque
+        // rectangle may cover its optical shoulder or compositor backdrop.
 
         MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -1800,8 +1781,8 @@ PanelWindow {
                 id: sidebarRect
                 Layout.preferredWidth: Math.min(Math.round(196 + 132 * Math.max(0, FontConfig.scale - 1)), Math.round(panel.width * 0.34))
                 Layout.fillHeight: true
-                radius: 14
-                color: root.useGlassLayer ? root.groupFill : Theme.glassCard
+                radius: Theme.glassEnabled ? Theme.tileRadius + 2 : 14
+                color: Theme.glassCard
                 border.color: Theme.glassBorder
                 border.width: Theme.glassEnabled ? 1 : 0
                 // Высоту панели задаёт контент страницы или sidebarMinHeight;
@@ -2101,8 +2082,9 @@ PanelWindow {
                                         y: 1 + (menuRow.height - root.menuHeight) * 0.5
                                         width: parent.width - x
                                         height: root.menuHeight - 2
-                                        radius: Theme.materialActive ? height / 2 : 10
+                                        radius: Theme.materialActive || Theme.glassEnabled ? height / 2 : 10
                                         color: menuRow.active ? (Theme.materialActive ? Theme.primaryContainer
+                                            : Theme.glassEnabled ? Theme.tileSelectedFill
                                             : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22))
                                             : sideMouse.containsMouse ? Theme.chipFillHover : "transparent"
                                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -2120,14 +2102,16 @@ PanelWindow {
                                                 Layout.preferredWidth: 18
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: menuRow.modelData.icon
-                                                color: menuRow.active ? (Theme.materialActive ? Theme.containerInk : Theme.accent) : root.labelInk
+                                                color: menuRow.active ? (Theme.materialActive ? Theme.containerInk : Theme.glassEnabled ? Theme.tileSelectedInk : Theme.accent) : root.labelInk
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(16 * FontConfig.scale)
                                             }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: menuRow.modelData.title
-                                                color: menuRow.active && Theme.materialActive ? Theme.containerInk : menuRow.active || sideMouse.containsMouse ? root.labelInk : root.detailInk
+                                                color: menuRow.active && Theme.materialActive ? Theme.containerInk
+                                                    : menuRow.active && Theme.glassEnabled ? Theme.tileSelectedInk
+                                                    : menuRow.active || sideMouse.containsMouse ? root.labelInk : root.detailInk
                                                 font.family: FontConfig.family
                                                 font.pixelSize: Math.round(12 * FontConfig.scale)
                                                 font.bold: menuRow.active
@@ -2436,6 +2420,8 @@ PanelWindow {
                 height: Math.max(1, Math.min(parent.height - 24, dialogCol.contentHeight + 2 * Theme.popupInset))
                 radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
+                materialKind: "panel"
+                readingSurface: true
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
                 highlight: true
@@ -2451,13 +2437,13 @@ PanelWindow {
                         spacing: 8
                         Text {
                             text: root.wifiDialogMode === "hidden" ? "󰖩" : "󰤨"
-                            color: Theme.accent
+                            color: Theme.glassPanelAccentInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
                             text: root.wifiDialogMode === "hidden" ? I18n.t("Скрытая сеть", "Hidden network") : I18n.t("Подключение к сети", "Join network")
                             wrapMode: Text.Wrap
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
@@ -2477,7 +2463,7 @@ PanelWindow {
                         visible: root.wifiDialogMode === "hidden"
                         Text {
                             text: I18n.t("Имя сети (SSID)", "Network name (SSID)")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
@@ -2498,7 +2484,7 @@ PanelWindow {
                                 enabled: !root.wifiDialogBusy
                                 placeholderText: I18n.t("Например, HomeWiFi", "e.g. HomeWiFi")
                                 placeholderTextColor: Theme.fgMuted
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
@@ -2516,7 +2502,7 @@ PanelWindow {
                         spacing: 4
                         Text {
                             text: root.wifiDialogMode === "hidden" ? I18n.t("Пароль (если требуется)", "Password (if required)") : I18n.t("Пароль", "Password")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
@@ -2538,7 +2524,7 @@ PanelWindow {
                                 echoMode: TextInput.Password
                                 placeholderText: root.wifiDialogMode === "hidden" ? I18n.t("Необязательно", "Optional") : I18n.t("Введите пароль", "Enter the password")
                                 placeholderTextColor: Theme.fgMuted
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
@@ -2620,6 +2606,8 @@ PanelWindow {
                 height: Math.max(1, Math.min(parent.height - 24, settingsDialogCol.contentHeight + 2 * Theme.popupInset))
                 radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
+                materialKind: "panel"
+                readingSurface: true
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
                 highlight: true
@@ -2641,7 +2629,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: root.settingsDialogMode === "reset" ? I18n.t("Сброс настроек", "Reset settings") : (root.themeTransfer ? I18n.t("Импорт темы", "Import theme") : I18n.t("Импорт настроек", "Import settings"))
                             wrapMode: Text.Wrap
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
@@ -2650,7 +2638,7 @@ PanelWindow {
                         width: parent.width
                         visible: root.settingsDialogMode === "reset"
                         text: I18n.t("Вернуть оформление, панель, док, виджеты и цвета к значениям по умолчанию? Текущие настройки будут заменены.", "Restore the default appearance, bar, dock, widgets and colors? This replaces your settings.")
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                         wrapMode: Text.WordWrap
                     }
@@ -2662,7 +2650,7 @@ PanelWindow {
 
                         Text {
                             text: I18n.t("Путь к файлу резервной копии (.json)", "Backup file path (.json)")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
@@ -2684,7 +2672,7 @@ PanelWindow {
                                 text: root.settingsImportPath
                                 placeholderText: I18n.t("Например, ~/fenestra-backup.json", "e.g. ~/fenestra-backup.json")
                                 placeholderTextColor: Theme.fgMuted
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
@@ -2698,7 +2686,7 @@ PanelWindow {
                         Text {
                             width: parent.width
                             text: root.themeTransfer ? I18n.t("Из файла будут применены только стиль, цвета, стекло и шрифт.", "Only style, colors, glass and font will be imported.") : I18n.t("Настройки из файла заменят текущие. Поддерживаются копии, созданные кнопкой «Экспорт».", "This will replace your settings. Select a file created via Export.")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                             wrapMode: Text.WordWrap
                         }
@@ -2773,6 +2761,8 @@ PanelWindow {
                 height: Math.max(1, Math.min(parent.height - 24, notifSchedCol.contentHeight + 2 * Theme.popupInset))
                 radius: Theme.popupRadius
                 base: Theme.glassPanelStrong
+                materialKind: "panel"
+                readingSurface: true
                 edge: Theme.glassBorderStrong
                 borderWidth: 1
                 highlight: true
@@ -2788,13 +2778,13 @@ PanelWindow {
                         spacing: 8
                         Text {
                             text: "󰅐"
-                            color: Theme.accent
+                            color: Theme.glassPanelAccentInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
                             text: I18n.t("Расписание DND", "DND schedule")
                             wrapMode: Text.Wrap
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
@@ -2802,7 +2792,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: I18n.t("Время начала и конца в формате ЧЧ:ММ. Если конец раньше начала, интервал переходит через полночь.", "Enter start and end times in HH:MM format. An earlier end time means the schedule crosses midnight.")
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                         wrapMode: Text.WordWrap
                     }
@@ -2816,7 +2806,7 @@ PanelWindow {
                             spacing: 4
                             Text {
                                 text: I18n.t("Начало", "Start")
-                                color: Theme.fgMuted
+                                color: Theme.glassPanelMutedInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Rectangle {
                                 width: parent.width
@@ -2836,7 +2826,7 @@ PanelWindow {
                                     anchors.rightMargin: 10
                                     placeholderText: "22:00"
                                     placeholderTextColor: Theme.fgMuted
-                                    color: Theme.fg
+                                    color: Theme.glassPanelInk
                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                     background: null
                                     selectByMouse: true
@@ -2854,7 +2844,7 @@ PanelWindow {
                             spacing: 4
                             Text {
                                 text: I18n.t("Конец", "End")
-                                color: Theme.fgMuted
+                                color: Theme.glassPanelMutedInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Rectangle {
                                 width: parent.width
@@ -2874,7 +2864,7 @@ PanelWindow {
                                     anchors.rightMargin: 10
                                     placeholderText: "08:00"
                                     placeholderTextColor: Theme.fgMuted
-                                    color: Theme.fg
+                                    color: Theme.glassPanelInk
                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                     background: null
                                     selectByMouse: true

@@ -1,0 +1,335 @@
+name: Liquid Glass QA
+
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+    inputs:
+      native_build:
+        description: Compile and validate the pinned native Niri-glass compositor (slower)
+        type: boolean
+        default: false
+      native_optics:
+        description: Also attempt native optical displacement tests on nested Mesa rendering
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  glass-motion:
+    # A native-build label can trigger just that expensive check, without
+    # repeating the ordinary motion and visual tests on the same commit.
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Quickshell and Mesa RHI dependencies
+        run: |
+          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update -qq
+          apt-get install -y -t trixie-backports --no-install-recommends \
+            quickshell=0.3.0-1~bpo13+1 python3 xvfb xauth dbus-daemon \
+            libgl1-mesa-dri libglx-mesa0 libegl-mesa0 libxcb-cursor0 qt6-qpa-plugins \
+            fonts-dejavu-core qt6-shader-baker spirv-tools \
+            qml6-module-qtquick-shapes qml6-module-qtquick-effects \
+            qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript \
+            qml6-module-qtqml-models qml6-module-qtqml
+          dpkg-query -W quickshell qt6-shader-baker libgl1-mesa-dri
+      - name: Verify native shader pack matches its source and Qt reflection
+        run: |
+          set -o pipefail
+          useradd --create-home tester
+          runuser -u tester -- env FENESTRA_TEST_QSB=1 python3 -B -m unittest discover \
+            -s tests -p test_glass.py -v 2>&1 | tee /tmp/fenestra-glass-shader.log
+      - name: Exercise actual GlassSurface motion on isolated software OpenGL
+        run: |
+          set -o pipefail
+          runuser -u tester -- env FENESTRA_TEST_GLASS_MOTION=1 python3 -B -m unittest discover \
+            -s tests -p test_glass_motion.py -v 2>&1 | tee /tmp/fenestra-glass-motion.log
+      - name: Preserve shader and motion observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-glass-motion-rhi
+          path: |
+            /tmp/fenestra-glass-shader.log
+            /tmp/fenestra-glass-motion.log
+          if-no-files-found: warn
+
+  glass-visual-fallback:
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Quickshell and isolated Sway fixture
+        run: |
+          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update -qq
+          apt-get install -y -t trixie-backports --no-install-recommends \
+            quickshell=0.3.0-1~bpo13+1 sway dbus-daemon wtype grim python3 python3-pil \
+            fonts-dejavu-core qt6-wayland qml6-module-qtquick-shapes qml6-module-qtquick-effects \
+            qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript \
+            qml6-module-qtqml-models qml6-module-qtqml qml6-module-qttest
+      - name: Check real synthetic backdrop and fallback contrast/geometry
+        run: |
+          set -o pipefail
+          useradd --create-home tester
+          runuser -u tester -- dbus-run-session -- bash -euo pipefail <<'TEST' 2>&1 | tee /tmp/fenestra-glass-visual.log
+          test "$(id -u)" -ne 0
+          umask 022
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          unset WAYLAND_DISPLAY DISPLAY SWAYSOCK NIRI_SOCKET HYPRLAND_INSTANCE_SIGNATURE FENESTRA_TEST_NATIVE_GLASS
+          export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
+          export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software FENESTRA_TEST_IPC=1
+          export FENESTRA_TEST_GLASS_VISUAL=1
+          export FENESTRA_GLASS_VISUAL_FRAMES=/tmp/fenestra-glass-visual-frames
+          sway -c /dev/null > /tmp/fenestra-glass-sway.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true; wait "$pid" || true; rm -rf "$XDG_RUNTIME_DIR"' EXIT
+          for i in {1..100}; do
+            for sock in "$XDG_RUNTIME_DIR"/wayland-*; do
+              if [ -S "$sock" ]; then export WAYLAND_DISPLAY=$(basename "$sock"); break 2; fi
+            done
+            sleep .1
+          done
+          test -n "${WAYLAND_DISPLAY:-}"
+          python3 -B -m unittest discover -s tests -p test_glass_visual_ipc.py -v
+          TEST
+          grep -q 'local contrast' /tmp/fenestra-glass-visual.log
+      - name: Encode lossless PNG copies for screenshot review
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in Path("/tmp/fenestra-glass-visual-frames").glob("*.ppm"):
+              from PIL import Image
+              with Image.open(path) as frame:
+                  frame.save(path.with_suffix(".png"))
+          PY
+      - name: Preserve software fallback screenshots and observations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-glass-visual-sway-fallback
+          path: |
+            /tmp/fenestra-glass-visual-frames/*.png
+            /tmp/fenestra-glass-visual-frames/*.ppm
+            /tmp/fenestra-glass-visual.log
+            /tmp/fenestra-glass-sway.log
+          if-no-files-found: warn
+
+  native-compositor-build:
+    # Opt-in: native release compilation is considerably slower than shell
+    # tests. A PR label also permits checking a newly-added workflow before
+    # it exists on the default branch. The label is not a runtime proof.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.native_build || inputs.native_optics))
+      || (github.event_name == 'pull_request' && (
+          (github.event.action != 'labeled' && (
+            contains(github.event.pull_request.labels.*.name, 'liquid-glass-native-ci')
+            || contains(github.event.pull_request.labels.*.name, 'liquid-glass-optics-ci')))
+          || (github.event.action == 'labeled' && (
+            github.event.label.name == 'liquid-glass-native-ci'
+            || github.event.label.name == 'liquid-glass-optics-ci'))))
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install native build dependencies
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl xz-utils git patch \
+            build-essential pkg-config clang libclang-dev libudev-dev libgbm-dev libxkbcommon-dev \
+            libegl1-mesa-dev libwayland-dev libinput-dev libdbus-1-dev libsystemd-dev \
+            libseat-dev libpipewire-0.3-dev libpango1.0-dev libdisplay-info-dev
+          pkg-config --modversion libdisplay-info
+      - name: Install checksum-pinned Rust 1.90.0 in the CI workspace
+        run: |
+          set -euo pipefail
+          useradd --create-home tester
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          for entry in \
+            'rustc 48c2a42de9e92fcae8c24568f5fe40d5734696a6f80e83cc6d46eef1a78f13c9' \
+            'rust-std 663f4ab7945b392d5e5294dec1b050a66820a20e86f084ec37eeb0f2f7ff5569' \
+            'cargo 9853db03d68578a30972e2755c89c66aec035fec641cf8f3a7117c81eec2578d'; do
+            read -r component checksum <<< "$entry"
+            archive="$component-1.90.0-x86_64-unknown-linux-gnu.tar.xz"
+            curl --fail --location --retry 3 "https://static.rust-lang.org/dist/$archive" -o "$archive"
+            printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check
+            tar -xJf "$archive"
+            "./${archive%.tar.xz}/install.sh" --prefix=/opt/fenestra-rust --disable-ldconfig
+          done
+          /opt/fenestra-rust/bin/rustc --version
+          /opt/fenestra-rust/bin/cargo --version
+      - name: Build and verify exact native patch without enabling it
+        run: |
+          set -o pipefail
+          fixture_home=$(getent passwd tester | cut -d: -f6)
+          test -d "$fixture_home"
+          # session.sh validates the user's intended config as well as the
+          # optical grammar sample before staging a candidate. Seed only this
+          # disposable CI account with that real, pinned fixture; never skip
+          # the production validation or write a config for real users.
+          runuser -u tester -- install -D -m 600 "$PWD/integrations/niri/lens-v2-test.kdl" \
+            "$fixture_home/.config/niri/config.kdl"
+          cmp "$PWD/integrations/niri/lens-v2-test.kdl" "$fixture_home/.config/niri/config.kdl"
+          runuser -u tester -- env -u NIRI_CONFIG HOME="$fixture_home" XDG_CONFIG_HOME="$fixture_home/.config" \
+            XDG_CACHE_HOME="$fixture_home/.cache" CARGO_HOME="$fixture_home/.cargo" \
+            PATH="/opt/fenestra-rust/bin:$PATH" CARGO_BUILD_JOBS=2 CARGO_NET_GIT_FETCH_WITH_CLI=true \
+            bash -eu -c 'test "$(id -u)" -ne 0; exec bash integrations/niri/session.sh build' 2>&1 | tee /tmp/fenestra-native-build.log
+          candidate="$fixture_home/.local/lib/fenestra-niri/niri-candidate"
+          test -x "$candidate"
+          test ! -e "$fixture_home/.local/lib/fenestra-niri/niri"
+          test ! -L "$fixture_home/.local/lib/fenestra-niri/niri"
+          runuser -u tester -- "$candidate" --version | tee -a /tmp/fenestra-native-build.log
+          grep -Fq ' [fenestra-liquid-glass-v2]' /tmp/fenestra-native-build.log
+          runuser -u tester -- "$candidate" validate -c "$PWD/integrations/niri/lens-v2-test.kdl" 2>&1 | tee -a /tmp/fenestra-native-build.log
+      - name: Preserve compile and config validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-glass-native-build
+          path: /tmp/fenestra-native-build.log
+          if-no-files-found: warn
+      - name: Install nested software-rendering optical fixture
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.native_optics)
+          || (github.event_name == 'pull_request'
+              && contains(github.event.pull_request.labels.*.name, 'liquid-glass-optics-ci'))
+        run: |
+          echo 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/backports.list
+          apt-get update -qq
+          apt-get install -y -t trixie-backports --no-install-recommends \
+            quickshell=0.3.0-1~bpo13+1 sway dbus-daemon wtype grim python3 python3-pil \
+            fonts-dejavu-core qt6-wayland libgl1-mesa-dri libegl-mesa0 \
+            qml6-module-qtquick-shapes qml6-module-qtquick-effects \
+            qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript \
+            qml6-module-qtqml-models qml6-module-qtqml qml6-module-qttest
+      - name: Attempt native optical displacement against a distinct live Wayland client
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.native_optics)
+          || (github.event_name == 'pull_request'
+              && contains(github.event.pull_request.labels.*.name, 'liquid-glass-optics-ci'))
+        run: |
+          set -o pipefail
+          fixture_home=$(getent passwd tester | cut -d: -f6)
+          test -d "$fixture_home"
+          candidate="$fixture_home/.local/lib/fenestra-niri/niri-candidate"
+          test -x "$candidate"
+          fixture_bin=$(runuser -u tester -- mktemp -d "$fixture_home/fenestra-native-bin.XXXXXX")
+          # The test expects a command named niri. Point only its private PATH
+          # at the staged candidate; do not promote or enable any service.
+          runuser -u tester -- ln -s "$candidate" "$fixture_bin/niri"
+          runuser -u tester -- env HOME="$fixture_home" XDG_CONFIG_HOME="$fixture_home/.config" \
+            XDG_CACHE_HOME="$fixture_home/.cache" XDG_STATE_HOME="$fixture_home/.local/state" \
+            XDG_DATA_HOME="$fixture_home/.local/share" PATH="$fixture_bin:$PATH" \
+            dbus-run-session -- bash -euo pipefail <<'TEST' 2>&1 | tee /tmp/fenestra-native-optics.log
+          test "$(id -u)" -ne 0
+          test "$(readlink -f "$(command -v niri)")" = "$HOME/.local/lib/fenestra-niri/niri-candidate"
+          for cmd in sway qs grim; do command -v "$cmd"; done
+          umask 022
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          unset WAYLAND_DISPLAY DISPLAY SWAYSOCK NIRI_SOCKET HYPRLAND_INSTANCE_SIGNATURE QT_QUICK_BACKEND
+          export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=2
+          export QT_QPA_PLATFORM=wayland QSG_RHI_BACKEND=opengl XDG_CURRENT_DESKTOP=niri
+          export FENESTRA_NIRI_GLASS=1 FENESTRA_TEST_IPC=1 FENESTRA_TEST_NATIVE_GLASS=1
+          export FENESTRA_GLASS_VISUAL_FRAMES=/tmp/fenestra-native-optics-frames
+          sway -c /dev/null > /tmp/fenestra-native-parent.log 2>&1 &
+          host_pid=$!
+          niri_pid=
+          cleanup() {
+            if [ -n "$niri_pid" ]; then kill "$niri_pid" 2>/dev/null || true; wait "$niri_pid" || true; fi
+            kill "$host_pid" 2>/dev/null || true
+            wait "$host_pid" || true
+            rm -rf "$XDG_RUNTIME_DIR"
+          }
+          trap cleanup EXIT
+          for i in {1..100}; do
+            for sock in "$XDG_RUNTIME_DIR"/wayland-*; do
+              if [ -S "$sock" ]; then export WAYLAND_DISPLAY=$(basename "$sock"); break 2; fi
+            done
+            sleep .1
+          done
+          test -n "${WAYLAND_DISPLAY:-}"
+          host_display=$WAYLAND_DISPLAY
+          # Never --session: this is a nested window, not a login compositor.
+          niri --config "$PWD/integrations/niri/lens-v2-test.kdl" > /tmp/fenestra-native-compositor.log 2>&1 &
+          niri_pid=$!
+          for i in {1..200}; do
+            kill -0 "$niri_pid" || { cat /tmp/fenestra-native-compositor.log >&2; exit 1; }
+            for sock in "$XDG_RUNTIME_DIR"/niri.*."$niri_pid".sock; do
+              if [ ! -S "$sock" ]; then continue; fi
+              name=$(basename "$sock")
+              name=${name#niri.}
+              name=${name%."$niri_pid".sock}
+              if [ "$name" != "$host_display" ] && [ -S "$XDG_RUNTIME_DIR/$name" ]; then
+                export WAYLAND_DISPLAY="$name" NIRI_SOCKET="$sock"
+                break 2
+              fi
+            done
+            sleep .1
+          done
+          test -n "${NIRI_SOCKET:-}"
+          test -S "$NIRI_SOCKET"
+          test "$WAYLAND_DISPLAY" != "$host_display"
+          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+          niri msg --json version | tee /tmp/fenestra-native-version.json | grep -q 'fenestra-liquid-glass-v2'
+          niri msg --json outputs
+          python3 -B -m unittest discover -s tests -p test_glass_visual_ipc.py -v
+          TEST
+          grep -q 'native edge-normal shifts' /tmp/fenestra-native-optics.log
+          for enabled in False True; do
+            for phase in 0 1; do
+              test -s "/tmp/fenestra-native-optics-frames/native-probe-$enabled-$phase.ppm"
+            done
+          done
+      - name: Encode native optical PNG copies
+        if: >-
+          always() && ((github.event_name == 'workflow_dispatch' && inputs.native_optics)
+          || (github.event_name == 'pull_request'
+              && contains(github.event.pull_request.labels.*.name, 'liquid-glass-optics-ci')))
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in Path("/tmp/fenestra-native-optics-frames").glob("*.ppm"):
+              from PIL import Image
+              with Image.open(path) as frame:
+                  frame.save(path.with_suffix(".png"))
+          PY
+      - name: Preserve attempted native optics screenshots and compositor logs
+        if: >-
+          always() && ((github.event_name == 'workflow_dispatch' && inputs.native_optics)
+          || (github.event_name == 'pull_request'
+              && contains(github.event.pull_request.labels.*.name, 'liquid-glass-optics-ci')))
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-glass-native-optics
+          path: |
+            /tmp/fenestra-native-optics-frames/*.png
+            /tmp/fenestra-native-optics-frames/*.ppm
+            /tmp/fenestra-native-optics.log
+            /tmp/fenestra-native-parent.log
+            /tmp/fenestra-native-compositor.log
+            /tmp/fenestra-native-version.json
+          if-no-files-found: warn

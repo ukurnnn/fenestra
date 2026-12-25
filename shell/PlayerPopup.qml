@@ -16,7 +16,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-playerpopup"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? playerCard : null; radius: playerCard.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? playerCard : null; radius: playerCard.radius }
     }
 
     property var player: null
@@ -382,7 +382,7 @@ BarPopupWindow {
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         text: root.player?.isPlaying ? I18n.t("Сейчас играет", "Now playing") : I18n.t("На паузе", "Paused")
                         elide: Text.ElideRight
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family; font.bold: true; font.pixelSize: Math.round(14 * FontConfig.scale)
                     }
                     Text {
@@ -390,7 +390,7 @@ BarPopupWindow {
                         visible: root.playersList.length <= 1
                         text: root.playerName
                         textFormat: Text.PlainText; elide: Text.ElideRight
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                     }
                     DeckButton {
@@ -493,7 +493,7 @@ BarPopupWindow {
                                 text: root.trackText || I18n.t("Без названия", "Untitled track")
                                 textFormat: Text.PlainText; elide: Text.ElideRight
                                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 2
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.bold: true
                                 font.pixelSize: Math.round((sleeve.narrow ? 19 : 24) * FontConfig.scale)
                             }
@@ -503,7 +503,7 @@ BarPopupWindow {
                                 text: root.artistText
                                 visible: text.length > 0
                                 textFormat: Text.PlainText; elide: Text.ElideRight
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale)
                             }
                             Text {
@@ -512,7 +512,7 @@ BarPopupWindow {
                                 visible: root.albumText.length > 0
                                 text: I18n.t("Альбом · ", "Album · ") + root.albumText
                                 textFormat: Text.PlainText; elide: Text.ElideRight
-                                color: Theme.fgMuted
+                                color: Theme.glassPanelMutedInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                             }
                         }
@@ -577,7 +577,7 @@ BarPopupWindow {
                             id: elapsedText
                             visible: root.positionKnown
                             text: visible ? root.formatTime(root.shownPos) : ""
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                         }
                         Item { Layout.fillWidth: true }
@@ -587,7 +587,7 @@ BarPopupWindow {
                             text: root.length > 0 ? (root.positionKnown ? "" : I18n.t("Длительность · ", "Duration · ")) + root.formatTime(root.length)
                                                   : I18n.t("Длительность неизвестна", "Duration unknown")
                             elide: Text.ElideRight
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                         }
                     }
@@ -661,7 +661,7 @@ BarPopupWindow {
                         Text {
                             visible: mediaViewport.width >= 310 * FontConfig.scale
                             text: I18n.t("Громкость", "Volume")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                         }
                         Item {
@@ -682,7 +682,7 @@ BarPopupWindow {
                                 width: parent.width; height: 4; radius: 2; color: Theme.chipFillHover
                                 Rectangle {
                                     width: Math.max(0, Math.min(1, root.volume)) * parent.width
-                                    height: parent.height; radius: parent.radius; color: Theme.fgMuted
+                                    height: parent.height; radius: parent.radius; color: Theme.glassPanelMutedInk
                                 }
                             }
                             Rectangle { anchors.fill: parent; visible: parent.activeFocus; color: "transparent"; radius: 5; border.color: Theme.accent; border.width: Theme.focusWidth }
@@ -697,7 +697,7 @@ BarPopupWindow {
                         Text {
                             id: percentText
                             text: Math.round(root.volume * 100) + "%"
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                         }
                     }
@@ -716,7 +716,7 @@ BarPopupWindow {
                     text: !root.canControlPlayer ? I18n.t("Плеер доступен только для чтения. Esc: закрыть.", "This player is read-only. Esc: close.")
                         : I18n.t("Пробел/K: пауза · ←/→: 5 с · Shift+←/→: трек · ↑/↓: громкость · S: перемешать · L: повтор",
                                   "Space/K: pause · ←/→: 5 s · Shift+←/→: track · ↑/↓: volume · S: shuffle · L: repeat")
-                    color: Theme.fgMuted
+                    color: Theme.glassPanelMutedInk
                     wrapMode: Text.WordWrap
                     font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                 }

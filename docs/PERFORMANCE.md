@@ -212,3 +212,63 @@ presentation latency, GPU allocations or mixed-DPI/hotplug, use a separately
 approved dedicated hardware session with known driver, fixed refresh, controlled
 load and actual presentation/driver counters. Do not mount the login session
 into this test to obtain those measurements.
+
+## Liquid Glass: decorative shader motion regression
+
+This opt-in test exercises the **production** `GlassSurface.qml` and packed
+native shader in a private Xvfb window with Mesa software OpenGL. It does not
+sample the desktop and is not a Niri-glass/Hyprland protocol or physical GPU
+test. It creates a fresh home, configuration, X11 display and D-Bus session;
+it cannot apply a theme to the normal desktop. The runner replaces any
+inherited compositor endpoint with a synthetic one.
+
+Install the normal Quickshell/QML runtime and Xvfb, xauth, Mesa OpenGL and
+dbus-run-session on the **QA host**, not on the user's active desktop. On a
+Debian trixie CI runner with Quickshell available from trixie-backports, the
+extra packages are `xvfb xauth libgl1-mesa-dri dbus-daemon`. Run as an
+unprivileged user with a writable temporary directory and permitted local Unix
+sockets:
+
+```bash
+FENESTRA_TEST_GLASS_MOTION=1 python3 -B -m unittest discover -s tests -p test_glass_motion.py -v
+```
+
+The test emits raw observed opening durations and, for each roughly 0.9-second
+quiet interval, the number of shader sweep property updates and Qt Quick frame
+submissions (not presented frames). It verifies:
+
+- A slower 0.5× sweep takes longer than the 2× sweep, allowing scheduling noise.
+- While opening, the paint geometry stays aligned with the actual panel; after
+  resizing, shader dimensions follow the panel and do not restart the sweep.
+- Opening, hiding mid-sweep, reducing motion mid-sweep, reopening with reduced
+  motion, and reopening with the master motion control off all settle. There
+  are no sweep updates and at most two Qt submissions per quiet interval.
+  The quiet window uses a sleeping test subprocess rather than a repeating
+  Qt Quick Timer, so the measurement does not itself drive the animation clock.
+- Switching to Material or Classic disables the native Glass shader.
+
+The test is intentionally opt-in because it requires the real Qt shader
+backend. Run the same command sequentially in unmodified and candidate
+checkouts on the same renderer; retain stdout and failures. A fixed animation
+duration or a continuing decorative sweep is a regression, but the measured
+wall-clock animation durations are **not** opening latency or FPS. Real
+desktop CPU, compositor GPU cost and refraction quality still require a
+separate controlled actual-compositor validation. If the test sandbox prevents private X11 and D-Bus socket creation, report
+that limitation and run on an isolated CI host instead of the login session.
+
+The separate **Liquid Glass QA** GitHub workflow runs motion/shader verification
+and the Sway software visual baseline in parallel with the existing checks. It
+keeps the existing test/lint workflows and their time limits unchanged; its
+logs and synthetic screenshots are uploaded as distinct build artifacts.
+
+Native compositor checks are slower and opt-in. Applying the PR label
+`liquid-glass-native-ci` (or running the workflow with `native_build`) builds
+the exact pinned native Niri patch with Rust 1.90.0 in a disposable CI home,
+checks the staged candidate's capability marker and validates its config. It
+does not promote or enable the binary. This is build evidence
+only. A second opt-in, `liquid-glass-optics-ci` (or `native_optics`), also
+attempts the actual displacement checks on a separately nested software Niri
+compositor. A failed initialization, renderer or optical assertion must remain
+visible as a failed check; it is not replaced with the Sway result. The optical
+job is not proof of hardware presentation latency or performance even if it
+succeeds.

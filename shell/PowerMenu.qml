@@ -14,7 +14,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-powermenu"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null; radius: panel.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? panel : null; radius: panel.radius }
     }
 
     IpcHandler { target: "powermenu"; function toggle(): void { root.togglePanel() } }
@@ -79,7 +79,7 @@ BarPopupWindow {
                     Layout.fillWidth: true
                     Text {
                         Layout.fillWidth: true; text: I18n.t("Питание и сеанс", "Power & session")
-                        color: Theme.fg; font.family: FontConfig.family
+                        color: Theme.glassPanelInk; font.family: FontConfig.family
                         font.pixelSize: Math.round(21 * FontConfig.scale); font.weight: Font.DemiBold
                         wrapMode: Text.Wrap
                     }
@@ -245,14 +245,14 @@ BarPopupWindow {
                             Layout.fillWidth: true
                             visible: !PowerProfileService.available
                             text: PowerProfileService.statusMessage || I18n.t("Сменить профиль нельзя, но действия с сеансом доступны.", "Profile controls are unavailable. Session actions still work.")
-                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap
+                            color: Theme.glassPanelMutedInk; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); wrapMode: Text.WordWrap
                         }
 
                         Text {
                             Layout.fillWidth: true
                             visible: PowerProfileService.available && PowerProfileService.backend === "governor"
                             text: I18n.t("Переключение может запросить pkexec", "Switching may require pkexec")
-                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); wrapMode: Text.WordWrap
+                            color: Theme.glassPanelMutedInk; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); wrapMode: Text.WordWrap
                         }
                     }
                 }
@@ -261,12 +261,12 @@ BarPopupWindow {
                 // Power actions at bottom
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 2
-                    Text { text: I18n.t("Действия с сеансом", "Session actions"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale); font.bold: true }
+                    Text { text: I18n.t("Действия с сеансом", "Session actions"); color: Theme.glassPanelInk; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale); font.bold: true }
                     Text {
                         Layout.fillWidth: true
                         text: I18n.t("Для подтверждения удерживайте кнопку или пробел 0,9 с. Блокировка срабатывает сразу.",
                                     "Hold a button or Space for 0.9 s to confirm. Lock screen is immediate.")
-                        color: Theme.fgMuted; wrapMode: Text.Wrap
+                        color: Theme.glassPanelMutedInk; wrapMode: Text.Wrap
                         font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
                     }
                 }

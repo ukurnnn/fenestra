@@ -43,6 +43,7 @@ Item {
         NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic }
     }
     property alias backgroundItem: railBackground
+    property alias blurClipItem: scroller
 
     function itemFor(id) {
         for (const group of [topGroup, centerGroup, endGroup]) {
@@ -102,8 +103,10 @@ Item {
             height: parent.height
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            radius: Theme.materialActive ? height / 2 : Math.max(3, height * 0.30)
-            color: metric.colored ? metric.tone : Theme.chipFill
+            radius: Theme.materialActive || Theme.glassEnabled ? height / 2 : Math.max(3, height * 0.30)
+            color: Theme.glassEnabled && metric.colored
+                ? Qt.tint(Theme.bg, Theme.glassTint(metric.tone, 0.22))
+                : metric.colored ? metric.tone : Theme.chipFill
             Text {
                 objectName: "sideMetricIcon"
                 // Font fallback (e.g. DejaVu on a fresh install) has
@@ -113,7 +116,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: Math.max(1, Math.round(rail.uiScale))
                 text: metric.glyph
-                color: metric.colored ? Theme.readableInk(Theme.accentInk, badge.color)
+                color: metric.colored ? Theme.readableInk(Theme.glassEnabled ? metric.tone : Theme.accentInk, badge.color)
                     : Theme.barStatusInk(metric.tone)
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(13 * rail.uiScale)
@@ -195,6 +198,7 @@ Item {
         implicitHeight: Math.max(Math.round(32 * uiScale),
             (compactMeter ? meter.height : tileContent.implicitHeight) + Math.round(8 * uiScale))
         radius: rail.tileRadius
+        materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
         base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -363,6 +367,7 @@ Item {
         implicitHeight: workspaceRepeater.count > 0 ? list.implicitHeight + Math.round(8 * FontConfig.scale)
             : Math.round(34 * FontConfig.scale)
         radius: rail.tileRadius
+        materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
         base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -417,6 +422,7 @@ Item {
         height: implicitHeight
         visible: implicitHeight > 0
         radius: rail.tileRadius
+        materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
         base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -483,6 +489,7 @@ Item {
         y: BarConfig.style === "full" ? 0 : Math.round(3 * rail.uiScale)
         height: parent.height - 2 * y
         radius: BarConfig.style === "full" ? 0 : Math.round(20 * rail.uiScale)
+        materialKind: "chrome"
         visible: !rail.dynamic && BarConfig.style !== "islands"
         base: Theme.barSurfaceTint(Theme.glassPanel)
         edge: Theme.glassBorder

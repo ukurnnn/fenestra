@@ -19,8 +19,15 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.visible && !root.closing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "fenestra-wallpaper-picker"
     mask: Region { item: root.visible && !root.closing ? inputLayer : null }
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: root
+        target: panel
+        cornerRadius: panel.radius
+        presenting: reveal.progress > 0
+    }
     BackgroundEffect.blurRegion: Region {
-        item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null
+        item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested && reveal.progress > 0 ? panel : null
         radius: panel.radius
     }
 
@@ -340,7 +347,7 @@ PanelWindow {
         id: field
         font.family: FontConfig.family
         font.pixelSize: Math.round(12 * FontConfig.scale)
-        color: Theme.fg
+        color: Theme.glassPanelInk
         placeholderTextColor: Theme.fgMuted
         selectByMouse: true
         leftPadding: Math.round(13 * FontConfig.scale)
@@ -376,7 +383,9 @@ PanelWindow {
         }
         Rectangle {
             anchors.fill: parent
-            color: "#54000000"
+            // Leave the optical backdrop untouched in Glass; the older
+            // modal veil remains identical for Classic and Material.
+            color: Theme.glassEnabled ? "transparent" : "#54000000"
             opacity: reveal.progress
         }
         MouseArea {
@@ -391,8 +400,8 @@ PanelWindow {
             height: Math.max(1, Math.min(parent.height - 24, 850 * FontConfig.scale))
             radius: Theme.materialActive ? 30 : Theme.popupRadius
             color: "transparent"
-            opacity: reveal.progress
-            scale: 1 - (1 - reveal.progress) * .045
+            opacity: nativeBackdrop.engaged ? 1 : reveal.progress
+            scale: nativeBackdrop.requested ? 1 : 1 - (1 - reveal.progress) * .045
             transform: Translate { y: (1 - reveal.progress) * 24 }
             clip: true
 
@@ -401,6 +410,8 @@ PanelWindow {
                 radius: panel.radius
                 base: Theme.glassPanel
                 readingSurface: true
+                materialKind: "panel"
+                compositorGlass: nativeBackdrop.engaged
                 animateColor: true
                 highlight: Theme.glassEnabled
             }
@@ -408,6 +419,7 @@ PanelWindow {
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
             ColumnLayout {
                 id: body
+                opacity: nativeBackdrop.engaged ? reveal.progress : 1
                 anchors.fill: parent
                 anchors.margins: Math.round((root.shortPanel ? 8 : root.narrow ? 12 : 20) * FontConfig.scale)
                 spacing: Math.round((root.shortPanel ? 6 : 10) * FontConfig.scale)
@@ -434,7 +446,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: "FENESTRA / WALLPAPER STUDIO"
-                            color: Theme.accent
+                            color: Theme.glassPanelAccentInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round(8.5 * FontConfig.scale)
                             font.letterSpacing: 1.2
@@ -444,7 +456,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: I18n.t("Коллекция обоев", "Wallpaper gallery")
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((root.shortPanel ? 16 : root.narrow ? 18 : 23) * FontConfig.scale)
                             font.weight: Font.DemiBold
@@ -457,7 +469,7 @@ PanelWindow {
                         textFormat: Text.PlainText
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(10 * FontConfig.scale)
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                     }
                     ActionButton {
                         objectName: "wallpaperClose"
@@ -543,7 +555,7 @@ PanelWindow {
                             : (gallery.visibleCount + " / " + root.items.length + "  ·  " + (root.directory || "—"))
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(10 * FontConfig.scale)
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         textFormat: Text.PlainText
                         elide: Text.ElideMiddle
                     }
@@ -621,7 +633,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         visible: !root.tinyFooter
                         text: I18n.t("↑↓ Навигация  ·  Enter Применить  ·  Esc Закрыть", "↑↓ Navigate  ·  Enter Apply  ·  Esc Close")
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(9 * FontConfig.scale)
                         elide: Text.ElideRight

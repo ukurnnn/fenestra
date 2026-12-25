@@ -10,14 +10,12 @@ Rectangle {
     property real uiScale: 1
     readonly property bool paleGlass: Theme.luminance(Theme.bg) >= 0.18
     readonly property color glassTone: Qt.tint(Theme.bg, paleGlass ? "#48ffffff" : "#50000000")
-    readonly property color topTone: Qt.tint(glassTone, paleGlass ? "#28ffffff" : "#14ffffff")
-    readonly property color bottomTone: Qt.tint(glassTone, paleGlass ? "#0c000000" : "#20000000")
     // Bound the glass luminance even without a compositor blur implementation.
     // Avoid the old nearly opaque fill at normal density.
     readonly property real glassAlpha: {
         const requested = 0.28 + 0.58 * Theme.glassDensity
         const backdrop = paleGlass ? "#000000" : "#ffffff"
-        const tone = paleGlass ? bottomTone : topTone
+        const tone = glassTone
         // At least WCAG AA with a selected black or white foreground.
         // Increase density only when the worst backdrop needs protection.
         for (let a = requested; a < 1; a += 0.01) {
@@ -26,8 +24,10 @@ Rectangle {
         }
         return 1
     }
-    readonly property color glassTop: Theme.glassTint(topTone, glassAlpha)
-    readonly property color glassBottom: Theme.glassTint(bottomTone, glassAlpha)
+    // The shared material uses this bounded pigment. Measure the actual
+    // centre film in contrast tests, not an imaginary sampled background.
+    readonly property color glassTop: lens.glassFace
+    readonly property color glassBottom: lens.glassFace
     // Material cards are elevated one tonal step from the shell canvas.
     // The muted outline also keeps their silhouette on a matching wallpaper.
     readonly property color solidTone: Theme.materialActive
@@ -62,26 +62,23 @@ Rectangle {
     border.color: WidgetConfig.editMode ? Theme.accent : Theme.materialActive
         ? Theme.glassTint(Theme.readableInk(Theme.fg, solidTone), 0.15) : Theme.surface1
 
-    // A real translucent plate with a directional rim; blur is provided
-    // separately by the compositor, rather than a wallpaper approximation.
-    Rectangle {
+    // One shared optical material for clock and stats plates. Contrast
+    // stays local to the reading face, while the border is allowed to catch
+    // light. The host owns the compositor blur region and hitbox.
+    GlassSurface {
+        id: lens
         anchors.fill: parent
         z: -1
         visible: root.furnished && Theme.glassEnabled
         radius: root.radius
-        gradient: Gradient {
-            GradientStop { position: 0; color: root.glassTop }
-            GradientStop { position: 1; color: root.glassBottom }
-        }
-        border.width: 1
-        border.color: root.plateRim
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            color: "transparent"
-            radius: Math.max(0, root.radius - 1)
-            border.width: 1
-            border.color: root.plateGlint
-        }
+        materialKind: "panel"
+        readingSurface: true
+        customReadingTint: true
+        base: Theme.glassTint(root.glassTone, root.glassAlpha)
+        edge: root.plateRim
+        innerGlow: root.plateGlint
+        highlight: true
+        borderWidth: 1
+        animateColor: false
     }
 }

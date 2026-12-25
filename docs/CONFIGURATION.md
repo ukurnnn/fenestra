@@ -174,13 +174,13 @@ layer-rule {
 
 <a id="optional-control-center-refraction"></a>
 
-### Optional Settings refraction
+### Optional native refraction
 
-The Glass style works without this integration. Refraction of windows behind the actual panel is specific to the patched Niri build; it is not a Hyprland option. The thin rim leaves the edge exposed. With compositor refraction, local dark fills behind controls replace most of the full-panel tint. No extra compositor or desktop capture is required.
+The Glass style works without this integration. Refraction of windows behind actual floating panels uses the pinned patched Niri build; it is not a Hyprland option. The compositor samples application windows and lower layers in the composed framebuffer (`xray false`), while the shell paints the material and maintains readable foreground ink. Other foreground Overlay layers are not sampled; the backing follows spatial animation, but cannot independently fade its framebuffer effect on this protocol. The separate layer has the exact lens geometry and no input or keyboard region; it never refracts a full-screen positioning canvas. The precise blur region union for bars, dock and desktop widgets remains ordinary blur because the region protocol does not express each distinct rounded lens.
 
-For a main-session build with automatic Settings panel refraction, see [Niri session setup and rollback](../integrations/niri/README.md). Skip the following manual rule when using that build.
+For opt-in v2 support (including upgrade, version detection and rollback), see [Niri session setup](../integrations/niri/README.md). The running server's version marker is checked, not the installed client version or environment flag alone. Classic and Material remain unchanged; ordinary Niri, Hyprland and old installations retain the normal material/blur fallback. Skip the following legacy manual rule when using the Fenestra-patched build.
 
-To try the upstream overlay directly, use a separate [Niri-glass](https://github.com/zaroutt/Niri-glass) session. Tested with overlay `72ee163` on Niri 26.04 (`49fc611`). Keep the following settings out of your normal session.
+To try only the legacy Settings lens with the upstream overlay directly, use a separate [Niri-glass](https://github.com/zaroutt/Niri-glass) session. Tested with overlay `72ee163` on Niri 26.04 (`49fc611`). Keep the following settings out of your normal session.
 
 1. Copy the [layer rule](examples/control-center-niri-glass.kdl) into the test compositor's config. Only the dedicated backing layer matches. Remove any older experimental liquid-glass rule targeting the full-screen `quickshell-controlcenter` surface.
 2. Launch the test shell from the checkout with `FENESTRA_NIRI_GLASS=1 qs -p shell/shell.qml`.

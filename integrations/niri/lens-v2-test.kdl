@@ -1,0 +1,38 @@
+// A narrow, optional optical override in a nested test compositor.
+// This also verifies the pinned Niri-glass KDL grammar BEFORE installing a binary.
+// The production build supplies these defaults itself; do not copy this rule
+// into stock Niri's config. Never target quickshell fullscreen namespaces.
+// A fresh nested compositor must not obscure the live optical source.
+hotkey-overlay {
+    skip-at-startup
+}
+window-rule {
+    match title="^Fenestra independent optical witness$"
+    open-maximized true
+}
+
+layer-rule {
+    match namespace="^fenestra-liquid-glass-v2-r18$"
+    background-effect {
+        blur true
+        xray false
+        saturation 1.0
+        noise 0.000
+        liquid-glass {
+            refraction-strength 8
+            power-factor 2.4
+            refraction-power 8
+            glow-weight 0.045
+            edge-lighting 0.35
+            brightness 1.0
+            saturation 1.0
+            vibrancy 0.16
+            adaptive-dim 0.35
+            adaptive-boost 0.12
+            refraction-dilute 0
+            lens-distortion 0
+            fringing 0.04
+            edge-padding 0
+        }
+    }
+}

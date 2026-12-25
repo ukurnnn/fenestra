@@ -225,19 +225,29 @@ ShellRoot {
                       ? sideRailLoader.item.backgroundItem : null
                 radius: item?.effectiveRadius ?? 0
             }
-            Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.radius }
-            Region { item: mainPanel.islandBlurTarget("workspaces", wsIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("window", windowIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("mpris", mprisIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("clock", centerIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("power", powerIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("tray", trayIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("network", netIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("layout", layoutIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("sysmon", sysIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("updates", updIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("volume", volIsland); radius: item?.effectiveRadius ?? 0 }
-            Region { item: mainPanel.islandBlurTarget("recording", null); radius: item?.effectiveRadius ?? 0 }
+            Region { item: Theme.glassEnabled && Theme.glassBlur && monoBarBg.visible ? monoBarBg : null; radius: monoBarBg.effectiveRadius }
+            // The scroll views clip their painted islands. Clip the complete
+            // union as well, so passing modules cannot blur an unpainted area
+            // (including the horizontal scroll-arrow gutters).
+            Region {
+                Region { item: mainPanel.islandBlurTarget("workspaces", wsIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("window", windowIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("mpris", mprisIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("clock", centerIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("power", powerIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("tray", trayIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("network", netIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("layout", layoutIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("sysmon", sysIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("updates", updIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("volume", volIsland); radius: item?.effectiveRadius ?? 0 }
+                Region { item: mainPanel.islandBlurTarget("recording", null); radius: item?.effectiveRadius ?? 0 }
+                Region {
+                    item: BarConfig.vertical ? sideRailLoader.item?.blurClipItem ?? mainPanel.contentItem
+                        : mainPanel.horizontalOverflow ? overflowFlick : mainPanel.contentItem
+                    intersection: Intersection.Intersect
+                }
+            }
         }
 
         property var moduleItems: ({
@@ -563,6 +573,7 @@ ShellRoot {
             anchors.topMargin: BarConfig.style === "full" ? 0 : 6
             height: BarConfig.style === "full" ? mainPanel.implicitHeight : 40
             radius: BarConfig.style === "full" ? 0 : 20
+            materialKind: "chrome"
             base: Theme.barSurfaceTint(Theme.glassPanel)
             edge: Theme.glassBorder
             highlight: BarConfig.style !== "full"
@@ -660,6 +671,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? wsRow.implicitWidth + 6
                    : wsRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -726,6 +738,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? windowRow.implicitWidth + 4
                    : windowRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -756,6 +769,7 @@ ShellRoot {
                    ? mprisContent.implicitWidth + 8 + (cavaRow.active ? cavaRow.implicitWidth + 4 : 0)
                    : mprisContent.implicitWidth + 28 + (cavaRow.active ? cavaRow.implicitWidth + 10 : 0)
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -798,6 +812,7 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: centerRow.implicitWidth + (BarConfig.style === "dynamic" ? 10 : 24)
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -811,13 +826,31 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { enabled: Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
-            Column {
+            Item {
                 id: centerRow
                 anchors.centerIn: parent
-                spacing: 0
+                // The horizontal body stays the same size, including its
+                // compositor blur/clip geometry. At large font sizes a
+                // two-line clock can be taller than that body (fallback
+                // fonts make it worse). Preserve the requested font scale
+                // by flowing the date alongside the time/weather instead.
+                // Base this decision on the stable target height, not the
+                // animated height, to avoid oscillation during style changes.
+                readonly property real bodyHeight: BarConfig.style === "full" ? 36 : 40
+                readonly property bool singleLine: Theme.glassEnabled
+                    && timeRow.implicitHeight + dateText.implicitHeight > bodyHeight - 4
+                readonly property real inlineGap: Math.round(10 * FontConfig.scale)
+                implicitWidth: singleLine ? timeRow.implicitWidth + inlineGap + dateText.implicitWidth
+                    : Math.max(timeRow.implicitWidth, dateText.implicitWidth)
+                implicitHeight: singleLine ? Math.max(timeRow.implicitHeight, dateText.implicitHeight)
+                    : timeRow.implicitHeight + dateText.implicitHeight
+                width: implicitWidth
+                height: implicitHeight
 
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    id: timeRow
+                    x: centerRow.singleLine ? 0 : Math.round((centerRow.width - width) / 2)
+                    y: centerRow.singleLine ? Math.round((centerRow.height - height) / 2) : 0
                     spacing: BarConfig.style === "dynamic" ? 4 : 8
 
                     SystemClock {
@@ -831,7 +864,8 @@ ShellRoot {
                         text: "󰥔 " + (clock.precision === SystemClock.Seconds
                               ? Qt.formatDateTime(clock.date, "HH:mm:ss")
                               : Qt.formatDateTime(clock.date, "HH:mm"))
-                        color: clockMouse.containsMouse ? Theme.barStatusInk(Theme.yellow) : Theme.fg
+                        color: clockMouse.containsMouse ? Theme.barStatusInk(Theme.yellow)
+                            : Theme.glassEnabled ? Theme.barStatusInk(Theme.fg) : Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -863,11 +897,13 @@ ShellRoot {
                 }
 
                 Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    id: dateText
+                    x: centerRow.singleLine ? timeRow.width + centerRow.inlineGap : Math.round((centerRow.width - width) / 2)
+                    y: centerRow.singleLine ? Math.round((centerRow.height - height) / 2) : timeRow.height
                     // Русская локаль: «Вт, 8 дек».
                     // Привязка к clock.date — иначе new Date() не реактивен.
                     text: I18n.dateShort(clock.date)
-                    color: Theme.fgMuted
+                    color: Theme.glassEnabled ? Theme.barStatusInk(Theme.fgMuted) : Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((9) * FontConfig.scale)}
             }
@@ -886,6 +922,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? powerRow.implicitWidth + 8
                    : powerRow.implicitWidth + (BarConfig.style === "full" ? 32 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -929,6 +966,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? trayRow.implicitWidth + 8
                    : trayRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -961,6 +999,7 @@ ShellRoot {
                    : BarConfig.style === "dynamic" ? netRow.implicitWidth + 8
                    : netRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -1006,6 +1045,7 @@ ShellRoot {
             width: BarConfig.style === "dynamic" ? layoutRow.implicitWidth + 8
                    : layoutRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -1051,6 +1091,7 @@ ShellRoot {
                    : BarConfig.style === "dynamic" ? sysRow.implicitWidth + 8
                    : sysRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -1098,6 +1139,7 @@ ShellRoot {
             height: BarConfig.style === "full" ? 36 : 40
             width: updRow.implicitWidth + (BarConfig.style === "dynamic" ? 8 : 20)
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"
@@ -1141,6 +1183,7 @@ ShellRoot {
                    : BarConfig.style === "dynamic" ? volRow.implicitWidth + 8
                    : volRow.implicitWidth + 20
             radius: BarConfig.style === "full" ? 14 : 20
+            materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
             base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
             edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
             highlight: BarConfig.style === "islands"

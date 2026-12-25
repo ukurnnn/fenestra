@@ -18,8 +18,15 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-osd"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: root
+        target: pill
+        cornerRadius: pill.radius
+        presenting: reveal.progress > 0
+    }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? pill : null; radius: pill.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested && reveal.progress > 0 ? pill : null; radius: pill.radius }
     }
 
     property bool showing: false
@@ -75,19 +82,16 @@ PanelWindow {
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
+        readingSurface: true
+        materialKind: "panel"
+        compositorGlass: nativeBackdrop.engaged
         animateColor: true
-        opacity: reveal.progress
-        scale: 1 - (1 - reveal.spatialProgress) * 0.04 * Theme.motionIntensity
+        opacity: nativeBackdrop.engaged ? 1 : reveal.progress
+        contentOpacity: nativeBackdrop.engaged ? reveal.progress : 1
+        scale: nativeBackdrop.requested ? 1 : 1 - (1 - reveal.spatialProgress) * 0.04 * Theme.motionIntensity
         transformOrigin: Item.Bottom
         Accessible.role: Accessible.StaticText
         Accessible.name: root.label || root.title
-
-        Rectangle {
-            visible: Theme.glassEnabled
-            anchors.fill: parent; anchors.margins: 1
-            radius: Math.max(0, pill.radius - 1)
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .84)
-        }
 
         RowLayout {
             anchors.fill: parent
@@ -127,7 +131,7 @@ PanelWindow {
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         text: root.title; textFormat: Text.PlainText
                         font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale)
-                        font.weight: Font.DemiBold; color: Theme.fg
+                        font.weight: Font.DemiBold; color: Theme.glassPanelInk
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         maximumLineCount: 2; elide: Text.ElideRight
                     }

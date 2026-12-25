@@ -35,6 +35,14 @@ ShellRoot {
                 const badge = chip.children.find(c => c.objectName === "statusChipBadge")
                 const label = chip.children.find(c => c.objectName === "statusChipLabel")
                 const glyph = badge.children.find(c => c.objectName === "statusChipIcon")
+                // Nested glass controls must not be opaque slabs. Test the
+                // actual composited label backing on both extreme backdrops,
+                // using the same contrast-bounded outer material as the bar.
+                if (Theme.glassEnabled) {
+                    const barFace = Theme.glassChromeBacking(Theme.barSurfaceTint(Theme.glassIsland), false)
+                    if (fill.color.a >= 0.6 || (label.visible && ["#000000", "#ffffff"].some(
+                        bg => ratio(label.color, Qt.tint(Qt.tint(bg, barFace), fill.color)) < 4.5))) return false
+                } else if (fill.color.a !== 1) return false
                 return chip.width > 0 && chip.height === Math.round(22 * FontConfig.scale)
                     && badge.width <= chip.width && glyph.width <= badge.width && glyph.height <= badge.height
                     && ratio(glyph.color, badge.color) >= 4.5

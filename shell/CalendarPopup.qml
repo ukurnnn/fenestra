@@ -14,7 +14,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-calendar"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? calendarBox : null; radius: calendarBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? calendarBox : null; radius: calendarBox.radius }
     }
 
     property date viewDate: new Date()
@@ -107,6 +107,7 @@ BarPopupWindow {
     BarPopupSurface {
         id: calendarBox
         host: root
+        readingSurface: true
         focus: true
         Keys.onLeftPressed: root.prevMonth()
         Keys.onRightPressed: root.nextMonth()
@@ -137,14 +138,14 @@ BarPopupWindow {
 
                     Text {
                         text: "󰃭"
-                        color: Theme.accent
+                        color: Theme.glassPanelAccentInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((16) * FontConfig.scale)}
 
                     Text {
                         Layout.fillWidth: true
                         text: root.monthNames[root.viewDate.getMonth()] + " " + root.viewDate.getFullYear()
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
                         font.bold: true
@@ -201,7 +202,7 @@ BarPopupWindow {
                 Text {
                     Layout.fillWidth: true
                     text: root.todayLabel()
-                    color: Theme.fgMuted
+                    color: Theme.glassPanelMutedInk
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)
                     elide: Text.ElideRight
@@ -299,7 +300,7 @@ BarPopupWindow {
 
                         Text {
                             text: root.weatherIcon(root.weatherModule ? root.weatherModule.condition : "")
-                            color: Theme.accent
+                            color: Theme.glassPanelAccentInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((15) * FontConfig.scale)}
 
@@ -317,7 +318,7 @@ BarPopupWindow {
                         Text {
                             visible: root.weatherModule !== null && root.weatherModule.loading
                             text: "󰑓"
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((13) * FontConfig.scale)}
                     }

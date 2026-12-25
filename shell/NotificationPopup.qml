@@ -19,8 +19,16 @@ PanelWindow {
     // Blank outside margins are not controls, and a passive banner must not
     // intercept clicks meant for the application below them.
     mask: Region { item: viewport }
+    // A scrollable stack is one optical sheet, not five refracting planes.
+    // Native geometry fits it exactly and never spills beyond the viewport.
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: root
+        target: stackSheet
+        cornerRadius: stackSheet.radius
+    }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? viewport : null; radius: Theme.popupRadius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested ? stackSheet : null; radius: stackSheet.radius }
     }
 
     readonly property string edge: BarConfig.edgeOn(screen)
@@ -34,6 +42,21 @@ PanelWindow {
         running: NotificationService.popups.length > 0
         repeat: true
         onTriggered: NotificationService.expirePopups()
+    }
+
+    GlassSurface {
+        id: stackSheet
+        anchors.fill: parent
+        anchors.margins: 4
+        visible: Theme.glassEnabled
+        enabled: false
+        radius: Theme.popupRadius
+        base: Theme.glassPanel
+        edge: Theme.glassBorderStrong
+        materialKind: "panel"
+        readingSurface: true
+        compositorGlass: nativeBackdrop.engaged
+        animateColor: true
     }
 
     Flickable {
@@ -67,12 +90,13 @@ PanelWindow {
                         return isNaN(value.getTime()) ? "" : Qt.formatTime(value, "HH:mm")
                     }
                     width: popupColumn.width
-                    radius: Theme.popupRadius
-                    base: Theme.glassPanelStrong
+                    radius: Theme.glassEnabled ? Theme.tileRadius : Theme.popupRadius
+                    base: Theme.glassEnabled ? Theme.glassCard : Theme.glassPanelStrong
                     edge: urgent ? Theme.red : Theme.glassEdge
                     borderWidth: 1
                     highlight: false
-                    readingSurface: true
+                    materialKind: "nested"
+                    readingSurface: false
                     implicitHeight: contentLayout.implicitHeight + 2 * contentLayout.inset
 
                     // A newly received card fades and travels inward from the
@@ -88,14 +112,6 @@ PanelWindow {
                     }
 
 
-                    // A second popup or clock can sit directly below this transient layer.
-                    // Subdue the content area, not the themed rim or highlight.
-                    Rectangle {
-                        visible: Theme.glassEnabled; enabled: false
-                        anchors.fill: parent; anchors.margins: 1
-                        radius: Math.max(0, notifCard.effectiveRadius - 1)
-                        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .50)
-                    }
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
@@ -129,14 +145,14 @@ PanelWindow {
                                 Layout.fillWidth: true; Layout.minimumWidth: 0
                                 textFormat: Text.PlainText
                                 text: notifCard.sourceLabel
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
                             Text {
                                 visible: !!notifCard.timeLabel; text: notifCard.timeLabel
-                                color: Theme.fgMuted; font.family: FontConfig.family
+                                color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                                 font.pixelSize: Math.round(10 * FontConfig.scale)
                             }
                             MenuParts.PopupAction {
@@ -162,7 +178,7 @@ PanelWindow {
                             visible: notifCard.redacted || !!notifCard.modelData.summary
                             textFormat: Text.PlainText
                             text: notifCard.redacted ? I18n.t("Содержимое скрыто", "Content hidden") : notifCard.modelData.summary || ""
-                            color: Theme.fg; font.family: FontConfig.family
+                            color: Theme.glassPanelInk; font.family: FontConfig.family
                             font.pixelSize: Math.round(16 * FontConfig.scale); font.weight: Font.DemiBold
                             wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                         }
@@ -171,7 +187,7 @@ PanelWindow {
                             visible: notifCard.redacted || !!notifCard.modelData.body
                             textFormat: Text.PlainText
                             text: notifCard.redacted ? I18n.t("Действует правило фокуса.", "A focus rule is active.") : notifCard.modelData.body || ""
-                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
+                            color: Theme.glassPanelMutedInk; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
                             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                         }
                         Text {

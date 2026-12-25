@@ -15,7 +15,7 @@ PopupPanel {
     property string paletteName: ""
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? menuBox : null; radius: menuBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropRequested && root.revealProgress > 0 ? menuBox : null; radius: menuBox.radius }
     }
     IpcHandler { target: "thememenu"; function toggle(): void { root.togglePanel() } }
     onVisibleChanged: if (visible && !closing) menuBox.openPicker()
@@ -26,9 +26,9 @@ PopupPanel {
         anchors.centerIn: parent
         width: Math.max(1, Math.min(root.width - 24, 448 * Theme.popupWidthScale))
         height: Math.max(1, Math.min(body.implicitHeight + 2 * Theme.popupInset, root.height - 24))
-        opacity: root.revealProgress; scale: root.popupScale
+        opacity: root.nativeBackdropActive ? 1 : root.revealProgress; contentOpacity: root.nativeBackdropActive ? root.revealProgress : 1; scale: root.popupScale
         transform: Translate { y: root.popupTravel * 0.5 }
-        radius: Theme.popupRadius; readingSurface: true; highlight: true
+        radius: Theme.popupRadius; readingSurface: true; materialKind: "panel"; compositorGlass: root.nativeBackdropActive; highlight: true
         base: Theme.glassPanelStrong; edge: Theme.glassBorderStrong
         focus: true
         readonly property var choices: [
@@ -87,7 +87,7 @@ PopupPanel {
                     Layout.fillWidth: true; Layout.bottomMargin: 3
                     Text {
                         Layout.fillWidth: true
-                        text: I18n.t("Оформление", "Appearance"); color: Theme.fg; font.family: FontConfig.family
+                        text: I18n.t("Оформление", "Appearance"); color: Theme.glassPanelInk; font.family: FontConfig.family
                         font.pixelSize: Math.round(21 * FontConfig.scale); font.weight: Font.DemiBold
                         wrapMode: Text.Wrap
                     }
@@ -145,7 +145,7 @@ PopupPanel {
                 Text {
                     Layout.fillWidth: true
                     text: I18n.t("Стиль интерфейса", "Interface style")
-                    color: Theme.fg; font.family: FontConfig.family; font.weight: Font.DemiBold
+                    color: Theme.glassPanelInk; font.family: FontConfig.family; font.weight: Font.DemiBold
                     font.pixelSize: Math.round(13 * FontConfig.scale)
                 }
                 Repeater {
@@ -206,7 +206,7 @@ PopupPanel {
                     Layout.fillWidth: true; Layout.topMargin: 2; wrapMode: Text.Wrap
                     text: AutomationService.style ? I18n.t("Текущий стиль задан сценарием.", "A scenario sets the current style.")
                                                   : I18n.t("Смена стиля не меняет цветовую палитру.", "Changing style keeps your current palette.")
-                    color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
+                    color: Theme.glassPanelMutedInk; font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
                 }
             }
         }

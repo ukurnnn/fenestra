@@ -15,13 +15,22 @@ PanelWindow {
     // then immediately relinquish exclusivity once the compositor grants it.
     property Item interactionItem: null
     property real interactionRadius: 0
+    readonly property bool nativeBackdropActive: nativeBackdrop.engaged
+    readonly property bool nativeBackdropRequested: nativeBackdrop.layerRequested
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: panel
+        target: panel.interactionItem
+        cornerRadius: panel.interactionRadius
+        presenting: panel.revealProgress > 0
+    }
     readonly property bool keyboardActive: !!contentItem.Window.window?.active
     property bool keyboardRequested: false
     property bool pointerFocused: false
     property bool closing: false
     readonly property real revealProgress: reveal.progress
     // Keep card layout and anchor geometry stable; only presentation moves.
-    readonly property real popupScale: 1 - (1 - reveal.spatialProgress)
+    readonly property real popupScale: nativeBackdrop.requested ? 1 : 1 - (1 - reveal.spatialProgress)
         * Theme.motionIntensity * (Theme.materialActive ? 0.07 : Theme.glassEnabled ? 0.025 : 0)
     readonly property real popupTravel: (1 - reveal.spatialProgress) * Theme.motionIntensity
         * (Theme.materialActive ? 18 : 10)

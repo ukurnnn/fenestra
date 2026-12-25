@@ -5,7 +5,10 @@ import Quickshell.Io
 Item {
     id: root
     implicitWidth: weatherRow.implicitWidth
-    implicitHeight: 24
+    // Include the real enlarged glyph metrics and the two-pixel optical
+    // alignment offset. A fixed 24px item can under-report its contents
+    // at 150%, defeating the enclosing clock's fit decision.
+    implicitHeight: Theme.glassEnabled ? Math.max(24, weatherRow.implicitHeight + 4) : 24
 
     property var popup: null
     property string weatherText: "--"
@@ -168,7 +171,11 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: 2
             text: root.weatherIcon()
-            color: weatherMouse.containsMouse ? Theme.yellow : (root.loading && root.lastUpdated === 0 ? Theme.fgMuted : Theme.accent)
+            color: {
+                const preferred = weatherMouse.containsMouse ? Theme.yellow
+                    : root.loading && root.lastUpdated === 0 ? Theme.fgMuted : Theme.accent
+                return Theme.glassEnabled ? Theme.barStatusInk(preferred) : preferred
+            }
             font.family: FontConfig.family
             font.pixelSize: Math.round((15) * FontConfig.scale)
             opacity: root.loading ? 0.75 : 1.0
@@ -181,7 +188,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: 2
             text: root.weatherText
-            color: weatherMouse.containsMouse ? Theme.fg : Theme.fg
+            color: Theme.glassEnabled ? Theme.barStatusInk(Theme.fg) : Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((13) * FontConfig.scale)}
     }
