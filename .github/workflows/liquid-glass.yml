@@ -190,7 +190,13 @@ jobs:
             XDG_CACHE_HOME="$fixture_home/.cache" CARGO_HOME="$fixture_home/.cargo" \
             PATH="/opt/fenestra-rust/bin:$PATH" CARGO_BUILD_JOBS=2 CARGO_NET_GIT_FETCH_WITH_CLI=true \
             bash -eu -c 'test "$(id -u)" -ne 0; exec bash integrations/niri/session.sh build' 2>&1 | tee /tmp/fenestra-native-build.log
-          runuser -u tester -- "$fixture_home/.local/lib/fenestra-niri/niri" --version | tee -a /tmp/fenestra-native-build.log
+          candidate="$fixture_home/.local/lib/fenestra-niri/niri-candidate"
+          test -x "$candidate"
+          test ! -e "$fixture_home/.local/lib/fenestra-niri/niri"
+          test ! -L "$fixture_home/.local/lib/fenestra-niri/niri"
+          runuser -u tester -- "$candidate" --version | tee -a /tmp/fenestra-native-build.log
+          grep -Fq ' [fenestra-liquid-glass-v2]' /tmp/fenestra-native-build.log
+          runuser -u tester -- "$candidate" validate -c "$PWD/integrations/niri/lens-v2-test.kdl" 2>&1 | tee -a /tmp/fenestra-native-build.log
       - name: Preserve compile and config validation evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -221,12 +227,18 @@ jobs:
           set -o pipefail
           fixture_home=$(getent passwd tester | cut -d: -f6)
           test -d "$fixture_home"
+          candidate="$fixture_home/.local/lib/fenestra-niri/niri-candidate"
+          test -x "$candidate"
+          fixture_bin=$(runuser -u tester -- mktemp -d "$fixture_home/fenestra-native-bin.XXXXXX")
+          # The test expects a command named niri. Point only its private PATH
+          # at the staged candidate; do not promote or enable any service.
+          runuser -u tester -- ln -s "$candidate" "$fixture_bin/niri"
           runuser -u tester -- env HOME="$fixture_home" XDG_CONFIG_HOME="$fixture_home/.config" \
             XDG_CACHE_HOME="$fixture_home/.cache" XDG_STATE_HOME="$fixture_home/.local/state" \
-            XDG_DATA_HOME="$fixture_home/.local/share" PATH="$fixture_home/.local/lib/fenestra-niri:$PATH" \
+            XDG_DATA_HOME="$fixture_home/.local/share" PATH="$fixture_bin:$PATH" \
             dbus-run-session -- bash -euo pipefail <<'TEST' 2>&1 | tee /tmp/fenestra-native-optics.log
           test "$(id -u)" -ne 0
-          test "$(command -v niri)" = "$HOME/.local/lib/fenestra-niri/niri"
+          test "$(readlink -f "$(command -v niri)")" = "$HOME/.local/lib/fenestra-niri/niri-candidate"
           for cmd in sway qs grim; do command -v "$cmd"; done
           umask 022
           export XDG_RUNTIME_DIR=$(mktemp -d)

@@ -264,7 +264,8 @@ logs and synthetic screenshots are uploaded as distinct build artifacts.
 Native compositor checks are slower and opt-in. Applying the PR label
 `liquid-glass-native-ci` (or running the workflow with `native_build`) builds
 the exact pinned native Niri patch with Rust 1.90.0 in a disposable CI home,
-checks the capability marker and validates the config. This is build evidence
+checks the staged candidate's capability marker and validates its config. It
+does not promote or enable the binary. This is build evidence
 only. A second opt-in, `liquid-glass-optics-ci` (or `native_optics`), also
 attempts the actual displacement checks on a separately nested software Niri
 compositor. A failed initialization, renderer or optical assertion must remain
