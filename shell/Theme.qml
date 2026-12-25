@@ -225,9 +225,14 @@ Item {
     readonly property bool materialActive: root.renderStyle === "material"
     readonly property bool glassEnabled: root.renderStyle === "glass"
     property real glassOpacity: 0.75
-    readonly property bool controlCenterRefraction: glassEnabled && glassBlur
+    // Actual runtime capability is distinct from requesting a blur region.
+    // The old explicit opt-in still supports the pre-v2 Settings-only layer.
+    readonly property bool nativeGlassAvailable: glassEnabled && glassBlur
+        && CompositorService.nativeGlassAvailable === true
+    readonly property bool legacySettingsRefraction: glassEnabled && glassBlur
         && fg.hslLightness > 0.5 && Quickshell.env("FENESTRA_NIRI_GLASS") === "1"
         && CompositorService.compositorId === "niri"
+    readonly property bool controlCenterRefraction: nativeGlassAvailable || legacySettingsRefraction
     property real glassHighlightStrength: 1.0
     property real glassBorderStrength: 1.0
     property bool glassBlur: true
@@ -281,12 +286,12 @@ Item {
     readonly property int motionPalette: motionDuration(250)
     // Bound the lightest/darkest possible fill even on contrasting windows.
     // The stronger refraction profile keeps its original, more opaque tint.
-    readonly property color tileGlassAccent: Qt.tint(accent, controlCenterRefraction ? "#90ffffff" : "#a8ffffff")
+    readonly property color tileGlassAccent: Qt.tint(accent, (controlCenterRefraction && glassPanelLightInk) ? "#90ffffff" : "#a8ffffff")
     readonly property color tileSelectedFill: materialActive ? primaryContainer
-        : glassEnabled ? glassTint(tileGlassAccent, controlCenterRefraction ? 0.94 : 0.84) : accent
+        : glassEnabled ? glassTint(tileGlassAccent, (controlCenterRefraction && glassPanelLightInk) ? 0.94 : 0.84) : accent
     readonly property color tileSelectedInk: materialActive ? containerInk : glassEnabled ? "#101725" : bg
     // At low density, add contrast under controls only. Keep the rest of the panel clear.
-    readonly property bool tileLightText: controlCenterRefraction || luminance(bg) < 0.18
+    readonly property bool tileLightText: luminance(bg) < 0.18
     readonly property real tileBacking: {
         if (!glassEnabled) return 0
         const base = Math.max(0, 0.74 - glassDensity) * 1.6
@@ -296,7 +301,7 @@ Item {
     }
     function tileFill(selected, hovered) {
         if (selected) return tileSelectedFill
-        if (controlCenterRefraction) return hovered ? "#86081321" : "#50081321"
+        if (controlCenterRefraction && glassPanelLightInk) return hovered ? "#86081321" : "#50081321"
         if (tileBacking > 0) {
             const shade = tileLightText ? 0 : 1
             return Qt.rgba(shade, shade, shade, tileBacking + (hovered ? 0.10 : 0))
@@ -524,7 +529,7 @@ Item {
             if (active || focused)
                 return Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.42)
             if (hovered)
-                return Qt.rgba(1, 1, 1, Math.min(0.16, 0.16 * root.glassOpacity))
+                return glassFilm(0.16)
             return root.chipFill
         }
         if (active || focused) return root.accent
@@ -554,7 +559,7 @@ Item {
     // в classic/material — акцент.
     function hoverButton() {
         return root.glassEnabled
-            ? Qt.rgba(1, 1, 1, Math.min(0.16, 0.16 * root.glassOpacity))
+            ? glassFilm(0.16)
             : root.accent
     }
 
@@ -607,13 +612,16 @@ Item {
         if (known) saveUiStyle()
     }
 
-    // Нейтральная заливка: только белый, без цветности. 0.08 * glassOpacity
-    // (0.5..1.0) даёт 4–8% — «объём» создают кромка и блики, не тон.
-    function glassFillAlpha(amount) {
-        return Math.max(0.02, Math.min(0.08, amount * root.glassOpacity))
-    }
-    readonly property color glassNeutral: Qt.rgba(1, 1, 1, 1)
+    // Optics and legibility are independent. The compositor owns bending
+    // and blur; these are only film, physical edge-light and readable ink.
+    // No desktop sample or wallpaper approximation enters this calculation.
+    readonly property bool glassPanelLightInk: luminance(bg) < 0.18
+    readonly property real glassInkPole: glassPanelLightInk ? 1 : 0
+    readonly property color glassNeutral: glassPanelLightInk ? "white" : "#172334"
 
+    function glassFillAlpha(amount) {
+        return Math.max(0, Math.min(0.16, amount * root.glassOpacity))
+    }
     function glassLine(alpha) {
         return Qt.rgba(glassNeutral.r, glassNeutral.g, glassNeutral.b,
             Math.max(0, Math.min(0.9, alpha * root.glassBorderStrength)))
@@ -623,39 +631,123 @@ Item {
             Math.max(0, Math.min(0.6, alpha * root.glassBorderStrength)))
     }
     function glassSpec(alpha) {
-        return Qt.rgba(glassNeutral.r, glassNeutral.g, glassNeutral.b,
+        return Qt.rgba(1, 1, 1,
             Math.max(0, Math.min(0.8, alpha * root.glassHighlightStrength)))
     }
+    function glassFilm(amount) {
+        return Qt.rgba(glassNeutral.r, glassNeutral.g, glassNeutral.b, glassFillAlpha(amount))
+    }
 
-    property color glassPanel: root.materialActive ? root.solidBg : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
-    property color glassPanelStrong: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
-    property color glassCard: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.07)) : surface)
-    property color glassCardHover: root.materialActive ? root.solidSurface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : surface1)
-    property color glassIsland: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.08)) : bg)
-    // Bar glyphs are much smaller than popup text and may sit against any
-    // wallpaper/window. Only the bar gets a minimum-density palette tint;
-    // preserve translucent popup material and all Classic/Material colors.
+    // Tint the film toward the palette, not the wallpaper. A dark film
+    // has a blue-black absorption and a light film stays milky neutral.
+    readonly property color glassPanelTone: {
+        const neutral = glassPanelLightInk ? Qt.rgba(0.018, 0.027, 0.045, 1)
+            : Qt.rgba(0.98, 0.985, 0.995, 1)
+        const mix = glassAdaptive ? 0.72 : 0.54
+        return Qt.rgba(bg.r * mix + neutral.r * (1-mix),
+            bg.g * mix + neutral.g * (1-mix), bg.b * mix + neutral.b * (1-mix), 1)
+    }
+
+    // In straight sRGB, black and white bound every possible backdrop.
+    // These functions never assert that a compositor actually blurs.
+    function glassComposite(tone, amount, pole) {
+        return Qt.rgba(tone.r*amount + pole*(1-amount), tone.g*amount + pole*(1-amount),
+            tone.b*amount + pole*(1-amount), 1)
+    }
+    function glassContrast(ink, backing) {
+        const a = luminance(ink), b = luminance(backing)
+        return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)
+    }
+    function glassAgainstBoth(ink, tone, amount) {
+        // If ink lies between the two extremes, some background is equal
+        // to it. Do not treat high endpoint ratios as sufficient.
+        const level = luminance(ink)
+        const lo = luminance(glassComposite(tone, amount, 0))
+        const hi = luminance(glassComposite(tone, amount, 1))
+        if (level > lo && level < hi) return 1
+        return Math.min(glassContrast(ink, glassComposite(tone, amount, 0)),
+                        glassContrast(ink, glassComposite(tone, amount, 1)))
+    }
+    function glassMinimumCoverage(tone, primary, secondary, desired) {
+        // Preserve the actual palette inks when possible; unusual mid-tone
+        // custom palettes get a bounded readable replacement rather than
+        // an arbitrarily opaque card. Cost is per palette change, not frame.
+        const pole = glassInkPole
+        const safe = Qt.rgba(pole, pole, pole, 1)
+        const p = glassAgainstBoth(primary, tone, 1) >= 4.65 ? primary : safe
+        const m = glassAgainstBoth(secondary, tone, 1) >= 4.65 ? secondary : safe
+        let amount = Math.max(0, Math.min(1, desired))
+        for (let i=0; i<24 && amount<1; ++i) {
+            if (glassAgainstBoth(p,tone,amount) >= 4.65 &&
+                    glassAgainstBoth(m,tone,amount) >= 4.65) break
+            amount = Math.min(1, amount + 0.02)
+        }
+        return amount
+    }
+    readonly property real glassNativePanelCoverage: glassMinimumCoverage(glassPanelTone, fg, fgMuted,
+        0.52 + 0.32*glassDensity)
+    readonly property real glassFallbackPanelCoverage: glassMinimumCoverage(glassPanelTone, fg, fgMuted,
+        0.65 + 0.28*glassDensity)
+    function glassPanelBacking(native) {
+        if (!glassEnabled) return materialActive ? solidBg : bg
+        return glassTint(glassPanelTone, native ? glassNativePanelCoverage : glassFallbackPanelCoverage)
+    }
+    // Preserve warning hues instead of discarding them at low contrast.
+    function glassSafeInk(preferred, tone, amount) {
+        if (glassAgainstBoth(preferred, tone, amount) >= 4.65) return preferred
+        const pole = glassInkPole
+        for (let i=1; i<=20; ++i) {
+            const t=i/20
+            const ink=Qt.rgba(preferred.r*(1-t)+pole*t, preferred.g*(1-t)+pole*t,
+                              preferred.b*(1-t)+pole*t, 1)
+            if (glassAgainstBoth(ink,tone,amount) >= 4.65) return ink
+        }
+        // Unusual pale or mid-tone custom themes can require the other
+        // pole. This is a conservative fallback, never an invented tint.
+        return readableInk(preferred, glassComposite(tone,amount,pole))
+    }
+    readonly property color glassPanelInk: glassEnabled
+        ? glassSafeInk(fg, glassPanelTone, glassNativePanelCoverage) : fg
+    readonly property color glassPanelMutedInk: glassEnabled
+        ? glassSafeInk(fgMuted, glassPanelTone, glassNativePanelCoverage) : fgMuted
+
+    // Face pigment for compact standalone chrome. Explicit dense consumer
+    // fills (e.g. bar glyph contrast) stay intact. Thin decorative cards do
+    // not use this function; their nested film is passed through untouched.
+    function glassChromeBacking(tint, native) {
+        if (!glassEnabled || tint.a >= 0.50) return tint
+        const amount = (native ? 0.26 : 0.36) + 0.20*glassDensity
+        const out = tint.a + amount*(1-tint.a)
+        return Qt.rgba((tint.r*tint.a + glassPanelTone.r*amount*(1-tint.a))/out,
+            (tint.g*tint.a + glassPanelTone.g*amount*(1-tint.a))/out,
+            (tint.b*tint.a + glassPanelTone.b*amount*(1-tint.a))/out, out)
+    }
+
+    property color glassPanel: root.materialActive ? root.solidBg : (root.glassEnabled ? glassFilm(0.08) : bg)
+    property color glassPanelStrong: root.materialActive ? root.solidSurface : (root.glassEnabled ? glassFilm(0.14) : bg)
+    property color glassCard: root.materialActive ? root.solidSurface : (root.glassEnabled ? glassFilm(0.085) : surface)
+    property color glassCardHover: root.materialActive ? root.solidSurface1 : (root.glassEnabled ? glassFilm(0.16) : surface1)
+    property color glassIsland: root.materialActive ? root.solidSurface : (root.glassEnabled ? glassFilm(0.08) : bg)
+
+    // On compact bars glyphs start close to the rim. Use an independently
+    // contrast-tested center, without mixing a second scrim in the shader.
+    readonly property real glassBarCoverage: glassMinimumCoverage(bg, fg, fgMuted,
+        Math.max(0.79, 0.96*glassDensity))
     function barSurfaceTint(fallback) {
         if (!root.glassEnabled) return fallback
-        return Qt.rgba(root.bg.r, root.bg.g, root.bg.b, Math.max(0.88, 0.96 * root.glassDensity))
+        return glassTint(bg, glassBarCoverage)
     }
-    // Status text should retain its warning hue, not fade into a light
-    // palette. For translucent glass, measure against the worst backdrop
-    // polarity at the bar's minimum tint coverage.
     function barStatusInk(preferred) {
+        if (root.glassEnabled) return glassSafeInk(preferred, bg, glassBarCoverage)
         const tone = root.materialActive ? root.solidSurface : root.bg
         const light = luminance(tone) >= 0.18
         const pole = light ? 0 : 1
-        const coverage = root.glassEnabled ? 0.88 : 1
-        const back = Qt.rgba(tone.r * coverage + pole * (1 - coverage),
-            tone.g * coverage + pole * (1 - coverage),
-            tone.b * coverage + pole * (1 - coverage), 1)
+        const back = tone
         const level = luminance(back)
         for (let step = 0; step < 20; step++) {
             const amount = step / 20
             const ink = Qt.rgba(preferred.r * (1 - amount) + pole * amount,
-                preferred.g * (1 - amount) + pole * amount,
-                preferred.b * (1 - amount) + pole * amount, 1)
+                preferred.g * (1 - amount) + pole * amount, preferred.b * (1 - amount) + pole * amount, 1)
             const a = luminance(ink)
             if ((Math.max(a, level) + 0.05) / (Math.min(a, level) + 0.05) >= 4.65)
                 return ink
@@ -668,11 +760,9 @@ Item {
     property color glassHighlightSoft: (root.glassEnabled ? root.glassSpec(0.18) : "transparent")
     readonly property color glassEdge: root.materialActive ? root.solidBorder : (root.glassEnabled ? root.glassLine(0.32) : "transparent")
     readonly property color glassInnerGlow: (root.glassEnabled ? root.glassSpec(0.20) : "transparent")
-    readonly property color glassPanelSoft: root.materialActive ? root.solidSurface : (root.glassEnabled ? Qt.rgba(1, 1, 1, glassFillAlpha(0.06)) : surface)
-    // Подложки элементов на стекле (плитки и карточки ЦУ, попапы): лёгкий
-    // нейтральный белый без цветовой тонировки. В classic/material — прежние цвета.
-    property color chipFill: root.materialActive ? root.surface1 : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.06, 0.06 * root.glassOpacity)) : root.surface)
-    property color chipFillHover: root.materialActive ? root.tone(0.855, 0.235, 0.18) : (root.glassEnabled ? Qt.rgba(1, 1, 1, Math.min(0.10, 0.09 * root.glassOpacity)) : root.surface1)
+    readonly property color glassPanelSoft: root.materialActive ? root.solidSurface : (root.glassEnabled ? glassFilm(0.06) : surface)
+    property color chipFill: root.materialActive ? root.surface1 : (root.glassEnabled ? glassFilm(0.075) : root.surface)
+    property color chipFillHover: root.materialActive ? root.tone(0.855, 0.235, 0.18) : (root.glassEnabled ? glassFilm(0.14) : root.surface1)
 
     Behavior on chipFill       { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }
     Behavior on chipFillHover  { ColorAnimation { duration: root.motionPalette; easing.type: Easing.InOutQuad } }

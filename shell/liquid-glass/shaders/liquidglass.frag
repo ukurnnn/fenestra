@@ -19,7 +19,7 @@ layout(std140, binding = 0) uniform buf {
 #ifndef NATIVE_GLASS
     vec4 backing;
 #else
-    vec2 material;   // reading surface, compositor refraction
+    vec2 material;   // chrome=0/panel=1/nested=2, verified compositor backing
     vec4 joins;      // left/right spring progress, adjacent corner radii
 #endif
 };
@@ -113,16 +113,14 @@ vec4 sampleGlass(vec2 p, vec2 bend, float depth, float fresnel) {
 #endif
 
 #ifdef NATIVE_GLASS
-// The compositor supplies the background. Output only premultiplied light,
-// absorption and shadow, so the real surface stays visible through the lens.
+// The compositor supplies the background. Output one premultiplied film:
+// a rounded optical shoulder, internal return and two directional lights.
+// No refraction is claimed or emulated here; native backdrop geometry is
+// independent of this SDF. Text remains on the flat, contrast-bounded face.
 void main() {
     float pad = body.w;
     vec2 p = qt_TexCoord0 * (body.xy + 2.0*pad) - pad;
     vec3 surface = field(p);
-    // Local compression under the pointer does not move labels or hit boxes.
-    vec2 delta = (p-shine.xy)/36.0;
-    float pressure = max(0.0, shine.z-1.0);
-    if (pressure > 0.0) surface.x += 2.8*pressure*exp(-dot(delta,delta));
     float aa = max(fwidth(surface.x), 0.001);
     if ((joins.x > 0.0 && p.x < -3.0) || (joins.y > 0.0 && p.x >= body.x+3.0)) {
         fragColor = vec4(0.);
@@ -131,107 +129,87 @@ void main() {
     float mask = 1.0 - smoothstep(-0.65*aa, 0.65*aa, surface.x);
     vec4 shadow = vec4(0.0);
     if (mask < 1.0 && pad > 0.0) {
-        float d = max(surface.x, 0.0);
-        float castDistance = max(field(p - vec2(0.,0.285*pad)).x, 0.0);
-        float a = 0.245*exp(-sq(castDistance/(0.45*pad))) + 0.11*exp(-d/1.35);
-        a *= (1.0 - smoothstep(0.72*pad, pad, d))*finish.w;
-        shadow = vec4(0.014,0.023,0.052,1.0)*a;
+        float d = max(surface.x,0.0);
+        float castDistance = max(field(p - vec2(0.,0.22*pad)).x,0.0);
+        float a = (0.20*exp(-sq(castDistance/(0.48*pad))) + 0.13*exp(-d/1.5))
+                 * (1.-smoothstep(0.70*pad,pad,d))*finish.w;
+        shadow = vec4(0.012,0.018,0.034,1.0)*a;
     }
     if (mask <= 0.0) {
         fragColor = shadow*qt_Opacity;
         return;
     }
 
-    vec2 uv = p/body.xy;
-    float depth = max(-surface.x, 0.0);
-    // The optional compositor handles refraction. Keep the Qt film neutral
-    // and increase absorption when the background is only blurred.
-    if (material.x > 0.5) {
-        float shoulder = smoothstep(0., 10., depth);
-        float coverage = mix(0.06, 0.46, shoulder) * finish.w;
-        coverage += (1.-material.y) * shoulder * (0.25 + 0.15*finish.w);
-        vec3 ink = mix(vec3(0.98),vec3(0.025,0.03,0.05),smoothstep(0.35,0.65,profile.z));
-        vec4 film = vec4(ink,1.) * coverage;
-        float incidence = abs(dot(surface.yz, unit(vec2(0.58,0.82))));
-        float line = 1. - smoothstep(0.85-0.55*aa,0.85+0.55*aa,depth);
-        float gleam = exp(-sq((depth-1.6)/1.8)) * incidence;
-        float sweep = (p.x + 0.28*(p.y-0.5*body.y))/body.x - finish.y;
-        float glint = finish.z * exp(-sq(sweep/0.063));
-        float reflection = 0.16*line*finish.x + (0.06+glint*3.)*gleam*shine.w;
-        if (material.y > 0.5) {
-            // Clear bevel, denser face under labels. Let Niri bend the scene.
-            float face = smoothstep(3., 15., depth);
-            float absorption = mix(0.035, 0.59 + 0.09*sq(1.-uv.y), face) * finish.w;
-            film = vec4(ink, 1.) * absorption;
-            // Opposing highlights taper along the straight edges.
-            float key = sat(dot(surface.yz, unit(vec2(-0.48,-0.88))));
-            float bounce = sat(dot(surface.yz, unit(vec2(0.78,0.63))));
-            float light = key*sq(1.-uv.x*0.85) + bounce*sq(0.18+0.82*uv.y);
-            float cursor = finish.z > 0. ? shine.z*exp(-dot(delta,delta)*0.16) : 0.;
-            reflection = line * (0.10 + 0.34*light) * finish.x
-                       + gleam * (0.12*light + 0.24*cursor + 3.*glint) * shine.w;
-        }
-        film = mix(film, vec4(1.), sat(reflection));
-        fragColor = mix(shadow,film,mask)*qt_Opacity;
-        return;
-    }
-    float panel = smoothstep(46.0, 170.0, min(body.x,body.y));
-    float bevel = max(1.0, min(body.z, 0.28*profile.x));
+    bool panel = material.x > 0.5 && material.x < 1.5;
+    bool inner = material.x > 1.5;
+    bool backed = material.y > 0.5 && !inner;
+    vec2 size = max(body.xy, vec2(1.));
+    vec2 uv = clamp(p/size,vec2(0.),vec2(1.));
+    float depth = max(-surface.x,0.0);
+    float bevel = min(min(size.x,size.y)*0.20,
+                    min(max(2.5,body.z*0.52+1.), inner ? 3.2 : panel ? 11.0 : 7.5));
+    bevel = max(1.,bevel);
     float t = sat(depth/bevel);
-    // Keep contrast with the foreground even over bright backgrounds. The
-    // thicker center absorbs more light than the clear, curved shoulder.
-    float density = finish.w * mix(0.49,0.58,panel);
-    float absorption = density * (0.74 + 0.26*smoothstep(0.0,0.80,t));
-    vec3 medium = mix(vec3(0.94,0.96,1.0), vec3(0.018,0.028,0.062), smoothstep(0.30,0.70,profile.z));
-    vec4 glass = mix(tint, vec4(medium,1.0), absorption);
+    vec4 glass = tint; // already premultiplied by Qt
 
-    vec2 toLight = (shine.xy-p) / mix(60.,155.,panel);
-    float cursor = shine.z > 0.0 ? shine.z * exp(-dot(toLight,toLight)) : 0.0;
-    float sweep = (p.x + 0.28*(p.y-0.5*body.y))/body.x - finish.y;
-    float glint = finish.z > 0.0 ? finish.z * exp(-sq(sweep/0.063)) : 0.0;
-    // Wide, diffuse light on the face. The cursor reflection stays local.
-    float face = 0.036*sq(sat(1.0-uv.y)) + 0.072*cursor + 0.42*glint;
-    glass = mix(glass, vec4(1.), sat(face*shine.w));
-
-    // The lens normal rotates from vertical at the rim to flat on the face.
-    // Two opposing strip lights break up the outline on long straight edges.
-    if (t < 1.0) {
-        vec2 n = surface.yz;
-        vec2 dir = unit(vec2(-0.62,-0.79) + 0.52*cursor*toLight);
-        float facing = dot(n,dir);
-        float along = dot(uv-0.5,vec2(0.92,0.78));
-        float alignment = sat(abs(0.66*facing - 0.72*along));
-        float lights = smoothstep(0.18,1.0,alignment);
-        float grazing = sq(1.-t);
-        // z component of the reflection of a head-on view ray.
-        float reflected = 1.0-2.0*sq(grazing);
-        float band = exp(-sq((reflected+0.19)/0.40));
-        float pool = exp(-sq((reflected-0.70)/0.27));
-        float aperture = 1.0-smoothstep(0.42,0.84,t);
-        // A narrow dark return and a broader internal reflection. At the
-        // unlit end the return is stronger, giving a clear edge on pale surfaces.
-        float shade = (0.27 - 0.09*lights)*exp(-sq((t-0.17)/0.145))*finish.w;
-        glass = mix(glass, vec4(0.005,0.012,0.035,1.), shade);
-        float light = (0.18*band + 0.063*pool + 0.09*grazing)*(0.24+0.76*lights);
-        light += (cursor*0.55+glint*3.)*grazing;
-        glass = mix(glass, vec4(0.87,0.95,1.,1.), sat(light*shine.w*aperture));
-
-        // The opposite rim catches a wider, softer reflection inside the
-        // bevel. Focus it on the bends, leaving the middle of the face clear.
-        float corner = abs(2.0*n.x*n.y);
-        float bounce = pool * (1.-lights) * (0.055+0.13*corner);
-        glass = mix(glass, vec4(0.78,0.92,1.,1.), bounce*shine.w*aperture);
-
-        // A narrow glint with explicit coverage at fractional output scales.
-        float width = mix(0.81,1.16,lights)*max(1.,profile.w);
-        float line = 1.0 - smoothstep(width-0.6*aa,width+0.6*aa,depth);
-        float spec = (0.25 + 0.68*lights + 0.52*cursor)*line*finish.x;
-        glass = mix(glass, vec4(1.), sat(spec*aperture));
-        if (rim.r!=rim.g || rim.g!=rim.b)
-            glass = mix(glass, rim+(1.-rim.a)*glass, line*finish.x);
+    // Reveal the compositor's bent rays only in the curved shoulder.
+    // The full face behind labels is the exact QML contrast-bounded pigment.
+    // Never lower the opacity in unverified/no-sampler paths. Nested cards
+    // are thin optical films rather than an additional pane of back glass.
+    if (backed && (profile.w > 0. || shine.w > 0.)) {
+        float face = smoothstep(0.25,1.0,t);
+        glass *= mix(panel ? 0.20 : 0.32, 1.0, face);
     }
-    vec4 top = glow * (0.24*exp(-max(0.,p.y)/min(16.,profile.x*0.22)));
-    glass = top+(1.-top.a)*glass;
+
+    if (t < 1.0 && (shine.w > 0. || finish.x > 0.)) {
+        vec2 n = unit(surface.yz);
+        float lobe1 = sat(dot(n,unit(vec2(-0.55,-0.83))));
+        float lobe2 = sat(dot(n,unit(vec2(0.77,0.64))));
+        // Large softbox reflections taper along long edges, with a second
+        // offset strip on the opposite corner; not a uniform white border.
+        float key = lobe1 * sq(1.-0.87*uv.x) * (1.-0.30*uv.y);
+        float bounce = lobe2 * sq(0.14+0.86*uv.x) * (0.36+0.64*uv.y);
+        float light = sat(1.42*key + 1.42*bounce);
+
+        vec2 delta = (p-shine.xy)/mix(44.,125.,panel ? 1. : 0.);
+        float cursor = max(0.,shine.z)*exp(-dot(delta,delta));
+        float sweep = (uv.x+0.23*(uv.y-0.5)) - finish.y;
+        float glint = finish.z > 0.0 ? finish.z*exp(-sq(sweep/0.075)) : 0.;
+
+        // A rounded bevel's optical normal rotates into the flat face.
+        // Its Fresnel response, narrow dark return and wider lit inner lip
+        // produce actual depth without tinting the text-bearing center.
+        float grazing = sq(1.-t);
+        vec3 N = normalize(vec3(n*(2.2*grazing),1.));
+        float fresnel = 0.035 + 0.965*sq(1.-N.z)*(1.-N.z);
+        float glancing = sq(sat(dot(N,vec3(-0.36,-0.54,0.76))));
+        float ridge = exp(-sq((t-0.39)/0.22));
+        float returnBand = exp(-sq((t-0.16)/0.13));
+
+        float darkGain = profile.z > 0.5 ? 0.10 : 0.22;
+        float darkReturn = (darkGain+0.12*(1.-light)) * returnBand
+                         * (inner ? 0.54 : 1.) * max(finish.x,0.50*shine.w);
+        glass = mix(glass,vec4(0.008,0.014,0.027,1.),sat(darkReturn));
+        float innerLip = (0.07+0.17*light+0.04*glancing)*ridge + 0.18*fresnel*light;
+        innerLip += (0.10*cursor+0.72*glint)*grazing;
+        innerLip *= inner ? 0.42 : 1.;
+        glass = mix(glass,vec4(0.91,0.96,1.,1.),sat(innerLip*shine.w));
+
+        // Hairline glints use logical-pixel width and derivative AA so the
+        // same curve remains stable at fractional scales. A light and dark
+        // return are paired for edges on either background polarity.
+        float width = max(0.,profile.w)*mix(0.74,1.26,light);
+        float line = profile.w > 0.
+            ? 1.-smoothstep(width-0.60*aa,width+0.60*aa,depth) : 0.;
+        float shoulderLight = (0.20+0.70*light+0.19*cursor+0.68*glint)
+                            * line * finish.x * (inner ? 0.55 : 1.);
+        glass = mix(glass,vec4(1.),sat(shoulderLight));
+        if (rim.r!=rim.g || rim.g!=rim.b)
+            glass = mix(glass,rim+(1.-rim.a)*glass,line*finish.x*(1.-0.45*light));
+        vec4 reflection = glow*(0.62*ridge*(0.25+0.75*light)*(inner ? 0.36 : 1.));
+        glass = reflection+(1.-reflection.a)*glass;
+    }
+    glass.rgb = clamp(glass.rgb,vec3(0.),vec3(glass.a));
     fragColor = mix(shadow,glass,mask)*qt_Opacity;
 }
 #else
