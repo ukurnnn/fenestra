@@ -48,12 +48,27 @@ class UpdateChecks(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
 
     def test_missing_and_invalid_stamps_never_report_current_or_enter_a_url(self):
-        for stamp in ("", "$Format:%H$", "../unexpected", "123", "a" * 41):
+        for stamp in ("", "$Format:%H$", "../unexpected", "123", "a" * 41, A + " " * 100 + "x"):
             with self.subTest(stamp=stamp):
                 (self.shell / updates.MARKER).write_text(stamp)
                 self.calls.clear()
                 result = self.result()
                 self.assertEqual((result["status"], result["remote"], len(self.calls)), ("unknown", B, 1))
+
+    def test_symlink_and_fifo_stamps_are_unknown_without_following_them(self):
+        marker = self.shell / updates.MARKER
+        external = self.shell.parent / 'external-revision'
+        external.write_text(A)
+        marker.unlink()
+        marker.symlink_to(external)
+        self.assertEqual(updates.installed(self.shell), ("", False))
+        self.assertEqual(self.result(head=B)["status"], "unknown")
+        marker.unlink()
+        os.mkfifo(marker)
+        self.calls.clear()
+        self.assertEqual(updates.installed(self.shell), ("", False))
+        self.assertEqual(self.result(head=B)["status"], "unknown")
+        self.assertEqual(external.read_text(), A)
 
     def test_behind_page_is_capped_and_uses_actual_pending_commits(self):
         result = self.result({"status": "ahead", "ahead_by": 600, "behind_by": 0,

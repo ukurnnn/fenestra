@@ -147,7 +147,9 @@ def preserve_runtime(previous, dest):
 def stage(dest, previous=None):
     def ignore(directory, names):
         return [name for name in names if name in {"__pycache__", ".settings.lock"} or name.startswith(".before-import-")
-                or (Path(directory) == SOURCE and runtime_file(Path(name)))]
+                # Provenance is generated from a validated source stamp, not
+                # copied from a possibly stale link or other special file.
+                or (Path(directory) == SOURCE and (name == ".fenestra-revision" or runtime_file(Path(name))))]
     shutil.copytree(SOURCE, dest, ignore=ignore)
     subprocess.run([sys.executable, "-B", SOURCE / "tools/shell_updates.py",
                     "--stamp-copy", dest], check=True)
@@ -264,12 +266,40 @@ def main():
         return doctor(target, as_json=args.json)
     if args.action == "safe":
         return safe()
-    with (base / ".fenestra-update.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    # Use the same non-following, nonblocking lock as the in-shell updater.
+    # Queuing a terminal update behind a GUI update can otherwise undo the
+    # newly installed revision using the now-stale checkout.
+    from in_shell_update import lock_path, marker, status_path, write_record, recovery_valid
+    fd = os.open(lock_path(target), os.O_RDWR | os.O_CREAT | os.O_NONBLOCK | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "r+b") as lock:
+        if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
+            raise ValueError("Invalid Fenestra update lock")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError("Another Fenestra update is running; retry after it finishes") from None
         if args.action == "update":
-            print(update(target))
+            name = update(target)
+            print(name)
+            # Terminal repair may have replaced a copy left in recovery-needed
+            # by an earlier GUI operation. It is not a GUI launch verification,
+            # so use idle rather than done. Expose a new recovery entry only
+            # when both directories have a verifiable, distinct revision.
+            previous = target.parent / name / "quickshell"
+            before, after = marker(previous), marker(target)
+            record = {"phase": "idle"}
+            if before and after and before != after:
+                record["recovery"] = {"name": name, "from": before, "to": after}
+                if not recovery_valid(target, record):
+                    record.pop("recovery")
         else:
             rollback(target, args.snapshot)
+            record = {"phase": "idle"}
+        try:
+            write_record(status_path(), record)
+        except OSError:
+            # The exchange completed; don't present it as a failed update.
+            print("Configuration exchanged, but the updater status could not be refreshed.", file=sys.stderr)
 
 
 if __name__ == "__main__":

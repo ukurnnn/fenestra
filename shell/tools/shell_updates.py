@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import stat
 import subprocess
 import tempfile
 import unicodedata
@@ -30,18 +31,27 @@ def git(shell, *args):
         stderr=subprocess.DEVNULL, timeout=4, encoding="utf-8").strip()
 
 
+def read_revision(shell):
+    """Read an actual bounded revision stamp, never a link or named pipe."""
+    try:
+        fd = os.open(shell / MARKER, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as fp:
+            if not stat.S_ISREG(os.fstat(fp.fileno()).st_mode):
+                return ""
+            raw = fp.read(129)
+        if len(raw) > 128:
+            return ""
+        value = raw.strip().decode("ascii")
+        return value if REVISION.fullmatch(value) else ""
+    except (OSError, UnicodeError):
+        return ""
+
+
 def installed(shell):
     """Use only the directory of the loaded QML, never $PWD or an adjacent checkout."""
     shell = shell.resolve()
-    stamp = ""
-    try:
-        # Handles archive/copy snapshots, including installations under a dotfiles repo.
-        with (shell / MARKER).open("rb") as fp:
-            value = fp.read(128).strip().decode("ascii")
-        if REVISION.fullmatch(value):
-            stamp = value
-    except (OSError, UnicodeError):
-        pass
+    # Handles archive/copy snapshots, including installations under a dotfiles repo.
+    stamp = read_revision(shell)
     if shell.name == "shell" and (shell.parent / ".git").exists():
         try:
             # Recognize the source checkout, rather than a marker tracked by a dotfiles repo.
@@ -63,11 +73,10 @@ def stamp_copy(source, destination):
     if source.resolve() == destination.resolve():
         raise ValueError("refusing to stamp the source directory")
     sha, dirty = installed(source)
-    if dirty:
-        # A local edit could even be an old expanded marker overlaid on this checkout.
+    if dirty or not sha:
+        # Never leave provenance from a copied stale/invalid stamp, including
+        # a dereferenced symlink or an edited checkout.
         (destination / MARKER).unlink(missing_ok=True)
-        return
-    if not sha:
         return
     with tempfile.NamedTemporaryFile(dir=destination, mode="w", encoding="ascii", delete=False) as fp:
         fp.write(sha + "\n")
