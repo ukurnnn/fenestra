@@ -119,6 +119,22 @@ HOOK = """
             const c = popupFor(name).interactionItem
             return JSON.stringify([c.x,c.y,c.width,c.height])
         }
+        function clipboardState(): string {
+            return JSON.stringify([clipboardMenu.visible, clipboardMenu.closing, clipboardMenu.revealProgress])
+        }
+        function clipboardShortcut(reverse: bool): string {
+            if (reverse) controlCenter.openPage("general")
+            const before = [clipboardMenu.visible, clipboardMenu.closing, clipboardMenu.revealProgress]
+            const tile = rootShell.qaDescendant(controlCenter.contentItem,
+                c => c.objectName === "cc-general-shortcut-1")
+            if (!tile || !tile.visible || !tile.enabled) return "{}"
+            // Exercise the real Settings shortcut's keyboard activation in the
+            // same event-loop turn, so a closing popup cannot finish first.
+            tile.activate()
+            return JSON.stringify({before, settings:controlCenter.visible,
+                visible:clipboardMenu.visible, closing:clipboardMenu.closing,
+                requested:clipboardMenu.keyboardRequested})
+        }
         function clipboardText(): string { return clipboardMenu.searchText }
         function clipboardSearchPoint(): string {
             const f = clipboardMenu.qaSearchField
@@ -316,6 +332,29 @@ class PopupInputTests(unittest.TestCase):
             self.pointer_click(x, y)
         display.until(lambda: self.qa("mapped", name), lambda s: json.loads(s) == [True,True],
                       "popup owns on-demand focus")
+
+    def test_settings_clipboard_shortcut_reverses_close_and_requests_focus(self):
+        with self.shell.shell_session():
+            self.qa("motion", "true")
+            self.shell.call("open", "general", target="controlcenter")
+            display.until(lambda: self.shell.call("pageReady", "general"),
+                          lambda s: s == "true", "Settings General ready")
+            fresh = json.loads(self.qa("clipboardShortcut", "false"))
+            self.assertEqual(fresh["before"], [False, False, 0], fresh)
+            self.assertFalse(fresh["settings"], fresh)
+            self.assertTrue(fresh["visible"] and not fresh["closing"] and fresh["requested"], fresh)
+            display.until(lambda: json.loads(self.qa("clipboardState")),
+                          lambda s: s == [True, False, 1], "Clipboard settled")
+            reverse = json.loads(self.qa("clipboardShortcut", "true"))
+            self.assertEqual(reverse["before"][:2], [True, True], reverse)
+            self.assertGreater(reverse["before"][2], 0, reverse)
+            self.assertFalse(reverse["settings"], reverse)
+            self.assertTrue(reverse["visible"] and not reverse["closing"] and reverse["requested"], reverse)
+            display.until(lambda: json.loads(self.qa("clipboardState")),
+                          lambda s: s == [True, False, 1], "Clipboard reopened")
+            self.shell.call("toggle", target="clipboard")
+            display.until(lambda: json.loads(self.qa("clipboardState")),
+                          lambda s: s == [False, False, 0], "Clipboard normally closed")
 
     def test_clipboard_typing_with_existing_app(self):
         if not self.wtype:
