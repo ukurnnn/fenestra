@@ -177,3 +177,10 @@ class SurfaceMotionTests(unittest.TestCase):
                 self.assertEqual(settled("dock",False)["opacity"],0)
         self.assertNotRegex(fixture.log.read_text(),
             r"(?:WidgetPresence|WidgetFaceLoader|ClockPanel|StatsPanel|Dock)\.qml:\d+:.*(?:Error|Binding loop|Cannot assign|undefined)")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

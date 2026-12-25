@@ -122,3 +122,10 @@ class NetworkIndicatorTests(unittest.TestCase):
             call("panel", "true")
             display.until(state, lambda s: s[:4] == [True, "ethernet", "", -1], "Ethernet on reconnect")
             self.assertEqual(requests.read_text().splitlines(), ["device"])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

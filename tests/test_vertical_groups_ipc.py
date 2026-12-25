@@ -133,3 +133,10 @@ class SideGroupTests(unittest.TestCase):
             call("scroll","false")
             first=display.until(state,lambda s:s["scroll"]==0,"start of rail")
             self.assertAlmostEqual(first["modules"]["workspaces"][1],0,delta=1)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

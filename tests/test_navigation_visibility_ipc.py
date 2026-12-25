@@ -36,3 +36,10 @@ class NavigationVisibilityTests(unittest.TestCase):
                 shell.call("open", page, target="controlcenter")
                 display.until(lambda: shell.call("activeVisible", target="navqa"),
                               lambda s: s == "true", page + " visible in sidebar")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

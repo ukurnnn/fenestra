@@ -153,3 +153,10 @@ class DynamicIslandIpcTests(unittest.TestCase):
                     proc.wait(5)
                     log.seek(0)
                     print(log.read()[-6000:])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

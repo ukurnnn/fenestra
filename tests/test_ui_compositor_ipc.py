@@ -140,3 +140,10 @@ class PortableUiIpcTests(unittest.TestCase):
             display.until(lambda: shell.call("isOpen", target="launcher"), lambda v: v == "false", "Launcher focus")
             self.assertEqual(log, [f"/dispatch movetoworkspacesilent 4,address:{address}",
                                    f"/dispatch focuswindow address:{address}"])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

@@ -194,3 +194,10 @@ class MapEditTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

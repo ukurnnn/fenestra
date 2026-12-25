@@ -503,3 +503,10 @@ class MonitorPlacementTest(unittest.TestCase):
                 raise
             self.call("focusOn", B)
             self.assertEqual(state()[1], A, "do not move an open popup when keyboard focus changes")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

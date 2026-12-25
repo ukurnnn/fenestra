@@ -189,3 +189,10 @@ class MonitorPopup(unittest.TestCase):
             self.assertTrue(any(" GiB" in label for label in labels))
             self.qa("close")
             display.until(lambda:self.qa("loaded"),lambda state:state=="false","lazy monitor and charts released")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

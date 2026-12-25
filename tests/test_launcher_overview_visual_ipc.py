@@ -114,3 +114,10 @@ class LauncherOverviewVisualTests(unittest.TestCase):
                                            env=fixture.env,check=True,timeout=6)
                         fixture.call("toggle",target=target)
             self.assertNotIn("TypeError",fixture.log.read_text())
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

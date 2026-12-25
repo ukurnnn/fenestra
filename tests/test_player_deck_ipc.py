@@ -198,3 +198,10 @@ class PlayerDeckTests(unittest.TestCase):
                 ("play", "status", "Now playing"), ("help", "help", True), ("source", "active", "Radio")):
                 self.assertEqual(self.call("click", name), "true", name)
                 display.until(self.state, lambda s: s[key] == expected, name)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

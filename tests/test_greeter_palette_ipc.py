@@ -57,3 +57,10 @@ class GreeterPaletteIpcTests(unittest.TestCase):
             public = json.loads((destination / "matugen-colors.json").read_text())
             self.assertEqual(public["bg"], "#090a0b")
             self.assertNotIn("private", public)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

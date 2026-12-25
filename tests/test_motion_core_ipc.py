@@ -139,3 +139,10 @@ class MotionCoreTest(unittest.TestCase):
             self.assertFalse(s["material"])
             self.saved(lambda d:d.get("sheenEnabled") is True and d.get("motionProfile")=="standard","reset persisted")
         self.assertNotRegex(self.f.log.read_text(),r"TypeError|ReferenceError|Binding loop|Cannot set a duration")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

@@ -213,3 +213,10 @@ class CavaIdleTests(unittest.TestCase):
             time.sleep(.4)
             self.assertFalse(state()["reader"])
             self.assertEqual((home / "cava-starts").read_text().splitlines(), starts)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

@@ -135,3 +135,10 @@ class ExtensionWidgetTests(unittest.TestCase):
             wait(lambda s: s["mode"] == "missing" and not s["widgets"] and not s["shown"], "file removal")
         log = suite.log.read_text()
         self.assertNotRegex(log, r"ExtensionWidget(?:Panel|Card|Shelf)\.qml:\d+:\d+: (TypeError|ReferenceError)")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

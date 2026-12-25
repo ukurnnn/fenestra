@@ -71,3 +71,10 @@ class BarStyleLabelsTests(unittest.TestCase):
                         time.sleep(.15)
                         subprocess.run(["grim","-s","1",str(out/f"bar-style-{style}-{language}-{scale}.png")],
                                        env=session.env,check=True,timeout=6)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

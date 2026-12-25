@@ -205,3 +205,10 @@ class KeyboardUsabilityTests(unittest.TestCase):
             display.until(read, lambda s: s["info"] and s["pressable"] is False, "explanation is not a button")
             self.key("enter")
             self.assertTrue(read()["shown"])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

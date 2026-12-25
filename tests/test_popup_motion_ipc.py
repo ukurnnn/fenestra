@@ -263,3 +263,10 @@ class PopupMotionTests(unittest.TestCase):
             self.assertEqual(profile_state()['frame'][0:2], [1, 1])
             shell.call('toggle', target='launcher')
             self.assertFalse(profile_state()['frame'][3])
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

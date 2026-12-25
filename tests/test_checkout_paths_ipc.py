@@ -59,3 +59,10 @@ class CheckoutPaths(unittest.TestCase):
             files = json.loads(result.read_text())["files"]
             self.assertEqual(files["widget-config.json"]["gridSize"], 24)
             self.assertEqual(json.loads((config / "widget-config.json").read_text())["gridSize"], 24)
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests

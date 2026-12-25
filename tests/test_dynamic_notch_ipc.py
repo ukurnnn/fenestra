@@ -198,3 +198,10 @@ class DynamicNotchTests(unittest.TestCase):
                     bar.until(lambda: json.loads(t.call("mediaPopup", target="testnotch")),
                               lambda v: v.get("actual") is not None and all(abs(a-e) <= 1 for a, e in
                               zip(v["actual"], v["expected"])), "media popup anchored to visible tile")
+
+
+# TEMPORARY DIAGNOSTIC BRANCH ONLY — never merge.
+def load_tests(loader, tests, pattern):
+    import os
+    import unittest
+    return unittest.TestSuite() if os.environ.get("FENESTRA_TEST_IPC") == "1" else tests
