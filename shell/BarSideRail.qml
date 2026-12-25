@@ -11,7 +11,13 @@ Item {
     required property var clockSource
     required property var activities
     signal actionRequested(string module, bool alternate)
-    readonly property real cellWidth: Math.max(1, width - (BarConfig.style === "full" ? 6 : 12))
+    // Scale the actual margins with the content. The notch owns the outer
+    // six pixels, so size cells from its viewport rather than the window.
+    readonly property real uiScale: FontConfig.scale
+    readonly property real cellWidth: Math.max(1, (dynamic ? sideNotch.width : width)
+        - Math.round((BarConfig.style === "full" ? 6 : 10) * uiScale))
+    readonly property real tileGap: Math.max(2, Math.round((BarConfig.style === "islands" ? 4 : 2) * uiScale))
+    readonly property real tileRadius: Math.round((BarConfig.style === "full" ? 8 : Theme.tileRadius) * uiScale)
     readonly property real groupGap: Math.round(8 * FontConfig.scale)
     readonly property real outerPad: Math.round(6 * FontConfig.scale)
     readonly property bool dynamic: BarConfig.style === "dynamic"
@@ -78,54 +84,170 @@ Item {
         }
     }
 
+    // A purpose-built upright status row: a fixed-width icon badge and a
+    // right-aligned value. All rows reserve the same space, including 100%,
+    // and never decide between stacked and horizontal layout from live text.
+    component MetricRow: Item {
+        id: metric
+        property string glyph: ""
+        property string value: ""
+        property color tone: Theme.accent
+        property bool colored: true
+        height: Math.round(18 * rail.uiScale)
+        implicitWidth: Math.round(49 * rail.uiScale)
+        Rectangle {
+            id: badge
+            objectName: "sideMetricBadge"
+            width: height
+            height: parent.height
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            radius: Theme.materialActive ? height / 2 : Math.max(3, height * 0.30)
+            color: metric.colored ? metric.tone : Theme.chipFill
+            Text {
+                objectName: "sideMetricIcon"
+                anchors.centerIn: parent
+                text: metric.glyph
+                color: metric.colored ? Theme.readableInk(Theme.accentInk, badge.color)
+                    : Theme.barStatusInk(metric.tone)
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(13 * rail.uiScale)
+            }
+        }
+        Text {
+            objectName: "sideMetricValue"
+            anchors.left: badge.right
+            anchors.leftMargin: Math.round(2 * rail.uiScale)
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: metric.value
+            color: Theme.barStatusInk(Theme.fg)
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(10 * rail.uiScale)
+            font.weight: Font.DemiBold
+            textFormat: Text.PlainText
+            horizontalAlignment: Text.AlignRight
+            elide: Text.ElideRight
+        }
+    }
+
     component StatusTile: GlassSurface {
         id: tile
         property string module: ""
+        objectName: "sideTile-" + module
         readonly property string detail: rail.valueFor(module)
-        readonly property real uiScale: FontConfig.scale
-        readonly property bool primaryLabel: module === "clock" || (module === "layout" && detail !== "" && detail !== "—")
+        readonly property real uiScale: rail.uiScale
+        readonly property bool primaryLabel: module === "clock" || module === "layout"
         readonly property bool title: module === "window" || module === "mpris" || module === "operation"
-        // The same three meters participate in Compact on a horizontal bar.
+        readonly property bool paired: module === "volume" || module === "sysmon"
+        // Compact continues to use the original meter visuals and click area.
         readonly property bool compactMeter: BarConfig.compact && ["network", "volume", "sysmon"].includes(module)
-        readonly property bool statusChip: ["volume", "sysmon", "network", "updates", "power"].includes(module)
+        readonly property bool singleMetric: ["network", "updates", "power"].includes(module)
         readonly property color statusTone: module === "network" ? rail.networkSource.stateColor
             : module === "volume" && !rail.audioSource.sinkAudio ? Theme.fgMuted
             : module === "volume" && rail.audioSource.sinkAudio?.muted ? Theme.red
             : module === "sysmon" && SystemStats.cpuUsage > 80 ? Theme.red
             : module === "sysmon" && SystemStats.cpuUsage > 50 ? Theme.yellow
-            : module === "updates" && !UpdatesService.hasUpdates ? Theme.fgMuted : Theme.accent
-        readonly property real innerWidth: Math.max(1, width - 2 * Math.round(4 * uiScale))
-        readonly property bool stacked: !primaryLabel && detail !== "" && (title
-            || (statusChip ? railBadge.implicitWidth : glyph.implicitWidth) + row.spacing + measure.advanceWidth > innerWidth)
-        readonly property color ink: module === "recording" ? Theme.red
-            : module === "network" ? rail.networkSource.stateColor : Theme.fg
+            : module === "updates" && !UpdatesService.hasUpdates ? Theme.fgMuted
+            : Theme.accent
+        readonly property real innerWidth: Math.max(1, width - 2 * Math.round(3 * uiScale))
+        readonly property real metricWidth: Math.min(innerWidth, Math.round(49 * uiScale))
+        readonly property color ink: Theme.barStatusInk(module === "recording" ? Theme.red : Theme.fg)
+        readonly property string networkLabel: rail.networkSource.connType === "wifi" ? "WiFi"
+            : rail.networkSource.connType === "ethernet" ? "LAN" : "—"
+        readonly property string powerLabel: module !== "power" ? "" : !PowerProfileService.available ? "—"
+            : PowerProfileService.current === "power-saver" ? I18n.t("Эко", "Eco")
+            : PowerProfileService.current === "performance" ? I18n.t("Макс", "Perf")
+            : I18n.t("Бал", "Bal")
+        readonly property string secondaryMetric: module === "volume"
+            ? (rail.audioSource.sourceAudio ? Math.round(rail.audioSource.sourceAudio.volume * 100) + "%" : "—")
+            : module === "sysmon" ? Math.round(SystemStats.ramUsage) + "%" : ""
+        readonly property string fullDescription: module === "network"
+            ? (rail.networkSource.connType === "wifi" ? rail.networkSource.ssid || "Wi-Fi"
+               : rail.networkSource.connType === "ethernet" ? "Ethernet" : I18n.offline)
+            : module === "volume" ? I18n.t("Звук", "Sound") + ": " + detail + ", "
+                + I18n.t("Микрофон", "Microphone") + ": " + secondaryMetric
+            : module === "sysmon" ? "CPU " + detail + ", RAM " + secondaryMetric
+            : module === "clock" ? detail + ", " + I18n.dateShort(rail.clockSource.date)
+                + ", " + rail.weatherSource.weatherText
+            : module === "power" ? (PowerProfileService.available
+                ? PowerProfileService.labelFor(PowerProfileService.current || "balanced")
+                : I18n.t("Профиль недоступен", "Profile unavailable"))
+            : detail
         width: rail.cellWidth
         height: implicitHeight
-        implicitHeight: Math.max(Math.round(34 * uiScale), (compactMeter ? meter.height : tileContent.implicitHeight) + Math.round(8 * uiScale))
-        radius: BarConfig.style === "full" ? 8 : 13
-        base: mouse.containsMouse ? Theme.chipFillHover : BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
+        implicitHeight: Math.max(Math.round(32 * uiScale),
+            (compactMeter ? meter.height : tileContent.implicitHeight) + Math.round(8 * uiScale))
+        radius: rail.tileRadius
+        base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
         highlight: BarConfig.style === "islands"
         animateColor: false
+        activeFocusOnTab: mouse.enabled
         Accessible.role: Accessible.Button
         Accessible.name: BarConfig.moduleMeta[module]?.name || detail || module
-        Accessible.description: module === "network"
-            ? (rail.networkSource.connType === "wifi" ? rail.networkSource.ssid || "Wi-Fi"
-               : rail.networkSource.connType === "ethernet" ? "Ethernet" : I18n.offline)
-            : detail
+        Accessible.description: fullDescription
         Accessible.onPressAction: if (mouse.enabled) rail.actionRequested(module, false)
-        TextMetrics {
-            id: measure
-            text: tile.detail
-            font: shortValue.font
+        Keys.onPressed: event => {
+            if (mouse.enabled && [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
+                if (!event.isAutoRepeat) rail.actionRequested(module, false)
+                event.accepted = true
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: Math.min(tile.effectiveRadius, width / 2, height / 2)
+            color: mouse.pressed ? Theme.chipFill : mouse.containsMouse ? Theme.chipFillHover : "transparent"
+            border.width: tile.activeFocus ? 1 : 0
+            border.color: Theme.accent
+            Behavior on color {
+                enabled: Theme.motionEnabled && !Theme.glassEnabled
+                ColorAnimation { duration: Theme.motionFeedback }
+            }
         }
         Column {
             id: tileContent
+            objectName: "sideTileContent"
             visible: !tile.compactMeter
             anchors.centerIn: parent
             width: tile.innerWidth
-            spacing: Math.round(2 * tile.uiScale)
+            spacing: Math.round(3 * tile.uiScale)
+            // Time first, then date, then actual weather. A side rail is a
+            // vertical information stack, not a squeezed horizontal ticker.
+            Text {
+                objectName: "sideTime"
+                visible: tile.module === "clock"
+                width: parent.width
+                text: tile.detail
+                color: Theme.barStatusInk(Theme.fg)
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(15 * tile.uiScale)
+                font.weight: Font.DemiBold
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+            }
+            Text {
+                objectName: "sideDate"
+                visible: tile.module === "clock"
+                width: parent.width
+                text: tile.module === "clock" ? Qt.formatDateTime(rail.clockSource.date, "dd.MM") : ""
+                color: Theme.barStatusInk(Theme.fgMuted)
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(10 * tile.uiScale)
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+            }
+            MetricRow {
+                objectName: "sideWeather"
+                visible: tile.module === "clock"
+                width: tile.metricWidth
+                anchors.horizontalCenter: parent.horizontalCenter
+                glyph: tile.module === "clock" ? rail.weatherSource.weatherIcon(rail.weatherSource.condition) : ""
+                value: tile.module === "clock" ? (rail.weatherSource.weatherText || "—").replace(/°[CF]$/i, "°") : ""
+                tone: Theme.barStatusInk(Theme.yellow)
+                colored: false
+            }
             LayoutModule {
                 visible: tile.module === "layout"
                 compact: true
@@ -134,64 +256,61 @@ Item {
                 hovered: mouse.containsMouse
                 pressed: mouse.pressed
             }
-            Row {
-                id: row
-                visible: tile.module !== "layout"
+            MetricRow {
+                objectName: "sideMainMetric"
+                visible: tile.paired || tile.singleMetric
+                width: tile.metricWidth
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Math.round(3 * tile.uiScale)
-                Text {
-                    id: glyph
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !tile.primaryLabel && !tile.statusChip
-                    text: rail.iconFor(tile.module)
-                    color: tile.ink
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round(15 * tile.uiScale)
-                }
-                BarStatusChip {
-                    id: railBadge
-                    visible: tile.statusChip
-                    anchors.verticalCenter: parent.verticalCenter
-                    icon: rail.iconFor(tile.module)
-                    tone: tile.statusTone
-                    hovered: mouse.containsMouse
-                    pressed: mouse.pressed
-                }
-                Text {
-                    id: shortValue
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !tile.stacked && tile.detail !== ""
-                    width: Math.min(implicitWidth, tile.innerWidth)
-                    text: tile.detail
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    horizontalAlignment: Text.AlignHCenter
-                    color: Theme.fg
-                    font.family: FontConfig.family
-                    font.pixelSize: Math.round((tile.module === "clock" ? 13 : 11) * tile.uiScale)
-                    font.weight: tile.primaryLabel ? Font.DemiBold : Font.Normal
-                }
+                glyph: rail.iconFor(tile.module)
+                value: tile.module === "network" ? tile.networkLabel
+                    : tile.module === "power" ? tile.powerLabel : tile.detail
+                tone: tile.statusTone
+            }
+            MetricRow {
+                objectName: "sideSecondaryMetric"
+                visible: tile.paired
+                width: tile.metricWidth
+                anchors.horizontalCenter: parent.horizontalCenter
+                glyph: tile.module === "volume"
+                    ? (rail.audioSource.sourceAudio?.muted ? "󰍭" : "󰍬") : "󰘚"
+                value: tile.secondaryMetric
+                tone: tile.module === "volume"
+                    ? (!rail.audioSource.sourceAudio ? Theme.fgMuted : rail.audioSource.sourceAudio.muted ? Theme.red : Theme.green)
+                    : tile.module === "sysmon" ? (SystemStats.ramUsage > 80 ? Theme.red
+                        : SystemStats.ramUsage > 50 ? Theme.yellow : Theme.accent2) : Theme.fgMuted
             }
             Text {
-                visible: tile.module !== "layout" && tile.stacked
+                objectName: "sideGlyph"
+                visible: !tile.primaryLabel && !tile.paired && !tile.singleMetric
                 width: parent.width
-                text: tile.detail
+                text: rail.iconFor(tile.module)
+                color: tile.ink
+                font.family: FontConfig.family
+                font.pixelSize: Math.round(17 * tile.uiScale)
+                horizontalAlignment: Text.AlignHCenter
+            }
+            Text {
+                objectName: "sideTitle"
+                visible: !tile.primaryLabel && !tile.paired && !tile.singleMetric
+                    && (tile.title || tile.detail !== "")
+                width: parent.width
+                text: tile.detail || (tile.module === "window" ? I18n.t("Стол", "Desk") : "—")
                 textFormat: Text.PlainText
-                // A short rail cannot wrap a long window or track name usefully.
-                // Keep one upright line; the full string remains accessible.
+                // Long titles are informational only; their entire string
+                // stays available to accessibility and in the connected popup.
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignHCenter
-                color: Theme.fgMuted
+                color: Theme.barStatusInk(Theme.fgMuted)
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(10 * tile.uiScale)
             }
         }
         Loader {
             id: meter
+            objectName: "sideCompactMeter"
             active: tile.compactMeter
             visible: active
             anchors.centerIn: parent
-            // The MouseArea below owns the full cell, also on right-click.
             enabled: false
             sourceComponent: MiniRing {
                 size: Math.round(26 * tile.uiScale)
@@ -214,7 +333,7 @@ Item {
             anchors.fill: parent
             enabled: tile.module !== "layout" || CompositorService.streamConnected
             hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: m => rail.actionRequested(tile.module, m.button === Qt.RightButton)
         }
@@ -227,7 +346,7 @@ Item {
         height: implicitHeight
         implicitHeight: workspaceRepeater.count > 0 ? list.implicitHeight + Math.round(8 * FontConfig.scale)
             : Math.round(34 * FontConfig.scale)
-        radius: 13
+        radius: rail.tileRadius
         base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -252,14 +371,14 @@ Item {
         Column {
             id: list
             anchors.centerIn: parent
-            spacing: 4
+            spacing: Math.round(4 * FontConfig.scale)
             Repeater {
                 id: workspaceRepeater
                 model: CompositorService.allWorkspaces.filter(w => !rail.panelWindow.screen?.name || w.output === rail.panelWindow.screen.name)
                 delegate: WorkspaceIndicator {
                     required property var modelData
                     anchors.horizontalCenter: list.horizontalCenter
-                    railWidth: tile.width - 8
+                    railWidth: tile.width - Math.round(8 * FontConfig.scale)
                     workspaceIndex: modelData.idx
                     workspaceKey: String(modelData.id)
                     outputName: modelData.output || ""
@@ -275,12 +394,13 @@ Item {
     }
 
     component TrayTile: GlassSurface {
+        id: tray
         property string module: "tray"
         width: rail.cellWidth
-        implicitHeight: icons.implicitHeight + 12
+        implicitHeight: icons.implicitHeight > 0 ? icons.implicitHeight + Math.round(8 * rail.uiScale) : 0
         height: implicitHeight
-        visible: icons.implicitHeight > 0
-        radius: 13
+        visible: implicitHeight > 0
+        radius: rail.tileRadius
         base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
         edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
         borderWidth: BarConfig.style === "islands" ? 1 : 0
@@ -290,6 +410,7 @@ Item {
             id: icons
             anchors.centerIn: parent
             vertical: true
+            availableWidth: Math.max(1, tray.width - Math.round(6 * rail.uiScale))
             panelWindow: rail.panelWindow
         }
     }
@@ -298,7 +419,7 @@ Item {
         id: group
         property var modules: []
         width: rail.cellWidth
-        spacing: BarConfig.style === "islands" ? 5 : 2
+        spacing: rail.tileGap
         function itemFor(id) {
             for (let i = 0; i < slots.count; i++) {
                 const slot = slots.itemAt(i)
@@ -313,7 +434,7 @@ Item {
                 id: slot
                 required property string modelData
                 width: group.width
-                height: item && (modelData !== "tray" || item.implicitHeight > 12) ? item.implicitHeight : 0
+                height: item ? item.implicitHeight : 0
                 visible: height > 0
                 sourceComponent: modelData === "workspaces" ? workspacesComponent
                     : modelData === "tray" ? trayComponent : statusComponent
@@ -337,6 +458,22 @@ Item {
         y: (rail.height - height) / 2
         visible: rail.dynamic && rail.groupHeights > 0
     }
+    // A solid/monolithic bar is fixed to the output, even while the
+    // crowded content scrolls. Its rounded ends and blur never scroll away.
+    GlassSurface {
+        id: railBackground
+        x: BarConfig.style === "full" ? 0 : Math.round(3 * rail.uiScale)
+        width: parent.width - 2 * x
+        y: BarConfig.style === "full" ? 0 : Math.round(3 * rail.uiScale)
+        height: parent.height - 2 * y
+        radius: BarConfig.style === "full" ? 0 : Math.round(20 * rail.uiScale)
+        visible: !rail.dynamic && BarConfig.style !== "islands"
+        base: Theme.barSurfaceTint(Theme.glassPanel)
+        edge: Theme.glassBorder
+        borderWidth: BarConfig.style === "full" ? 0 : 1
+        highlight: BarConfig.style !== "full"
+        animateColor: false
+    }
     Flickable {
         id: scroller
         x: rail.dynamic ? sideNotch.x : 0
@@ -357,20 +494,6 @@ Item {
             readonly property real inset: rail.dynamic ? 0 : rail.outerPad
             readonly property real startY: inset
             readonly property real endY: height - rail.endHeight - inset
-            GlassSurface {
-                id: railBackground
-                x: BarConfig.style === "full" ? 0 : 4
-                width: parent.width - 2 * x
-                y: BarConfig.style === "full" ? 0 : 3
-                height: parent.height - 2 * y
-                radius: BarConfig.style === "full" ? 0 : 20
-                visible: !rail.dynamic && BarConfig.style !== "islands"
-                base: Theme.barSurfaceTint(Theme.glassPanel)
-                edge: Theme.glassBorder
-                borderWidth: BarConfig.style === "full" ? 0 : 1
-                highlight: BarConfig.style !== "full"
-                animateColor: false
-            }
             ModuleGroup {
                 id: topGroup
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -400,5 +523,20 @@ Item {
                     BarConfig.style === "dynamic" && rail.activities.updatesShown ? ["updates"] : [])
             }
         }
+    }
+    Rectangle {
+        objectName: "sideScrollThumb"
+        readonly property real maxOffset: Math.max(1, scroller.contentHeight - scroller.height)
+        visible: scroller.interactive && scroller.height > 0
+        enabled: false
+        width: Math.max(2, Math.round(2 * rail.uiScale))
+        height: Math.min(scroller.height, Math.max(Math.round(18 * rail.uiScale),
+                    scroller.height * scroller.height / Math.max(1, scroller.contentHeight)))
+        x: BarConfig.effectivePosition === "left" ? scroller.x + 1
+            : scroller.x + scroller.width - width - 1
+        y: scroller.y + Math.max(0, Math.min(1, scroller.contentY / maxOffset)) * (scroller.height - height)
+        radius: width / 2
+        color: Theme.barStatusInk(Theme.fgMuted)
+        opacity: 0.65
     }
 }

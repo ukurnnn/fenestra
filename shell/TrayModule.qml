@@ -7,17 +7,23 @@ import Quickshell.Widgets
 Item {
     id: root
     implicitWidth: trayRow.implicitWidth
-    implicitHeight: vertical ? trayRow.implicitHeight : 24
+    implicitHeight: vertical ? (trays.count > 0 ? trayRow.implicitHeight : 0) : 24
 
     property var panelWindow: null
     property bool vertical: false
+    property real availableWidth: 0
+    readonly property real uiScale: FontConfig.scale
+    readonly property real verticalCell: Math.round(22 * uiScale)
+    readonly property real verticalGap: Math.round(3 * uiScale)
 
     Grid {
         id: trayRow
         anchors.centerIn: parent
-        columns: root.vertical ? 2 : Math.max(1, trays.count)
-        rowSpacing: 4
-        columnSpacing: 8
+        columns: root.vertical ? (trays.count > 1 && (root.availableWidth <= 0
+                    || 2 * root.verticalCell + root.verticalGap <= root.availableWidth) ? 2 : 1)
+            : Math.max(1, trays.count)
+        rowSpacing: root.vertical ? root.verticalGap : 4
+        columnSpacing: root.vertical ? root.verticalGap : 8
 
         Repeater {
             id: trays
@@ -26,15 +32,23 @@ Item {
             delegate: Item {
                 id: trayItem
                 required property var modelData
-                width: 20
-                height: 20
+                width: root.vertical ? root.verticalCell : 20
+                height: width
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root.vertical
+                    color: mouseArea.containsMouse ? Theme.chipFillHover : "transparent"
+                    radius: Math.round(6 * root.uiScale)
+                }
 
                 Image {
                     id: trayIcon
-                    anchors.fill: parent
+                    anchors.centerIn: parent
+                    width: root.vertical ? Math.round(17 * root.uiScale) : 20
+                    height: width
                     source: trayItem.modelData.icon
-                    sourceSize.width: 20
-                    sourceSize.height: 20
+                    sourceSize.width: width
+                    sourceSize.height: height
                     smooth: true
                 }
 
