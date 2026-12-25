@@ -255,3 +255,19 @@ wall-clock animation durations are **not** opening latency or FPS. Real
 desktop CPU, compositor GPU cost and refraction quality still require a
 separate controlled actual-compositor validation. If the test sandbox prevents private X11 and D-Bus socket creation, report
 that limitation and run on an isolated CI host instead of the login session.
+
+The separate **Liquid Glass QA** GitHub workflow runs motion/shader verification
+and the Sway software visual baseline in parallel with the existing checks. It
+keeps the existing test/lint workflows and their time limits unchanged; its
+logs and synthetic screenshots are uploaded as distinct build artifacts.
+
+Native compositor checks are slower and opt-in. Applying the PR label
+`liquid-glass-native-ci` (or running the workflow with `native_build`) builds
+the exact pinned native Niri patch with Rust 1.90.0 in a disposable CI home,
+checks the capability marker and validates the config. This is build evidence
+only. A second opt-in, `liquid-glass-optics-ci` (or `native_optics`), also
+attempts the actual displacement checks on a separately nested software Niri
+compositor. A failed initialization, renderer or optical assertion must remain
+visible as a failed check; it is not replaced with the Sway result. The optical
+job is not proof of hardware presentation latency or performance even if it
+succeeds.
