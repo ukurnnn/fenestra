@@ -45,7 +45,7 @@ ShellRoot {
                     if (label.visible) {
                         const backs = ["#000000", "#ffffff"].map(bg => Qt.tint(Qt.tint(bg, barFace), fill.color))
                         const level = Theme.luminance(label.color)
-                        const limits = backs.map(Theme.luminance)
+                        const limits = backs.map(bg => Theme.luminance(bg))
                         if (backs.some(bg => ratio(label.color, bg) < 4.5)
                             || (level > Math.min(...limits) && level < Math.max(...limits))) return false
                     }
