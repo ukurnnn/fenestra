@@ -29,7 +29,7 @@ class BarStatusChipTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertNotRegex(result.stdout, r"STATUS_CHIP_FAIL|TypeError|ReferenceError|Cannot assign|Binding loop")
             frames = re.findall(r"STATUS_CHIP_FRAME (\w+-\w+-\d+)", result.stdout)
-            self.assertCountEqual(frames, [f"{s}-{p}-{z}" for s in ("glass", "classic", "material")
+            self.assertCountEqual(frames, [f"{s}-{p}-{z}" for s in ("glass", "classic", "material", "glassmanual10", "glassmanual19")
                                           for p in ("dark", "light") for z in (100, 150)], result.stdout)
             for frame in frames:
                 self.assertGreater((home / (frame + ".png")).stat().st_size, 100)

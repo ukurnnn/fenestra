@@ -40,8 +40,15 @@ ShellRoot {
                 // using the same contrast-bounded outer material as the bar.
                 if (Theme.glassEnabled) {
                     const barFace = Theme.glassChromeBacking(Theme.barSurfaceTint(Theme.glassIsland), false)
-                    if (fill.color.a >= 0.6 || (label.visible && ["#000000", "#ffffff"].some(
-                        bg => ratio(label.color, Qt.tint(Qt.tint(bg, barFace), fill.color)) < 4.5))) return false
+                    if (!Theme.glassManual && fill.color.a >= 0.6) return false
+                    if (Theme.glassManual && Math.abs(barFace.a - Theme.glassManualCoverage) > 0.006) return false
+                    if (label.visible) {
+                        const backs = ["#000000", "#ffffff"].map(bg => Qt.tint(Qt.tint(bg, barFace), fill.color))
+                        const level = Theme.luminance(label.color)
+                        const limits = backs.map(Theme.luminance)
+                        if (backs.some(bg => ratio(label.color, bg) < 4.5)
+                            || (level > Math.min(...limits) && level < Math.max(...limits))) return false
+                    }
                 } else if (fill.color.a !== 1) return false
                 return chip.width > 0 && chip.height === Math.round(22 * FontConfig.scale)
                     && badge.width <= chip.width && glyph.width <= badge.width && glyph.height <= badge.height
@@ -52,7 +59,12 @@ ShellRoot {
                 if (step % 3 === 0) {
                     const c = Math.floor(step / 3)
                     Theme.sheenEnabled = false
-                    Theme.uiStyle = ["glass", "classic", "material"][Math.floor(c / 4)]
+                    const manual = c >= 12
+                    Theme.uiStyle = manual ? "glass" : ["glass", "classic", "material"][Math.floor(c / 4)]
+                    Theme.glassAdaptive = !manual
+                    Theme.glassOpacity = manual ? (c >= 16 ? 0.55 : 0.5) : 0.75
+                    mic.hovered = manual && c % 2 === 0
+                    mic.pressed = manual && c % 2 === 1
                     Theme.matugenColors = c % 4 < 2
                         ? ({bg: "#172027", fg: "#f0f3f5", fgMuted: "#bac3cb", surface: "#26303a", surface1: "#354451", accent: "#9bcfff"})
                         : ({bg: "#fffffa", fg: "#171b20", fgMuted: "#504b50", surface: "#f9f1e7", surface1: "#e5e3dd", accent: "#434b6c"})
@@ -71,10 +83,11 @@ ShellRoot {
                     Qt.quit(); return
                 }
                 const c = Math.floor(step / 3)
-                const name = Theme.uiStyle + (c % 4 < 2 ? "-dark-" : "-light-") + Math.round(FontConfig.scale*100)
+                const family = c < 12 ? Theme.uiStyle : (c < 16 ? "glassmanual10" : "glassmanual19")
+                const name = family + (c % 4 < 2 ? "-dark-" : "-light-") + Math.round(FontConfig.scale*100)
                 row.grabToImage(result => {
                     if (result.saveToFile(Quickshell.env("HOME") + "/" + name + ".png")) console.log("STATUS_CHIP_FRAME", name)
-                    if (++cycle.step === 36) Qt.quit(); else cycle.restart()
+                    if (++cycle.step === 60) Qt.quit(); else cycle.restart()
                 })
             }
         }
