@@ -826,13 +826,31 @@ ShellRoot {
             // color/border animations removed to avoid glass-mode flicker
             Behavior on radius { enabled: Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
-            Column {
+            Item {
                 id: centerRow
                 anchors.centerIn: parent
-                spacing: 0
+                // The horizontal body stays the same size, including its
+                // compositor blur/clip geometry. At large font sizes a
+                // two-line clock can be taller than that body (fallback
+                // fonts make it worse). Preserve the requested font scale
+                // by flowing the date alongside the time/weather instead.
+                // Base this decision on the stable target height, not the
+                // animated height, to avoid oscillation during style changes.
+                readonly property real bodyHeight: BarConfig.style === "full" ? 36 : 40
+                readonly property bool singleLine: Theme.glassEnabled
+                    && timeRow.implicitHeight + dateText.implicitHeight > bodyHeight - 4
+                readonly property real inlineGap: Math.round(10 * FontConfig.scale)
+                implicitWidth: singleLine ? timeRow.implicitWidth + inlineGap + dateText.implicitWidth
+                    : Math.max(timeRow.implicitWidth, dateText.implicitWidth)
+                implicitHeight: singleLine ? Math.max(timeRow.implicitHeight, dateText.implicitHeight)
+                    : timeRow.implicitHeight + dateText.implicitHeight
+                width: implicitWidth
+                height: implicitHeight
 
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    id: timeRow
+                    x: centerRow.singleLine ? 0 : Math.round((centerRow.width - width) / 2)
+                    y: centerRow.singleLine ? Math.round((centerRow.height - height) / 2) : 0
                     spacing: BarConfig.style === "dynamic" ? 4 : 8
 
                     SystemClock {
@@ -846,7 +864,8 @@ ShellRoot {
                         text: "󰥔 " + (clock.precision === SystemClock.Seconds
                               ? Qt.formatDateTime(clock.date, "HH:mm:ss")
                               : Qt.formatDateTime(clock.date, "HH:mm"))
-                        color: clockMouse.containsMouse ? Theme.barStatusInk(Theme.yellow) : Theme.fg
+                        color: clockMouse.containsMouse ? Theme.barStatusInk(Theme.yellow)
+                            : Theme.glassEnabled ? Theme.barStatusInk(Theme.fg) : Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
@@ -878,11 +897,13 @@ ShellRoot {
                 }
 
                 Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    id: dateText
+                    x: centerRow.singleLine ? timeRow.width + centerRow.inlineGap : Math.round((centerRow.width - width) / 2)
+                    y: centerRow.singleLine ? Math.round((centerRow.height - height) / 2) : timeRow.height
                     // Русская локаль: «Вт, 8 дек».
                     // Привязка к clock.date — иначе new Date() не реактивен.
                     text: I18n.dateShort(clock.date)
-                    color: Theme.fgMuted
+                    color: Theme.glassEnabled ? Theme.barStatusInk(Theme.fgMuted) : Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((9) * FontConfig.scale)}
             }
