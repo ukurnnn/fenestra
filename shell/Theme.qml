@@ -531,7 +531,7 @@ Item {
 
     function emphasis(active, focused, hovered) {
         if (root.glassEnabled) {
-            if (root.glassManual) return active || focused ? root.tileSelectedFill
+            if (root.glassManual) return active || focused ? root.glassAccentControlFill(hovered)
                 : root.glassControlFill(hovered)
             // Стекло: активное состояние — тонированное стекло, наведение —
             // более светлое прозрачное стекло; сплошной акцент не используется.
@@ -548,7 +548,7 @@ Item {
 
     // Цвет текста/иконки на акцентной заливке: в классике тёмный на сплошном
     // акценте, в стекле — светлый (заливка полупрозрачная).
-    readonly property color accentInk: root.glassManual ? root.tileSelectedInk
+    readonly property color accentInk: root.glassManual ? root.glassPanelInk
         : root.glassEnabled ? root.fg : root.materialRole("materialOnPrimary", root.bg)
 
     // Полупрозрачный цвет для стеклянных заливок (акцент, опасные действия).
@@ -559,7 +559,7 @@ Item {
     // Заливка основной кнопки: в стекле — полупрозрачное тонированное
     // стекло, в classic/material — сплошной акцент.
     function accentButton(hovered) {
-        if (root.glassManual) return root.glassTint(root.tileGlassAccent, hovered ? 0.98 : 0.94)
+        if (root.glassManual) return root.glassAccentControlFill(hovered)
         var c = hovered ? root.accent2 : root.accent
         return root.glassEnabled
             ? Qt.rgba(c.r, c.g, c.b, hovered ? 0.55 : 0.42)
@@ -723,6 +723,17 @@ Item {
     function glassControlFill(hovered) {
         const amount = Math.max(glassLocalControlCoverage, glassFillAlpha(hovered ? 0.14 : 0.075))
         return glassTint(glassPanelTone, Math.min(1, amount + (hovered ? 0.085 : 0)))
+    }
+    function glassAccentControlFill(hovered) {
+        // The conventional accentInk is also used on hovered neutral
+        // controls. Keep the same polarity for both, then make an active
+        // control denser; a slight accent pigment only survives if the
+        // opaque colour itself preserves the public reading ink.
+        let tone = Qt.tint(glassPanelTone, glassTint(accent, 0.10))
+        if (glassContrast(glassPanelInk, tone) < 4.65) tone = glassPanelTone
+        let amount = Math.max(glassLocalControlCoverage, glassMinimumCoverage(tone, glassPanelInk, glassPanelInk, 0.87))
+        if (hovered) amount = Math.min(1, amount + 0.055)
+        return glassTint(tone, amount)
     }
     function glassPanelBacking(backed) {
         if (!glassEnabled) return materialActive ? solidBg : bg
