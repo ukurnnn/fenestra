@@ -37,7 +37,7 @@
  impl MappedLayer {
      pub fn new(
          surface: LayerSurface,
-@@ -236,7 +266,83 @@
+@@ -236,7 +266,85 @@
          let geometry = Rectangle::new(location, self.block_out_buffer.size());
          let surface_off = Point::new(0., 0.); // No geometry on layer surfaces.
          let surface_anim_scale = Scale::from(1.);
@@ -97,8 +97,8 @@
 +            effect.noise = Some(0.);
 +            effect.saturation = Some(1.);
 +            let lens = effect.liquid_glass.get_or_insert(niri_config::LiquidGlass {
-+                // Dilute refraction averages four samples and leaves the
-+                // centre unaffected. Keep chromatic separation restrained.
++                // The dedicated edge-normal profile preserves a broad,
++                // smoothly fading optical shoulder and a clear centre.
 +                refraction_strength: 8.,
 +                power_factor: 2.4,
 +                refraction_power: 8.,
@@ -109,20 +109,22 @@
 +                vibrancy: 0.16,
 +                adaptive_dim: 0.35,
 +                adaptive_boost: 0.12,
-+                refraction_dilute: 3.,
-+                dilute_strength: 12.,
-+                dilute_fringing: 0.04,
++                refraction_dilute: 0.,
++                fringing: 0.04,
 +                lens_distortion: 0.,
-+                fringing: 0.,
 +                edge_padding: 0.,
 +                ..Default::default()
 +            });
++            lens.fenestra_lens = true;
 +            lens.edge_padding = 0.;
++            // Do not let a custom centre-dome setting replace the dedicated
++            // normal displacement with a second conflicting texture lookup.
++            lens.lens_distortion = 0.;
 +        }
          background_effect::render_for_tile(
              ctx.as_gles(),
              ns,
-@@ -246,9 +352,9 @@
+@@ -246,9 +354,9 @@
              surface,
              surface_off,
              surface_anim_scale,
@@ -177,3 +179,181 @@
 +        format!("{MAJOR}.{MINOR:0>2}.{PATCH} ({commit}) [fenestra-liquid-glass-v2]")
      }
  }
+
+--- a/niri-config/src/appearance.rs
++++ b/niri-config/src/appearance.rs
+@@ -1057,6 +1057,9 @@
+
+ #[derive(Debug, Clone, Copy, PartialEq)]
+ pub struct LiquidGlass {
++    // Internal renderer selection for the dedicated Fenestra v2 layer only.
++    // Deliberately absent from LiquidGlassPart / public KDL.
++    pub fenestra_lens: bool,
+     pub refraction_strength: f64,
+     pub power_factor: f64,
+     pub refraction_a: f64,
+@@ -1088,6 +1091,7 @@
+ impl Default for LiquidGlass {
+     fn default() -> Self {
+         Self {
++            fenestra_lens: false,
+             refraction_strength: 1.0,
+             power_factor: 3.0,
+             refraction_a: 0.04,
+--- a/src/render_helpers/liquid_glass.rs
++++ b/src/render_helpers/liquid_glass.rs
+@@ -1,5 +1,6 @@
+ #[derive(Debug, Default, Clone, Copy, PartialEq)]
+ pub struct LiquidGlassOptions {
++    pub fenestra_lens: bool,
+     pub refraction_strength: f64,
+     pub power_factor: f64,
+     pub refraction_a: f64,
+@@ -31,6 +32,7 @@
+ impl From<niri_config::LiquidGlass> for LiquidGlassOptions {
+     fn from(config: niri_config::LiquidGlass) -> Self {
+         Self {
++            fenestra_lens: config.fenestra_lens,
+             refraction_strength: config.refraction_strength,
+             power_factor: config.power_factor,
+             refraction_a: config.refraction_a,
+--- a/src/render_helpers/framebuffer_effect.rs
++++ b/src/render_helpers/framebuffer_effect.rs
+@@ -136,6 +136,7 @@
+
+         if let Some(lg) = &self.liquid_glass {
+             uniforms.extend([
++                Uniform::new("lg_fenestra_lens", if lg.fenestra_lens { 1.0f32 } else { 0.0f32 }),
+                 Uniform::new("lg_refraction_strength", lg.refraction_strength as f32),
+                 Uniform::new("lg_power_factor", lg.power_factor as f32),
+                 Uniform::new("lg_refraction_a", lg.refraction_a as f32),
+@@ -165,6 +166,7 @@
+             ]);
+         } else {
+             uniforms.extend([
++                Uniform::new("lg_fenestra_lens", 0.0f32),
+                 Uniform::new("lg_refraction_strength", 0.0f32),
+                 Uniform::new("lg_power_factor", 0.0f32),
+                 Uniform::new("lg_refraction_a", 0.0f32),
+--- a/src/render_helpers/xray.rs
++++ b/src/render_helpers/xray.rs
+@@ -282,6 +282,7 @@
+
+         if let Some(lg) = &self.liquid_glass {
+             uniforms.extend([
++                Uniform::new("lg_fenestra_lens", if lg.fenestra_lens { 1.0f32 } else { 0.0f32 }),
+                 Uniform::new("lg_refraction_strength", lg.refraction_strength as f32),
+                 Uniform::new("lg_power_factor", lg.power_factor as f32),
+                 Uniform::new("lg_refraction_a", lg.refraction_a as f32),
+@@ -312,6 +313,7 @@
+             ]);
+         } else {
+             uniforms.extend([
++                Uniform::new("lg_fenestra_lens", 0.0f32),
+                 Uniform::new("lg_refraction_strength", 0.0f32),
+                 Uniform::new("lg_power_factor", 0.0f32),
+                 Uniform::new("lg_refraction_a", 0.0f32),
+--- a/src/render_helpers/shaders/mod.rs
++++ b/src/render_helpers/shaders/mod.rs
+@@ -97,6 +97,7 @@
+                     UniformName::new("geo_size", UniformType::_2f),
+                     UniformName::new("corner_radius", UniformType::_4f),
+                     UniformName::new("input_to_geo", UniformType::Matrix3x3),
++                    UniformName::new("lg_fenestra_lens", UniformType::_1f),
+                     UniformName::new("lg_refraction_strength", UniformType::_1f),
+                     UniformName::new("lg_power_factor", UniformType::_1f),
+                     UniformName::new("lg_refraction_a", UniformType::_1f),
+@@ -148,6 +149,7 @@
+                     UniformName::new("noise", UniformType::_1f),
+                     UniformName::new("saturation", UniformType::_1f),
+                     UniformName::new("bg_color", UniformType::_4f),
++                    UniformName::new("lg_fenestra_lens", UniformType::_1f),
+                     UniformName::new("lg_refraction_strength", UniformType::_1f),
+                     UniformName::new("lg_power_factor", UniformType::_1f),
+                     UniformName::new("lg_refraction_a", UniformType::_1f),
+--- a/src/render_helpers/shaders/clipped_surface.frag
++++ b/src/render_helpers/shaders/clipped_surface.frag
+@@ -27,6 +27,8 @@
+ uniform mat3 input_to_geo;
+
+ // Liquid glass uniforms
++// Set only for the dedicated, input-transparent native Fenestra lens.
++uniform float lg_fenestra_lens;
+ uniform float lg_refraction_strength;
+ uniform float lg_power_factor;
+ uniform float lg_refraction_a;
+@@ -43,6 +45,61 @@
+ // Refraction mode: 0.0 = kwin (SDF gradient, pode inverter em cantos)
+ //                  1.0 = HyprGlass (direção ao centro, nunca inverte)
+ uniform float lg_physical_refraction;
++// Fenestra v2 dedicated lens: derive a true rounded-rect edge normal in
++// logical geometry coordinates. A finite, broad optical shoulder prevents
++// straight features from collapsing into a thin blurry rim: the outer 35%
++// has nearly constant optical thickness, then drops smoothly to zero at the
++// inner edge. The centre remains unwarped; no extra framebuffer region or
++// wallpaper source is needed. All displaced samples point into the lens.
++GlassFragment fenestraEdgeRefraction(vec2 uv_tex, vec4 baseColor, vec2 position,
++    vec2 halfBlurSize, vec4 cornerRadius, float dist, float edgeFactor,
++    float concaveFactor, float refractionStrength, float refractionRGBFringing)
++{
++    vec2 size = halfBlurSize * 2.0;
++    float shortSide = min(size.x, size.y);
++    float band = min(clamp(shortSide * 0.12, 8.0, 32.0), shortSide * 0.45);
++    float shoulder = 1.0 - smoothstep(band * 0.35, band, -dist);
++    vec4 color = baseColor;
++    vec3 glassNormal = vec3(0.0, 0.0, 1.0);
++    if (shoulder > 0.001 && shortSide > 0.1) {
++        const float h = 1.0;
++        vec2 gradient = vec2(
++            roundedRectangleDist(position + vec2(h, 0.0), halfBlurSize, cornerRadius)
++                - roundedRectangleDist(position - vec2(h, 0.0), halfBlurSize, cornerRadius),
++            roundedRectangleDist(position + vec2(0.0, h), halfBlurSize, cornerRadius)
++                - roundedRectangleDist(position - vec2(0.0, h), halfBlurSize, cornerRadius));
++        float gradientLength = length(gradient);
++        if (gradientLength > 0.001) {
++            vec2 inward = -gradient / gradientLength;
++            // The upstream SDF inverts Y. Convert the inward logical normal
++            // back to window UV, then invert the actual texture->geometry
++            // linear map so rotated/flipped outputs bend correctly too.
++            float strength = clamp(refractionStrength / 0.4, 0.0, 1.5);
++            float maxTravel = min(shortSide * 0.10, 12.0) * strength;
++            vec2 winOffset = vec2(inward.x, -inward.y) * (maxTravel * shoulder) / size;
++            vec2 a = input_to_geo[0].xy;
++            vec2 b = input_to_geo[1].xy;
++            float det = a.x * b.y - a.y * b.x;
++            if (abs(det) > 0.000001) {
++                vec2 texOffset = vec2(b.y * winOffset.x - b.x * winOffset.y,
++                                    -a.y * winOffset.x + a.x * winOffset.y) / det;
++                vec2 coord = clamp(uv_tex + texOffset, vec2(0.0), vec2(1.0));
++                // One dominant displaced sample, not the four-offset smear
++                // of the legacy dilute path. Restrained spectral separation
++                // adds a glass-like edge without washing out scene detail.
++                color = texture2D(tex, coord);
++                float fringe = clamp(refractionRGBFringing, 0.0, 0.12) * shoulder;
++                if (fringe > 0.001) {
++                    color.r = texture2D(tex, clamp(uv_tex + texOffset * (1.0 + fringe), vec2(0.0), vec2(1.0))).r;
++                    color.b = texture2D(tex, clamp(uv_tex + texOffset * (1.0 - fringe), vec2(0.0), vec2(1.0))).b;
++                }
++                glassNormal = normalize(vec3(gradient / gradientLength * shoulder, 1.0));
++            }
++        }
++    }
++    return GlassFragment(color, dist, edgeFactor, concaveFactor, glassNormal, 1.0);
++}
++
+ // Dilute refraction
+ uniform float lg_refraction_dilute;
+ uniform float lg_dilute_strength;
+@@ -431,7 +488,11 @@
+
+     GlassFragment s;
+     if (refractionStrength > 0.0) {
+-        if (lg_refraction_dilute > 0.0001) {
++        if (lg_fenestra_lens > 0.5) {
++            s = fenestraEdgeRefraction(uv_tex, baseColor, position, halfBlurSize,
++                cornerRadius, dist, edgeFactor, concaveFactor, refractionStrength,
++                refractionRGBFringing);
++        } else if (lg_refraction_dilute > 0.0001) {
+             // Dilute mode: independent, ignores kwin/HyprGlass
+             float diluteSt = lg_dilute_strength > 0.0
+                 ? clamp(lg_dilute_strength * 0.05, 0.0, 1.0)

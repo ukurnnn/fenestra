@@ -2,6 +2,15 @@
 // This also verifies the pinned Niri-glass KDL grammar BEFORE installing a binary.
 // The production build supplies these defaults itself; do not copy this rule
 // into stock Niri's config. Never target quickshell fullscreen namespaces.
+// A fresh nested compositor must not obscure the live optical source.
+hotkey-overlay {
+    skip-at-startup
+}
+window-rule {
+    match title="^Fenestra independent optical witness$"
+    open-maximized true
+}
+
 layer-rule {
     match namespace="^fenestra-liquid-glass-v2-r18$"
     background-effect {
@@ -20,11 +29,9 @@ layer-rule {
             vibrancy 0.16
             adaptive-dim 0.35
             adaptive-boost 0.12
-            refraction-dilute 3
-            dilute-strength 12
-            dilute-fringing 0.04
+            refraction-dilute 0
             lens-distortion 0
-            fringing 0
+            fringing 0.04
             edge-padding 0
         }
     }
