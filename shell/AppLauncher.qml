@@ -32,8 +32,14 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: launcher.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: launcher
+        target: launcherSurface
+        cornerRadius: launcherSurface.radius
+    }
     BackgroundEffect.blurRegion: Region {
-        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur ? launcherBox : null; radius: Theme.popupRadius }
+        Region { item: launcher.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged ? launcherBox : null; radius: Theme.popupRadius }
     }
 
     property var allApps: []
@@ -923,12 +929,15 @@ PanelWindow {
         }
 
         GlassSurface {
+            id: launcherSurface
             anchors.fill: parent
             radius: Theme.popupRadius
             base: Theme.glassPanel
             edge: Theme.glassBorderStrong
             highlight: true
             readingSurface: true
+            materialKind: "panel"
+            compositorGlass: nativeBackdrop.engaged
             opacity: reveal.progress
             scale: 1 - (Theme.materialActive ? 0.08 : 0.015) * Theme.motionIntensity * (1 - reveal.spatialProgress)
             transformOrigin: Item.Bottom
@@ -945,7 +954,7 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.max(Math.round(42 * FontConfig.scale), searchField.implicitHeight)
-                    radius: Theme.materialActive ? height / 2 : Theme.glassEnabled ? 12 : 7
+                    radius: Theme.materialActive || Theme.glassEnabled ? height / 2 : 7
                     color: Theme.glassCard
                     border.color: searchField.activeFocus ? Theme.controlFocusInk(color, Theme.fg) : Theme.glassBorder
                     border.width: 1
@@ -1047,13 +1056,13 @@ PanelWindow {
 
                         width: resultsList.width
                         height: Math.max(Math.round(40 * FontConfig.scale), resultRow.implicitHeight + 8)
-                        radius: Theme.materialActive && resultItem.selected ? height / 2 : 8
+                        radius: Theme.materialActive && resultItem.selected ? height / 2 : Theme.glassEnabled ? Math.min(16, height / 2) : 8
                         Behavior on radius {
                             enabled: Theme.materialMotion && launcher.opened
                             NumberAnimation { duration: Theme.materialFast; easing.type: Easing.OutCubic }
                         }
                         color: resultItem.selected ? Theme.tileSelectedFill : (hoverItem.containsMouse ? Theme.glassCardHover : "transparent")
-                        border.color: resultItem.selected && !Theme.materialActive ? Theme.accent : "transparent"
+                        border.color: resultItem.selected && !Theme.materialActive ? (Theme.glassEnabled ? Theme.glassBorderStrong : Theme.accent) : "transparent"
                         border.width: 1
                         Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                         Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }

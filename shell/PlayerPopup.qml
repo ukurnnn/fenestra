@@ -16,7 +16,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-playerpopup"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? playerCard : null; radius: playerCard.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive ? playerCard : null; radius: playerCard.radius }
     }
 
     property var player: null

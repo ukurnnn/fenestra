@@ -19,8 +19,16 @@ PanelWindow {
     // Blank outside margins are not controls, and a passive banner must not
     // intercept clicks meant for the application below them.
     mask: Region { item: viewport }
+    // A scrollable stack is one optical sheet, not five refracting planes.
+    // Native geometry fits it exactly and never spills beyond the viewport.
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: root
+        target: stackSheet
+        cornerRadius: stackSheet.radius
+    }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? viewport : null; radius: Theme.popupRadius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged ? stackSheet : null; radius: stackSheet.radius }
     }
 
     readonly property string edge: BarConfig.edgeOn(screen)
@@ -34,6 +42,21 @@ PanelWindow {
         running: NotificationService.popups.length > 0
         repeat: true
         onTriggered: NotificationService.expirePopups()
+    }
+
+    GlassSurface {
+        id: stackSheet
+        anchors.fill: parent
+        anchors.margins: 4
+        visible: Theme.glassEnabled
+        enabled: false
+        radius: Theme.popupRadius
+        base: Theme.glassPanel
+        edge: Theme.glassBorderStrong
+        materialKind: "panel"
+        readingSurface: true
+        compositorGlass: nativeBackdrop.engaged
+        animateColor: true
     }
 
     Flickable {
@@ -67,12 +90,13 @@ PanelWindow {
                         return isNaN(value.getTime()) ? "" : Qt.formatTime(value, "HH:mm")
                     }
                     width: popupColumn.width
-                    radius: Theme.popupRadius
-                    base: Theme.glassPanelStrong
+                    radius: Theme.glassEnabled ? Theme.tileRadius : Theme.popupRadius
+                    base: Theme.glassEnabled ? Theme.glassCard : Theme.glassPanelStrong
                     edge: urgent ? Theme.red : Theme.glassEdge
                     borderWidth: 1
                     highlight: false
-                    readingSurface: true
+                    materialKind: "nested"
+                    readingSurface: false
                     implicitHeight: contentLayout.implicitHeight + 2 * contentLayout.inset
 
                     // A newly received card fades and travels inward from the
@@ -88,14 +112,6 @@ PanelWindow {
                     }
 
 
-                    // A second popup or clock can sit directly below this transient layer.
-                    // Subdue the content area, not the themed rim or highlight.
-                    Rectangle {
-                        visible: Theme.glassEnabled; enabled: false
-                        anchors.fill: parent; anchors.margins: 1
-                        radius: Math.max(0, notifCard.effectiveRadius - 1)
-                        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .50)
-                    }
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true

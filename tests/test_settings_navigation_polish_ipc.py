@@ -33,7 +33,8 @@ HOOK = """
             const row = (item) => [item.x,item.y,item.width,item.height]
             return JSON.stringify({style:Theme.renderStyle, scale:FontConfig.scale,
                 light:Theme.materialLight, lang:I18n.language, page:root.currentPage,
-                scrim:settingsReadingScrim.visible, nativeGlass:root.useGlassLayer,
+                reading:panel.readingSurface && panel.materialKind === "panel", nativeGlass:root.useGlassLayer,
+                glassFallback:Theme.glassEnabled && !root.useGlassLayer,
                 ready:root.visible && !!root.activePage && root.activePage.height > 0 && panel.scale === 1,
                 panel:row(panel), header:row(headerRow), search:row(searchBox), quick:row(quickGrid),
                 area:row(pageArea), content:row(contentCol), esc:row(escHint),
@@ -102,7 +103,8 @@ class SettingsNavigationPolish(unittest.TestCase):
                         return s["ready"] and (s["style"],s["scale"],s["light"],s["lang"]) == (style,scale,light,language) and s["quick"][3] > 0 and s["esc"][1]+s["esc"][3] <= s["panel"][3]-12+2
                     s = display.until(self.state, settled, "chrome matrix")
                     display.until(lambda:self.call("activeVisible"), lambda value:value == "true", "active sidebar row visible")
-                    self.assertEqual(s["scrim"], style == "glass" and not s["nativeGlass"])
+                    self.assertTrue(s["reading"], "Settings must use the shared reading material")
+                    self.assertEqual(s["glassFallback"], style == "glass" and not s["nativeGlass"])
                     self.assertEqual(len(s["buttons"]), 5)
                     for button in s["buttons"]:
                         self.assertTrue(display.within(button, [0,0,s["quick"][2],s["quick"][3]],epsilon=2),s)

@@ -19,8 +19,14 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.visible && !root.closing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.namespace: "fenestra-wallpaper-picker"
     mask: Region { item: root.visible && !root.closing ? inputLayer : null }
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: root
+        target: panel
+        cornerRadius: panel.radius
+    }
     BackgroundEffect.blurRegion: Region {
-        item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null
+        item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged ? panel : null
         radius: panel.radius
     }
 
@@ -376,7 +382,9 @@ PanelWindow {
         }
         Rectangle {
             anchors.fill: parent
-            color: "#54000000"
+            // Leave the optical backdrop untouched in Glass; the older
+            // modal veil remains identical for Classic and Material.
+            color: Theme.glassEnabled ? "transparent" : "#54000000"
             opacity: reveal.progress
         }
         MouseArea {
@@ -401,6 +409,8 @@ PanelWindow {
                 radius: panel.radius
                 base: Theme.glassPanel
                 readingSurface: true
+                materialKind: "panel"
+                compositorGlass: nativeBackdrop.engaged
                 animateColor: true
                 highlight: Theme.glassEnabled
             }

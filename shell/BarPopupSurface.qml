@@ -47,6 +47,8 @@ GlassSurface {
             : !surface.side ? surface.host.popupTravel * 0.5 : 0
     }
     radius: Theme.popupRadius
+    materialKind: "panel"
+    compositorGlass: host.nativeBackdropActive
     base: Theme.glassPanel
     edge: Theme.glassBorderStrong
     borderWidth: 1

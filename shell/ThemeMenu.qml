@@ -15,7 +15,7 @@ PopupPanel {
     property string paletteName: ""
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? menuBox : null; radius: menuBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive ? menuBox : null; radius: menuBox.radius }
     }
     IpcHandler { target: "thememenu"; function toggle(): void { root.togglePanel() } }
     onVisibleChanged: if (visible && !closing) menuBox.openPicker()
@@ -28,7 +28,7 @@ PopupPanel {
         height: Math.max(1, Math.min(body.implicitHeight + 2 * Theme.popupInset, root.height - 24))
         opacity: root.revealProgress; scale: root.popupScale
         transform: Translate { y: root.popupTravel * 0.5 }
-        radius: Theme.popupRadius; readingSurface: true; highlight: true
+        radius: Theme.popupRadius; readingSurface: true; materialKind: "panel"; compositorGlass: root.nativeBackdropActive; highlight: true
         base: Theme.glassPanelStrong; edge: Theme.glassBorderStrong
         focus: true
         readonly property var choices: [

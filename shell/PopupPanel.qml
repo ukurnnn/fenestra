@@ -15,6 +15,13 @@ PanelWindow {
     // then immediately relinquish exclusivity once the compositor grants it.
     property Item interactionItem: null
     property real interactionRadius: 0
+    readonly property bool nativeBackdropActive: nativeBackdrop.engaged
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: panel
+        target: panel.interactionItem
+        cornerRadius: panel.interactionRadius
+    }
     readonly property bool keyboardActive: !!contentItem.Window.window?.active
     property bool keyboardRequested: false
     property bool pointerFocused: false

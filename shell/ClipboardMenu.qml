@@ -15,7 +15,7 @@ PopupPanel {
     WlrLayershell.namespace: "quickshell-clipboard"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? clipboardBox : null; radius: clipboardBox.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive ? clipboardBox : null; radius: clipboardBox.radius }
     }
 
     property var items: []
@@ -228,19 +228,12 @@ PopupPanel {
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
-        readingSurface: true
+        readingSurface: true; materialKind: "panel"; compositorGlass: root.nativeBackdropActive
         animateColor: true
         opacity: root.revealProgress
         scale: root.popupScale
         transformOrigin: Item.Bottom
 
-        // Keep clipboard text legible over patterned windows without covering the glass rim.
-        Rectangle {
-            visible: Theme.glassEnabled; enabled: false
-            anchors.fill: parent; anchors.margins: 1
-            radius: Math.max(0, clipboardBox.effectiveRadius - 1)
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .35)
-        }
         MouseArea { anchors.fill: parent; onClicked: {} }
 
         // Below the normal dialog height the header, especially a translated

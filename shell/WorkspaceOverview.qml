@@ -199,8 +199,14 @@ PanelWindow {
     }
 
     PopupReveal { id: reveal; shown: root.visible }
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: root
+        target: panel
+        cornerRadius: panel.radius
+    }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null; radius: Theme.popupRadius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged ? panel : null; radius: Theme.popupRadius }
     }
 
     Item {
@@ -226,6 +232,8 @@ PanelWindow {
             edge: Theme.glassBorderStrong
             borderWidth: 1
             readingSurface: true
+            materialKind: "panel"
+            compositorGlass: nativeBackdrop.engaged
             clip: true
 
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }

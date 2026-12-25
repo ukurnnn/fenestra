@@ -16,7 +16,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-audiopopup"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? card : null; radius: card.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive ? card : null; radius: card.radius }
     }
 
     property var osd: null
@@ -177,16 +177,9 @@ BarPopupWindow {
     BarPopupSurface {
         id: card
         host: root
+        readingSurface: true
         preferredWidth: 392
         preferredHeight: Math.min(contentCol.implicitHeight + 2 * Theme.popupInset, 548 * Theme.popupWidthScale)
-
-        // Local tint keeps small labels readable over bright or patterned windows.
-        Rectangle {
-            visible: Theme.glassEnabled
-            anchors.fill: parent; anchors.margins: 1
-            radius: Math.max(0, card.radius - 1)
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .73)
-        }
 
         Flickable {
             id: flick

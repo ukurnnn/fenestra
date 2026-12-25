@@ -18,8 +18,14 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-osd"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
+    NativePanelBackdrop {
+        id: nativeBackdrop
+        host: root
+        target: pill
+        cornerRadius: pill.radius
+    }
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? pill : null; radius: pill.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.engaged ? pill : null; radius: pill.radius }
     }
 
     property bool showing: false
@@ -75,19 +81,15 @@ PanelWindow {
         edge: Theme.glassBorderStrong
         borderWidth: 1
         highlight: true
+        readingSurface: true
+        materialKind: "panel"
+        compositorGlass: nativeBackdrop.engaged
         animateColor: true
         opacity: reveal.progress
         scale: 1 - (1 - reveal.spatialProgress) * 0.04 * Theme.motionIntensity
         transformOrigin: Item.Bottom
         Accessible.role: Accessible.StaticText
         Accessible.name: root.label || root.title
-
-        Rectangle {
-            visible: Theme.glassEnabled
-            anchors.fill: parent; anchors.margins: 1
-            radius: Math.max(0, pill.radius - 1)
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, .84)
-        }
 
         RowLayout {
             anchors.fill: parent

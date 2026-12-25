@@ -14,7 +14,7 @@ BarPopupWindow {
     WlrLayershell.namespace: "quickshell-powermenu"
 
     BackgroundEffect.blurRegion: Region {
-        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur ? panel : null; radius: panel.radius }
+        Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !root.nativeBackdropActive ? panel : null; radius: panel.radius }
     }
 
     IpcHandler { target: "powermenu"; function toggle(): void { root.togglePanel() } }

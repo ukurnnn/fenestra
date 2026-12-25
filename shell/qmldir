@@ -61,6 +61,7 @@ Osd 1.0 Osd.qml
 PopupReveal 1.0 PopupReveal.qml
 PopupFormViewport 1.0 PopupFormViewport.qml
 GlassSurface 1.0 GlassSurface.qml
+NativePanelBackdrop 1.0 NativePanelBackdrop.qml
 EdgeNotchSurface 1.0 EdgeNotchSurface.qml
 MiniRing 1.0 MiniRing.qml
 singleton BluetoothService 1.0 BluetoothService.qml
