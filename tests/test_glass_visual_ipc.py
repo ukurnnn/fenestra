@@ -84,19 +84,23 @@ BAR_HOOK = HELPERS + """
             BarConfig.setPosition(edge)
             BarConfig.setStyle("islands")
         }
+        function setBarStyle(style: string): void { BarConfig.setStyle(style) }
         function barVisible(on: bool): void { mainPanel.visible = on }
         function snapshot(): string {
             return JSON.stringify({ style:Theme.renderStyle, reduced:Theme.motionReduced,
                 enter:Theme.motionEnter, scale:FontConfig.scale, themeBg:String(Theme.bg),
-                nativeSettings:Theme.controlCenterRefraction })
+                barStyle:BarConfig.style, nativeSettings:Theme.controlCenterRefraction })
         }
         function maskClock(): string {
             opticalSetHidden(false)
             const item = sideRailLoader.item?.itemFor("clock") ?? mainPanel.moduleItems.clock
             const labels = []
             opticalLabels(item, mainPanel.contentItem, labels)
+            const box = mainPanel.itemRect(item)
             opticalSetHidden(true)
-            return JSON.stringify(labels)
+            // Measure the exact same item and coordinate space as its labels;
+            // this is not the compositor-global screenshot offset.
+            return JSON.stringify({labels, module:[box.x,box.y,box.width,box.height]})
         }
         function restoreClock(): void { opticalSetHidden(false) }
     }
@@ -311,31 +315,62 @@ class GlassVisualTests(unittest.TestCase):
             self.assertGreaterEqual(ratio,target,(case,text,ratio,target,label))
         return min(worst_text_ratio(frame,l,offset) for l in labels)
 
+    def check_bar_case(self, edge, light, zoom, style):
+        prefix="bar" if style=="islands" else f"bar-{style}"
+        case=f"{prefix}-{edge}-{'light' if light else 'dark'}-{zoom}"
+        with self.subTest(case=case):
+            self.witness_call("configure",str(int(light)),"false")
+            self.call("configure","glass",str(light).lower(),str(zoom),edge)
+            if style!="islands":
+                self.call("setBarStyle",style)
+            def settled():
+                state=self.f.state()
+                props=json.loads(self.call("snapshot"))
+                if (state["edge"]!=edge or state["scale"]!=zoom or not state["shown"]
+                        or "clock" not in state["modules"]
+                        or state["rail"]!=(edge in ("left","right"))
+                        or props["barStyle"]!=style):
+                    return None
+                return state,props
+            state,props=display.until(settled,bool,case)
+            sw,sh=state["screen"]; pw,ph=state["panel"]
+            offset=(sw-pw if edge=="right" else 0,sh-ph if edge=="bottom" else 0)
+            self.assertTrue(props["reduced"] and props["enter"]==0 and props["style"]=="glass",props)
+            self.frame(case+"-shown") if self.frames else None
+            probe=json.loads(self.call("maskClock"))
+            try:
+                frame=self.frame(case+"-backing")
+                # A font's current ink may not occupy every row in its line
+                # box. Do not let coincidental ascender/descender padding
+                # conceal a real overflow onto the background. At 150% the
+                # old 40px clock shell put its upper two lines outside the
+                # plate even though this particular fallback glyph fit.
+                self.assertTrue(probe["labels"],f"{case}: no visible clock labels")
+                for label in probe["labels"]:
+                    self.assertTrue(display.within(label["rect"],probe["module"]),
+                        (case,"clock label outside its backing",label,probe["module"]))
+                ratio=self.assert_labels(frame,probe["labels"],offset,case)
+                print(f"{case}: local contrast {ratio:.2f}:1")
+            finally:
+                self.call("restoreClock")
+
     def test_patterned_bar_four_edges_and_scales(self):
         with self.witness_session(), self.f.shell_session():
-            # Full 16 cases (4 edges * 2 palettes * 2 font scales), with
-            # complementary phase ensuring both dark/light checker cells.
+            # 16 original cases: four edges, two palettes, two font scales.
             for edge, light, zoom in itertools.product(display.EDGES,(False,True),(1,1.5)):
-                case=f"bar-{edge}-{'light' if light else 'dark'}-{zoom}"
-                with self.subTest(case=case):
-                    self.witness_call("configure",str(int(light)),"false")
-                    self.call("configure","glass",str(light).lower(),str(zoom),edge)
-                    state=display.until(self.f.state,lambda s:s["edge"]==edge and s["scale"]==zoom
-                        and "clock" in s["modules"] and s["shown"] and s["rail"]==(edge in ("left","right")),case)
-                    sw,sh=state["screen"]; pw,ph=state["panel"]
-                    offset=(sw-pw if edge=="right" else 0,sh-ph if edge=="bottom" else 0)
-                    props=json.loads(self.call("snapshot"))
-                    self.assertTrue(props["reduced"] and props["enter"]==0 and props["style"]=="glass",props)
-                    self.frame(case+"-shown") if self.frames else None
-                    labels=json.loads(self.call("maskClock"))
-                    try:
-                        frame=self.frame(case+"-backing")
-                        ratio=self.assert_labels(frame,labels,offset,case)
-                        print(f"{case}: local contrast {ratio:.2f}:1")
-                    finally:
-                        self.call("restoreClock")
-            # Switch away from Glass and back, without changing layout/input.
-            baseline=self.f.state()["modules"]["clock"]
+                self.check_bar_case(edge,light,zoom,"islands")
+            # The failure at high font scale was a line-box overflow, not an
+            # opacity problem. Exercise every other horizontal bar style on
+            # both edges and palettes at the problematic scale as well.
+            for style,edge,light in itertools.product(("full","monolithic","dynamic"),
+                                                       ("top","bottom"),(False,True)):
+                self.check_bar_case(edge,light,1.5,style)
+            # Restore the final original case so the style round-trip
+            # compares the same geometry, not two different bar modes.
+            self.call("configure","glass","true","1.5","right")
+            baseline=display.until(self.f.state,
+                lambda s:s["edge"]=="right" and s["scale"]==1.5 and s["rail"] and "clock" in s["modules"],
+                "round-trip baseline")["modules"]["clock"]
             for style in ("classic","material","glass"):
                 self.call("configure",style,"true","1.5","right")
                 state=display.until(self.f.state,lambda s:s["edge"]=="right" and s["rail"] and "clock" in s["modules"],style)
