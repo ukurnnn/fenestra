@@ -89,7 +89,7 @@ Item {
             lines.push(s.pkgs.join(" ") + " — " + s.title)
         }
         NotificationService.addNotification({
-            appName: I18n.t("Забава", "Zabava"),
+            appName: "Fenestra",
             summary: I18n.t("Не все зависимости установлены", "Missing dependencies"),
             body: I18n.t("Некоторые функции ограничены. Установите: ", "Some features are unavailable. Install: ") + lines.join("; ") + ".",
             urgency: 1
