@@ -1,0 +1,432 @@
+"""Actual Wayland composition checks; no wallpaper capture or Pillow dependency.
+
+The synthetic pattern is a second client. A normal app window must visibly
+change behind Settings. Sway tests composition/readability, not refraction.
+Only an explicitly provisioned isolated Niri-glass test may claim native
+support (see docs/LIQUID_GLASS_QA.md).
+"""
+import contextlib
+import itertools
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import time
+import unittest
+
+import test_bar_edges_ipc as display
+
+ROOT = Path(__file__).resolve().parent
+OPT_IN = os.environ.get("FENESTRA_TEST_GLASS_VISUAL") == "1"
+NATIVE = os.environ.get("FENESTRA_TEST_NATIVE_GLASS") == "1"
+
+# The hooks inspect real controls and suppress only glyph painting for one
+# screenshot, preserving their geometry and all backing layers.
+HELPERS = """
+    property var opticalHidden: []
+    function opticalLabels(item, rootItem, result) {
+        if (!item || !item.visible || item.opacity < .95) return
+        if (item instanceof Text && item.text !== "" && item.font.pixelSize >= 10 && item.paintedWidth > 5
+                && item.paintedHeight > 5 && item.width > 5 && item.height > 5) {
+            const w = Math.min(item.paintedWidth, item.width)
+            const h = Math.min(item.paintedHeight, item.height)
+            const x = item.horizontalAlignment === Text.AlignHCenter ? (item.width-w)/2
+                : item.horizontalAlignment === Text.AlignRight ? item.width-w : 0
+            const y = item.verticalAlignment === Text.AlignVCenter ? (item.height-h)/2
+                : item.verticalAlignment === Text.AlignBottom ? item.height-h : 0
+            const r = item.mapToItem(rootItem, x, y, w, h)
+            const rgb = item.color
+            result.push({ text:String(item.text), rect:[r.x,r.y,r.width,r.height],
+                ink:[Math.round(rgb.r*255),Math.round(rgb.g*255),Math.round(rgb.b*255)],
+                alpha:rgb.a, size:item.font.pixelSize })
+            opticalHidden.push([item, item.opacity])
+        }
+        for (const child of item.children) opticalLabels(child, rootItem, result)
+    }
+    function opticalSetHidden(on) {
+        if (on) for (const pair of opticalHidden) pair[0].opacity = 0
+        else {
+            for (const pair of opticalHidden) pair[0].opacity = pair[1]
+            opticalHidden = []
+        }
+    }
+"""
+
+BAR_HOOK = HELPERS + """
+    PanelWindow {
+        id: opticalNativeProbe
+        visible: false
+        color: "transparent"
+        anchors { top: true; left: true }
+        margins { top: 100; left: 140 }
+        implicitWidth: 420; implicitHeight: 280
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region {}
+        Component.onCompleted: WlrLayershell.namespace = "fenestra-liquid-glass-v2-r24"
+    }
+    IpcHandler {
+        target: "opticalQA"
+        function probe(on: bool): void { opticalNativeProbe.visible = on }
+        function configure(style: string, light: bool, scale: real, edge: string): void {
+            Theme.setUiStyle(style)
+            Theme.setMotionProfile("reduced")
+            Theme.setSheenEnabled(true)
+            Theme.matugenColors = light
+                ? {bg:"#eff1f5",surface:"#e6e9ef",surface1:"#ccd0da",overlay:"#9ca0b0",
+                    fg:"#4c4f69",fgMuted:"#5c5f77",accent:"#1e66f5",accent2:"#7287fd"}
+                : {bg:"#1e1e2e",surface:"#313244",surface1:"#45475a",overlay:"#6c7086",
+                    fg:"#cdd6f4",fgMuted:"#a6adc8",accent:"#89b4fa",accent2:"#b4befe"}
+            FontConfig.setScale(scale)
+            BarConfig.setPosition(edge)
+            BarConfig.setStyle("islands")
+        }
+        function barVisible(on: bool): void { mainPanel.visible = on }
+        function snapshot(): string {
+            return JSON.stringify({ style:Theme.renderStyle, reduced:Theme.motionReduced,
+                enter:Theme.motionEnter, scale:FontConfig.scale, themeBg:String(Theme.bg),
+                nativeSettings:Theme.controlCenterRefraction })
+        }
+        function maskClock(): string {
+            opticalSetHidden(false)
+            const item = sideRailLoader.item?.itemFor("clock") ?? mainPanel.moduleItems.clock
+            const labels = []
+            opticalLabels(item, mainPanel.contentItem, labels)
+            opticalSetHidden(true)
+            return JSON.stringify(labels)
+        }
+        function restoreClock(): void { opticalSetHidden(false) }
+    }
+"""
+
+SETTINGS_HOOK = HELPERS + """
+    IpcHandler {
+        target: "opticalSettingsQA"
+        function state(): string {
+            return JSON.stringify({mapped:root.visible, ready:panel.opacity >= .99 && panel.scale >= .99
+                && root.activePage && root.activePage.width > 0,
+                window:[root.width,root.height], panel:[panel.x,panel.y,panel.width,panel.height],
+                page:root.currentPage})
+        }
+        function maskHeader(): string {
+            opticalSetHidden(false)
+            const labels = []
+            opticalLabels(headerRow.children[0], root.contentItem, labels)
+            opticalSetHidden(true)
+            return JSON.stringify(labels)
+        }
+        function restoreHeader(): void { opticalSetHidden(false) }
+    }
+"""
+
+def rgb_luminance(values):
+    def linear(channel):
+        v = channel / 255
+        return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+    return sum(weight * linear(v) for weight, v in zip((.2126, .7152, .0722), values))
+
+
+def contrast(a, b):
+    hi, lo = sorted((rgb_luminance(a), rgb_luminance(b)), reverse=True)
+    return (hi + .05) / (lo + .05)
+
+
+class Ppm:
+    """grim -s 1 -t ppm output is pixel-addressable in logical coordinates."""
+    def __init__(self, raw):
+        fmt, size, maximum, self.data = raw.split(b"\n", 3)
+        if fmt != b"P6" or maximum != b"255":
+            raise ValueError("unexpected grim PPM format")
+        self.width, self.height = map(int, size.split())
+        if len(self.data) != 3 * self.width * self.height:
+            raise ValueError("truncated screenshot")
+
+    def pixel(self, x, y):
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            raise ValueError(f"sampling outside screenshot: {x}, {y}")
+        i = (int(y) * self.width + int(x)) * 3
+        return self.data[i:i+3]
+
+    def sample(self, rect):
+        x, y, w, h = rect
+        x0, y0 = max(0, round(x) + 2), max(0, round(y) + 2)
+        x1, y1 = min(self.width, round(x+w)-2), min(self.height, round(y+h)-2)
+        return [self.pixel(xx, yy) for yy in range(y0, y1, 2)
+                for xx in range(x0, x1, 2)]
+
+
+def correlation(a, b):
+    """Mean-free normalized correlation; independent of brightness/tint/blur amplitude."""
+    ma, mb = sum(a)/len(a), sum(b)/len(b)
+    ap, bp = [v-ma for v in a], [v-mb for v in b]
+    aa, bb = sum(v*v for v in ap), sum(v*v for v in bp)
+    return sum(x*y for x,y in zip(ap,bp))/math.sqrt(aa*bb) if aa and bb else 0.
+
+
+def directional_shift(reference, effect, rect, maximum=12):
+    """Find edge-normal offset from a phase-differential stripe response.
+
+    The reference and effect are each pairs of frames whose independent app
+    inverts its luminance pattern. Static lens paint/tint cancels out; the
+    spatial shift must improve over zero-offset correlation, not merely
+    brighten, dim, or blur the pattern. Opposite edges must bend oppositely.
+    """
+    x,y,w,h = rect
+    def profile(pair, dy):
+        return [sum((pair[0].pixel(xx,yy+dy)[0]-pair[1].pixel(xx,yy+dy)[0])
+                    for xx in range(x,x+w,4))/len(range(x,x+w,4))
+                for yy in range(y,y+h)]
+    rendered=profile(effect,0)
+    scores={i:correlation(rendered,profile(reference,i)) for i in range(-maximum,maximum+1)}
+    best=max(scores,key=lambda i:(scores[i],-abs(i)))
+    return best,scores[best],scores[best]-scores[0]
+
+
+def worst_text_ratio(frame, label, offset=(0, 0)):
+    x, y, w, h = label["rect"]
+    colors = frame.sample((x+offset[0], y+offset[1], w, h))
+    if not colors:
+        raise AssertionError(f"empty glyph backing: {label}")
+    # Tolerate a handful of unexpectedly overlaid edge anti-alias pixels, but
+    # not a localized bright checker square under an otherwise dark backing.
+    fg, alpha = label["ink"], label["alpha"]
+    def rendered(bg):
+        return tuple(round(alpha*a+(1-alpha)*b) for a,b in zip(fg,bg))
+    ratios = sorted(contrast(rendered(c), c) for c in colors)
+    return ratios[int(len(ratios) * .05)]
+
+
+class OpticalPixelTests(unittest.TestCase):
+    def test_refraction_measure_rejects_unshifted_pattern(self):
+        def ramp(shift=0, invert=False, attenuate=1):
+            values=[]
+            for y in range(100):
+                v=int(128+100*attenuate*math.sin((y+shift)*math.pi/24)*(-1 if invert else 1))
+                values.extend([v,v,v]*8)
+            return Ppm(b"P6\n8 100\n255\n"+bytes(values))
+        reference=(ramp(),ramp(invert=True))
+        moved=(ramp(5,attenuate=.4),ramp(5,True,.4))
+        dimmed=(ramp(0,attenuate=.4),ramp(0,True,.4))
+        self.assertEqual(directional_shift(reference,moved,(0,20,8,28))[0],5)
+        self.assertEqual(directional_shift(reference,dimmed,(0,20,8,28))[0],0)
+
+    def test_ppm_and_local_contrast(self):
+        data = bytes([0,0,0] * 100 + [255,255,255] * 100)
+        frame = Ppm(b"P6\n20 10\n255\n" + data)
+        self.assertEqual(frame.pixel(0,0), bytes((0,0,0)))
+        self.assertEqual(frame.pixel(19,9), bytes((255,255,255)))
+        self.assertAlmostEqual(contrast((255,255,255),(0,0,0)),21)
+        label = dict(rect=(0,0,20,10), ink=[255,255,255], alpha=1)
+        # A global mode/average would not catch bright text on part of a pattern.
+        self.assertEqual(worst_text_ratio(frame,label),1)
+
+
+@unittest.skipUnless((OPT_IN or NATIVE) and shutil.which("qs") and shutil.which("grim"),
+                     "opt in on isolated Wayland: FENESTRA_TEST_GLASS_VISUAL=1")
+class GlassVisualTests(unittest.TestCase):
+    def setUp(self):
+        self.f = display.BarEdgesTests()
+        self.f.setUp()
+        self.addCleanup(self.f.doCleanups)
+        shell = Path(self.f.shell).parent
+        display.inject(shell/"shell.qml", "    id: rootShell\n", BAR_HOOK)
+        display.inject(shell/"ControlCenter.qml", "    id: root\n", SETTINGS_HOOK)
+        if NATIVE:
+            # Never spoof success by a fake niri executable or FENESTRA flag.
+            runtime = Path(self.f.env["XDG_RUNTIME_DIR"]).resolve()
+            socket = Path(self.f.env.get("NIRI_SOCKET", "")).resolve()
+            self.assertEqual(socket.parent, runtime, "native test requires the private real compositor socket")
+            reply = subprocess.check_output(["niri","msg","--json","version"], env=self.f.env, text=True, timeout=5)
+            self.assertIn("fenestra-liquid-glass-v2", reply)
+        else:
+            self.f.use_fixture_stream()
+        (shell/"matugen-colors.json").write_bytes((shell/"matugen-colors.default.json").read_bytes())
+        cfg = json.loads(self.f.config.read_text())
+        cfg["hiddenModules"] = ["window","mpris","power","network","layout","sysmon","updates","volume"]
+        self.f.config.write_text(json.dumps(cfg))
+        for name, changes in (("widget-config", dict(clocksEnabled=False,statsEnabled=False)),
+                              ("dock-config", dict(enabled=False))):
+            defaults=json.loads((shell/(name+".default.json")).read_text())
+            (shell/(name+".json")).write_text(json.dumps({**defaults,**changes}))
+        # Independent config root, process and IPC address; this scene is
+        # never imported by the production shell.
+        witness = Path(self.f.env["HOME"])/"witness"
+        witness.mkdir()
+        self.witness = str(witness/"shell.qml")
+        shutil.copyfile(ROOT/"glass-visual-backdrop.qml", self.witness)
+        self.frames = os.environ.get("FENESTRA_GLASS_VISUAL_FRAMES")
+        if self.frames:
+            self.frames=Path(self.frames)
+            self.frames.mkdir(parents=True,exist_ok=True)
+
+    def call(self,*args,target="opticalQA"):
+        return self.f.call(*args,target=target)
+
+    def witness_call(self,*args, check=True):
+        reply=subprocess.run(["qs","ipc","-p",self.witness,"call","opticalWitness",*args],
+                             env=self.f.env,capture_output=True,text=True,timeout=4)
+        if check:
+            self.assertEqual(reply.returncode,0,reply.stderr)
+        return reply.stdout.strip()
+
+    @contextlib.contextmanager
+    def witness_session(self):
+        proc=subprocess.Popen(["qs","-p",self.witness],env=self.f.env,
+                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        try:
+            def ready():
+                if proc.poll() is not None:
+                    self.fail(proc.stdout.read())
+                return self.witness_call("state",check=False)
+            display.until(ready,lambda x:x.startswith("{"),"independent pattern startup",timeout=10)
+            yield
+        finally:
+            proc.terminate()
+            try: proc.communicate(timeout=4)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+
+    def frame(self, name=None):
+        # Wait for the compositor presentation after IPC setter completed.
+        time.sleep(.19)
+        raw=subprocess.check_output(["grim","-s","1","-t","ppm","-"],
+                                    env=self.f.env,timeout=6)
+        if self.frames and name:
+            (self.frames/(name+".ppm")).write_bytes(raw)
+        return Ppm(raw)
+
+    def assert_labels(self, frame, labels, offset, case):
+        self.assertTrue(labels, f"{case}: no visible label geometry")
+        for label in labels:
+            # Main labels must survive worst local background. Icon fonts can
+            # be fallback/tofu; small monochrome symbols use 3:1.
+            text = label["text"]
+            icon = len(text.strip()) <= 2 and any(ord(c)>0xE000 for c in text)
+            target=3 if icon else 4.5
+            ratio=worst_text_ratio(frame,label,offset)
+            self.assertGreaterEqual(ratio,target,(case,text,ratio,target,label))
+        return min(worst_text_ratio(frame,l,offset) for l in labels)
+
+    def test_patterned_bar_four_edges_and_scales(self):
+        with self.witness_session(), self.f.shell_session():
+            # Full 16 cases (4 edges * 2 palettes * 2 font scales), with
+            # complementary phase ensuring both dark/light checker cells.
+            for edge, light, zoom in itertools.product(display.EDGES,(False,True),(1,1.5)):
+                case=f"bar-{edge}-{'light' if light else 'dark'}-{zoom}"
+                with self.subTest(case=case):
+                    self.witness_call("configure",str(int(light)),"false")
+                    self.call("configure","glass",str(light).lower(),str(zoom),edge)
+                    state=display.until(self.f.state,lambda s:s["edge"]==edge and s["scale"]==zoom
+                        and "clock" in s["modules"] and s["shown"] and s["rail"]==(edge in ("left","right")),case)
+                    sw,sh=state["screen"]; pw,ph=state["panel"]
+                    offset=(sw-pw if edge=="right" else 0,sh-ph if edge=="bottom" else 0)
+                    props=json.loads(self.call("snapshot"))
+                    self.assertTrue(props["reduced"] and props["enter"]==0 and props["style"]=="glass",props)
+                    self.frame(case+"-shown") if self.frames else None
+                    labels=json.loads(self.call("maskClock"))
+                    try:
+                        frame=self.frame(case+"-backing")
+                        ratio=self.assert_labels(frame,labels,offset,case)
+                        print(f"{case}: local contrast {ratio:.2f}:1")
+                    finally:
+                        self.call("restoreClock")
+            # Switch away from Glass and back, without changing layout/input.
+            baseline=self.f.state()["modules"]["clock"]
+            for style in ("classic","material","glass"):
+                self.call("configure",style,"true","1.5","right")
+                state=display.until(self.f.state,lambda s:s["edge"]=="right" and s["rail"] and "clock" in s["modules"],style)
+                self.assertTrue(display.within(state["modules"]["clock"],[0,0,*state["panel"]]),state)
+                self.assertEqual(json.loads(self.call("snapshot"))["style"],style)
+                if self.frames:
+                    self.frame("style-"+style)
+            self.assertEqual(self.f.state()["modules"]["clock"],baseline,"glass round-trip moved clock")
+
+    def test_settings_real_independent_window_and_local_contrast(self):
+        with self.witness_session(), self.f.shell_session():
+            self.call("configure","glass","false","1","top")
+            self.call("barVisible","false")
+            self.witness_call("configure","0","true")
+            witness=display.until(lambda:json.loads(self.witness_call("state")),
+                                  lambda s:s["shown"] and min(s["window"])>200,"normal witness window")
+            app0=self.frame("app-before-phase-0")
+            self.witness_call("configure","1","true")
+            app1=self.frame("app-before-phase-1")
+            # Both are screenshots of a standalone ordinary window, not a
+            # same-scene swatch. Opening Settings must not freeze/replace it.
+            samples=[(x,y) for y in range(app0.height//4,app0.height*3//4,17)
+                     for x in range(app0.width//4,app0.width*3//4,17)]
+            changed=sum(app0.pixel(x,y)!=app1.pixel(x,y) for x,y in samples)
+            self.assertGreater(changed,len(samples)*.7,"witness failed to repaint")
+            self.call("open","network",target="controlcenter")
+            state=lambda:json.loads(self.call("state",target="opticalSettingsQA"))
+            panel=display.until(state,lambda s:s["mapped"] and s["ready"],"Settings")
+            self.assertTrue(display.within(panel["panel"],[0,0,*panel["window"]]),panel)
+            self.assertEqual(panel["window"],[app0.width,app0.height],
+                             "bar reservation or output scaling changed Settings origin")
+            for light in (False,True):
+                shown_frames=[]
+                self.call("configure","glass",str(light).lower(),"1.5" if light else "1","top")
+                for phase in (0,1):
+                    case=f"settings-{'light' if light else 'dark'}-{phase}"
+                    self.witness_call("configure",str(phase),"true")
+                    shown_frames.append(self.frame(case+"-shown"))
+                    labels=json.loads(self.call("maskHeader",target="opticalSettingsQA"))
+                    try:
+                        frame=self.frame(case+"-backing")
+                        self.assert_labels(frame,labels,(0,0),case)
+                    finally:
+                        self.call("restoreHeader",target="opticalSettingsQA")
+                # Verify the independent app is still repainting right beside
+                # the mapped Settings panel, not a baked image behind it.
+                state_now=state()
+                x,y,w,h=state_now["panel"]
+                border=[(xx,yy) for yy in range(24,app0.height-24,19)
+                        for xx in range(24,app0.width-24,19)
+                        if (xx < x-4 or xx >= x+w+4 or yy < y-4 or yy >= y+h+4)]
+                self.assertTrue(border,"need visible background beside Settings")
+                self.assertGreater(sum(shown_frames[0].pixel(xx,yy)!=shown_frames[1].pixel(xx,yy)
+                                      for xx,yy in border),len(border)*.5)
+            if NATIVE:
+                # The real running server validated above must actually enable
+                # Settings native glass, not merely offer a protocol/version.
+                self.assertTrue(json.loads(self.call("snapshot"))["nativeSettings"])
+                layers=subprocess.check_output(["niri","msg","--json","layers"],env=self.f.env,
+                                               text=True,timeout=5)
+                self.assertIn("fenestra-liquid-glass-v2-r",layers)
+            self.assertNotRegex(self.f.log.read_text(),r"TypeError|ReferenceError|Binding loop")
+
+    @unittest.skipUnless(NATIVE, "requires verified private Niri-glass v2 compositor")
+    def test_native_lens_bends_live_window_detail(self):
+        # The bare probe requests the exact same native layer namespace as
+        # Fenestra. Its mask is empty and it has no QML texture/shader or any
+        # visible paint at all: optical shifts can only come from the compositor.
+        with self.witness_session(), self.f.shell_session():
+            self.call("barVisible","false")
+            self.witness_call("optical","true")
+            captured=[]
+            for enabled in (False,True):
+                self.call("probe",str(enabled).lower())
+                frames=[]
+                for phase in (0,1):
+                    self.witness_call("configure",str(phase),"true")
+                    frames.append(self.frame(f"native-probe-{enabled}-{phase}"))
+                captured.append(tuple(frames))
+            reference,effect = captured
+            self.assertGreaterEqual(reference[0].width, 800)
+            self.assertGreaterEqual(reference[0].height, 500)
+            # Known exact 420x280 panel, 24px corner radius: sample straight
+            # top and bottom edge bands, clear of the curved corners.
+            top = directional_shift(reference,effect,(180,105,340,20))
+            bottom = directional_shift(reference,effect,(180,355,340,20))
+            print("native edge-normal shifts (pixel, correlation, improvement):",top,bottom)
+            self.assertGreaterEqual(abs(top[0]),2,top)
+            self.assertGreaterEqual(abs(bottom[0]),2,bottom)
+            self.assertLess(top[0]*bottom[0],0,(top,bottom))
+            self.assertGreater(top[1],.75,top)
+            self.assertGreater(bottom[1],.75,bottom)
+            self.assertGreater(top[2],.01,top)
+            self.assertGreater(bottom[2],.01,bottom)
