@@ -119,7 +119,7 @@ Item {
         property vector4d profile: Qt.vector4d(span, root.notch ? root.notchFlare : -1,
                                                Theme.glassPanelLightInk ? 1 : 0, root.borderWidth)
         property vector4d finish: Qt.vector4d(root.borderWidth > 0 ? Theme.glassBorderStrength : 0,
-                                               sweep, sweepOpacity, Theme.glassDensity)
+                                               sweep, sweepOpacity, Theme.glassManual ? Theme.glassManualCoverage : Theme.glassDensity)
         // x maps independent optical roles; y means the actual compositor
         // backing is present. No sampler is ever bound to a desktop image.
         property vector2d material: Qt.vector2d(root.materialKind === "nested" ? 2 : root.materialKind === "panel" ? 1 : 0,

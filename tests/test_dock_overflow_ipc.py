@@ -25,6 +25,18 @@ SHELL_HOOK = """
         }
         function reveal(): void { dock.revealed = true; dock.cancelHide() }
         function motion(on: bool): void { Theme.sheenEnabled = on }
+        function manualAppearance(light: bool, density: real): void {
+            // The test starts from a fully persisted manual style. Use the
+            // real slider setter (including its save debounce) rather than
+            // writing unsaved fields after separate style/profile saves.
+            if (Math.abs(Theme.glassOpacity - density) > 0.001)
+                Theme.setGlassOpacity(density)
+            Theme.matugenColors = light
+                ? {bg:"#eff1f5",surface:"#e6e9ef",surface1:"#ccd0da",fg:"#4c4f69",fgMuted:"#5c5f77",accent:"#1e66f5"}
+                : {bg:"#1e1e2e",surface:"#313244",surface1:"#45475a",fg:"#cdd6f4",fgMuted:"#a6adc8",accent:"#89b4fa"}
+        }
+        function clearPins(): void { DockConfig.pinnedApps = [] }
+        function glyphState(): string { return JSON.stringify(dock.glyphReadingState()) }
         function state(): string { return JSON.stringify(dock.pinState()) }
         function roll(amount: int): void { dock.rollPins(amount) }
         function rollCue(amount: int): void { dock.rollCue(amount) }
@@ -54,6 +66,30 @@ DOCK_HOOK = """
                  offset: pinsView.offset, remaining: pinsView.maxOffset - pinsView.offset,
                  first: dockIcons.count ? bounds(dockIcons.itemAt(0)) : [],
                  last: dockIcons.count ? bounds(dockIcons.itemAt(dockIcons.count-1)) : [] }
+    }
+    function glyphReadingState() {
+        function named(item, name) {
+            if (!item) return null
+            if (item.objectName === name) return item
+            for (const child of item.children) {
+                const match = named(child, name)
+                if (match) return match
+            }
+            return null
+        }
+        const item = dockIcons.itemAt(0)
+        const plate = named(item, "dockFallbackPlate")
+        const glyph = named(item, root.launcherOnly ? "dockLauncherDot" : "dockFallbackGlyph")
+        const ready = !!plate && !!glyph && plate.visible && glyph.visible && root.revealProgress >= 0.99
+        if (!ready) return {ready:false}
+        const face = dockSurface.glassFace
+        const backgrounds = ["#000000", "#ffffff"].map(bg => Qt.tint(Qt.tint(bg, face), plate.color))
+        const luminances = backgrounds.map(bg => Theme.luminance(bg))
+        const ink = Theme.luminance(glyph.color)
+        return {ready:true, manual:Theme.glassManual, density:Theme.glassOpacity, launcher:root.launcherOnly,
+                outer:face.a, local:plate.color.a, ratio:Math.min(...backgrounds.map(bg => Theme.glassContrast(glyph.color,bg))),
+                outsideInkRange:ink <= Math.min(...luminances) || ink >= Math.max(...luminances),
+                light:Theme.luminance(Theme.bg)>0.179}
     }
     function rollPins(amount) {
         pointer.mouseWheel(dockSurface, dockSurface.width/2, dockSurface.height/2, 0, Qt.NoModifier, 0, amount, 0)
@@ -94,8 +130,11 @@ class DockOverflowTests(unittest.TestCase):
         marker = home / "picked-last-pin"
         for i, pin in enumerate(pins):
             target = marker if pin == pins[-1] else home / "picked-other-pin"
+            # Force an actual missing app artwork path for the first pin;
+            # its built-in fallback text must stay legible in Clear mode.
+            missing_icon = f"Icon={home}/missing-fixture-icon.png\n" if i == 0 else ""
             (apps / pin).write_text(f"[Desktop Entry]\nType=Application\nName=QA pin {i}\n"
-                                    f"Exec=/usr/bin/touch {target}\nTerminal=false\n")
+                                    f"{missing_icon}Exec=/usr/bin/touch {target}\nTerminal=false\n")
         config = json.loads((shell / "dock-config.default.json").read_text())
         (shell / "dock-config.json").write_text(json.dumps(dict(config, enabled=True, pinnedApps=pins, iconSize=56)))
         self.fixture, self.pins, self.marker = fixture, pins, marker
@@ -113,6 +152,45 @@ class DockOverflowTests(unittest.TestCase):
         self.call("reveal")
         return bar.until(self.state, lambda q: q["edge"] == edge and q["bar"] == bar_edge and q["revealed"]
                          and q["count"] == len(self.pins) and min(q["surface"][2:]) > 50, "dock aligned")
+
+    def test_manual_clear_glyphs_keep_local_contrast(self):
+        # Seed the complete current-version style *before* starting the
+        # production watcher; no default seeding/migration or separate
+        # profile save can race this test's first slider update.
+        shell = self.config.parent
+        style = shell / "ui-style.json"
+        defaults = json.loads((shell / "ui-style.default.json").read_text())
+        style.write_text(json.dumps(dict(defaults, uiStyle="glass", glassAdaptive=False,
+                                         glassOpacity=0.5, glassPreset="", motionProfile="reduced",
+                                         sheenEnabled=False)) + "\n")
+        (shell / "matugen-colors.json").write_bytes((shell / "matugen-colors.default.json").read_bytes())
+        with self.fixture.shell_session():
+            self.select("top")
+            for launcher in (False, True):
+                if launcher:
+                    self.call("clearPins")
+                for light, density in itertools.product((False, True), (0.5, 0.55)):
+                    # The slider's persisted 0.50/0.55 values map to real
+                    # 0.10/0.19 optical opacity. The protection stays local.
+                    outer = 0.1 if density == 0.5 else 0.19
+                    with self.subTest(launcher=launcher, light=light, density=density):
+                        self.call("manualAppearance", str(light).lower(), str(density))
+                        self.call("reveal")
+                        # Wait for the real debounced atomic write before
+                        # another case changes the slider. An onLoaded echo
+                        # now contains the same complete configuration.
+                        bar.until(lambda: json.loads(style.read_text()),
+                            lambda cfg: cfg["uiStyle"] == "glass" and cfg["glassAdaptive"] is False
+                                and cfg["motionProfile"] == "reduced"
+                                and abs(cfg["glassOpacity"] - density) < .001,
+                            "manual slider persisted")
+                        state = bar.until(lambda: json.loads(self.call("glyphState")),
+                            lambda q: q.get("ready") and q["manual"] and q["launcher"] == launcher
+                                and q["light"] == light and abs(q["density"]-density) < .001
+                                and abs(q["outer"]-outer) < .006, "clear fallback glyph ready")
+                        self.assertGreaterEqual(state["ratio"], 4.5, state)
+                        self.assertTrue(state["outsideInkRange"], state)
+                        self.assertGreater(state["local"], state["outer"], state)
 
     def test_large_dock_stays_inside_usable_output(self):
         with self.fixture.shell_session():

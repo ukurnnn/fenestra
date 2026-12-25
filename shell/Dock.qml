@@ -53,6 +53,16 @@ PanelWindow {
     visible: !!DockConfig.placement.screen && !DockConfig.placement.remapping && DockConfig.effectiveEnabled && !DockConfig.presentation.suppressed
     signal launcherRequested()
     readonly property bool launcherOnly: DockConfig.resolvedPins.length === 0
+    // Protect just the local monochrome glyph in Manual Clear; the rest
+    // of the dock keeps the requested film opacity.
+    readonly property color glyphReadingFace: dockSurface.glassFace
+    readonly property real manualGlyphCoverage: Theme.glassManual
+        ? Theme.glassMinimumCoverage(glyphReadingFace, Theme.fg, Theme.fg, Theme.glassBarContrastCoverage) : 0
+    readonly property real manualGlyphAlpha: !Theme.glassManual || glyphReadingFace.a >= 1 ? 0
+        : Math.max(0, Math.min(1, (manualGlyphCoverage - glyphReadingFace.a) / (1 - glyphReadingFace.a)))
+    readonly property color fallbackGlyphInk: Theme.glassManual
+        ? Theme.glassSafeInk(Theme.fg, glyphReadingFace, manualGlyphCoverage)
+        : Theme.glassEnabled ? Theme.barStatusInk(Theme.fg) : Theme.fg
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "quickshell-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -343,6 +353,8 @@ PanelWindow {
                         return Quickshell.iconPath(iconName, "application-x-executable")
                     }
                     property string normalizedId: DockConfig.canonicalPin(entry.id)
+                    readonly property bool fallbackGlyphShown: root.launcherOnly
+                        || iconSource === "" || dockIcon.status === Image.Error
 
                     width: root.iconCellSize
                     height: root.iconCellSize
@@ -357,7 +369,8 @@ PanelWindow {
                         radius: Math.round(root.iconCellSize * (Theme.glassEnabled ? 0.33 : 0.28))
                         // A recessed, local highlight instead of a shader/backdrop
                         // for each app. The lens belongs to dockSurface alone.
-                        color: Theme.glassEnabled
+                        color: Theme.glassManual && iconDelegate.fallbackGlyphShown ? "transparent"
+                            : Theme.glassEnabled
                             ? Theme.glassTint(Theme.fg, iconMouse.pressed && !root.dragging ? 0.20 : iconDelegate.hovered ? 0.11 : 0)
                             : iconMouse.pressed && Theme.materialActive && !root.dragging ? Theme.primaryContainer
                             : iconDelegate.hovered ? Theme.glassCardHover : "transparent"
@@ -386,11 +399,17 @@ PanelWindow {
                         // small local reading plate keeps them legible even
                         // when the dock is over an opposing bright window.
                         Rectangle {
+                            objectName: "dockFallbackPlate"
                             anchors.fill: parent
                             radius: Math.round(width * 0.30)
-                            visible: Theme.glassEnabled && (root.launcherOnly
-                                || iconDelegate.iconSource === "" || dockIcon.status === Image.Error)
-                            color: Theme.barSurfaceTint(Theme.glassPanel)
+                            visible: Theme.glassEnabled && iconDelegate.fallbackGlyphShown
+                            // Manual hover/press reinforces the same pigment
+                            // rather than adding an opposing highlight.
+                            color: Theme.glassManual
+                                ? Theme.glassTint(root.glyphReadingFace,
+                                    Math.min(1, Math.max(0.16, root.manualGlyphAlpha
+                                        + (iconMouse.pressed && !root.dragging ? 0.06 : iconDelegate.hovered ? 0.035 : 0))))
+                                : Theme.barSurfaceTint(Theme.glassPanel)
                         }
 
                         IconImage {
@@ -410,19 +429,21 @@ PanelWindow {
                             Repeater {
                                 model: root.launcherOnly ? 9 : 0
                                 Rectangle {
+                                    objectName: "dockLauncherDot"
                                     width: Math.round(root.iconCellSize / 7)
                                     height: width
                                     radius: width / 2
-                                    color: Theme.glassEnabled ? Theme.barStatusInk(Theme.fg) : Theme.fg
+                                    color: root.fallbackGlyphInk
                                 }
                             }
                         }
 
                         Text {
+                            objectName: "dockFallbackGlyph"
                             anchors.centerIn: parent
-                            visible: !root.launcherOnly && (iconDelegate.iconSource === "" || dockIcon.status === Image.Error)
+                            visible: !root.launcherOnly && iconDelegate.fallbackGlyphShown
                             text: "󰣆"
-                            color: Theme.glassEnabled ? Theme.barStatusInk(Theme.fg) : Theme.fg
+                            color: root.fallbackGlyphInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((Math.round(root.iconCellSize * root.iconFill * 0.82)) * FontConfig.scale)}
                     }

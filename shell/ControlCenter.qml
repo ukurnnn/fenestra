@@ -79,6 +79,17 @@ PanelWindow {
     readonly property bool useGlassLayer: nativeBackdrop.engaged
     readonly property color labelInk: Theme.glassPanelInk
     readonly property color detailInk: Theme.glassPanelMutedInk
+    // Colors and Theme Studio share this raised reading group. Use the
+    // panel pigment, not an extra white film: the group remains translucent
+    // and adds coverage only where controls and small labels need contrast.
+    // Classic and Material keep their existing chip fill unchanged.
+    readonly property color groupFill: {
+        if (!Theme.glassEnabled) return Theme.chipFill
+        const existing = panel.glassCoverage
+        const needed = Math.min(1, Theme.glassPanelCoverageFloor + 0.02)
+        const local = Math.max(0.12, (needed - existing) / Math.max(0.001, 1 - existing))
+        return Theme.glassTint(Theme.glassPanelTone, Math.min(0.98, local))
+    }
 
     NativePanelBackdrop {
         id: nativeBackdrop

@@ -432,7 +432,7 @@ Flickable {
                                                     minTileWidth: Math.round(85 * FontConfig.scale)
                                                     tileHeight: Math.round(38 * FontConfig.scale)
                                                     model: [
-                                                        { id: "light", label: I18n.t("Лёгкое", "Light") },
+                                                        { id: "light", label: I18n.t("Прозрачное", "Clear") },
                                                         { id: "balanced", label: I18n.t("Сбаланс.", "Balanced") },
                                                         { id: "strong", label: I18n.t("Яркое", "Vivid") }
                                                     ]
@@ -445,6 +445,7 @@ Flickable {
                                                         height: glassPresetGrid.tileHeight
                                                         radius: 14
                                                         property bool active: Theme.glassPreset === modelData.id
+                                                            && (modelData.id === "light" ? !Theme.glassAdaptive : Theme.glassAdaptive)
                                                         color: (active || gpMouse.containsMouse) ? Theme.emphasis(active, false, gpMouse.containsMouse) : Theme.chipFill
                                                         border.color: active ? Theme.accent : Theme.chipFillHover
                                                         border.width: 1
@@ -476,13 +477,23 @@ Flickable {
                                                 }
                                             }
 
-                                            GlassSlider { label: I18n.t("Прозрачность", "Transparency"); value: Theme.glassOpacity; minVal: 0.5; maxVal: 1.0; onMoved: (v) => Theme.setGlassOpacity(v) }
+                                            GlassSlider {
+                                                label: Theme.glassAdaptive ? I18n.t("Плотность", "Density") : I18n.t("Непрозрачность", "Film opacity")
+                                                value: Theme.glassAdaptive ? Theme.glassOpacity : Theme.glassManualCoverage
+                                                minVal: Theme.glassAdaptive ? 0.5 : 0.10
+                                                maxVal: 1.0
+                                                onMoved: (v) => Theme.glassAdaptive ? Theme.setGlassOpacity(v) : Theme.setGlassManualCoverage(v)
+                                            }
                                             GlassSlider { label: I18n.t("Блики", "Highlights"); value: Theme.glassHighlightStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassHighlightStrength(v) }
                                             GlassSlider { label: I18n.t("Кромка", "Rim"); value: Theme.glassBorderStrength; minVal: 0.0; maxVal: 1.0; onMoved: (v) => Theme.setGlassBorderStrength(v) }
 
                                             Text {
                                                 width: parent.width
-                                                text: I18n.t("Автоконтраст меняет плотность стекла с учётом палитры и размытия.", "Auto contrast adjusts glass density to match the palette and blur.")
+                                                text: Theme.glassAdaptive
+                                                    ? I18n.t("Автоконтраст сохраняет читаемость. Выбери «Прозрачное», чтобы вручную задать лёгкую плёнку.",
+                                                        "Auto contrast protects text. Choose Clear to set a lighter film manually.")
+                                                    : I18n.t("Ручная плёнка: низкое значение открывает фон. Контролы сохраняют подложки; текст без подложки зависит от фона. Размытие и преломление задаёт композитор.",
+                                                        "Manual film: lower values reveal the background. Controls retain their backing; unbacked text depends on the backdrop. Blur and refraction are compositor effects.")
                                                 color: pageColors.cc.detailInk
                                                 wrapMode: Text.Wrap
                                                 font.family: FontConfig.family
