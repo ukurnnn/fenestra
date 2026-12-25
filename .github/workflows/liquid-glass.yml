@@ -89,7 +89,9 @@ jobs:
         run: |
           set -o pipefail
           useradd --create-home tester
-          runuser -u tester -- dbus-run-session -- bash -eu <<'TEST' 2>&1 | tee /tmp/fenestra-glass-visual.log
+          runuser -u tester -- dbus-run-session -- bash -euo pipefail <<'TEST' 2>&1 | tee /tmp/fenestra-glass-visual.log
+          test "$(id -u)" -ne 0
+          umask 022
           export XDG_RUNTIME_DIR=$(mktemp -d)
           unset WAYLAND_DISPLAY DISPLAY SWAYSOCK NIRI_SOCKET HYPRLAND_INSTANCE_SIGNATURE FENESTRA_TEST_NATIVE_GLASS
           export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
@@ -182,11 +184,13 @@ jobs:
       - name: Build and verify exact native patch without enabling it
         run: |
           set -o pipefail
-          runuser -u tester -- env HOME=/home/tester XDG_CONFIG_HOME=/home/tester/.config \
-            XDG_CACHE_HOME=/home/tester/.cache CARGO_HOME=/home/tester/.cargo \
+          fixture_home=$(getent passwd tester | cut -d: -f6)
+          test -d "$fixture_home"
+          runuser -u tester -- env HOME="$fixture_home" XDG_CONFIG_HOME="$fixture_home/.config" \
+            XDG_CACHE_HOME="$fixture_home/.cache" CARGO_HOME="$fixture_home/.cargo" \
             PATH="/opt/fenestra-rust/bin:$PATH" CARGO_BUILD_JOBS=2 CARGO_NET_GIT_FETCH_WITH_CLI=true \
-            bash integrations/niri/session.sh build 2>&1 | tee /tmp/fenestra-native-build.log
-          runuser -u tester -- /home/tester/.local/lib/fenestra-niri/niri --version | tee -a /tmp/fenestra-native-build.log
+            bash -eu -c 'test "$(id -u)" -ne 0; exec bash integrations/niri/session.sh build' 2>&1 | tee /tmp/fenestra-native-build.log
+          runuser -u tester -- "$fixture_home/.local/lib/fenestra-niri/niri" --version | tee -a /tmp/fenestra-native-build.log
       - name: Preserve compile and config validation evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -215,7 +219,16 @@ jobs:
               && contains(github.event.pull_request.labels.*.name, 'liquid-glass-optics-ci'))
         run: |
           set -o pipefail
-          runuser -u tester -- env PATH="/home/tester/.local/lib/fenestra-niri:$PATH" dbus-run-session -- bash -eu <<'TEST' 2>&1 | tee /tmp/fenestra-native-optics.log
+          fixture_home=$(getent passwd tester | cut -d: -f6)
+          test -d "$fixture_home"
+          runuser -u tester -- env HOME="$fixture_home" XDG_CONFIG_HOME="$fixture_home/.config" \
+            XDG_CACHE_HOME="$fixture_home/.cache" XDG_STATE_HOME="$fixture_home/.local/state" \
+            XDG_DATA_HOME="$fixture_home/.local/share" PATH="$fixture_home/.local/lib/fenestra-niri:$PATH" \
+            dbus-run-session -- bash -euo pipefail <<'TEST' 2>&1 | tee /tmp/fenestra-native-optics.log
+          test "$(id -u)" -ne 0
+          test "$(command -v niri)" = "$HOME/.local/lib/fenestra-niri/niri"
+          for cmd in sway qs grim; do command -v "$cmd"; done
+          umask 022
           export XDG_RUNTIME_DIR=$(mktemp -d)
           unset WAYLAND_DISPLAY DISPLAY SWAYSOCK NIRI_SOCKET HYPRLAND_INSTANCE_SIGNATURE QT_QUICK_BACKEND
           export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
@@ -259,12 +272,19 @@ jobs:
             sleep .1
           done
           test -n "${NIRI_SOCKET:-}"
+          test -S "$NIRI_SOCKET"
           test "$WAYLAND_DISPLAY" != "$host_display"
+          test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
           niri msg --json version | tee /tmp/fenestra-native-version.json | grep -q 'fenestra-liquid-glass-v2'
           niri msg --json outputs
           python3 -B -m unittest discover -s tests -p test_glass_visual_ipc.py -v
           TEST
           grep -q 'native edge-normal shifts' /tmp/fenestra-native-optics.log
+          for enabled in False True; do
+            for phase in 0 1; do
+              test -s "/tmp/fenestra-native-optics-frames/native-probe-$enabled-$phase.ppm"
+            done
+          done
       - name: Encode native optical PNG copies
         if: >-
           always() && ((github.event_name == 'workflow_dispatch' && inputs.native_optics)
