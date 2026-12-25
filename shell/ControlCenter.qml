@@ -2437,7 +2437,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: root.wifiDialogMode === "hidden" ? I18n.t("Скрытая сеть", "Hidden network") : I18n.t("Подключение к сети", "Join network")
                             wrapMode: Text.Wrap
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
@@ -2457,7 +2457,7 @@ PanelWindow {
                         visible: root.wifiDialogMode === "hidden"
                         Text {
                             text: I18n.t("Имя сети (SSID)", "Network name (SSID)")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
@@ -2478,7 +2478,7 @@ PanelWindow {
                                 enabled: !root.wifiDialogBusy
                                 placeholderText: I18n.t("Например, HomeWiFi", "e.g. HomeWiFi")
                                 placeholderTextColor: Theme.fgMuted
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
@@ -2496,7 +2496,7 @@ PanelWindow {
                         spacing: 4
                         Text {
                             text: root.wifiDialogMode === "hidden" ? I18n.t("Пароль (если требуется)", "Password (if required)") : I18n.t("Пароль", "Password")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
@@ -2518,7 +2518,7 @@ PanelWindow {
                                 echoMode: TextInput.Password
                                 placeholderText: root.wifiDialogMode === "hidden" ? I18n.t("Необязательно", "Optional") : I18n.t("Введите пароль", "Enter the password")
                                 placeholderTextColor: Theme.fgMuted
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
@@ -2623,7 +2623,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: root.settingsDialogMode === "reset" ? I18n.t("Сброс настроек", "Reset settings") : (root.themeTransfer ? I18n.t("Импорт темы", "Import theme") : I18n.t("Импорт настроек", "Import settings"))
                             wrapMode: Text.Wrap
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
@@ -2632,7 +2632,7 @@ PanelWindow {
                         width: parent.width
                         visible: root.settingsDialogMode === "reset"
                         text: I18n.t("Вернуть оформление, панель, док, виджеты и цвета к значениям по умолчанию? Текущие настройки будут заменены.", "Restore the default appearance, bar, dock, widgets and colors? This replaces your settings.")
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                         wrapMode: Text.WordWrap
                     }
@@ -2644,7 +2644,7 @@ PanelWindow {
 
                         Text {
                             text: I18n.t("Путь к файлу резервной копии (.json)", "Backup file path (.json)")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                         Rectangle {
                             width: parent.width
@@ -2666,7 +2666,7 @@ PanelWindow {
                                 text: root.settingsImportPath
                                 placeholderText: I18n.t("Например, ~/fenestra-backup.json", "e.g. ~/fenestra-backup.json")
                                 placeholderTextColor: Theme.fgMuted
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                 background: null
                                 selectByMouse: true
@@ -2680,7 +2680,7 @@ PanelWindow {
                         Text {
                             width: parent.width
                             text: root.themeTransfer ? I18n.t("Из файла будут применены только стиль, цвета, стекло и шрифт.", "Only style, colors, glass and font will be imported.") : I18n.t("Настройки из файла заменят текущие. Поддерживаются копии, созданные кнопкой «Экспорт».", "This will replace your settings. Select a file created via Export.")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
                             wrapMode: Text.WordWrap
                         }
@@ -2778,7 +2778,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             text: I18n.t("Расписание DND", "DND schedule")
                             wrapMode: Text.Wrap
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true
                         }
                     }
@@ -2786,7 +2786,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: I18n.t("Время начала и конца в формате ЧЧ:ММ. Если конец раньше начала, интервал переходит через полночь.", "Enter start and end times in HH:MM format. An earlier end time means the schedule crosses midnight.")
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
                         wrapMode: Text.WordWrap
                     }
@@ -2800,7 +2800,7 @@ PanelWindow {
                             spacing: 4
                             Text {
                                 text: I18n.t("Начало", "Start")
-                                color: Theme.fgMuted
+                                color: Theme.glassPanelMutedInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Rectangle {
                                 width: parent.width
@@ -2820,7 +2820,7 @@ PanelWindow {
                                     anchors.rightMargin: 10
                                     placeholderText: "22:00"
                                     placeholderTextColor: Theme.fgMuted
-                                    color: Theme.fg
+                                    color: Theme.glassPanelInk
                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                     background: null
                                     selectByMouse: true
@@ -2838,7 +2838,7 @@ PanelWindow {
                             spacing: 4
                             Text {
                                 text: I18n.t("Конец", "End")
-                                color: Theme.fgMuted
+                                color: Theme.glassPanelMutedInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
                             Rectangle {
                                 width: parent.width
@@ -2858,7 +2858,7 @@ PanelWindow {
                                     anchors.rightMargin: 10
                                     placeholderText: "08:00"
                                     placeholderTextColor: Theme.fgMuted
-                                    color: Theme.fg
+                                    color: Theme.glassPanelInk
                                     font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
                                     background: null
                                     selectByMouse: true

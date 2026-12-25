@@ -129,7 +129,7 @@ PanelWindow {
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         text: root.title; textFormat: Text.PlainText
                         font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale)
-                        font.weight: Font.DemiBold; color: Theme.fg
+                        font.weight: Font.DemiBold; color: Theme.glassPanelInk
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         maximumLineCount: 2; elide: Text.ElideRight
                     }

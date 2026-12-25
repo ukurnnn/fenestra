@@ -92,7 +92,7 @@ BarPopupWindow {
                     Text {
                         Layout.fillWidth: true
                         text: I18n.t("Погода", "Weather")
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
                         font.bold: true
@@ -188,7 +188,7 @@ BarPopupWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.weatherModule ? root.infoValue(root.weatherModule.weatherText) : "--"
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((28) * FontConfig.scale)
                                 font.bold: true
@@ -199,7 +199,7 @@ BarPopupWindow {
                                 Layout.fillWidth: true
                                 textFormat: Text.PlainText
                                 text: root.weatherModule && root.weatherModule.condition !== "" ? root.weatherModule.condition : I18n.t("Нет данных о погоде", "No weather data")
-                                color: Theme.fgMuted
+                                color: Theme.glassPanelMutedInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((13) * FontConfig.scale)
                                 elide: Text.ElideRight
@@ -255,7 +255,7 @@ BarPopupWindow {
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         text: weatherTile.modelData.label
-                                        color: Theme.fgMuted
+                                        color: Theme.glassPanelMutedInk
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((10) * FontConfig.scale)}
 
@@ -263,7 +263,7 @@ BarPopupWindow {
                                         Layout.fillWidth: true
                                         textFormat: Text.PlainText
                                         text: weatherTile.modelData.value
-                                        color: Theme.fg
+                                        color: Theme.glassPanelInk
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((12) * FontConfig.scale)
                                         elide: Text.ElideRight
@@ -284,7 +284,7 @@ BarPopupWindow {
                         text: root.weatherModule?.loading ? I18n.t("Обновление…", "Updating…")
                               : root.failed ? I18n.t("Не обновлено · ", "Refresh failed · ") + root.updatedText()
                                             : I18n.t("Обновлено: ", "Updated: ") + root.updatedText()
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((10) * FontConfig.scale)
                         elide: Text.ElideRight

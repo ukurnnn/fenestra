@@ -197,7 +197,7 @@ BarPopupWindow {
                     Text {
                         Layout.fillWidth: true; Layout.minimumWidth: 0
                         text: I18n.t("Звук", "Sound")
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family; font.pixelSize: Math.round(21 * FontConfig.scale)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
@@ -309,20 +309,20 @@ BarPopupWindow {
                         Text {
                             Layout.fillWidth: true
                             text: I18n.t("Приложения", "Applications")
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family; font.pixelSize: Math.round(13 * FontConfig.scale)
                             font.weight: Font.DemiBold
                         }
                         Text {
                             text: String(root.streams.length)
-                            color: Theme.fgMuted; font.family: FontConfig.family
+                            color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                             font.pixelSize: Math.round(12 * FontConfig.scale)
                         }
                     }
                     Text {
                         width: parent.width; visible: !root.streams.length
                         text: I18n.t("Нет активных аудиопотоков", "No active audio streams")
-                        color: Theme.fgMuted; font.family: FontConfig.family
+                        color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                         font.pixelSize: Math.round(12 * FontConfig.scale); wrapMode: Text.Wrap
                     }
                     Repeater {
@@ -361,7 +361,7 @@ BarPopupWindow {
                     Text {
                         width: parent.width
                         text: I18n.t("Заряд наушников", "Headset battery")
-                        color: Theme.fg; font.family: FontConfig.family
+                        color: Theme.glassPanelInk; font.family: FontConfig.family
                         font.pixelSize: Math.round(12 * FontConfig.scale); font.weight: Font.DemiBold
                     }
                     Repeater {
@@ -377,12 +377,12 @@ BarPopupWindow {
                             Text {
                                 Layout.fillWidth: true; Layout.minimumWidth: 0
                                 text: batteryRow.modelData.name; textFormat: Text.PlainText
-                                elide: Text.ElideRight; color: Theme.fg
+                                elide: Text.ElideRight; color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
                             }
                             Text {
                                 text: batteryRow.modelData.percent + "%"
-                                color: Theme.fgMuted; font.family: FontConfig.family
+                                color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                                 font.pixelSize: Math.round(12 * FontConfig.scale)
                             }
                         }

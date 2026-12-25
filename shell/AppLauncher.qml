@@ -966,7 +966,7 @@ PanelWindow {
                         anchors.leftMargin: Math.round(12 * FontConfig.scale)
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰍉"
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(17 * FontConfig.scale)
                     }
@@ -979,7 +979,7 @@ PanelWindow {
                         Accessible.name: I18n.t("Поиск в лаунчере", "Launcher search")
                         placeholderText: I18n.t("Приложения, окна и настройки", "Apps, windows and settings")
                         placeholderTextColor: Theme.fgMuted
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(14 * FontConfig.scale)
                         background: null

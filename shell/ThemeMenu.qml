@@ -87,7 +87,7 @@ PopupPanel {
                     Layout.fillWidth: true; Layout.bottomMargin: 3
                     Text {
                         Layout.fillWidth: true
-                        text: I18n.t("Оформление", "Appearance"); color: Theme.fg; font.family: FontConfig.family
+                        text: I18n.t("Оформление", "Appearance"); color: Theme.glassPanelInk; font.family: FontConfig.family
                         font.pixelSize: Math.round(21 * FontConfig.scale); font.weight: Font.DemiBold
                         wrapMode: Text.Wrap
                     }
@@ -145,7 +145,7 @@ PopupPanel {
                 Text {
                     Layout.fillWidth: true
                     text: I18n.t("Стиль интерфейса", "Interface style")
-                    color: Theme.fg; font.family: FontConfig.family; font.weight: Font.DemiBold
+                    color: Theme.glassPanelInk; font.family: FontConfig.family; font.weight: Font.DemiBold
                     font.pixelSize: Math.round(13 * FontConfig.scale)
                 }
                 Repeater {
@@ -206,7 +206,7 @@ PopupPanel {
                     Layout.fillWidth: true; Layout.topMargin: 2; wrapMode: Text.Wrap
                     text: AutomationService.style ? I18n.t("Текущий стиль задан сценарием.", "A scenario sets the current style.")
                                                   : I18n.t("Смена стиля не меняет цветовую палитру.", "Changing style keeps your current palette.")
-                    color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
+                    color: Theme.glassPanelMutedInk; font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
                 }
             }
         }

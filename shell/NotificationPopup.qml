@@ -145,14 +145,14 @@ PanelWindow {
                                 Layout.fillWidth: true; Layout.minimumWidth: 0
                                 textFormat: Text.PlainText
                                 text: notifCard.sourceLabel
-                                color: Theme.fg
+                                color: Theme.glassPanelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
                             Text {
                                 visible: !!notifCard.timeLabel; text: notifCard.timeLabel
-                                color: Theme.fgMuted; font.family: FontConfig.family
+                                color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                                 font.pixelSize: Math.round(10 * FontConfig.scale)
                             }
                             MenuParts.PopupAction {
@@ -178,7 +178,7 @@ PanelWindow {
                             visible: notifCard.redacted || !!notifCard.modelData.summary
                             textFormat: Text.PlainText
                             text: notifCard.redacted ? I18n.t("Содержимое скрыто", "Content hidden") : notifCard.modelData.summary || ""
-                            color: Theme.fg; font.family: FontConfig.family
+                            color: Theme.glassPanelInk; font.family: FontConfig.family
                             font.pixelSize: Math.round(16 * FontConfig.scale); font.weight: Font.DemiBold
                             wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                         }
@@ -187,7 +187,7 @@ PanelWindow {
                             visible: notifCard.redacted || !!notifCard.modelData.body
                             textFormat: Text.PlainText
                             text: notifCard.redacted ? I18n.t("Действует правило фокуса.", "A focus rule is active.") : notifCard.modelData.body || ""
-                            color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
+                            color: Theme.glassPanelMutedInk; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale)
                             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                         }
                         Text {

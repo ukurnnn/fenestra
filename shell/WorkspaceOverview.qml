@@ -248,7 +248,7 @@ PanelWindow {
                     Label {
                         Layout.fillWidth: true
                         text: I18n.t("Рабочие пространства", "Workspace overview")
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(21 * FontConfig.scale)
                         font.bold: true
@@ -265,7 +265,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: root.moveId === null
                     placeholderText: I18n.t("Поиск по названию окна или приложения", "Search window titles or apps")
-                    color: Theme.fg
+                    color: Theme.glassPanelInk
                     placeholderTextColor: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round(14 * FontConfig.scale)
@@ -314,7 +314,7 @@ PanelWindow {
                     text: I18n.t("Куда переместить: ", "Move to workspace: ")
                         + root.windowLabel(OverviewModel.lookup(CompositorService.windows, root.moveId))
                     textFormat: Text.PlainText
-                    color: Theme.fg
+                    color: Theme.glassPanelInk
                     font.family: FontConfig.family
                     font.pixelSize: Math.round(15 * FontConfig.scale)
                     elide: Text.ElideRight
@@ -470,7 +470,7 @@ PanelWindow {
                             text: root.moveId !== null ? I18n.t("Нет доступного назначения", "No destination available")
                                 : root.spaces.length === 0 ? I18n.t("Нет данных о рабочих столах", "No workspace data from the compositor")
                                 : I18n.t("Окна не найдены", "No matching windows")
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round(13 * FontConfig.scale)
                             horizontalAlignment: Text.AlignHCenter
@@ -483,7 +483,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: root.errorMessage !== ""
                     text: root.errorMessage
-                    color: Theme.fg
+                    color: Theme.glassPanelInk
                     wrapMode: Text.Wrap
                 }
 
@@ -494,7 +494,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: root.moveId === null ? I18n.t("↑↓ Окна · Ctrl+Tab Пространство · Esc", "↑↓ Windows · Ctrl+Tab Workspace · Esc")
                             : I18n.t("↑↓ Назначение · Enter Переместить · Esc Отмена", "↑↓ Destination · Enter Move · Esc Cancel")
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(11 * FontConfig.scale)
                         elide: Text.ElideRight

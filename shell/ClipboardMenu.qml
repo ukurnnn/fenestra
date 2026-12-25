@@ -281,7 +281,7 @@ PopupPanel {
                         Text {
                             Layout.fillWidth: true
                             text: I18n.t("Буфер обмена", "Clipboard")
-                            color: Theme.fg; font.family: FontConfig.family
+                            color: Theme.glassPanelInk; font.family: FontConfig.family
                             font.pixelSize: Math.round(19 * FontConfig.scale); font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
@@ -291,7 +291,7 @@ PopupPanel {
                                 : listProc.running && !root.items.length ? I18n.t("Читаем историю…", "Reading history…")
                                 : I18n.t("В истории: %1", "History: %1").arg(root.items.length)
                                   + (root.pinCount ? "   ·   " + I18n.t("Закреплено: %1", "Pinned: %1").arg(root.pinCount) : "")
-                            color: Theme.fgMuted; font.family: FontConfig.family
+                            color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                             font.pixelSize: Math.round(10 * FontConfig.scale); elide: Text.ElideRight
                         }
                     }
@@ -319,7 +319,7 @@ PopupPanel {
                     spacing: 4
                     Text {
                         Layout.fillWidth: true; wrapMode: Text.Wrap
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
                         text: root.pending === "forget-hidden" ? I18n.t("Удалить все скрытые записи?", "Delete all concealed entries?")
                             : root.pending === "copyHidden" ? I18n.t("Скопировать скрытую запись?", "Copy concealed entry?")
@@ -346,7 +346,7 @@ PopupPanel {
                     Text {
                         id: searchMark
                         anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                        text: "󰍉"; color: Theme.fgMuted
+                        text: "󰍉"; color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale)
                     }
                     TextField {
@@ -359,7 +359,7 @@ PopupPanel {
                             : I18n.t("Нажмите для поиска…", "Click to search…")
                         Accessible.name: I18n.t("Поиск по истории буфера", "Search clipboard history")
                         placeholderTextColor: Theme.fgMuted
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((13) * FontConfig.scale)
                         background: null
@@ -420,7 +420,7 @@ PopupPanel {
                     Text {
                         visible: !!root.searchText.trim()
                         text: I18n.t("Найдено: %1", "Matches: %1").arg(root.filteredItems.length)
-                        color: Theme.fgMuted; font.family: FontConfig.family
+                        color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                         font.pixelSize: Math.round(10 * FontConfig.scale)
                     }
                 }
@@ -458,7 +458,7 @@ PopupPanel {
                     }
                     Text {
                         Layout.fillWidth: true
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family
                         wrapMode: Text.Wrap
                         text: root.previewFailed ? I18n.t("Нет миниатюры (нужен Pillow; до 8 МиБ / 16 Мп).", "Preview unavailable (needs Pillow; max 8 MiB / 16 MP).")
@@ -539,14 +539,14 @@ PopupPanel {
                                                 Layout.fillWidth: true; Layout.minimumWidth: 0
                                                 textFormat: Text.PlainText
                                                 text: root.shownTitle(clipTile.modelData, clipTile.type)
-                                                color: Theme.fg; font.family: FontConfig.family
+                                                color: Theme.glassPanelInk; font.family: FontConfig.family
                                                 font.pixelSize: Math.round(13 * FontConfig.scale)
                                                 font.weight: Font.Medium; elide: Text.ElideRight
                                             }
                                             Text {
                                                 Layout.fillWidth: true; Layout.minimumWidth: 0; visible: !!clipTile.detail
                                                 textFormat: Text.PlainText; text: clipTile.detail
-                                                color: Theme.fgMuted; font.family: FontConfig.family
+                                                color: Theme.glassPanelMutedInk; font.family: FontConfig.family
                                                 font.pixelSize: Math.round(10 * FontConfig.scale); elide: Text.ElideRight
                                             }
                                         }
@@ -596,7 +596,7 @@ PopupPanel {
                     Layout.fillWidth: true
                     visible: !sheet.shortForm
                     text: I18n.t("↑↓ выбор · Enter копировать · Ctrl+P миниатюра", "↑↓ select · Enter copy · Ctrl+P preview")
-                    color: Theme.fgMuted; elide: Text.ElideRight
+                    color: Theme.glassPanelMutedInk; elide: Text.ElideRight
                     font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale)
                 }
             }

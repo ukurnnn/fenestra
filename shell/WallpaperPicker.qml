@@ -346,7 +346,7 @@ PanelWindow {
         id: field
         font.family: FontConfig.family
         font.pixelSize: Math.round(12 * FontConfig.scale)
-        color: Theme.fg
+        color: Theme.glassPanelInk
         placeholderTextColor: Theme.fgMuted
         selectByMouse: true
         leftPadding: Math.round(13 * FontConfig.scale)
@@ -454,7 +454,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: I18n.t("Коллекция обоев", "Wallpaper gallery")
-                            color: Theme.fg
+                            color: Theme.glassPanelInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((root.shortPanel ? 16 : root.narrow ? 18 : 23) * FontConfig.scale)
                             font.weight: Font.DemiBold
@@ -467,7 +467,7 @@ PanelWindow {
                         textFormat: Text.PlainText
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(10 * FontConfig.scale)
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                     }
                     ActionButton {
                         objectName: "wallpaperClose"
@@ -553,7 +553,7 @@ PanelWindow {
                             : (gallery.visibleCount + " / " + root.items.length + "  ·  " + (root.directory || "—"))
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(10 * FontConfig.scale)
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         textFormat: Text.PlainText
                         elide: Text.ElideMiddle
                     }
@@ -631,7 +631,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         visible: !root.tinyFooter
                         text: I18n.t("↑↓ Навигация  ·  Enter Применить  ·  Esc Закрыть", "↑↓ Navigate  ·  Enter Apply  ·  Esc Close")
-                        color: Theme.fgMuted
+                        color: Theme.glassPanelMutedInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round(9 * FontConfig.scale)
                         elide: Text.ElideRight

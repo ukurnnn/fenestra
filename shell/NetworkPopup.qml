@@ -321,7 +321,7 @@ BarPopupWindow {
     component Caption: Text {
         font.family: FontConfig.family
         font.pixelSize: Math.round(12 * FontConfig.scale)
-        color: Theme.fg
+        color: Theme.glassPanelInk
         textFormat: Text.PlainText
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
@@ -586,7 +586,7 @@ BarPopupWindow {
                     Caption { text: "Wi-Fi"; font.pixelSize: Math.round(15 * FontConfig.scale); font.weight: Font.DemiBold }
                     Caption {
                         Layout.fillWidth: true
-                        color: Theme.fgMuted; font.pixelSize: Math.round(11 * FontConfig.scale)
+                        color: Theme.glassPanelMutedInk; font.pixelSize: Math.round(11 * FontConfig.scale)
                         text: root.scanning ? I18n.t("Поиск…","Scanning…") : root.wifiEnabled && root.nearby.length ?
                               I18n.t("Сетей рядом: ", "Nearby: ") + root.nearby.length : ""
                     }
@@ -674,7 +674,7 @@ BarPopupWindow {
                     Layout.fillWidth: true
                     visible: root.toolAvailable && root.statusKnown && root.wifiEnabled && root.wirelessPresent && !root.nearby.length
                     text: root.scanning ? I18n.t("Поиск сетей…","Scanning for networks…") : I18n.t("Других сетей не найдено.", "No other networks found.")
-                    color: Theme.fgMuted
+                    color: Theme.glassPanelMutedInk
                     wrapMode: Text.Wrap
                 }
                 StatusMessage {

@@ -34,7 +34,8 @@ HOOK = """
             return JSON.stringify({style:Theme.renderStyle, scale:FontConfig.scale,
                 light:Theme.materialLight, lang:I18n.language, page:root.currentPage,
                 reading:panel.readingSurface && panel.materialKind === "panel", nativeGlass:root.useGlassLayer,
-                glassFallback:Theme.glassEnabled && !root.useGlassLayer,
+                glassFallback:panel.glass && !panel.nativeBackdrop
+                    && Math.abs(panel.glassCoverage - Theme.glassFallbackPanelCoverage) < 0.006,
                 ready:root.visible && !!root.activePage && root.activePage.height > 0 && panel.scale === 1,
                 panel:row(panel), header:row(headerRow), search:row(searchBox), quick:row(quickGrid),
                 area:row(pageArea), content:row(contentCol), esc:row(escHint),

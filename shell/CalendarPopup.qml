@@ -145,7 +145,7 @@ BarPopupWindow {
                     Text {
                         Layout.fillWidth: true
                         text: root.monthNames[root.viewDate.getMonth()] + " " + root.viewDate.getFullYear()
-                        color: Theme.fg
+                        color: Theme.glassPanelInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((15) * FontConfig.scale)
                         font.bold: true
@@ -202,7 +202,7 @@ BarPopupWindow {
                 Text {
                     Layout.fillWidth: true
                     text: root.todayLabel()
-                    color: Theme.fgMuted
+                    color: Theme.glassPanelMutedInk
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)
                     elide: Text.ElideRight
@@ -318,7 +318,7 @@ BarPopupWindow {
                         Text {
                             visible: root.weatherModule !== null && root.weatherModule.loading
                             text: "󰑓"
-                            color: Theme.fgMuted
+                            color: Theme.glassPanelMutedInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round((13) * FontConfig.scale)}
                     }
