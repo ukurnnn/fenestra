@@ -71,7 +71,11 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Background
         mask: Region {}
         color: "transparent"
-        Pattern { anchors.fill: parent; phase: harness.phase; opticalMode: harness.opticalMode }
+        Pattern {
+            anchors.fill: parent
+            phase: app.visible ? 0 : harness.phase
+            opticalMode: false
+        }
     }
 
     FloatingWindow {

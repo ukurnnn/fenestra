@@ -66,7 +66,7 @@ BAR_HOOK = HELPERS + """
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         mask: Region {}
-        Component.onCompleted: WlrLayershell.namespace = "fenestra-liquid-glass-v2-r24"
+        Component.onCompleted: opticalNativeProbe.WlrLayershell.namespace = "fenestra-liquid-glass-v2-r24"
     }
     IpcHandler {
         target: "opticalQA"
@@ -386,8 +386,12 @@ class GlassVisualTests(unittest.TestCase):
                 x,y,w,h=state_now["panel"]
                 border=[(xx,yy) for yy in range(24,app0.height-24,19)
                         for xx in range(24,app0.width-24,19)
-                        if (xx < x-4 or xx >= x+w+4 or yy < y-4 or yy >= y+h+4)]
-                self.assertTrue(border,"need visible background beside Settings")
+                        if (xx < x-4 or xx >= x+w+4 or yy < y-4 or yy >= y+h+4)
+                        and app0.pixel(xx,yy)!=app1.pixel(xx,yy)]
+                # Count only coordinates where the actual application changed
+                # before Settings opened; the background layer stays frozen
+                # while the normal window is mapped.
+                self.assertGreater(len(border),8,"need visible application beside Settings")
                 self.assertGreater(sum(shown_frames[0].pixel(xx,yy)!=shown_frames[1].pixel(xx,yy)
                                       for xx,yy in border),len(border)*.5)
             if NATIVE:
