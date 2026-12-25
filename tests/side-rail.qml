@@ -190,10 +190,12 @@ ShellRoot {
                 }
                 if (!check()) { Qt.quit(); return }
                 console.log("SIDE_RAIL_OK", step)
-                // Capture representative 100% and 150% islands for review,
-                // without rendering dozens of redundant PNGs.
-                if (step < 48 && step % 16 < 2) {
-                    const name = Theme.uiStyle + "-" + Math.round(FontConfig.scale * 100)
+                // Capture both sides at 100/150% in all three families.
+                // Two additional Material Dynamic frames show the actual
+                // mirrored edge notch without rendering the entire matrix.
+                if ((step < 48 && step % 16 < 4) || step === 44 || step === 46) {
+                    const name = "sidebar-" + BarConfig.effectivePosition + "-" + BarConfig.style + "-"
+                        + Theme.uiStyle + "-" + Math.round(FontConfig.scale * 100)
                     rail.grabToImage(result => {
                         if (result.saveToFile(Quickshell.env("HOME") + "/" + name + ".png"))
                             console.log("SIDE_RAIL_FRAME", name)

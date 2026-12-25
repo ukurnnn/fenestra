@@ -34,11 +34,16 @@ class SideRailTests(unittest.TestCase):
             self.assertNotRegex(result.stdout, r"SIDE_RAIL_FAIL|TypeError|ReferenceError|Cannot assign|Binding loop")
             self.assertCountEqual(re.findall(r"SIDE_RAIL_OK (\d+)", result.stdout), [str(i) for i in range(96)], result.stdout)
             self.assertIn("SIDE_RAIL_OVERFLOW_OK", result.stdout)
-            frames = re.findall(r"SIDE_RAIL_FRAME (\w+-\d+)", result.stdout)
-            self.assertCountEqual(frames, [f"{family}-{scale}" for family in ("classic", "glass", "material")
-                                          for scale in (100, 150)], result.stdout)
+            frames = re.findall(r"SIDE_RAIL_FRAME ([\w-]+-\d+)", result.stdout)
+            expected = [f"sidebar-{edge}-islands-{family}-{scale}"
+                        for edge in ("left", "right") for family in ("classic", "glass", "material")
+                        for scale in (100, 150)]
+            expected += [f"sidebar-{edge}-dynamic-material-100" for edge in ("left", "right")]
+            self.assertCountEqual(frames, expected, result.stdout)
             for name in frames:
                 frame = home / (name + ".png")
                 self.assertGreater(frame.stat().st_size, 100)
-                if output := os.getenv("FENESTRA_TEST_SIDE_RAIL_FRAMES"):
+                output = os.getenv("FENESTRA_TEST_SIDE_RAIL_FRAMES") or os.getenv("FENESTRA_TEST_STUDIO_FRAMES")
+                if output:
+                    Path(output).mkdir(parents=True, exist_ok=True)
                     shutil.copy2(frame, output)
