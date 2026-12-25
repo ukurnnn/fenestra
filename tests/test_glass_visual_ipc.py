@@ -89,7 +89,8 @@ BAR_HOOK = HELPERS + """
         function snapshot(): string {
             return JSON.stringify({ style:Theme.renderStyle, reduced:Theme.motionReduced,
                 enter:Theme.motionEnter, scale:FontConfig.scale, themeBg:String(Theme.bg),
-                barStyle:BarConfig.style, nativeSettings:Theme.controlCenterRefraction })
+                barStyle:BarConfig.style, nativeSettings:Theme.controlCenterRefraction,
+                quiet:NotificationService.dnd, banners:NotificationService.popups.length })
         }
         function maskClock(): string {
             opticalSetHidden(false)
@@ -248,6 +249,13 @@ class GlassVisualTests(unittest.TestCase):
         else:
             self.f.use_fixture_stream()
         (shell/"matugen-colors.json").write_bytes((shell/"matugen-colors.default.json").read_bytes())
+        # The isolated shell runs on deliberately absent optional services.
+        # Use the real persisted DND setting in its private HOME; dependency
+        # banners are unrelated foreground occlusion and can invalidate
+        # phase/contrast samples when they overlap the lens or witness.
+        notifications=json.loads((shell/"notification-config.default.json").read_text())
+        notifications.update(manualDnd=True, scheduleEnabled=False, allowUrgent=False)
+        (shell/"notification-config.json").write_text(json.dumps(notifications))
         cfg = json.loads(self.f.config.read_text())
         cfg["hiddenModules"] = ["window","mpris","power","network","layout","sysmon","updates","volume"]
         self.f.config.write_text(json.dumps(cfg))
@@ -293,6 +301,25 @@ class GlassVisualTests(unittest.TestCase):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.communicate()
+
+    def wait_clean_scene(self):
+        display.until(lambda:json.loads(self.call("snapshot")),
+                      lambda state:state["quiet"] and state["banners"]==0,
+                      "private DND active, no synthetic dependency banners")
+
+    def wait_maximized_witness(self):
+        # The first configure may still report the requested implicit size
+        # until the app has actually received a toplevel configure. Wait for
+        # matching dimensions and verify via changed pixels below as well.
+        def fills_output(state):
+            w,h=state["window"]
+            dw,dh=state["display"]
+            return state["shown"] and min(dw,dh)>200 and .90*dw<=w<=dw+2 and .85*dh<=h<=dh+2
+        witness=display.until(lambda:json.loads(self.witness_call("state")),
+                              fills_output,"ordinary witness fills isolated output",timeout=10)
+        time.sleep(.20)
+        self.assertTrue(fills_output(json.loads(self.witness_call("state"))),witness)
+        return witness
 
     def frame(self, name=None):
         # Wait for the compositor presentation after IPC setter completed.
@@ -372,6 +399,7 @@ class GlassVisualTests(unittest.TestCase):
 
     def test_patterned_bar_four_edges_and_scales(self):
         with self.witness_session(), self.f.shell_session():
+            self.wait_clean_scene()
             # 16 original cases: four edges, two palettes, two font scales.
             for edge, light, zoom in itertools.product(display.EDGES,(False,True),(1,1.5)):
                 self.check_bar_case(edge,light,zoom,"islands")
@@ -398,11 +426,11 @@ class GlassVisualTests(unittest.TestCase):
 
     def test_settings_real_independent_window_and_local_contrast(self):
         with self.witness_session(), self.f.shell_session():
+            self.wait_clean_scene()
             self.call("configure","glass","false","1","top")
             self.call("barVisible","false")
             self.witness_call("configure","0","true")
-            witness=display.until(lambda:json.loads(self.witness_call("state")),
-                                  lambda s:s["shown"] and min(s["window"])>200,"normal witness window")
+            self.wait_maximized_witness()
             app0=self.frame("app-before-phase-0")
             self.witness_call("configure","1","true")
             app1=self.frame("app-before-phase-1")
@@ -460,8 +488,11 @@ class GlassVisualTests(unittest.TestCase):
         # Fenestra. Its mask is empty and it has no QML texture/shader or any
         # visible paint at all: optical shifts can only come from the compositor.
         with self.witness_session(), self.f.shell_session():
+            self.wait_clean_scene()
             self.call("barVisible","false")
             self.witness_call("optical","true")
+            self.witness_call("configure","0","true")
+            self.wait_maximized_witness()
             captured=[]
             for enabled in (False,True):
                 self.call("probe",str(enabled).lower())
@@ -474,9 +505,23 @@ class GlassVisualTests(unittest.TestCase):
             self.assertGreaterEqual(reference[0].width, 800)
             self.assertGreaterEqual(reference[0].height, 500)
             # Known exact 420x280 panel, 24px corner radius: sample straight
-            # top and bottom edge bands, clear of the curved corners.
-            top = directional_shift(reference,effect,(180,105,340,20))
-            bottom = directional_shift(reference,effect,(180,355,340,20))
+            # top and bottom edge bands, clear of the curved corners. First
+            # prove that the *unrefracted* independent app actually supplies a
+            # changing stripe in essentially every sample column; a static
+            # half-tiled backdrop or compositor startup overlay cannot pass.
+            top_rect=(180,105,340,20)
+            bottom_rect=(180,355,340,20)
+            for x,y,w,h in (top_rect,bottom_rect):
+                spans=[]
+                for xx in range(x,x+w,4):
+                    diffs=[reference[0].pixel(xx,yy)[0]-reference[1].pixel(xx,yy)[0]
+                           for yy in range(y-4,y+h+4)]
+                    spans.append(max(diffs)-min(diffs))
+                valid=sum(span>=64 for span in spans)
+                self.assertGreaterEqual(valid,.95*len(spans),
+                    ("native reference lacks live stripe detail across band",x,y,valid,len(spans)))
+            top = directional_shift(reference,effect,top_rect)
+            bottom = directional_shift(reference,effect,bottom_rect)
             print("native edge-normal shifts (pixel, correlation, improvement):",top,bottom)
             self.assertGreaterEqual(abs(top[0]),2,top)
             self.assertGreaterEqual(abs(bottom[0]),2,bottom)

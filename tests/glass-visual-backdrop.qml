@@ -81,6 +81,10 @@ ShellRoot {
     FloatingWindow {
         id: app
         visible: false
+        // Ordinary maximized xdg-toplevel, not fullscreen: top/overlay
+        // layers must remain visible and native optical samples must never
+        // fall onto the unchanged synthetic wallpaper in a half-width tile.
+        maximized: true
         title: "Fenestra independent optical witness"
         implicitWidth: 1200; implicitHeight: 760
         color: "transparent"

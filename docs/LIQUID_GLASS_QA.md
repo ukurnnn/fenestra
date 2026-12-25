@@ -12,7 +12,7 @@ rather than animate unconditionally. Non-Glass themes are not part of this visua
 
 | Claim | Evidence required |
 | --- | --- |
-| Real background, not wallpaper | A separate Wayland client with an ordinary application window visibly repaints while Settings stays mapped. |
+| Real background, not wallpaper | A separate Wayland client with an ordinary maximized (not fullscreen) application window fills the private output and visibly repaints while Settings stays mapped. The private config uses DND for unrelated notification banners; the nested compositor skips its startup hotkey overlay. |
 | Native optical refraction | A verified running Niri-glass v2 compositor bends a live, independent, phase-inverted stripe pattern in opposite directions at opposite edges of the same transparent lens. The lens has no client texture, screenshot or shader; both edge-normal displacements must be at least 2 logical pixels with improved correlation over zero displacement. A mere layer namespace, translucency or blur is **not** proof. |
 | Readable regular glass | The actual local painted backing under primary labels retains at least 4.5:1 contrast, using the fifth-percentile local sample (3:1 for isolated symbol glyphs). Measure over both bright and dark patterned cells; do not infer contrast from alpha alone. |
 | Graceful fallback | Stock Sway/Niri and supported Hyprland fallback preserve readable panel content without pretending to provide native optical displacement. |
