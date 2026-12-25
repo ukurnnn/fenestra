@@ -444,7 +444,7 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             text: "FENESTRA / WALLPAPER STUDIO"
-                            color: Theme.accent
+                            color: Theme.glassPanelAccentInk
                             font.family: FontConfig.family
                             font.pixelSize: Math.round(8.5 * FontConfig.scale)
                             font.letterSpacing: 1.2

@@ -272,7 +272,7 @@ PopupPanel {
                         radius: width / 3
                         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, .15)
                         Text {
-                            anchors.centerIn: parent; text: "󰅇"; color: Theme.accent
+                            anchors.centerIn: parent; text: "󰅇"; color: Theme.glassPanelAccentInk
                             font.family: FontConfig.family; font.pixelSize: Math.round(18 * FontConfig.scale)
                         }
                     }

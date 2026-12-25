@@ -2431,7 +2431,7 @@ PanelWindow {
                         spacing: 8
                         Text {
                             text: root.wifiDialogMode === "hidden" ? "󰖩" : "󰤨"
-                            color: Theme.accent
+                            color: Theme.glassPanelAccentInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true
@@ -2772,7 +2772,7 @@ PanelWindow {
                         spacing: 8
                         Text {
                             text: "󰅐"
-                            color: Theme.accent
+                            color: Theme.glassPanelAccentInk
                             font.family: FontConfig.family; font.pixelSize: Math.round((18) * FontConfig.scale)}
                         Text {
                             Layout.fillWidth: true

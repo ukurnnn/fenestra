@@ -85,7 +85,7 @@ BarPopupWindow {
 
                     Text {
                         text: "󰖐"
-                        color: Theme.accent
+                        color: Theme.glassPanelAccentInk
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((16) * FontConfig.scale)}
 
@@ -176,7 +176,7 @@ BarPopupWindow {
                             Text {
                                 anchors.centerIn: parent
                                 text: root.weatherIcon(root.weatherModule ? root.weatherModule.condition : "")
-                                color: Theme.accent
+                                color: Theme.glassPanelAccentInk
                                 font.family: FontConfig.family
                                 font.pixelSize: Math.round((30) * FontConfig.scale)}
                         }
@@ -243,7 +243,7 @@ BarPopupWindow {
 
                                 Text {
                                     text: weatherTile.modelData.icon
-                                    color: Theme.accent
+                                    color: Theme.glassPanelAccentInk
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((15) * FontConfig.scale)}
 
