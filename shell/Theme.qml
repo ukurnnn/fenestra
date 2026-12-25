@@ -704,12 +704,15 @@ Item {
         }
         // Unusual pale or mid-tone custom themes can require the other
         // pole. This is a conservative fallback, never an invented tint.
-        return readableInk(preferred, glassComposite(tone,amount,pole))
+        const white = Qt.rgba(1,1,1,1), black = Qt.rgba(0,0,0,1)
+        return glassAgainstBoth(white,tone,amount) >= glassAgainstBoth(black,tone,amount) ? white : black
     }
     readonly property color glassPanelInk: glassEnabled
         ? glassSafeInk(fg, glassPanelTone, glassNativePanelCoverage) : fg
     readonly property color glassPanelMutedInk: glassEnabled
         ? glassSafeInk(fgMuted, glassPanelTone, glassNativePanelCoverage) : fgMuted
+    readonly property color glassPanelAccentInk: glassEnabled
+        ? glassSafeInk(accent, glassPanelTone, glassNativePanelCoverage) : accent
 
     // Face pigment for compact standalone chrome. Explicit dense consumer
     // fills (e.g. bar glyph contrast) stay intact. Thin decorative cards do
@@ -742,7 +745,7 @@ Item {
         const tone = root.materialActive ? root.solidSurface : root.bg
         const light = luminance(tone) >= 0.18
         const pole = light ? 0 : 1
-        const back = tone
+        const back = Qt.rgba(tone.r, tone.g, tone.b, 1)
         const level = luminance(back)
         for (let step = 0; step < 20; step++) {
             const amount = step / 20
