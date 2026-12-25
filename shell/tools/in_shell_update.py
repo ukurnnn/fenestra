@@ -19,7 +19,7 @@ import time
 import tarfile
 
 from maintenance import SettingsConflict, exchange, preserve_runtime, rollback
-from shell_updates import installed, REVISION
+from shell_updates import read_revision as marker, REVISION
 
 SOURCE = Path(__file__).resolve().parents[1]
 URL = "https://github.com/ukurnnn/fenestra.git"
@@ -49,18 +49,6 @@ def status_path():
 
 def lock_path(target):
     return target.parent / ".fenestra-update.lock"
-
-
-def marker(path):
-    try:
-        f = path / ".fenestra-revision"
-        if f.is_symlink() or not f.is_file():
-            return ""
-        with f.open("rb") as stream:
-            value = stream.read(128).strip().decode("ascii")
-        return value if REVISION.fullmatch(value) else ""
-    except (OSError, UnicodeError):
-        return ""
 
 
 def capability(target, source=SOURCE):

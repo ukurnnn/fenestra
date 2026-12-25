@@ -102,6 +102,46 @@ doesn't count helper CPU; under varying concurrent load the small timing/memory
 differences aren't attributable to this patch. The supported gain is avoiding
 the unnecessary processes and automatic Wi-Fi scans, not faster rendering.
 
+## Avoiding redundant compositor model publications
+
+Niri sends snapshots and incremental events; a focus notification can repeat
+an already-known focused window, and a workspace activation can repeat the
+current state. Previously those paths replaced the model even when all fields
+were identical. A changed background-window title also recreated the focused
+window object. Both window and workspace signals feed the launcher and other
+shell bindings.
+
+The 0.4.1 stabilization compares incoming IPC JSON structurally, including
+nested data, before publishing a model. Key ordering is not a state change.
+Real title, focus, layout, workspace, urgency, removal and reconnection
+updates retain their existing handling. The Hyprland watcher still reads the
+same authoritative domains on events, but suppresses an identical normalized
+snapshot; when only one domain changes, the QML adapter does not publish
+unchanged domain arrays or the unchanged focused window. It does not add
+idle polling or remove the stream's initial or reconnect snapshot.
+
+`tests/test_hypr_compositor_ipc.py` now checks a fake socket event that reads
+`j/devices` but produces no duplicate output, followed by a true layout
+change. The offscreen service fixture observes actual QML change signals:
+layout-only Hyprland events must not update windows/workspaces/focus, and
+no-op Niri focus/snapshot/activation/urgency events must not update models.
+Changed Niri background title, nested focused-window geometry, focus,
+activation and urgency are separately asserted. This establishes eliminated
+redundant publications, not a measured CPU/RAM or rendering speedup.
+
+For a subsequent performance comparison, use exact clean pre-change and
+post-change checkouts, starting with `affef56` (the pre-stabilization master).
+Run the private `--smoke` and `--lifecycle` commands above **sequentially** on
+one isolated host, with separate output files; reverse A/B order in a second
+pair and retain every raw record. If the private namespaces cannot start in
+CI, report that limitation rather than run on the login session. Compare
+cold IPC readiness, six warm route observations, same-phase CPU/RSS/PSS and
+whether the expected caches were released; do not infer presented FPS from
+Qt submissions. For actual GPU timings, use the separate opt-in hardware
+harness from the same host and renderer, with no concurrent compositor
+benchmarks. Do not mix software and hardware samples or compare absolute
+numbers from different GitHub-hosted runners.
+
 ## Final integration smoke
 
 After integrating the monitor, automation and extension features, `--smoke` completed on

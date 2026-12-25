@@ -5,12 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-25
+
+### Added
+- Unified, configurable Material motion profiles with a dedicated Animations page, preview, speed, intensity and reduced-motion options. ([#51](https://github.com/ukurnnn/fenestra/pull/51))
+- Optional greeter palette sharing after explicit administrator-approved opt-in; follows committed Matugen colors without reading the desktop user’s home or changing authentication. See [greeter setup](greeter/README.md#follow-the-desktop-palette-opt-in).
+
 ### Changed
+- Redesign left and right rails with upright clock/weather, compact paired audio and resource readings, readable network status, adaptive spacing and overflow at large scale.
+- Make bar module drag-and-drop work across the entire tile, elevate Compact stats, simplify widget placement controls, refine Wi-Fi/Bluetooth and replace Theme Studio’s default view with My themes. ([#50](https://github.com/ukurnnn/fenestra/pull/50))
+- Apply motion consistently to settings, widgets, the dock, launcher, notifications, popups and OSD while preserving input ownership.
+- Avoid publishing unchanged compositor snapshots and updating unrelated model domains on layout changes; measured CPU/RAM improvements are not yet established.
+- Improve desktop widget edge contrast and stable localized clock and statistics sizing.
 - Refine Glass and Material desktop widgets with directional glass plates, legible accent readings and clearer clock hierarchy; retain Classic styling and placement.
 - Make Settings navigation and search more compact and contextual; prioritize appearance controls and palette selection, enlarge the Layout Studio map, and simplify device and General pages.
 - Refine launcher search hints, workspace overview cards, icon fallbacks and bar style controls at large interface scales.
 
 ### Fixed
+- Refresh the launcher catalog after desktop entries change and hide confirmed orphaned PortProton shortcuts without deleting them.
+- Release Wallpaper Studio even when dismissed before the first animation frame; honor global motion speed and profiles.
+- Restore clipboard focus and reverse an unfinished close when opened from Settings.
+- Warn when the lock helper exits unsuccessfully, including during DND, without claiming a secure lock state.
+- Reconcile GUI update status after a successful terminal update or rollback; validate revision stamps and reject concurrent updates.
 - Keep small bar text and status colors readable on light and dark Glass surfaces across all four edges; collapse empty tray surfaces and use meaningful idle labels.
 - Preserve legibility of fallback Glass Settings and audio cards on contrasting backgrounds; fit power action labels at 150% scaling without altering hold-to-confirm behavior.
 - Keep notification quick toggles, action labels, and profile descriptions within their cards at large text scales. Distinguish manual from effective DND without changing scheduling or focus rules.
@@ -125,7 +141,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unit tests for `shell/tools/settings-backup.py` (`python3 -m unittest discover -s tests -v`), run in CI.
 - Issue and pull request templates, `SECURITY.md`, this changelog.
 
-[Unreleased]: https://github.com/ukurnnn/fenestra/compare/v0.4.0...master
+[Unreleased]: https://github.com/ukurnnn/fenestra/compare/v0.4.1...master
+[0.4.1]: https://github.com/ukurnnn/fenestra/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/ukurnnn/fenestra/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ukurnnn/fenestra/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ukurnnn/fenestra/compare/v0.1.0...v0.2.0

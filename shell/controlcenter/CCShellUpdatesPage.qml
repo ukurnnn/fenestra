@@ -97,8 +97,8 @@ Flickable {
                 }
                 Label {
                     visible: ShellUpdatesService.status === "unknown"
-                    text: I18n.t("В этой копии нет метки версии. Используйте install.sh --copy или --link из чистого клона.",
-                                 "This copy has no revision stamp. Use install.sh --copy or --link from a clean checkout.")
+                    text: I18n.t("В этой копии нет метки версии. Остановите оболочку и выполните install.sh --update из чистого актуального клона, чтобы сохранить настройки.",
+                                 "This copy has no revision stamp. Stop the shell and run install.sh --update from a clean, current checkout to preserve settings.")
                 }
                 Label {
                     visible: ShellUpdatesService.lastCheck > 0

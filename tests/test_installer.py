@@ -1,6 +1,7 @@
 """Black-box install.sh tests. All writes, tools, services and config are isolated."""
 import errno
 import fcntl
+import json
 import os
 import pty
 import re
@@ -278,6 +279,60 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
         self.assertEqual(wallpaper_state.read_bytes(), wallpaper_bytes)
 
+    def test_terminal_update_replaces_stale_gui_recovery_state(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest('GNU mv with atomic exchange unavailable')
+        old, new = 'a' * 40, 'b' * 40
+        self.target.mkdir(parents=True)
+        (self.target / 'shell.qml').write_text('previous')
+        (self.target / 'BarConfig.qml').touch()
+        (self.target / '.fenestra-revision').write_text(old)
+        (self.repo / 'shell/.fenestra-revision').write_text(new)
+        (self.target / 'language.json').write_text('{"language":"ru"}')
+        state = Path(self.env['XDG_STATE_HOME']) / 'fenestra/shell-update.json'
+        state.parent.mkdir(parents=True)
+        stale = {'phase': 'recovery-needed', 'operation': '1234567890123', 'error': 'restore',
+                 'recovery': {'name':'fenestra-recovery-obsolete', 'from': 'c' * 40, 'to': old}}
+        state.write_text(json.dumps(stale))
+        # A failed exchange must not clear the GUI's recovery instructions.
+        self.stub('mv', 'exit 42')
+        self.install('--update', '--yes', succeeds=False)
+        self.assertEqual(json.loads(state.read_text()), stale)
+        (self.bin / 'mv').unlink()
+        (self.bin / 'mv').symlink_to(shutil.which('mv'))
+        self.install('--update', '--yes')
+        result = json.loads(state.read_text())
+        self.assertEqual((self.target / '.fenestra-revision').read_text().strip(), new)
+        self.assertEqual((self.target / 'language.json').read_text(), '{"language":"ru"}')
+        self.assertEqual((result['phase'], result['error'], result['operation']), ('idle', '', ''))
+        recovery = result['recovery']
+        self.assertEqual((recovery['from'], recovery['to']), (old, new))
+        self.assertEqual((self.target.parent / recovery['name'] / 'quickshell/.fenestra-revision').read_text(), old)
+        # Rollback through the actual terminal entry point also resets status.
+        sp.run(['python3', '-B', str(self.repo / 'shell/tools/maintenance.py'),
+                'rollback', recovery['name']], env=self.env, check=True, capture_output=True)
+        self.assertEqual((self.target / '.fenestra-revision').read_text(), old)
+        self.assertEqual((self.target / 'language.json').read_text(), '{"language":"ru"}')
+        self.assertEqual(json.loads(state.read_text()), {'phase': 'idle', 'operation': '', 'error': ''})
+
+    def test_terminal_update_refuses_busy_or_linked_lock(self):
+        self.target.mkdir(parents=True)
+        (self.target / 'shell.qml').write_text('previous')
+        (self.target / 'BarConfig.qml').touch()
+        lock = self.target.parent / '.fenestra-update.lock'
+        with lock.open('w') as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertIn('Another Fenestra update is running', self.install('--update', '--yes', succeeds=False))
+            self.assertEqual(list(self.target.parent.glob('fenestra-recovery-*')), [])
+        lock.unlink()
+        private = self.home / 'must-not-write'
+        private.write_text('leave me alone')
+        lock.symlink_to(private)
+        self.install('--update', '--yes', succeeds=False)
+        self.assertEqual(private.read_text(), 'leave me alone')
+        self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+        self.assertEqual(list(self.target.parent.glob('fenestra-recovery-*')), [])
+
     def test_update_retains_linked_settings_and_profiles(self):
         if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
             self.skipTest('GNU mv with atomic exchange unavailable')
@@ -386,6 +441,23 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse(self.target.is_symlink())
         self.assertFalse(list(self.target.parent.glob('*.bak.*')))
         self.assertTrue((self.target / 'tools/maintenance.py').is_file())
+
+    def test_copy_does_not_inherit_a_linked_or_fifo_revision_stamp(self):
+        marker = self.repo / 'shell/.fenestra-revision'
+        external = self.base / 'source-revision'
+        external.write_text('a' * 40)
+        for kind in ('link', 'fifo'):
+            with self.subTest(kind=kind):
+                marker.unlink(missing_ok=True)
+                if kind == 'link':
+                    marker.symlink_to(external)
+                else:
+                    os.mkfifo(marker)
+                target = self.home / kind
+                self.install('--copy', '--target', str(target))
+                self.assertFalse((target / '.fenestra-revision').exists())
+                self.assertTrue((target / 'shell.qml').is_file())
+        self.assertEqual(external.read_text(), 'a' * 40)
 
     def test_failed_stage_never_moves_the_previous_target(self):
         self.target.mkdir(parents=True)

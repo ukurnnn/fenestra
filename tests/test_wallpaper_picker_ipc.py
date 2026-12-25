@@ -58,6 +58,18 @@ HOOK = r"""
             FontConfig.setScale(scale)
             Theme.setSheenEnabled(motion)
         }
+        function motionTiming(profile: string, speed: real, enabled: bool): string {
+            Theme.setMotionProfile(profile)
+            Theme.setMotionSpeed(speed)
+            Theme.setSheenEnabled(enabled)
+            return JSON.stringify(wallpaperPicker.qaMotionDurations())
+        }
+        function openAndDismiss(): string {
+            wallpaperPicker.openOn(rootShell.invocationScreen(""))
+            const opened = wallpaperPicker.visible && !wallpaperPicker.closing
+            wallpaperPicker.dismiss()
+            return JSON.stringify({opened:opened, visible:wallpaperPicker.visible, closing:wallpaperPicker.closing})
+        }
         function rect(name: string): string { return JSON.stringify(rootShell.qaWallRect(name)) }
         function outputName(): string { return mainPanel.screen?.name ?? "" }
     }
@@ -129,6 +141,8 @@ class WallpaperPickerIpcTests(unittest.TestCase):
         for name in ("awww", "swww", "waypaper", "matuwall", "matugen", "hyprctl"):
             (self.home / "bin" / name).symlink_to("/bin/false")
         display.inject(Path(fixture.shell), "    id: rootShell\n", HOOK)
+        display.inject(shell / "WallpaperPicker.qml", "    id: root\n",
+                       "    function qaMotionDurations() { return [reveal.enterDuration, reveal.exitDuration] }\n")
         self.wtype = shutil.which("wtype") if os.getenv("FENESTRA_TEST_LAUNCHER_KEYS") == "1" else None
 
     def qa(self, *args):
@@ -185,6 +199,38 @@ class WallpaperPickerIpcTests(unittest.TestCase):
     def closed(self):
         display.until(self.state, lambda s: not s["visible"], "wallpaper surface unmapped")
         self.assertEqual(self.ipc("isOpen"), "false")
+
+    def test_motion_timing_and_immediate_dismiss_unmaps_picker(self):
+        with self.shell.shell_session():
+            for profile, speed, enabled, expected in (
+                ("standard", 1, True, [320, 180]),
+                ("standard", .5, True, [640, 360]),
+                ("standard", 2, True, [160, 90]),
+                ("calm", 1, True, [288, 162]),
+                ("expressive", 1, True, [358, 202]),
+                ("reduced", .5, True, [0, 0]),
+                ("expressive", 2, False, [0, 0]),
+            ):
+                with self.subTest(profile=profile, speed=speed, enabled=enabled):
+                    timings = json.loads(self.qa("motionTiming", profile, str(speed), str(enabled).lower()))
+                    self.assertEqual(timings, expected)
+            self.qa("motionTiming", "standard", "1", "true")
+            for motion in (True, False):
+                with self.subTest(motion=motion):
+                    self.qa("configure", "material", "1", str(motion).lower())
+                    self.assertEqual(self.state()["motion"], motion)
+                    # No render frame may run between opening and dismissal.
+                    result = json.loads(self.qa("openAndDismiss"))
+                    self.assertTrue(result["opened"], result)
+                    self.closed()
+                    self.assertFalse(self.state()["closing"])
+                    # Reopening must still populate the gallery and release
+                    # the surface on an ordinary close.
+                    self.ipc("open")
+                    self.settled()
+                    self.ipc("close")
+                    self.closed()
+            self.assertEqual(self.calls("apply"), [])
 
     def test_hotkey_endpoint_gallery_matrix_and_optional_native_frames(self):
         # CI exercises all combinations quickly without taking screenshots.

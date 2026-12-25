@@ -4,6 +4,7 @@ import Quickshell.Io
 import QtQuick
 import "WorkspaceOverviewModel.js" as OverviewModel
 import "CompositorEnvironment.js" as Env
+import "CompositorSnapshot.js" as Snapshot
 
 Item {
     id: root
@@ -102,9 +103,10 @@ Item {
         for (let i = 0; i < src.length; i++) {
             if (src[i] && typeof src[i] === "object") arr.push(src[i])
         }
-        root.windows = arr
+        if (!Snapshot.same(root.windows, arr)) root.windows = arr
         var f = root.focusedFrom(arr)
-        root.focusedWindow = f ? Object.assign({}, f) : null
+        if (!Snapshot.same(root.focusedWindow, f))
+            root.focusedWindow = f ? Object.assign({}, f) : null
     }
 
     function workspaceOccupied(wsId) {
@@ -143,16 +145,15 @@ Item {
         else if (event.WindowFocusChanged) {
             const fid = event.WindowFocusChanged.id
             const arr = (root.windows || []).map(w => {
-                var copy = Object.assign({}, w)
-                copy.is_focused = (fid !== null && fid !== undefined && w.id === fid)
-                return copy
+                const focused = fid !== null && fid !== undefined && w.id === fid
+                return focused === w.is_focused ? w : Object.assign({}, w, {is_focused: focused})
             })
             root.setWindows(arr)
         }
         else if (event.WorkspacesChanged) {
             const list = event.WorkspacesChanged.workspaces
             if (!Array.isArray(list)) return
-            root.allWorkspaces = list.slice().sort((a, b) => a.idx - b.idx)
+            root.setWorkspaces(list.slice().sort((a, b) => a.idx - b.idx))
             root.retryDelay = 1000
             root.streamConnected = true
         }
@@ -170,26 +171,32 @@ Item {
             const { id, focused } = event.WorkspaceActivated
             const target = OverviewModel.lookup(root.allWorkspaces, id)
             if (!target) return  // a monitor may just have disappeared
-            root.allWorkspaces = root.allWorkspaces.map(w => {
+            root.setWorkspaces(root.allWorkspaces.map(w => {
                 // Active is per output; focus is global, and changes only for focused events.
                 const nextActive = w.output === target.output ? w.id === id : w.is_active
                 const nextFocus = focused ? w.id === id : w.is_focused
                 return nextActive === w.is_active && nextFocus === w.is_focused ? w
                     : Object.assign({}, w, { is_active: nextActive, is_focused: nextFocus })
-            })
+            }))
         }
         else if (event.WorkspaceUrgencyChanged) {
             const id = event.WorkspaceUrgencyChanged.id
             const urgent = event.WorkspaceUrgencyChanged.urgent
-            root.allWorkspaces = root.allWorkspaces.map(w => {
-                if (w.id === id) {
+            root.setWorkspaces(root.allWorkspaces.map(w => {
+                if (w.id === id && w.is_urgent !== urgent) {
                     const copy = Object.assign({}, w)
                     copy.is_urgent = urgent
                     return copy
                 }
                 return w
-            })
+            }))
         }
+    }
+
+    // Publish only real changes. Duplicate focus/activation messages should
+    // not refresh every workspace delegate, dock group or launcher model.
+    function setWorkspaces(list) {
+        if (!Snapshot.same(root.allWorkspaces, list)) root.allWorkspaces = list
     }
 
     // Indices repeat on different outputs. The JSON protocol supports a stable Id,

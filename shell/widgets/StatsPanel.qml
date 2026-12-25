@@ -73,13 +73,23 @@ PanelWindow {
     FontMetrics { id: numberType; font.family: FontConfig.family; font.pixelSize: Math.round(36 * FontConfig.scale); font.weight: Font.DemiBold }
     // Fit the selected typeface and its largest capacity string, not today's
     // usage. A changing number must not shift a right-anchored desktop widget.
-    readonly property int cardWidth: Math.ceil(Math.max((minimal ? 132 : graphMode ? 158 : 148) * FontConfig.scale,
-        smallType.advanceWidth(capacityText(SystemStats.ramTotalMb, SystemStats.ramTotalMb)) + 2,
-        labelType.advanceWidth(cpuName), labelType.advanceWidth(ramName)))
+    FontMetrics { id: unitType; font.family: FontConfig.family; font.pixelSize: Math.round(17 * FontConfig.scale); font.weight: Font.Medium }
+    readonly property int cardWidth: {
+        const nominal = (minimal ? 132 : graphMode ? 158 : 148) * FontConfig.scale
+        // The metric method calls themselves do not subscribe to font changes.
+        if (!smallType.font.family || !labelType.font.family || !numberType.font.family || !unitType.font.family)
+            return Math.ceil(nominal)
+        // Reserve the full headline and side dial. The limit includes the
+        // maximum "100%" measurement and keeps the number out of the arc.
+        return Math.ceil(Math.max(nominal,
+            !minimal && !graphMode ? numberType.advanceWidth("100") + unitType.advanceWidth("%") + 54 * FontConfig.scale : 0,
+            smallType.advanceWidth(capacityText(SystemStats.ramTotalMb, SystemStats.ramTotalMb)) + 2,
+            labelType.advanceWidth(cpuName), labelType.advanceWidth(ramName)))
+    }
     readonly property int cardHeight: Math.ceil(numberType.height + labelType.height + smallType.height
         + (graphMode ? 48 : 7) * FontConfig.scale)
     readonly property int gap: Math.round((column ? 20 : 28) * FontConfig.scale)
-    readonly property int pad: 16
+    readonly property int pad: Math.ceil(16 * FontConfig.scale)
     readonly property int gridWidth: column ? cardWidth : 2 * cardWidth + gap
     readonly property int gridHeight: column ? 2 * cardHeight + gap : cardHeight
     readonly property int baseSurfaceWidth: root.gridWidth + root.pad * 2

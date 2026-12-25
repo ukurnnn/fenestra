@@ -84,3 +84,4 @@ BarPopupSurface 1.0 BarPopupSurface.qml
 BarPopupWindow 1.0 BarPopupWindow.qml
 
 WallpaperPicker 1.0 WallpaperPicker.qml
+GreeterPaletteSync 1.0 GreeterPaletteSync.qml

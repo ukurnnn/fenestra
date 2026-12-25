@@ -516,6 +516,9 @@ PanelWindow {
 
     function openAndClose(target) {
         if (target instanceof BarPopupWindow) target.openOn(root.screen)
+        // Plain popups (e.g. Clipboard) need the same focus handoff and
+        // reversible close as their dedicated hotkey, not just visibility.
+        else if (target instanceof PopupPanel) target.showPanel()
         else if (target && target === root.appLauncher && target.opened !== undefined) target.opened = true
         else if (target) target.visible = true
         root.visible = false

@@ -43,8 +43,45 @@ PanelWindow {
     readonly property bool analog: WidgetConfig.clockStyle === "analog"
     // Size the frame with the type, then fit that frame to this output. A 150%
     // font must not spill out of a plate designed around its 100% metrics.
-    readonly property int cardWidth: Math.ceil((root.minimal ? 352 : root.analog ? 232 : 220) * FontConfig.scale)
-    readonly property int cardHeight: Math.ceil((root.minimal ? 132 : root.analog ? 104 : 84) * FontConfig.scale)
+    // Reserve the widest localized weekday/month and clock line for the
+    // selected font, rather than following today's text and moving an anchored
+    // widget at midnight. This also covers non-default Nerd Font metrics.
+    FontMetrics {
+        id: dateType
+        font.family: FontConfig.family
+        font.pixelSize: Math.round((root.minimal ? 17 : root.analog ? 13 : 14) * FontConfig.scale)
+        font.weight: Font.Medium
+    }
+    FontMetrics {
+        id: timeType
+        font.family: FontConfig.family
+        font.pixelSize: Math.round((root.minimal ? 76 : root.analog ? 38 : 54) * FontConfig.scale)
+        font.weight: Font.DemiBold
+        font.letterSpacing: -(root.minimal ? 3 : root.analog ? 1 : 2) * FontConfig.scale
+        font.features: ({ "tnum": 1 })
+    }
+    FontMetrics {
+        id: secondsType
+        font.family: FontConfig.family
+        font.pixelSize: Math.round((root.minimal ? 27 : 20) * FontConfig.scale)
+        font.weight: Font.Medium
+        font.features: ({ "tnum": 1 })
+    }
+    readonly property int cardWidth: {
+        const nominal = (root.minimal ? 352 : root.analog ? 232 : 220) * FontConfig.scale
+        // Read the metric fonts explicitly: advanceWidth() is an invokable,
+        // so selecting a new FontConfig.family must invalidate this binding.
+        if (!dateType.font.family || !timeType.font.family || !secondsType.font.family) return Math.ceil(nominal)
+        const longest = words => Math.max(...words.map(word => dateType.advanceWidth(word)))
+        const weekday = longest(I18n.weekdaysFull), month = longest(I18n.monthsGenitive)
+        const dateWidth = weekday + dateType.advanceWidth(", 28 ") + month
+        // Keep the frame width stable when seconds are toggled as well.
+        const timeWidth = timeType.advanceWidth("22:22") + secondsType.advanceWidth(":22") + 3 * FontConfig.scale
+        return Math.ceil(Math.max(nominal, (root.analog ? 124 * FontConfig.scale
+            + Math.max(weekday, month, timeType.advanceWidth("28")) : Math.max(dateWidth, timeWidth)) + 2))
+    }
+    readonly property int cardHeight: Math.ceil(Math.max((root.minimal ? 132 : root.analog ? 104 : 84) * FontConfig.scale,
+        timeType.height + dateType.height * (root.analog ? 2 : 1) + 2))
     readonly property int pad: Math.ceil((root.minimal ? 6 : 16) * FontConfig.scale)
     readonly property int baseSurfaceWidth: root.cardWidth + root.pad * 2
     readonly property int baseSurfaceHeight: root.cardHeight + root.pad * 2

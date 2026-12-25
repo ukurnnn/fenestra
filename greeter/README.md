@@ -13,7 +13,7 @@ From the updated repository, on your normal unlocked desktop:
 ./greeter/deploy.sh --install
 ```
 
-This copies the current `launch.sh`, `shell.qml`, `sessions.py` and the existing
+This copies the current `launch.sh`, `shell.qml`, `sessions.py`, palette reader and the existing
 greeter polkit rule. It leaves the compositor, wallpaper and other greeter state
 in place. Shell-only updates do not replace the system-wide greeter; use the
 command above when updating it. The installer does not restart greetd or your
@@ -23,10 +23,42 @@ Keep your previous display manager or a working TTY available for recovery.
 
 ## Appearance and session options
 
-- The optional palette file is `/var/lib/greeter/matugen-colors.json`, using the
-  same JSON hex-color roles as Fenestra. It takes precedence over the greeter
-  account's XDG cache/config paths. The built-in fallback does not require user
-  home access. A palette loads once when the greeter opens.
+### Follow the desktop palette (opt-in)
+
+After deploying the updated greeter, run the following from the desktop
+account whose theme should appear at the login screen, **without** an outer
+`sudo`:
+
+```sh
+./greeter/deploy.sh --sync-theme
+```
+
+This one-time administrator-approved step assigns a dedicated shared data
+directory to that account. Fenestra subsequently publishes only the committed
+Matugen hex-color roles when the palette changes, including dark/light mode;
+temporary theme previews and personal wallpaper paths are never exported.
+The greeter reads the validated snapshot at its next launch. It cannot access
+the desktop user's home and no privileged helper runs on theme changes.
+The most recently opted-in account is the sole publisher for this login seat.
+On a multi-user machine, only opt in with permission to choose the shared
+login-screen colors. The wallpaper remains separate and unchanged.
+
+Disable sharing at any time:
+
+```sh
+./greeter/deploy.sh --disable-theme-sync
+```
+
+The reader falls back to the existing optional palette
+`/var/lib/greeter/matugen-colors.json`, then the **greeter account's** XDG
+config/cache/default files, then its self-contained defaults. Invalid, stale
+publisher-owned, oversized, symlinked or non-regular shared files are ignored.
+Colors are bounded JSON data, not executable configuration, and text contrast
+is checked independently by the greeter. Updating or enabling palette sharing
+does not restart greetd or modify authentication.
+
+### Other appearance and session options
+
 - Optional wallpaper: `wallpaper.jpg`, `.jpeg`, `.png` or `.webp` in
   `/var/lib/greeter/`. The matching filenames in
   `/etc/xdg/quickshell/greeter/` are supported for older installations. The
