@@ -30,7 +30,10 @@ Item {
         return tiles.count > 0 && grid.shrinkToCount ? Math.min(byFit, tiles.count) : byFit
     }
     readonly property real availableTileWidth: Math.max(0, (width - (columns - 1) * spacing) / columns)
-    readonly property real tileWidth: maxTileWidth > 0 ? Math.min(maxTileWidth, availableTileWidth) : availableTileWidth
+    // GridLayout rounds each preferred width up independently. Allocate
+    // whole logical pixels up front so the last column cannot overshoot.
+    readonly property real tileWidth: Math.floor(maxTileWidth > 0
+        ? Math.min(maxTileWidth, availableTileWidth) : availableTileWidth)
     readonly property int count: tiles.count
     readonly property int rows: Math.ceil(count / columns)
 
