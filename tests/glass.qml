@@ -96,7 +96,7 @@ ShellRoot {
                 if (launcher.visible || center.currentPage !== "colors" || !center.activeLoader.item) return
                 if (center.pages.length !== 23
                         || center.sections.map(section => section.id).join(",") !== "network,audio,display,notifications,layoutstudio,colors,power,profiles"
-                        || center.sectionTabs.map(tab => tab.id).join(",") !== "colors,fonts,appthemes,animations,studio")
+                        || center.sectionTabs.map(tab => tab.id).join(",") !== "colors,fonts,appthemes,animations")
                     return fail("studio navigation")
                 if (!center.expanded.colors || center.expanded.power) return
                 center.setExpanded("colors", false)

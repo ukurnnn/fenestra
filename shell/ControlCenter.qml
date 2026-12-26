@@ -193,7 +193,6 @@ PanelWindow {
         { page: "widgets", label: I18n.t("Размер статистики", "Statistics size"), kw: "масштаб статистики размер" },
         { page: "widgets", label: I18n.t("Сбросить положение", "Reset position"), kw: "расположение виджетов reset" },
         { page: "appthemes", label: I18n.t("Темы приложений", "App themes"), kw: "matugen sync browser firefox chromium kitty gtk neovim палитра оформление приложения синхронизация" },
-        { page: "studio", label: I18n.t("Мои темы", "My themes"), kw: "theme studio my themes appearance presets preview live apply предпросмотр студия тема темы мои примерка пресеты" },
         { page: "colors", label: I18n.t("Тема", "Theme"), kw: "цвета палитра theme colors import export profile palette импорт экспорт профиль оформление внешний вид appearance" },
         { page: "colors", label: I18n.t("Стиль интерфейса", "Interface style"), kw: "стекло glass classic material ui материал стиль ui" },
         { page: "animations", label: I18n.t("Анимации интерфейса", "Interface animations"), kw: "анимации интерфейса interface animations motion animation animations движение анимации эффекты transition transitions переходы material expressive плавность" },
@@ -438,7 +437,7 @@ PanelWindow {
         { id: "fonts", file: "CCFontsPage.qml", icon: "󰛖", label: I18n.t("Шрифты", "Fonts"), parentId: "colors" },
         { id: "appthemes", file: "CCAppThemesPage.qml", icon: "󰏘", label: I18n.t("Темы приложений", "App themes"), parentId: "colors" },
         { id: "animations", file: "CCAnimationsPage.qml", icon: "󰑮", label: I18n.t("Анимации", "Animations"), parentId: "colors" },
-        { id: "studio", file: "CCThemeStudioPage.qml", icon: "󰉼", label: I18n.t("Мои темы", "My themes"), parentId: "colors" },
+        { id: "studio", file: "CCThemeStudioPage.qml", icon: "󰉼", label: I18n.t("Мои темы", "My themes"), parentId: "colors", legacyNavigation: true },
         // Keep the System group keyed by its existing power route; General is its first child.
         { id: "general", file: "CCGeneralPage.qml", icon: "󰒓", label: I18n.t("Общие", "General"), parentId: "power" },
         { id: "power", file: "CCPowerPage.qml", icon: "󰍹", childIcon: "󰐥", label: I18n.t("Питание", "Power"), section: I18n.t("Система", "System") },
@@ -457,8 +456,13 @@ PanelWindow {
     readonly property var currentEntry: pages[pageIndex(currentPage)]
     readonly property string sectionId: currentEntry.parentId || currentEntry.id
     readonly property var sectionEntry: pages[pageIndex(sectionId)]
+    // Keep retired page IDs for existing IPC callers and saved extension links.
+    // Only an explicit legacy-route open temporarily reveals its own row.
+    function navigationPageVisible(page) {
+        return !page.legacyNavigation || page.id === root.currentPage
+    }
     readonly property var sectionTabs: sectionEntry.section
-        ? pages.filter(p => p.id === sectionId || p.parentId === sectionId) : []
+        ? pages.filter(p => (p.id === sectionId || p.parentId === sectionId) && root.navigationPageVisible(p)) : []
 
     readonly property int menuHeight: Math.max(38, Math.round(34 * FontConfig.scale))
     property var expanded: ({})
@@ -467,7 +471,7 @@ PanelWindow {
         for (const section of sections) {
             if (section.section) {
                 rows.push({ id: section.id, title: section.section, icon: section.icon, group: true })
-                for (const child of pages.filter(p => p.id === section.id || p.parentId === section.id))
+                for (const child of pages.filter(p => (p.id === section.id || p.parentId === section.id) && root.navigationPageVisible(p)))
                     rows.push({ id: child.id, title: child.label, icon: child.childIcon || child.icon, parentId: section.id })
             } else {
                 rows.push({ id: section.id, title: section.label, icon: section.icon })
