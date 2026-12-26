@@ -8,6 +8,7 @@ Rectangle {
     required property string edge
     required property color ink
     property real sizeScale: 1
+    property bool dock: false
 
     readonly property bool verticalRail: edge === "left" || edge === "right"
     readonly property int inset: Math.max(2, Math.round(3 * sizeScale))
@@ -22,10 +23,10 @@ Rectangle {
     Accessible.ignored: true
 
     Rectangle {
-        width: screen.verticalRail ? screen.thickness : screen.width - 2 * screen.inset
-        height: screen.verticalRail ? screen.height - 2 * screen.inset : screen.thickness
-        x: screen.edge === "right" ? screen.width - screen.inset - width : screen.inset
-        y: screen.edge === "bottom" ? screen.height - screen.inset - height : screen.inset
+        width: screen.verticalRail ? screen.thickness : screen.dock ? screen.width * 0.45 : screen.width - 2 * screen.inset
+        height: !screen.verticalRail ? screen.thickness : screen.dock ? screen.height * 0.45 : screen.height - 2 * screen.inset
+        x: !screen.verticalRail ? (screen.width - width) / 2 : screen.edge === "right" ? screen.width - screen.inset - width : screen.inset
+        y: screen.verticalRail ? (screen.height - height) / 2 : screen.edge === "bottom" ? screen.height - screen.inset - height : screen.inset
         radius: Math.round(screen.sizeScale)
         color: screen.ink
     }

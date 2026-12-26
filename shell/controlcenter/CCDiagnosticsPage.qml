@@ -145,15 +145,14 @@ Flickable {
         Repeater {
             id: cards
             model: diagnosticsPage.details
-            delegate: Rectangle {
+            delegate: CCReportRow {
                 id: card
                 required property var modelData
                 required property int index
+                rowIndex: index
+                highlighted: diagnosticsPage.gridNavigation.isFocused(cards, index)
                 width: body.width
                 height: content.implicitHeight + 20
-                color: Theme.chipFill
-                radius: Theme.tileRadius
-                border.color: diagnosticsPage.gridNavigation.isFocused(cards, index) ? Theme.accent : Theme.chipFillHover
                 Column {
                     id: content
                     anchors.centerIn: parent

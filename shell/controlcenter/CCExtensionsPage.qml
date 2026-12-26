@@ -70,16 +70,14 @@ Flickable {
         Repeater {
             id: cards
             model: ExtensionService.entries
-            delegate: Rectangle {
+            delegate: CCReportRow {
                 id: card
                 required property var modelData
                 required property int index
+                rowIndex: index
+                highlighted: extensionsPage.gridNavigation.isFocused(cards, index)
                 width: body.width
                 height: details.implicitHeight + 20
-                radius: Theme.tileRadius
-                color: Theme.chipFill
-                border.width: extensionsPage.gridNavigation.isFocused(cards, index) ? Theme.focusWidth : 1
-                border.color: extensionsPage.gridNavigation.isFocused(cards, index) ? Theme.accent : Theme.chipFillHover
 
                 // Shared mouse, keyboard and accessibility activation path.
                 function activate() {

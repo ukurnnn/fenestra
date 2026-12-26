@@ -66,7 +66,7 @@ Flickable {
 
                                 Rectangle {
                                     width: parent.width
-                                    radius: 12
+                                    radius: CCDesign.rowRadius
                                     color: Theme.chipFill
                                     border.color: Theme.chipFillHover
                                     border.width: 1
@@ -173,7 +173,7 @@ Flickable {
                                 Rectangle {
                                     id: devicePanel
                                     width: parent.width
-                                    radius: 12
+                                    radius: CCDesign.groupRadius
                                     color: Theme.tileFill(false, false)
                                     border.color: Theme.chipFillHover
                                     border.width: 1
@@ -216,12 +216,12 @@ Flickable {
                                                 Text {
                                                     id: hostIcon
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    width: Math.round(20 * FontConfig.scale)
+                                                    width: Math.round(32 * FontConfig.scale)
                                                     horizontalAlignment: Text.AlignHCenter
                                                     text: "󰌢"
                                                     color: deviceHeader.ink
                                                     font.family: FontConfig.family
-                                                    font.pixelSize: Math.round(16 * FontConfig.scale)
+                                                    font.pixelSize: Math.round(26 * FontConfig.scale)
                                                 }
                                                 Column {
                                                     width: Math.max(0, parent.width - hostIcon.width - refreshIcon.width - 2 * parent.spacing)
@@ -234,7 +234,7 @@ Flickable {
                                                         textFormat: Text.PlainText
                                                         color: deviceHeader.ink
                                                         font.family: FontConfig.family
-                                                        font.pixelSize: Math.round(13 * FontConfig.scale)
+                                                        font.pixelSize: Math.round(18 * FontConfig.scale)
                                                         font.bold: true
                                                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                                     }

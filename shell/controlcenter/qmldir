@@ -45,3 +45,5 @@ singleton CCDesign 1.0 CCDesign.qml
 CCAction 1.0 CCAction.qml
 CCChoiceGrid 1.0 CCChoiceGrid.qml
 CCStylePreview 1.0 CCStylePreview.qml
+CCSlider 1.0 CCSlider.qml
+CCReportRow 1.0 CCReportRow.qml

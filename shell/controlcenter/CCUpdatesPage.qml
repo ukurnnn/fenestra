@@ -53,9 +53,9 @@ ListView {
         Rectangle {
             width: parent.width
             height: summary.implicitHeight + 24
-            radius: Theme.tileRadius
-            color: Theme.chipFill
-            border.color: Theme.chipFillHover
+            radius: CCDesign.groupRadius
+            color: Theme.glassCard
+            border.color: CCDesign.rule
 
             Column {
                 id: summary
@@ -80,7 +80,7 @@ ListView {
                         : UpdatesService.source === "pacman" ? I18n.t("В локальной базе обновлений нет", "No updates in the local database")
                         : I18n.t("Обновлений для пакетов нет", "No package updates available")
                     font.bold: true
-                    font.pixelSize: Math.round(16 * FontConfig.scale)
+                    font.pixelSize: CCDesign.titleSize
                 }
                 Label {
                     visible: UpdatesService.errorDetail !== ""

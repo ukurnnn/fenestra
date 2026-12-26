@@ -24,7 +24,7 @@ Flickable {
     Column {
         id: body
         width: soundPage.width
-        spacing: 10
+        spacing: CCDesign.inset
         SoundPage.MediaHero {
             id: media
             width: parent.width; height: implicitHeight
@@ -88,7 +88,7 @@ Flickable {
         }
         Rectangle {
             width: parent.width; height: mixer.implicitHeight + 24
-            radius: Theme.tileRadius; color: Theme.chipFill
+            radius: CCDesign.groupRadius; color: Theme.glassCard
             Column {
                 id: mixer
                 x: 12; y: 12; width: parent.width - 24; spacing: 5
@@ -105,7 +105,7 @@ Flickable {
                         objectName: "cc-open-panel"
                         implicitWidth: openLabel.implicitWidth + 18
                         implicitHeight: Math.max(32, openLabel.implicitHeight + 10)
-                        radius: Math.min(height / 2, Theme.tileRadius); color: hover.containsMouse ? Theme.chipFillHover : Theme.bg
+                        radius: CCDesign.rowRadius; color: hover.containsMouse ? Theme.accent2 : Theme.tileSelectedFill
                         border.width: soundPage.focusedItem === openPanel ? Theme.focusWidth : 0
                         border.color: Theme.accent2
                         function activate() { soundPage.cc.openAndClose(soundPage.cc.audioPopup) }

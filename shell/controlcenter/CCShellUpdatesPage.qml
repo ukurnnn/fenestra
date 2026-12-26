@@ -50,30 +50,31 @@ Flickable {
     Column {
         id: body
         width: shellPage.width
-        spacing: 10
+        spacing: 12
         bottomPadding: 16
 
         Label {
             objectName: "releaseHeader"
-            text: "Fenestra · ukurnnn/fenestra · " + (ShellUpdatesService.installedVersion || I18n.t("версия неизвестна", "version unknown"))
+            text: "Fenestra  " + (ShellUpdatesService.installedVersion || I18n.t("версия неизвестна", "version unknown"))
+            font.pixelSize: CCDesign.labelSize
             font.bold: true
         }
 
         Rectangle {
             width: parent.width
-            height: summary.implicitHeight + 24
-            radius: Theme.tileRadius
-            color: Theme.chipFill
-            border.color: Theme.chipFillHover
+            height: summary.implicitHeight + 32
+            radius: CCDesign.groupRadius
+            color: Theme.glassCard
+            border.color: CCDesign.rule
 
             Column {
                 id: summary
                 anchors.centerIn: parent
-                width: parent.width - 24
+                width: parent.width - 32
                 spacing: 6
                 Label {
                     text: ShellUpdatesService.statusText
-                    font.pixelSize: Math.round(15 * FontConfig.scale)
+                    font.pixelSize: CCDesign.titleSize
                     font.bold: true
                 }
                 Label {
@@ -199,15 +200,14 @@ Flickable {
         Repeater {
             id: changes
             model: ShellUpdatesService.commits
-            delegate: Rectangle {
+            delegate: CCReportRow {
                 id: revision
                 required property var modelData
                 required property int index
+                rowIndex: index
+                highlighted: shellPage.gridNavigation.isFocused(changes, index)
                 width: body.width
                 height: subject.implicitHeight + 18
-                radius: Theme.tileRadius
-                color: Theme.chipFill
-                border.color: shellPage.gridNavigation.isFocused(changes, index) ? Theme.accent : Theme.chipFillHover
 
                 Label {
                     id: subject

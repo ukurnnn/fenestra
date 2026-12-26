@@ -74,15 +74,16 @@ Flickable {
         property string label: ""
         property string glyph: ""
         property bool danger: false
+        property bool prominent: false
         property bool keyFocused: pageNetwork.focused(action)
-        readonly property color ink: Theme.tileInk(false, hit.containsMouse, false, color)
+        readonly property color ink: prominent ? Theme.readableInk(Theme.bg, color) : Theme.tileInk(false, hit.containsMouse, false, color)
         signal invoked()
         function activate() { if (visible && enabled) invoked() }
 
         implicitHeight: Math.max(38, actionRow.implicitHeight + 14)
         implicitWidth: actionRow.implicitWidth + 18
-        radius: Theme.tileRadius
-        color: Theme.tileFill(false, hit.containsMouse && enabled)
+        radius: Theme.materialActive && prominent ? height / 2 : CCDesign.rowRadius
+        color: prominent ? (hit.containsMouse ? Theme.accent2 : Theme.accent) : Theme.tileFill(false, hit.containsMouse && enabled)
         opacity: enabled ? 1 : Theme.disabledOpacity
         border.color: keyFocused ? Theme.controlFocusInk(color, ink) : Theme.chipFillHover
         border.width: keyFocused ? Theme.focusWidth : (Theme.materialActive ? 0 : 1)
@@ -136,7 +137,7 @@ Flickable {
             objectName: "network-current"
             width: parent.width
             height: heroContent.implicitHeight + 28
-            radius: Theme.tileRadius
+            radius: CCDesign.groupRadius
             color: Theme.tileFill(false, false)
             border.color: Theme.chipFillHover
             readonly property color ink: Theme.tileInk(false, false, false, color)
@@ -180,13 +181,14 @@ Flickable {
                             text: pageNetwork.connectionName
                             color: hero.ink
                             font.weight: Font.DemiBold
-                            font.pixelSize: Math.round(19 * FontConfig.scale)
+                            font.pixelSize: CCDesign.titleSize
                             maximumLineCount: 2; elide: Text.ElideRight
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         }
                         Label {
                             objectName: "network-current-state"
                             Layout.fillWidth: true; Layout.minimumWidth: 0
+                            visible: pageNetwork.connected || !pageNetwork.cc?.netWifiEnabled || pageNetwork.scanning
                             text: pageNetwork.connectionState
                             color: hero.detailInk
                             font.pixelSize: Math.round(11 * FontConfig.scale)
@@ -269,6 +271,7 @@ Flickable {
 
             Action {
                 id: refreshButton
+                prominent: true
                 objectName: "network-refresh"
                 Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                 Layout.fillHeight: true
@@ -382,8 +385,8 @@ Flickable {
                     required property int index
                     objectName: "cc-wifi-network-" + index
                     width: parent.width
-                    height: Math.max(58, rowContent.implicitHeight + 20)
-                    radius: Theme.tileRadius
+                    height: Math.max(52, rowContent.implicitHeight + 2 * CCDesign.inset)
+                    radius: CCDesign.rowRadius
                     enabled: !!pageNetwork.cc?.netWifiEnabled && !pageNetwork.busy
                     readonly property bool connected: modelData.inUse
                     readonly property bool pending: pageNetwork.busy && [modelData.ssid, modelData.savedName].includes(pageNetwork.cc.netPendingSsid)
@@ -392,7 +395,7 @@ Flickable {
                     readonly property color detailInk: Theme.tileInk(false, rowMouse.containsMouse && enabled, true, color)
                     readonly property string actionText: pending ? pageNetwork.cc.netPendingText()
                         : connected ? I18n.t("Отключить", "Disconnect") : I18n.t("Подключить", "Connect")
-                    color: Theme.tileFill(false, rowMouse.containsMouse && enabled)
+                    color: connected || Theme.glassEnabled || rowMouse.containsMouse ? Theme.tileFill(false, rowMouse.containsMouse && enabled) : Theme.bg
                     border.color: pageNetwork.focused(networkRow) ? Theme.controlFocusInk(color, ink)
                         : connected ? Theme.accent : Theme.chipFillHover
                     border.width: pageNetwork.focused(networkRow) ? Theme.focusWidth : connected || !Theme.materialActive ? 1 : 0

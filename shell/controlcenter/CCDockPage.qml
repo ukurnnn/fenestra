@@ -48,8 +48,8 @@ Flickable {
                 DockConfig.setIconSize(sizes[(sizes.indexOf(DockConfig.effectiveIconSize) + 1) % sizes.length])
             }
             width: parent.width
-            height: 52
-            radius: 14
+            height: sizeSlider.implicitHeight + 16
+            radius: CCDesign.rowRadius
             color: Theme.chipFill
             border.color: dockPage.cc && dockPage.cc.navZone === "content" && dockPage.cc.currentPage === "dock" && dockPage.cc.contentFocusIndex === 1 ? Theme.accent2 : Theme.chipFillHover
             border.width: 1
@@ -66,40 +66,16 @@ Flickable {
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)}
 
-                Slider {
+                CCSlider {
                     id: sizeSlider
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 70
-                    height: 24
+                    width: Math.max(0, parent.width - 80 * FontConfig.scale)
+                    Accessible.name: I18n.t("Размер дока", "Dock size")
                     from: 24
                     to: 56
                     stepSize: 2
                     value: DockConfig.effectiveIconSize
                     onMoved: DockConfig.setIconSize(Math.round(value))
-
-                    background: Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: sizeSlider.width
-                        height: 6
-                        radius: 3
-                        color: Theme.bg
-                        Rectangle {
-                            width: sizeSlider.visualPosition * parent.width
-                            height: parent.height
-                            radius: 3
-                            color: Theme.accent
-                        }
-                    }
-                    handle: Rectangle {
-                        x: sizeSlider.visualPosition * (sizeSlider.width - width)
-                        y: (sizeSlider.height - height) / 2
-                        width: 14
-                        height: 14
-                        radius: 7
-                        color: Theme.accent2
-                        border.color: Theme.bg
-                        border.width: 1
-                    }
                 }
             }
         }
@@ -142,8 +118,13 @@ Flickable {
                     keyboardFocused: dockPage.cc && dockPage.cc.navZone === "content"
                                      && dockPage.cc.currentPage === "dock"
                                      && dockPage.cc.contentFocusIndex === 2 + index
-                    icon: modelData.icon
-                    iconPixelSize: 24
+                    id: dockEdge
+                    iconDelegate: CCScreenEdgeIcon {
+                        edge: dockEdge.modelData.id
+                        ink: dockEdge.ink
+                        sizeScale: FontConfig.scale
+                        dock: true
+                    }
                     text: modelData.label
                     onClicked: DockConfig.setPosition(modelData.id)
                 }

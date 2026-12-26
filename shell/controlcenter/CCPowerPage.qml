@@ -152,7 +152,7 @@ Flickable {
                                                 width: tiles.tileW
                                                 height: tiles.tileH
                                                 Layout.preferredHeight: tiles.tileH
-                                                radius: 14
+                                                radius: CCDesign.rowRadius
                                                 color: pHoldArea.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                                 border.color: (pagePower.cc.navZone === "content" && pagePower.cc.currentPage === "power" && pagePower.cc.contentFocusIndex === index) ? Theme.accent : (modelData.danger ? Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.35) : Theme.chipFillHover)
                                                 border.width: (pagePower.cc.navZone === "content" && pagePower.cc.currentPage === "power" && pagePower.cc.contentFocusIndex === index) ? 2 : 1
@@ -162,7 +162,7 @@ Flickable {
                                                 Rectangle {
                                                     anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
                                                     width: parent.width * pHoldArea.holdProgress
-                                                    radius: 14
+                                                    radius: powerTile.radius
                                                     color: Qt.rgba(Theme.orange.r, Theme.orange.g, Theme.orange.b, 0.32)
                                                     visible: powerTile.modelData.danger
                                                 }

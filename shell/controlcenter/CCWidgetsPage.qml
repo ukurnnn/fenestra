@@ -85,42 +85,13 @@ Flickable {
                 keyboardFocused: pageWidgets.isFocused(sizeRow.actions, 0)
                 onClicked: sizeRow.commit(sizeRow.preferred - 0.05)
             }
-            Slider {
+            CCSlider {
                 id: widgetScale
-                // The companion −/+ tiles already provide the same keyboard
-                // adjustment. A pointer drag must not steal the CC's Esc/arrows.
-                focusPolicy: Qt.NoFocus
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 from: 0.7; to: 1.8; stepSize: 0.05
                 value: sizeRow.preferred
                 Accessible.name: sizeRow.label
-                implicitHeight: Math.max(40, Math.round(30 * FontConfig.scale))
-                padding: 6
-                background: Rectangle {
-                    x: widgetScale.leftPadding
-                    y: widgetScale.topPadding + (widgetScale.availableHeight - height) / 2
-                    width: widgetScale.availableWidth
-                    height: Math.round(5 * FontConfig.scale)
-                    radius: height / 2
-                    color: Theme.chipFillHover
-                    Rectangle {
-                        width: parent.width * widgetScale.visualPosition
-                        height: parent.height
-                        radius: parent.radius
-                        color: Theme.accent
-                    }
-                }
-                handle: Rectangle {
-                    implicitWidth: Math.round(18 * FontConfig.scale)
-                    implicitHeight: implicitWidth
-                    x: widgetScale.leftPadding + widgetScale.visualPosition * (widgetScale.availableWidth - width)
-                    y: widgetScale.topPadding + (widgetScale.availableHeight - height) / 2
-                    radius: width / 2
-                    color: Theme.fg
-                    border.color: Theme.accent
-                    border.width: 2
-                }
                 onMoved: {
                     if (pressed) WidgetConfig.previewScale(sizeRow.which, Math.round(value * 100) / 100)
                     else sizeRow.commit(value)

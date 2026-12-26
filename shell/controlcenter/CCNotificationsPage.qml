@@ -101,7 +101,8 @@ Flickable {
                 { idx: 3, kind: "urgent" }
             ]
             tileDelegate: CCAction {
-                kind: modelData.kind === "clear" ? CCAction.Destructive : CCAction.Toggle
+                kind: modelData.kind !== "clear" ? CCAction.Toggle
+                    : NotificationService.history?.length ? CCAction.Destructive : CCAction.Secondary
                 required property var modelData
                 required property int index
                 objectName: "cc-notif-quick-" + modelData.kind
@@ -177,7 +178,7 @@ Flickable {
             Accessible.onPressAction: activate()
             width: parent.width
             height: Math.max(40, scheduleBody.implicitHeight + 12)
-            radius: 12
+            radius: CCDesign.rowRadius
             color: scheduleMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
             border.color: pageNotif.isFocused(4) ? Theme.accent : Theme.chipFillHover
             border.width: pageNotif.isFocused(4) ? 2 : 1
@@ -259,11 +260,8 @@ Flickable {
         Rectangle {
             visible: !(NotificationService.history && NotificationService.history.length > 0)
             width: parent.width
-            height: Math.max(40, emptyHistory.implicitHeight + 12)
-            radius: 12
-            color: Theme.chipFill
-            border.color: Theme.chipFillHover
-            border.width: 1
+            height: emptyHistory.implicitHeight + 36
+            color: "transparent"
 
             StatusMessage {
                 id: emptyHistory

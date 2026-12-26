@@ -24,7 +24,7 @@ Flickable {
 
                                 Rectangle {
                                     width: parent.width
-                                    radius: 14
+                                    radius: CCDesign.groupRadius
                                     color: Theme.chipFill
                                     border.color: Theme.chipFillHover
                                     border.width: 1
@@ -48,7 +48,7 @@ Flickable {
                                                 font.pixelSize: Math.round((20) * FontConfig.scale)}
 
                                             Column {
-                                                width: Math.max(1, parent.width - (BrightnessService.available ? 130 : 50))
+                                                width: Math.max(1, parent.width - (BrightnessService.available ? Math.round(115 * FontConfig.scale) : 50))
                                                 spacing: 2
                                                 Text { width: parent.width; wrapMode: Text.Wrap; text: I18n.t("Яркость экрана", "Screen brightness"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale); font.bold: true }
                                                 Text {
@@ -60,7 +60,7 @@ Flickable {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 visible: BrightnessService.available
-                                                width: 70
+                                                width: Math.round(70 * FontConfig.scale)
                                                 horizontalAlignment: Text.AlignRight
                                                 text: BrightnessService.available ? BrightnessService.percent + "%" : "--"
                                                 color: Theme.fg
@@ -72,14 +72,14 @@ Flickable {
 
                                         Item {
                                             width: parent.width
-                                            height: 22
+                                            height: 32
                                             visible: BrightnessService.available
                                             opacity: BrightnessService.available ? 1 : 0.5
 
                                             Rectangle {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 width: parent.width
-                                                height: 8
+                                                height: Theme.materialActive ? 16 : CCDesign.compact ? 6 : 10
                                                 radius: 4
                                                 color: Theme.bg
                                                 border.color: Theme.chipFillHover
@@ -89,13 +89,13 @@ Flickable {
                                                     height: parent.height
                                                     radius: 4
                                                     color: Theme.yellow
-                                                    Behavior on width { NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
+                                                    Behavior on width { enabled: Theme.motionEnabled && !brightnessInput.pressed; NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutQuad } }
                                                 }
                                             }
 
                                             MouseArea {
                                                 anchors.fill: parent
-                                                anchors.margins: -4
+                                                id: brightnessInput
                                                 cursorShape: BrightnessService.available ? Qt.PointingHandCursor : Qt.ArrowCursor
                                                 enabled: BrightnessService.available
                                                 function updateFromX(x) {

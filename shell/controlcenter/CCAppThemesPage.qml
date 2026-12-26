@@ -138,17 +138,15 @@ Flickable {
         Repeater {
             id: cards
             model: page.entries
-            delegate: Rectangle {
+            delegate: CCReportRow {
                 id: card
                 required property var modelData
                 required property int index
+                rowIndex: index
+                highlighted: page.gridNavigation.isFocused(cards, index)
                 width: body.width
                 implicitHeight: details.implicitHeight + 20
                 height: implicitHeight
-                radius: Theme.tileRadius
-                color: Theme.chipFill
-                border.width: page.gridNavigation.isFocused(cards, index) ? Theme.focusWidth : 1
-                border.color: page.gridNavigation.isFocused(cards, index) ? Theme.accent : Theme.chipFillHover
                 function activate() { if (actionTile.enabled) actionTile.activate() }
                 Column {
                     id: details
@@ -173,18 +171,14 @@ Flickable {
                                 color: page.cc?.detailInk ?? Theme.fgMuted
                             }
                         }
-                        CCTile {
+                        CCAction {
                             id: actionTile
+                            kind: CCAction.Secondary
                             Layout.preferredWidth: Math.min(Math.round(148 * FontConfig.scale), parent.width * 0.51)
                             Layout.preferredHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                             enabled: !page.busy && !card.modelData.conflict && (card.modelData.detected || card.modelData.managed)
                             active: card.modelData.managed
                             keyboardFocused: page.gridNavigation.isFocused(cards, card.index)
-                            // The row and tile share a palette; a quiet outline keeps the
-                            // action distinct even when Material's ordinary tiles have no border.
-                            border.width: keyboardFocused ? Theme.focusWidth : 1
-                            border.color: keyboardFocused ? Theme.controlFocusInk(color, ink)
-                                : Theme.readableInk(Theme.fgMuted, color)
                             text: active ? I18n.t("Отключить", "Disable") : I18n.t("Настроить…", "Set up…")
                             Accessible.name: active ? I18n.t("Отключить и откатить", "Disable and roll back") : text
                             onClicked: {

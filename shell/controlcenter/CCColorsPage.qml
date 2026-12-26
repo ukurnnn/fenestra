@@ -86,8 +86,6 @@ Flickable {
                                             keyboardFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
                                             active: Theme.renderStyle === modelData.id
                                             subtext: AutomationService.style === modelData.id ? I18n.t("По сценарию", "Shell scenario") : ""
-                                            inlineContent: false
-                                            iconPixelSize: 16
                                             iconDelegate: CCStylePreview { styleId: parentTile.modelData.id }
                                             text: modelData.id === "glass" ? I18n.t("Стекло", "Glass") : (modelData.id === "classic" ? I18n.t("Классика", "Classic") : "Material UI")
                                             onClicked: Theme.setUiStyle(modelData.id)
@@ -143,7 +141,7 @@ Flickable {
                                             Layout.preferredHeight: dynamicGrid.tileHeight
                                             width: dynamicGrid.tileWidth
                                             height: dynamicGrid.tileHeight
-                                            radius: 14
+                                            radius: CCDesign.rowRadius
                                             property bool kbdFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === pageColors.presetStart - dynamicGrid.count + dynamicTile.index
                                             color: (pageColors.cc.activeColorPreset === modelData.id || dynMouse.containsMouse) ? Theme.emphasis(pageColors.cc.activeColorPreset === modelData.id, false, dynMouse.containsMouse) : Theme.chipFillHover
                                             border.color: kbdFocused ? Theme.accent2 : (pageColors.cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
@@ -245,7 +243,7 @@ Flickable {
                                             Layout.preferredHeight: presetGrid.tileHeight
                                             width: presetGrid.tileWidth
                                             height: presetGrid.tileHeight
-                                            radius: 14
+                                            radius: CCDesign.rowRadius
                                             property bool kbdFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === index + pageColors.presetStart
                                             color: (pageColors.cc.activeColorPreset === modelData.id || cpdMouse.containsMouse) ? Theme.emphasis(pageColors.cc.activeColorPreset === modelData.id, false, cpdMouse.containsMouse) : Theme.chipFillHover
                                             border.color: kbdFocused ? Theme.accent2 : (pageColors.cc.activeColorPreset === modelData.id ? Theme.accent : Theme.chipFillHover)
@@ -267,9 +265,9 @@ Flickable {
                                                         model: pageColors.cc.presetSwatches(schemeTile.modelData)
                                                         delegate: Rectangle {
                                                             required property var modelData
-                                                            width: 14
+                                                            width: 15
                                                             height: 14
-                                                            radius: 4
+                                                            radius: CCDesign.compact ? 2 : 7
                                                             color: modelData
                                                             border.color: Theme.overlay
                                                             border.width: 1
