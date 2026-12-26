@@ -1724,8 +1724,14 @@ PanelWindow {
         readingSurface: true
         materialKind: "panel"
         compositorGlass: root.useGlassLayer
-        x: Math.round((parent.width - width) / 2 + root.panelOffsetX)
-        y: Math.round((parent.height - height) / 2 + root.panelOffsetY
+        // A page or output resize can reduce travel after the last pointer event.
+        readonly property real travelX: Math.max(0, parent.width - width)
+        readonly property real travelY: Math.max(0, parent.height - height)
+        function boundedPosition(travel, offset) {
+            return Math.max(0, Math.min(Math.floor(travel), Math.round(travel / 2 + offset)))
+        }
+        x: boundedPosition(travelX, root.panelOffsetX)
+        y: boundedPosition(travelY, root.panelOffsetY
             + (nativeBackdrop.requested ? (1 - presentationProgress) * 10 * Theme.motionIntensity : 0))
         width: Math.min(860, parent.width - 40)
         height: Math.min(640, parent.height - 40,
@@ -1767,12 +1773,13 @@ PanelWindow {
             onPressed: (mouse) => { pressX = mouse.x; pressY = mouse.y }
             onPositionChanged: (mouse) => {
                 if (!pressed) return
-                root.panelOffsetX += mouse.x - pressX
-                root.panelOffsetY += mouse.y - pressY
-                var maxX = Math.max(0, (root.width - panel.width) / 2)
-                var maxY = Math.max(0, (root.height - panel.height) / 2)
-                root.panelOffsetX = Math.max(-maxX, Math.min(maxX, root.panelOffsetX))
-                root.panelOffsetY = Math.max(-maxY, Math.min(maxY, root.panelOffsetY))
+                // Transform once, before either binding can move the drag area.
+                // Publishing even one out-of-bounds position retires the backing.
+                const p = mapToItem(root.contentItem, mouse.x, mouse.y)
+                const x = Math.max(0, Math.min(panel.travelX, p.x - pressX))
+                const y = Math.max(0, Math.min(panel.travelY, p.y - pressY))
+                root.panelOffsetX = x - panel.travelX / 2
+                root.panelOffsetY = y - panel.travelY / 2
             }
             onDoubleClicked: { root.panelOffsetX = 0; root.panelOffsetY = 0 }
             z: 2
