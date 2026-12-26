@@ -557,6 +557,7 @@ PanelWindow {
         if (visible) {
             revealPage(currentPage)
             navZone = "sidebar"
+            shortcutIndex = 0
             contentFocusIndex = 0
             searchQuery = ""
             searchInput.text = ""
@@ -1648,25 +1649,26 @@ PanelWindow {
             // between the sidebar and the persistent toolbar without taking
             // native focus away from keyHandler.
             if (event.key === Qt.Key_F6) {
-                root.navZone = root.navZone === "toolbar" ? "sidebar" : "toolbar"
+                if (!event.isAutoRepeat)
+                    root.navZone = root.navZone === "toolbar" ? "sidebar" : "toolbar"
                 event.accepted = true
                 return
             }
-            if (root.navZone === "toolbar") {
+            if (root.navZone === "toolbar" && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) {
                 const count = quickGrid.count + 2 // language, close
                 if (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
                     root.shortcutIndex = (root.shortcutIndex + (event.key === Qt.Key_Left ? -1 : 1) + count) % count
                 else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up)
                     root.navZone = "sidebar"
                 else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
-                    if (root.shortcutIndex < quickGrid.count) quickGrid.itemAt(root.shortcutIndex).activate()
-                    else if (root.shortcutIndex === quickGrid.count) I18n.select(I18n.language === "ru" ? "en" : "ru")
-                    else root.visible = false
-                } else if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) return
-                if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) {
-                    event.accepted = true
-                    return
-                }
+                    if (!event.isAutoRepeat) {
+                        if (root.shortcutIndex < quickGrid.count) quickGrid.itemAt(root.shortcutIndex).activate()
+                        else if (root.shortcutIndex === quickGrid.count) I18n.select(I18n.language === "ru" ? "en" : "ru")
+                        else root.visible = false
+                    }
+                } else return
+                event.accepted = true
+                return
             }
 
             if (root.sectionTabs.length > 1 && (event.modifiers & Qt.ControlModifier)
@@ -1718,6 +1720,14 @@ PanelWindow {
 
             if (root.gridNavigation) {
                 const key = event.key
+                if (key === Qt.Key_Minus || key === Qt.Key_Plus || key === Qt.Key_Equal) {
+                    const item = root.gridNavigation.itemAt(root.contentFocusIndex)
+                    if (item?.enabled && typeof item.adjustStep === "function") {
+                        item.adjustStep(key === Qt.Key_Minus ? -1 : 1)
+                        event.accepted = true
+                        return
+                    }
+                }
                 const direction = key === Qt.Key_Left || key === Qt.Key_H ? "left"
                     : key === Qt.Key_Right || key === Qt.Key_L ? "right"
                     : key === Qt.Key_Up || key === Qt.Key_K ? "up"

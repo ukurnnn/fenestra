@@ -14,7 +14,8 @@ Rectangle {
     property bool checkable: true
     property bool keyboardFocused: false
     property bool divided: false
-    readonly property color ink: Theme.tileInk(active, mouse.containsMouse, false, color.a < 0.5 ? Theme.tileFill(false, false) : color)
+    readonly property color restingFill: Theme.tileFill(false, false)
+    readonly property color ink: Theme.tileInk(active, mouse.containsMouse, false, color.a < 0.5 ? restingFill : color)
     readonly property bool motion: visible && enabled && Theme.motionEnabled && (!Window.window || Window.window.visible)
     readonly property bool down: enabled && (mouse.containsPress || keyPress.running)
     readonly property real restingRadius: Theme.materialActive && active ? height / 2 : CCDesign.rowRadius
@@ -58,7 +59,8 @@ Rectangle {
     color: fillMotion.value
     CCMotionColor {
         id: fillMotion
-        targetValue: tile.active || mouse.containsMouse ? Theme.tileFill(tile.active, mouse.containsMouse) : Qt.rgba(Theme.tileFill(false, false).r, Theme.tileFill(false, false).g, Theme.tileFill(false, false).b, 0)
+        targetValue: tile.active || mouse.containsMouse ? Theme.tileFill(tile.active, mouse.containsMouse)
+            : Qt.rgba(tile.restingFill.r, tile.restingFill.g, tile.restingFill.b, 0)
         animate: tile.motion && !Theme.glassEnabled
         duration: Theme.motionFeedback
     }

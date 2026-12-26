@@ -21,7 +21,7 @@ CCTile {
     radius: Theme.materialActive && (prominent || kind === CCAction.Toggle)
         ? height * 0.5 - pressedBlend * (height * 0.5 - 8)
         : kind === CCAction.Choice ? Math.min(height / 3, CCDesign.rowRadius) : CCDesign.rowRadius
-    border.width: keyboardFocused ? Theme.focusWidth
+    border.width: keyboardFocused ? Theme.focusWidth + 1
         : kind === CCAction.Destructive || (kind === CCAction.Preview && active) ? 2
         : !quiet && !Theme.materialActive ? 1 : 0
     border.color: keyboardFocused ? (quiet && !hovered ? ink : Theme.controlFocusInk(color, ink))

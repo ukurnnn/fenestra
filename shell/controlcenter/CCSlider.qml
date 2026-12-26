@@ -8,7 +8,14 @@ import ".."
 Slider {
     id: slider
     focusPolicy: Qt.NoFocus
-    wheelEnabled: true
+    signal stepped(real nextValue)
+    CCWheel {
+        current: slider.value
+        minimum: slider.from
+        maximum: slider.to
+        step: slider.stepSize
+        onAdjusted: nextValue => slider.stepped(nextValue)
+    }
     hoverEnabled: true
     implicitHeight: Math.max(36, Math.round(30 * FontConfig.scale))
     padding: 6

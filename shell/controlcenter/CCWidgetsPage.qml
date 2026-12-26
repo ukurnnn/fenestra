@@ -92,6 +92,7 @@ Flickable {
                 from: 0.7; to: 1.8; stepSize: 0.05
                 value: sizeRow.preferred
                 Accessible.name: sizeRow.label
+                onStepped: nextValue => sizeRow.commit(nextValue)
                 onMoved: {
                     if (pressed) WidgetConfig.previewScale(sizeRow.which, Math.round(value * 100) / 100)
                     else sizeRow.commit(value)

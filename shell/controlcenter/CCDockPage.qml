@@ -34,7 +34,7 @@ Flickable {
         }
 
         Text {
-            text: I18n.t("Размер дока", "Dock size")
+            text: I18n.t("Размер дока", "Dock size") + (dockPage.gridNavigation.focused && dockPage.cc.contentFocusIndex === 1 ? "   − / +" : "")
             color: Theme.fg
             font.family: FontConfig.family
             font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -43,6 +43,9 @@ Flickable {
 
         Rectangle {
             id: sizeCard
+            function adjustStep(direction) {
+                DockConfig.setIconSize(DockConfig.effectiveIconSize + direction * sizeSlider.stepSize)
+            }
             function activate() {
                 const sizes = [28, 36, 44]
                 DockConfig.setIconSize(sizes[(sizes.indexOf(DockConfig.effectiveIconSize) + 1) % sizes.length])
@@ -75,7 +78,15 @@ Flickable {
                     to: 56
                     stepSize: 2
                     value: DockConfig.effectiveIconSize
+                    onStepped: nextValue => DockConfig.setIconSize(nextValue)
                     onMoved: DockConfig.setIconSize(Math.round(value))
+                    onPressedChanged: {
+                        if (pressed && dockPage.cc) {
+                            dockPage.cc.selectPage("dock")
+                            dockPage.cc.contentFocusIndex = 1
+                            dockPage.cc.navZone = "content"
+                        }
+                    }
                 }
             }
         }

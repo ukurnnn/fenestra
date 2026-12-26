@@ -307,14 +307,17 @@ Flickable {
                     FontConfig.setScaleDuringDrag(FontConfig.minScale + f * (FontConfig.maxScale - FontConfig.minScale))
                 }
                 // Preview continuously, persist the final scale once per gesture.
-                onWheel: wheel => {
-                    if (wheel.angleDelta.y)
-                        FontConfig.setScale(FontConfig.scale + Math.sign(wheel.angleDelta.y) * 0.05)
-                }
                 onPressed: (mouse) => applyFrom(mouse.x)
                 onReleased: FontConfig.save()
                 onCanceled: FontConfig.save()
                 onPositionChanged: (mouse) => { if (pressed) applyFrom(mouse.x) }
+            }
+            CCWheel {
+                current: FontConfig.scale
+                minimum: FontConfig.minScale
+                maximum: FontConfig.maxScale
+                step: 0.05
+                onAdjusted: nextValue => FontConfig.setScale(Math.round(nextValue * 100) / 100)
             }
         }
 
