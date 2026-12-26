@@ -62,6 +62,18 @@ ShellRoot {
         }
     }
 
+    // Only a zero-margin output-sized host can let the compositor clip
+    // overshoot without exposing the lens outside the foreground surface.
+    property int edgeIndex: 0
+    property int mappedAtStart: -1
+    readonly property var sides: [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]
+    readonly property var gaps: [5,0,-1,-8,0,5]
+    function placeAtEdge() {
+        const [dx,dy] = sides[Math.floor(edgeIndex/gaps.length)]
+        const gap = gaps[edgeIndex%gaps.length]
+        shifted.x = dx < 0 ? gap : dx > 0 ? overlay.width-card.width-gap : 140
+        shifted.y = dy < 0 ? gap : dy > 0 ? overlay.height-card.height-gap : 140
+    }
     Timer {
         interval: 100; repeat: true; running: true
         onTriggered: {
@@ -74,6 +86,7 @@ ShellRoot {
                 : fixture.step === 2 ? s.ready && settledRect && s.namespace === "fenestra-liquid-glass-v2-r24"
                 : fixture.step === 3 ? s.ready && fixture.equalRect(s.rect, [116,66,198,106]) && s.namespace === "fenestra-liquid-glass-v2-r22"
                 : fixture.step === 6 ? s.ready && fixture.equalRect(s.anchors, [false,false,true,true])
+                : fixture.step === 8 ? s.ready && s.engaged && s.rect[0] === shifted.x && s.rect[1] === shifted.y
                 : fixture.step === 0 || !s.engaged && !s.window && !s.requested
             if (!ready && fixture.attempts++ < 25) return
             fixture.attempts = 0
@@ -121,6 +134,24 @@ ShellRoot {
                 break
             case 7:
                 fixture.check(!s.engaged && !s.window && !s.requested, "disable releases the layer immediately")
+                overlay.edgeOnly = false
+                overlay.margins.left = overlay.margins.top = overlay.margins.right = overlay.margins.bottom = 0
+                card.x = card.y = 0
+                fixture.placeAtEdge()
+                overlay.requestNative = true
+                break
+            case 8:
+                if (fixture.edgeIndex === 0) fixture.mappedAtStart = backdrop.mappingGeneration
+                fixture.check(ready && s.passive && fixture.mappedAtStart === backdrop.mappingGeneration,
+                    "edge crossing lost or remapped lens " + fixture.edgeIndex + " " + JSON.stringify(s))
+                if (fixture.failed) { Qt.quit(); break }
+                if (++fixture.edgeIndex < fixture.sides.length * fixture.gaps.length) {
+                    fixture.placeAtEdge()
+                    fixture.step = 8
+                } else shifted.x = -card.width
+                break
+            case 9:
+                fixture.check(!s.engaged && !s.window && !s.requested, "fully off-screen lens released")
                 if (!fixture.failed) console.log("NATIVE_PANEL_GEOMETRY_OK")
                 Qt.quit()
                 break
