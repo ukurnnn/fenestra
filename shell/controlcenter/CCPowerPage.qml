@@ -9,7 +9,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pagePower
-        groups: [powerRows, [updatesCard], [shellUpdatesCard]]
+        groups: [powerRows, updateLinks]
     }
                             anchors.fill: parent
                             clip: true
@@ -221,114 +221,42 @@ Flickable {
                                     }
                                 }
 
-                                Rectangle {
+                                // Update management lives on its own pages. Keep these
+                                // small status links instead of two full overview cards.
+                                CCTileGrid {
+                                    id: updateLinks
                                     width: parent.width
-                                    implicitHeight: summary.implicitHeight + 28
-                                    id: updatesCard
-                                    function activate() { pagePower.cc.selectPage("updates") }
-                                    radius: 14
-                                    color: updatesLink.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: updatesLink.containsMouse || (pagePower.gridNavigation.focused && pagePower.cc.contentFocusIndex === powerRows.count) ? Theme.accent : Theme.chipFillHover
-                                    RowLayout {
-                                        id: summary
-                                        anchors.fill: parent
-                                        anchors.margins: 14
-                                        spacing: 14
-                                        Text {
-                                            text: "󰚰"
-                                            color: UpdatesService.errorText ? Theme.orange : Theme.accent
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round(24 * FontConfig.scale)
+                                    minTileWidth: Math.round(205 * FontConfig.scale)
+                                    maxColumns: 2
+                                    tileHeight: Math.max(52, Math.round(50 * FontConfig.scale))
+                                    spacing: 8
+                                    model: [
+                                        {
+                                            route: "updates",
+                                            label: I18n.t("Пакеты Pacman", "Pacman packages"),
+                                            detail: UpdatesService.checking ? I18n.t("Идёт проверка…", "Checking…")
+                                                : UpdatesService.errorText ? I18n.t("Проверка недоступна", "Check unavailable")
+                                                : !UpdatesService.lastCheck ? I18n.t("Ещё не проверялось", "Not checked yet")
+                                                : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count + (UpdatesService.source === "pacman" ? I18n.t(" (локальная база)", " (local database)") : "")
+                                                : UpdatesService.source === "pacman" ? I18n.t("В локальной базе обновлений нет", "No updates in the local database")
+                                                : I18n.t("Все пакеты актуальны", "All packages are up to date")
+                                        },
+                                        {
+                                            route: "shellupdates",
+                                            label: I18n.t("Обновления Fenestra", "Fenestra updates"),
+                                            detail: ShellUpdatesService.statusText
                                         }
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            Text {
-                                                text: I18n.t("Пакеты Pacman", "Pacman packages")
-                                                color: Theme.fg
-                                                font.family: FontConfig.family
-                                                font.pixelSize: Math.round(13 * FontConfig.scale)
-                                                font.bold: true
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: UpdatesService.checking ? I18n.t("Идёт проверка…", "Checking…")
-                                                    : UpdatesService.errorText ? I18n.t("Проверка недоступна", "Check unavailable")
-                                                    : !UpdatesService.lastCheck ? I18n.t("Ещё не проверялось", "Not checked yet")
-                                                    : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count + (UpdatesService.source === "pacman" ? I18n.t(" (локальная база)", " (local database)") : "")
-                                                    : UpdatesService.source === "pacman" ? I18n.t("В локальной базе обновлений нет", "No updates in the local database")
-                                                    : I18n.t("Все пакеты актуальны", "All packages are up to date")
-                                                color: Theme.fgMuted
-                                                font.family: FontConfig.family
-                                                font.pixelSize: Math.round(11 * FontConfig.scale)
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-                                        Text {
-                                            text: "›"
-                                            color: Theme.accent
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round(20 * FontConfig.scale)
-                                        }
-                                    }
-                                    MouseArea {
-                                        id: updatesLink
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: updatesCard.activate()
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: parent.width
-                                    implicitHeight: shellSummary.implicitHeight + 28
-                                    id: shellUpdatesCard
-                                    function activate() { pagePower.cc.selectPage("shellupdates") }
-                                    radius: 14
-                                    color: shellUpdatesLink.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: shellUpdatesLink.containsMouse || (pagePower.gridNavigation.focused && pagePower.cc.contentFocusIndex === powerRows.count + 1) ? Theme.accent : Theme.chipFillHover
-                                    RowLayout {
-                                        id: shellSummary
-                                        anchors.fill: parent
-                                        anchors.margins: 14
-                                        spacing: 14
-                                        Text {
-                                            text: "󰚰"
-                                            color: ShellUpdatesService.errorText ? Theme.orange : Theme.accent
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round(24 * FontConfig.scale)
-                                        }
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            Text {
-                                                text: I18n.t("Обновления Fenestra", "Fenestra updates")
-                                                color: Theme.fg
-                                                font.family: FontConfig.family
-                                                font.pixelSize: Math.round(13 * FontConfig.scale)
-                                                font.bold: true
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: ShellUpdatesService.statusText
-                                                color: Theme.fgMuted
-                                                font.family: FontConfig.family
-                                                font.pixelSize: Math.round(11 * FontConfig.scale)
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-                                        Text {
-                                            text: "›"
-                                            color: Theme.accent
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round(20 * FontConfig.scale)
-                                        }
-                                    }
-                                    MouseArea {
-                                        id: shellUpdatesLink
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: shellUpdatesCard.activate()
+                                    ]
+                                    tileDelegate: CCTile {
+                                        required property var modelData
+                                        required property int index
+                                        Layout.preferredWidth: updateLinks.tileWidth
+                                        Layout.preferredHeight: updateLinks.tileHeight
+                                        text: modelData.label + " ›"
+                                        subtext: modelData.detail
+                                        Accessible.name: modelData.label
+                                        keyboardFocused: pagePower.gridNavigation.isFocused(updateLinks, index)
+                                        onClicked: pagePower.cc.selectPage(modelData.route)
                                     }
                                 }
                             }

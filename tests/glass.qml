@@ -94,7 +94,9 @@ ShellRoot {
                 })
             } else if (step === 2) {
                 if (launcher.visible || center.currentPage !== "colors" || !center.activeLoader.item) return
-                if (center.sections.length !== 11 || center.sectionTabs.map(tab => tab.id).join(",") !== "colors,fonts,appthemes,animations,studio")
+                if (center.pages.length !== 23
+                        || center.sections.map(section => section.id).join(",") !== "network,audio,display,notifications,layoutstudio,colors,power,profiles"
+                        || center.sectionTabs.map(tab => tab.id).join(",") !== "colors,fonts,appthemes,animations,studio")
                     return fail("studio navigation")
                 if (!center.expanded.colors || center.expanded.power) return
                 center.setExpanded("colors", false)
@@ -123,7 +125,7 @@ ShellRoot {
                 if (center.activeLoader.item !== fonts) return fail("language reset page")
                 center.openPage("power")
             } else if (step === 4) {
-                if (center.currentPage !== "power" || center.sectionTabs.map(tab => tab.id).join(",") !== "power,updates,shellupdates")
+                if (center.currentPage !== "power" || center.sectionTabs.map(tab => tab.id).join(",") !== "general,power,updates,shellupdates,diagnostics,capture")
                     return fail("system tab routes")
                 if (!center.expanded.colors || !center.expanded.power || center.currentEntry.label !== "Power")
                     return fail("system section expansion")

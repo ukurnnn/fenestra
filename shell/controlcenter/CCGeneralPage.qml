@@ -136,7 +136,7 @@ Flickable {
                                     function activate() { pageGeneral.cc.refreshDeviceInfo() }
                                     width: parent.width
                                     radius: 12
-                                    property bool kbdFocused: pageGeneral.cc.navZone === "content" && pageGeneral.cc.currentPage === "general" && pageGeneral.cc.contentFocusIndex === actionGrid.count + quickGrid.count
+                                    property bool kbdFocused: pageGeneral.gridNavigation.focused && pageGeneral.cc.contentFocusIndex === 0
                                     color: devHdrMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                     border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
                                     border.width: kbdFocused ? 2 : 1
@@ -304,42 +304,11 @@ Flickable {
                                 }
 
                                 Text {
-                                    text: I18n.t("Настройки", "Settings")
+                                    text: I18n.t("Резервная копия настроек", "Settings backup")
                                     color: Theme.fg
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((13) * FontConfig.scale)
                                     font.bold: true
-                                }
-
-                                Rectangle {
-                                    width: parent.width
-                                    radius: 12
-                                    color: Theme.chipFill
-                                    border.color: Theme.chipFillHover
-                                    border.width: 1
-                                    implicitHeight: stRow.implicitHeight + 16
-                                    Row {
-                                        id: stRow
-                                        anchors.fill: parent
-                                        anchors.margins: 8
-                                        spacing: 12
-                                        Text {
-                                            id: weatherStatus
-                                            visible: !!pageGeneral.cc.weatherModule && !!pageGeneral.cc.weatherModule.weatherText && !["N/A","--","—"].includes(pageGeneral.cc.weatherModule.weatherText)
-                                            width: (parent.width - 12) / 2
-                                            text: "󰖐 " + (pageGeneral.cc.weatherModule ? (pageGeneral.cc.weatherModule.weatherText + (pageGeneral.cc.weatherModule.condition ? " · " + pageGeneral.cc.weatherModule.condition : "")) : "--")
-                                            color: Theme.fg
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            width: weatherStatus.visible ? (parent.width - 12) / 2 : parent.width
-                                            text: "󰖩 " + (pageGeneral.cc.netConnType === "wifi" ? (pageGeneral.cc.netSsid || "Wi-Fi") : (pageGeneral.cc.netConnType === "ethernet" ? "Ethernet" : I18n.offline)) + (pageGeneral.cc.netIpAddr ? " · " + pageGeneral.cc.netIpAddr : "")
-                                            color: Theme.fgMuted
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((11) * FontConfig.scale)
-                                            elide: Text.ElideRight
-                                        }
-                                    }
                                 }
 
                                 Item {
@@ -350,9 +319,9 @@ Flickable {
                                         id: settingsGrid
                                         anchors.top: parent.top
                                         width: parent.width
-                                        minTileWidth: 120
+                                        minTileWidth: Math.round(106 * FontConfig.scale)
                                         maxColumns: 3
-                                        tileHeight: 84
+                                        tileHeight: Math.max(42, Math.round(42 * FontConfig.scale))
                                         model: [
                                             { id: "export", icon: "󰆓", label: I18n.t("Экспорт", "Export"), action: function() { pageGeneral.cc.exportSettings() } },
                                             { id: "import", icon: "󰉋", label: I18n.t("Импорт", "Import"), action: function() { pageGeneral.cc.openSettingsDialog("import") } },
@@ -363,7 +332,11 @@ Flickable {
                                             id: settingsTile
                                             objectName: "cc-general-settings-" + modelData.id
                                             required property int index
-                                            function activate() { if (!pageGeneral.cc.settingsBusy) modelData.action() }
+                                            function activate() { if (enabled) modelData.action() }
+                                            enabled: !pageGeneral.cc.settingsBusy
+                                            Accessible.role: Accessible.Button
+                                            Accessible.name: modelData.label
+                                            Accessible.onPressAction: settingsTile.activate()
                                             Layout.minimumWidth: 0
                                             Layout.fillWidth: true
                                             Layout.preferredWidth: Math.floor(settingsGrid.tileWidth)
@@ -381,44 +354,30 @@ Flickable {
                                             Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
                                             Behavior on opacity { NumberAnimation { duration: Theme.motionFeedback } }
 
-                                            Column {
-                                                visible: settingsGrid.tileWidth < 150
-                                                anchors.centerIn: parent
-                                                width: parent.width - 12
+                                            Row {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
                                                 spacing: 6
                                                 Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: settingsTile.modelData.icon
-                                                    color: settingsTile.iconInk
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((22) * FontConfig.scale)}
-                                                Text {
-                                                    width: parent.width
-                                                    text: settingsTile.modelData.label
-                                                    color: settingsTile.ink
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                    elide: Text.ElideRight
+                                                    id: settingsIcon
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: Math.round(18 * FontConfig.scale)
                                                     horizontalAlignment: Text.AlignHCenter
-                                                }
-                                            }
-
-                                            Row {
-                                                visible: settingsGrid.tileWidth >= 150
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 14
-                                                anchors.rightMargin: 14
-                                                spacing: 10
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: 26
                                                     text: settingsTile.modelData.icon
                                                     color: settingsTile.iconInk
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((26) * FontConfig.scale)}
+                                                    font.family: FontConfig.family
+                                                    font.pixelSize: Math.round(16 * FontConfig.scale)
+                                                }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 36
+                                                    width: Math.max(0, parent.width - settingsIcon.width - parent.spacing)
                                                     text: settingsTile.modelData.label
                                                     color: settingsTile.ink
-                                                    font.family: FontConfig.family; font.pixelSize: Math.round((12) * FontConfig.scale)
+                                                    font.family: FontConfig.family
+                                                    font.pixelSize: Math.round(11 * FontConfig.scale)
+                                                    wrapMode: Text.Wrap
+                                                    maximumLineCount: 2
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -464,9 +423,9 @@ Flickable {
                                 CCTileGrid {
                                     id: quickGrid
                                     width: parent.width
-                                    minTileWidth: Math.round(122 * FontConfig.scale)
+                                    minTileWidth: Math.round(106 * FontConfig.scale)
                                     maxColumns: 3
-                                    tileHeight: Math.max(54, Math.round(49 * FontConfig.scale))
+                                    tileHeight: Math.max(38, Math.round(36 * FontConfig.scale))
                                     spacing: 6
                                         model: [
                                             { icon: "󰀻", label: I18n.t("Приложения", "Applications"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.appLauncher) } },
@@ -483,9 +442,8 @@ Flickable {
                                         objectName: "cc-general-shortcut-" + index
                                         Layout.preferredWidth: quickGrid.tileWidth
                                         Layout.preferredHeight: quickGrid.tileHeight
-                                        icon: modelData.icon
-                                        text: modelData.label
-                                        iconPixelSize: 14
+                                        text: modelData.icon + "  " + modelData.label
+                                        Accessible.name: modelData.label
                                         keyboardFocused: pageGeneral.gridNavigation.isFocused(quickGrid, index)
                                         onClicked: modelData.action()
                                     }
