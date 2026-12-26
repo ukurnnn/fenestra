@@ -298,6 +298,7 @@ jobs:
           niri msg --json outputs
           python3 -B -m unittest discover -s tests -p test_glass_visual_ipc.py -v
           TEST
+          test "$(grep -c 'edge stable scale=' /tmp/fenestra-native-optics.log)" -eq 96
           for prefix in '' 'fullscreen ' 'restored '; do
             grep -q "^${prefix}native edge-normal shifts" /tmp/fenestra-native-optics.log
           done

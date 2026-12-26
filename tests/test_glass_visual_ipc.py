@@ -368,9 +368,9 @@ class GlassVisualTests(unittest.TestCase):
         self.assertTrue(fills_output(json.loads(self.witness_call("state"))),witness)
         return witness
 
-    def frame(self, name=None):
+    def frame(self, name=None, delay=.19):
         # Wait for the compositor presentation after IPC setter completed.
-        time.sleep(.19)
+        time.sleep(delay)
         raw=subprocess.check_output(["grim","-s","1","-t","ppm","-"],
                                     env=self.f.env,timeout=6)
         if self.frames and name:
@@ -717,3 +717,8 @@ class GlassVisualTests(unittest.TestCase):
                     frames.append(self.frame(f"native-restored-{enabled}-{phase}"))
                 restored.append(frames)
             self.assert_native_edge_displacement(*restored, "restored ")
+
+    @unittest.skipUnless(NATIVE, "requires verified private Niri-glass v2 compositor")
+    def test_native_output_edge_drag_and_repaint(self):
+        from native_edge_checks import check_edges
+        check_edges(self)

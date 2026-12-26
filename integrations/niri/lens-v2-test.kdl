@@ -36,3 +36,22 @@ layer-rule {
         }
     }
 }
+
+// Test control for the compositor's scene-wide xray texture. Production
+// Fenestra namespaces always sample the live framebuffer (xray false).
+layer-rule {
+    match namespace="^fenestra-qa-edge-xray$"
+    geometry-corner-radius 24
+    background-effect {
+        blur true
+        xray true
+        noise 0.0
+        saturation 1.0
+        liquid-glass {
+            refraction-strength 8
+            power-factor 2.4
+            refraction-power 8
+            edge-padding 0
+        }
+    }
+}
