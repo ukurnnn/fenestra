@@ -350,6 +350,7 @@ Item {
                     width: parent.width
                     anchors.top: parent.top
                     minTileWidth: Math.round(58 * FontConfig.scale)
+                    maxTileWidth: Math.round(88 * FontConfig.scale)
                     maxColumns: 5
                     spacing: 6
                     tileHeight: Math.max(38, Math.round(30 * FontConfig.scale))

@@ -118,6 +118,7 @@ Flickable {
         width: parent.width
         spacing: 6
         minTileWidth: Math.round(95 * FontConfig.scale)
+        maxTileWidth: Math.round(205 * FontConfig.scale)
         maxColumns: 4
         tileHeight: Math.round(rowHeight * FontConfig.scale)
         tileDelegate: CCTile {

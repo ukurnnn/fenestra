@@ -12,6 +12,45 @@ Flickable {
         page: pageGeneral
         groups: [[deviceHeader], settingsGrid, quickGrid, actionGrid]
     }
+
+    // Device data is a reading surface, not a collection of action tiles.
+    // Long CPU names, kernel versions and localized values wrap instead of
+    // inheriting a fixed card height or losing information at larger scales.
+    component InfoRow: Item {
+        id: infoRow
+        property string label: ""
+        property string value: "—"
+        property color valueTint: Theme.fg
+        width: parent.width
+        readonly property real gap: Math.round(8 * FontConfig.scale)
+        readonly property bool stacked: width < Math.round(176 * FontConfig.scale)
+        readonly property real labelWidth: stacked ? width : Math.min(width * 0.39, Math.round(145 * FontConfig.scale))
+        implicitHeight: stacked ? labelText.height + 2 + valueText.height : Math.max(labelText.height, valueText.height)
+        height: implicitHeight
+
+        Text {
+            id: labelText
+            width: infoRow.labelWidth
+            text: infoRow.label
+            textFormat: Text.PlainText
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            color: devicePanel.detailInk
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(11 * FontConfig.scale)
+        }
+        Text {
+            id: valueText
+            x: infoRow.stacked ? 0 : labelText.width + infoRow.gap
+            y: infoRow.stacked ? labelText.height + 2 : 0
+            width: Math.max(0, infoRow.width - x)
+            text: infoRow.value
+            textFormat: Text.PlainText
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            color: Theme.glassEnabled ? devicePanel.ink : Theme.readableInk(infoRow.valueTint, devicePanel.color)
+            font.family: FontConfig.family
+            font.pixelSize: Math.round(11 * FontConfig.scale)
+        }
+    }
                             anchors.fill: parent
                             clip: true
                             contentWidth: width
@@ -132,173 +171,156 @@ Flickable {
                                 Text { text: I18n.t("Устройство", "Device"); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true }
 
                                 Rectangle {
-                                    id: deviceHeader
-                                    function activate() { pageGeneral.cc.refreshDeviceInfo() }
+                                    id: devicePanel
                                     width: parent.width
                                     radius: 12
-                                    property bool kbdFocused: pageGeneral.gridNavigation.focused && pageGeneral.cc.contentFocusIndex === 0
-                                    color: devHdrMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: kbdFocused ? Theme.accent : Theme.chipFillHover
-                                    border.width: kbdFocused ? 2 : 1
-                                    implicitHeight: devHdrRow.implicitHeight + 16
-                                    Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-                                    Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
-
-                                    Row {
-                                        id: devHdrRow
-                                        anchors.fill: parent
-                                        anchors.margins: 8
-                                        spacing: 10
-                                        Rectangle {
-                                            width: 32; height: 32; radius: 8
-                                            color: Theme.chipFillHover
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            Text { anchors.centerIn: parent; text: "󰌢"; color: Theme.accent; font.family: FontConfig.family; font.pixelSize: Math.round((16) * FontConfig.scale)}
-                                        }
-                                        Column {
-                                            width: parent.width - 76
-                                            spacing: 1
-                                            Text {
-                                                width: parent.width
-                                                text: pageGeneral.cc.devHost !== "" ? pageGeneral.cc.devHost : I18n.t("Устройство", "Device")
-                                                color: Theme.fg
-                                                font.family: FontConfig.family; font.pixelSize: Math.round((13) * FontConfig.scale); font.bold: true
-                                                elide: Text.ElideRight
-                                            }
-                                            Text {
-                                                width: parent.width
-                                                text: (pageGeneral.cc.devOs !== "" ? pageGeneral.cc.devOs : I18n.t("Система", "System")) + (pageGeneral.cc.devArch !== "" ? " · " + pageGeneral.cc.devArch : "") + (pageGeneral.cc.devUptimeSec > 0 ? " · " + pageGeneral.cc.formatUptimeSec(pageGeneral.cc.devUptimeSec) : "")
-                                                color: Theme.fgMuted
-                                                font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: pageGeneral.cc.devInfoLoading ? "󰑓" : "󰑐"
-                                            color: devHdrMouse.containsMouse ? Theme.hoverAccent() : Theme.fgMuted
-                                            font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                    }
-                                    MouseArea { id: devHdrMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: deviceHeader.activate() }
-                                }
-
-                                GridLayout {
-                                    width: parent.width
-                                    columns: 2
-                                    columnSpacing: 8
-                                    rowSpacing: 8
-
-                                    Repeater {
-                                        model: [
-                                            { icon: "󰍛", label: "RAM", value: pageGeneral.cc.devRamTotalKb > 0 ? (pageGeneral.cc.devRamPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devRamUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devRamTotalKb)) : "—", tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devRamPct) },
-                                            { icon: "󰋊", label: I18n.t("Диск /", "Disk /"), value: pageGeneral.cc.devDiskTotalKb > 0 ? (pageGeneral.cc.devDiskPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devDiskUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devDiskTotalKb)) : "—", tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devDiskPct) },
-                                            { icon: "󰾴", label: I18n.t("Подкачка", "Swap"), value: pageGeneral.cc.devSwapTotalKb > 0 ? (pageGeneral.cc.devSwapPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devSwapUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devSwapTotalKb)) : I18n.t("Не настроен", "Not configured"), tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devSwapPct) },
-                                            { icon: "󰏔", label: I18n.t("Пакеты Pacman", "Pacman packages"), value: pageGeneral.cc.devUpdatesCount < 0 ? I18n.t("Недоступно", "Unavailable") : (pageGeneral.cc.devUpdatesCount + I18n.t(" доступно", " available")), tint: pageGeneral.cc.devUpdatesCount > 0 ? Theme.yellow : Theme.accent },
-                                            { icon: "󰌽", label: I18n.t("Ядро", "Kernel"), value: pageGeneral.cc.devKernel !== "" ? pageGeneral.cc.devKernel : "—", tint: Theme.accent },
-                                            { icon: "󰍹", label: I18n.t("Сессия", "Session"), value: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("DESKTOP_SESSION") || "—") + (Quickshell.env("XDG_SESSION_TYPE") ? " · " + Quickshell.env("XDG_SESSION_TYPE") : ""), tint: Theme.accent }
-                                        ]
-                                        delegate: Rectangle {
-                                            id: usageTile
-                                            required property var modelData
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 46
-                                            radius: 10
-                                            color: Theme.chipFill
-                                            border.color: Theme.chipFillHover
-                                            border.width: 1
-                                            Row {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 8
-                                                anchors.rightMargin: 8
-                                                spacing: 8
-                                                Text { anchors.verticalCenter: parent.verticalCenter; text: usageTile.modelData.icon; color: usageTile.modelData.tint; font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
-                                                Column {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: parent.width - 28
-                                                    spacing: 0
-                                                    Text { width: parent.width; text: usageTile.modelData.label; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale); elide: Text.ElideRight }
-                                                    Text { width: parent.width; text: usageTile.modelData.value; color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: parent.width
-                                    radius: 12
-                                    color: Theme.chipFill
+                                    color: Theme.tileFill(false, false)
                                     border.color: Theme.chipFillHover
                                     border.width: 1
-                                    implicitHeight: hwInfoCol.implicitHeight + 16
+                                    readonly property color ink: Theme.tileInk(false, false, false, color)
+                                    readonly property color detailInk: Theme.tileInk(false, false, true, color)
+                                    readonly property real inset: Math.round(10 * FontConfig.scale)
+                                    implicitHeight: deviceInfo.implicitHeight + 2 * inset
 
                                     Column {
-                                        id: hwInfoCol
+                                        id: deviceInfo
                                         anchors.fill: parent
-                                        anchors.margins: 8
-                                        spacing: 6
+                                        anchors.margins: devicePanel.inset
+                                        spacing: Math.round(6 * FontConfig.scale)
 
-                                        Row {
-                                            width: parent.width; spacing: 8
-                                            Text { width: 70; text: "CPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                            Text {
-                                                width: parent.width - 78
-                                                text: (pageGeneral.cc.devCpu !== "" ? pageGeneral.cc.devCpu : "—") + ((pageGeneral.cc.devCpuCores > 0 || pageGeneral.cc.devCpuThreads > 0) ? " (" + (pageGeneral.cc.devCpuCores > 0 ? pageGeneral.cc.devCpuCores + "c" : "") + (pageGeneral.cc.devCpuCores > 0 && pageGeneral.cc.devCpuThreads > 0 ? "/" : "") + (pageGeneral.cc.devCpuThreads > 0 ? pageGeneral.cc.devCpuThreads + "t" : "") + ")" : "")
-                                                color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
+                                        Rectangle {
+                                            id: deviceHeader
+                                            function activate() { pageGeneral.cc.refreshDeviceInfo() }
+                                            width: parent.width
+                                            radius: 8
+                                            readonly property bool kbdFocused: pageGeneral.gridNavigation.focused && pageGeneral.cc.contentFocusIndex === 0
+                                            readonly property color ink: devHdrMouse.containsMouse
+                                                ? Theme.tileInk(false, true, false, color) : devicePanel.ink
+                                            readonly property color detailInk: devHdrMouse.containsMouse
+                                                ? Theme.tileInk(false, true, true, color) : devicePanel.detailInk
+                                            color: devHdrMouse.containsMouse ? Theme.tileFill(false, true) : "transparent"
+                                            border.color: kbdFocused ? Theme.controlFocusInk(devicePanel.color, devicePanel.ink) : "transparent"
+                                            border.width: kbdFocused ? Theme.focusWidth : 0
+                                            implicitHeight: devHdrRow.implicitHeight + 10
+                                            Accessible.role: Accessible.Button
+                                            Accessible.name: I18n.t("Обновить сведения об устройстве", "Refresh device information")
+                                            Accessible.description: hostLabel.text + " · " + osLabel.text
+                                            Accessible.onPressAction: deviceHeader.activate()
+                                            Behavior on color { enabled: !Theme.glassEnabled; ColorAnimation { duration: Theme.motionFeedback } }
+
+                                            Row {
+                                                id: devHdrRow
+                                                anchors.fill: parent
+                                                anchors.margins: 5
+                                                spacing: 8
+                                                Text {
+                                                    id: hostIcon
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: Math.round(20 * FontConfig.scale)
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    text: "󰌢"
+                                                    color: deviceHeader.ink
+                                                    font.family: FontConfig.family
+                                                    font.pixelSize: Math.round(16 * FontConfig.scale)
+                                                }
+                                                Column {
+                                                    width: Math.max(0, parent.width - hostIcon.width - refreshIcon.width - 2 * parent.spacing)
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    spacing: 2
+                                                    Text {
+                                                        id: hostLabel
+                                                        width: parent.width
+                                                        text: pageGeneral.cc.devHost !== "" ? pageGeneral.cc.devHost : I18n.t("Устройство", "Device")
+                                                        textFormat: Text.PlainText
+                                                        color: deviceHeader.ink
+                                                        font.family: FontConfig.family
+                                                        font.pixelSize: Math.round(13 * FontConfig.scale)
+                                                        font.bold: true
+                                                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                                    }
+                                                    Text {
+                                                        id: osLabel
+                                                        width: parent.width
+                                                        text: (pageGeneral.cc.devOs !== "" ? pageGeneral.cc.devOs : I18n.t("Система", "System")) + (pageGeneral.cc.devArch !== "" ? " · " + pageGeneral.cc.devArch : "") + (pageGeneral.cc.devUptimeSec > 0 ? " · " + pageGeneral.cc.formatUptimeSec(pageGeneral.cc.devUptimeSec) : "")
+                                                        textFormat: Text.PlainText
+                                                        color: deviceHeader.detailInk
+                                                        font.family: FontConfig.family
+                                                        font.pixelSize: Math.round(11 * FontConfig.scale)
+                                                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                                    }
+                                                }
+                                                Text {
+                                                    id: refreshIcon
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: Math.round(20 * FontConfig.scale)
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    text: pageGeneral.cc.devInfoLoading ? "󰑓" : "󰑐"
+                                                    color: deviceHeader.ink
+                                                    font.family: FontConfig.family
+                                                    font.pixelSize: Math.round(14 * FontConfig.scale)
+                                                }
+                                            }
+                                            MouseArea {
+                                                id: devHdrMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: deviceHeader.activate()
                                             }
                                         }
+
+                                        Rectangle { width: parent.width; height: 1; color: Theme.chipFillHover }
 
                                         Repeater {
-                                            model: pageGeneral.cc.devGpus && pageGeneral.cc.devGpus.length > 0 ? pageGeneral.cc.devGpus : []
-                                            delegate: Row {
-                                                id: gpuRow
+                                            model: [
+                                                { label: "RAM", value: pageGeneral.cc.devRamTotalKb > 0 ? (pageGeneral.cc.devRamPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devRamUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devRamTotalKb)) : "—", tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devRamPct) },
+                                                { label: I18n.t("Диск /", "Disk /"), value: pageGeneral.cc.devDiskTotalKb > 0 ? (pageGeneral.cc.devDiskPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devDiskUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devDiskTotalKb)) : "—", tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devDiskPct) },
+                                                { label: I18n.t("Подкачка", "Swap"), value: pageGeneral.cc.devSwapTotalKb > 0 ? (pageGeneral.cc.devSwapPct + "% · " + pageGeneral.cc.formatKb(pageGeneral.cc.devSwapUsedKb) + "/" + pageGeneral.cc.formatKb(pageGeneral.cc.devSwapTotalKb)) : I18n.t("Не настроен", "Not configured"), tint: pageGeneral.cc.deviceUsageColor(pageGeneral.cc.devSwapPct) },
+                                                { label: I18n.t("Пакеты Pacman", "Pacman packages"), value: pageGeneral.cc.devUpdatesCount < 0 ? I18n.t("Недоступно", "Unavailable") : (pageGeneral.cc.devUpdatesCount + I18n.t(" доступно", " available")), tint: pageGeneral.cc.devUpdatesCount > 0 ? Theme.yellow : Theme.fg },
+                                                { label: I18n.t("Ядро", "Kernel"), value: pageGeneral.cc.devKernel !== "" ? pageGeneral.cc.devKernel : "—", tint: Theme.fg },
+                                                { label: I18n.t("Сессия", "Session"), value: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("DESKTOP_SESSION") || "—") + (Quickshell.env("XDG_SESSION_TYPE") ? " · " + Quickshell.env("XDG_SESSION_TYPE") : ""), tint: Theme.fg }
+                                            ]
+                                            delegate: InfoRow {
                                                 required property var modelData
-                                                width: hwInfoCol.width; spacing: 8
-                                                Text { width: 70; text: "GPU"; color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                                Text { width: parent.width - 78; text: String(gpuRow.modelData); color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight }
+                                                label: modelData.label
+                                                value: modelData.value
+                                                valueTint: modelData.tint
                                             }
                                         }
 
-                                        Row {
-                                            width: parent.width; spacing: 8
+                                        Rectangle { width: parent.width; height: 1; color: Theme.chipFillHover }
+
+                                        InfoRow {
+                                            label: "CPU"
+                                            value: (pageGeneral.cc.devCpu !== "" ? pageGeneral.cc.devCpu : "—") + ((pageGeneral.cc.devCpuCores > 0 || pageGeneral.cc.devCpuThreads > 0) ? " (" + (pageGeneral.cc.devCpuCores > 0 ? pageGeneral.cc.devCpuCores + "c" : "") + (pageGeneral.cc.devCpuCores > 0 && pageGeneral.cc.devCpuThreads > 0 ? "/" : "") + (pageGeneral.cc.devCpuThreads > 0 ? pageGeneral.cc.devCpuThreads + "t" : "") + ")" : "")
+                                        }
+                                        Repeater {
+                                            model: pageGeneral.cc.devGpus && pageGeneral.cc.devGpus.length > 0 ? pageGeneral.cc.devGpus : []
+                                            delegate: InfoRow {
+                                                required property var modelData
+                                                label: "GPU"
+                                                value: String(modelData)
+                                            }
+                                        }
+                                        InfoRow {
+                                            label: I18n.t("Состояние GPU", "GPU state")
                                             visible: pageGeneral.cc.devGpuEdgeTemp >= 0 || pageGeneral.cc.devGpuPowerW >= 0 || pageGeneral.cc.devGpuSclkMhz >= 0 || pageGeneral.cc.devGpuMclkMhz >= 0
-                                            Text { width: 70; text: I18n.t("GPU ст.", "GPU state"); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                            Text {
-                                                width: parent.width - 78
-                                                text: {
-                                                    var parts = []
-                                                    if (pageGeneral.cc.devGpuEdgeTemp >= 0) parts.push(Math.round(pageGeneral.cc.devGpuEdgeTemp) + "°C")
-                                                    if (pageGeneral.cc.devGpuPowerW >= 0) parts.push(pageGeneral.cc.devGpuPowerW.toFixed(1) + "W")
-                                                    if (pageGeneral.cc.devGpuSclkMhz >= 0) parts.push("SCLK " + Math.round(pageGeneral.cc.devGpuSclkMhz))
-                                                    if (pageGeneral.cc.devGpuMclkMhz >= 0) parts.push("MCLK " + Math.round(pageGeneral.cc.devGpuMclkMhz))
-                                                    return parts.length > 0 ? parts.join(" · ") : "—"
-                                                }
-                                                color: Theme.fg; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale); elide: Text.ElideRight
+                                            value: {
+                                                const parts = []
+                                                if (pageGeneral.cc.devGpuEdgeTemp >= 0) parts.push(Math.round(pageGeneral.cc.devGpuEdgeTemp) + "°C")
+                                                if (pageGeneral.cc.devGpuPowerW >= 0) parts.push(pageGeneral.cc.devGpuPowerW.toFixed(1) + "W")
+                                                if (pageGeneral.cc.devGpuSclkMhz >= 0) parts.push("SCLK " + Math.round(pageGeneral.cc.devGpuSclkMhz))
+                                                if (pageGeneral.cc.devGpuMclkMhz >= 0) parts.push("MCLK " + Math.round(pageGeneral.cc.devGpuMclkMhz))
+                                                return parts.length > 0 ? parts.join(" · ") : "—"
                                             }
                                         }
-
-                                        Flow {
-                                            width: parent.width
-                                            spacing: 6
-                                            visible: pageGeneral.cc.devTemps && pageGeneral.cc.devTemps.length > 0
-                                            Text { width: 70; height: 16; verticalAlignment: Text.AlignVCenter; text: I18n.t("Темп.", "Temp."); color: Theme.fgMuted; font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
-                                            Repeater {
-                                                model: (pageGeneral.cc.devTemps || []).slice(0, 6)
-                                                delegate: Rectangle {
-                                                    id: temperatureTile
-                                                    required property var modelData
-                                                    radius: 6
-                                                    color: Theme.chipFillHover
-                                                    implicitWidth: tLabel.implicitWidth + 10
-                                                    implicitHeight: 18
-                                                    Text {
-                                                        id: tLabel
-                                                        anchors.centerIn: parent
-                                                        text: (temperatureTile.modelData.label || I18n.t("Датчик", "Sensor")) + " " + Math.round(Number(temperatureTile.modelData.value || 0)) + "°C"
-                                                        color: (Number(temperatureTile.modelData.value || 0) >= 85) ? Theme.red : ((Number(temperatureTile.modelData.value || 0) >= 70) ? Theme.orange : Theme.fg)
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round((9) * FontConfig.scale)}
-                                                }
-                                            }
+                                        InfoRow {
+                                            readonly property var sensors: (pageGeneral.cc.devTemps || []).slice(0, 6)
+                                            visible: sensors.length > 0
+                                            label: I18n.t("Температура", "Temperature")
+                                            value: sensors.map(sensor => (sensor.label || I18n.t("Датчик", "Sensor")) + " " + Math.round(Number(sensor.value || 0)) + "°C").join(" · ")
+                                            valueTint: sensors.some(sensor => Number(sensor.value || 0) >= 85) ? Theme.red
+                                                : sensors.some(sensor => Number(sensor.value || 0) >= 70) ? Theme.orange : Theme.fg
                                         }
                                     }
                                 }
@@ -320,6 +342,7 @@ Flickable {
                                         anchors.top: parent.top
                                         width: parent.width
                                         minTileWidth: Math.round(106 * FontConfig.scale)
+                                        maxTileWidth: Math.round(150 * FontConfig.scale)
                                         maxColumns: 3
                                         tileHeight: Math.max(42, Math.round(42 * FontConfig.scale))
                                         model: [
@@ -424,6 +447,7 @@ Flickable {
                                     id: quickGrid
                                     width: parent.width
                                     minTileWidth: Math.round(106 * FontConfig.scale)
+                                    maxTileWidth: Math.round(150 * FontConfig.scale)
                                     maxColumns: 3
                                     tileHeight: Math.max(38, Math.round(36 * FontConfig.scale))
                                     spacing: 6
@@ -442,8 +466,10 @@ Flickable {
                                         objectName: "cc-general-shortcut-" + index
                                         Layout.preferredWidth: quickGrid.tileWidth
                                         Layout.preferredHeight: quickGrid.tileHeight
-                                        text: modelData.icon + "  " + modelData.label
-                                        Accessible.name: modelData.label
+                                        inlineContent: true
+                                        icon: modelData.icon
+                                        iconPixelSize: 14
+                                        text: modelData.label
                                         keyboardFocused: pageGeneral.gridNavigation.isFocused(quickGrid, index)
                                         onClicked: modelData.action()
                                     }
@@ -452,7 +478,8 @@ Flickable {
                                 CCTileGrid {
                                     id: actionGrid
                                     width: parent.width
-                                    minTileWidth: 120
+                                    minTileWidth: Math.round(180 * FontConfig.scale)
+                                    maxTileWidth: Math.round(320 * FontConfig.scale)
                                     tileHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                                     model: [{ id: "layout" }]
                                     tileDelegate: CCTile {
@@ -461,6 +488,7 @@ Flickable {
                                         objectName: "cc-general-layout"
                                         Layout.preferredWidth: actionGrid.tileWidth
                                         Layout.preferredHeight: actionGrid.tileHeight
+                                        inlineContent: true
                                         text: CompositorService.streamConnected
                                             ? I18n.t("Сменить раскладку · ", "Switch layout · ") + CompositorService.layoutLabel
                                             : I18n.t("Раскладка недоступна", "Keyboard layout unavailable")

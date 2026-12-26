@@ -227,8 +227,9 @@ Flickable {
                                     id: updateLinks
                                     width: parent.width
                                     minTileWidth: Math.round(205 * FontConfig.scale)
+                                    maxTileWidth: Math.round(315 * FontConfig.scale)
                                     maxColumns: 2
-                                    tileHeight: Math.max(52, Math.round(50 * FontConfig.scale))
+                                    tileHeight: Math.max(58, Math.round(57 * FontConfig.scale))
                                     spacing: 8
                                     model: [
                                         {
@@ -252,6 +253,8 @@ Flickable {
                                         required property int index
                                         Layout.preferredWidth: updateLinks.tileWidth
                                         Layout.preferredHeight: updateLinks.tileHeight
+                                        inlineContent: true
+                                        icon: modelData.route === "updates" ? "󰚰" : "󰏖"
                                         text: modelData.label + " ›"
                                         subtext: modelData.detail
                                         Accessible.name: modelData.label

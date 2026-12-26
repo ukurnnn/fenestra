@@ -87,14 +87,13 @@ Flickable {
         CCTileGrid {
             id: tilesGrid
             width: parent.width
-            minTileWidth: Math.round(128 * FontConfig.scale)
-            // CCTile can occupy an icon, two title lines and a detail line.
-            // Account for actual active-font metrics and both 4px gaps.
-            tileHeight: Math.max(76, Math.ceil(tileIconMetrics.height + 2 * tileTitleMetrics.height
-                                               + tileDetailMetrics.height + 8 + 16))
-            // A balanced two-column grid at large typography and on narrower
-            // windows; no clipped four-up cards or orphan third column.
-            maxColumns: FontConfig.scale > 1.2 || width < 4 * minTileWidth + 3 * spacing ? 2 : 4
+            minTileWidth: Math.round(148 * FontConfig.scale)
+            maxTileWidth: Math.round(285 * FontConfig.scale)
+            // Icon and copy are side by side, so only the taller column
+            // contributes to the row height. Preserve font-scaled room for text.
+            tileHeight: Math.max(58, Math.ceil(Math.max(tileIconMetrics.height,
+                2 * tileTitleMetrics.height + tileDetailMetrics.height + 4) + 16))
+            maxColumns: 2
             model: [
                 { idx: 0, kind: "dnd" },
                 { idx: 1, kind: "clear" },
@@ -110,6 +109,7 @@ Flickable {
                 width: tilesGrid.tileWidth
                 height: tilesGrid.tileHeight
                 keyboardFocused: pageNotif.isFocused(modelData.idx)
+                inlineContent: true
                 iconPixelSize: 20
                 icon: {
                     if (modelData.kind === "dnd") return NotificationService.dnd ? "󰂛" : "󰂚"
