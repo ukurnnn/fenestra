@@ -22,7 +22,7 @@ Column {
         font.pixelSize: Math.round(14 * FontConfig.scale)
         font.bold: true
     }
-    CCTileGrid {
+    CCChoiceGrid {
         id: targetGrid
         width: parent.width
         minTileWidth: Math.round(120 * FontConfig.scale)
@@ -35,7 +35,8 @@ Column {
                 names.push(control.place.preferredOutput)
             return [""].concat(names)
         }
-        tileDelegate: CCTile {
+        tileDelegate: CCAction {
+            kind: CCAction.Choice
             required property string modelData
             required property int index
             Layout.preferredWidth: targetGrid.tileWidth
@@ -57,7 +58,8 @@ Column {
         maxColumns: 2
         tileHeight: Math.round(54 * FontConfig.scale)
         model: control.forDock ? ["local"] : ["local", "visible"]
-        tileDelegate: CCTile {
+        tileDelegate: CCAction {
+            kind: CCAction.Toggle
             required property string modelData
             required property int index
             Layout.preferredWidth: optionsGrid.tileWidth

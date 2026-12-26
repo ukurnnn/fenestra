@@ -42,3 +42,6 @@ CCAnimationsPage 1.0 CCAnimationsPage.qml
 CCMotionValue 1.0 CCMotionValue.qml
 CCMotionColor 1.0 CCMotionColor.qml
 singleton CCDesign 1.0 CCDesign.qml
+CCAction 1.0 CCAction.qml
+CCChoiceGrid 1.0 CCChoiceGrid.qml
+CCStylePreview 1.0 CCStylePreview.qml

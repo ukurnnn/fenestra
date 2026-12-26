@@ -100,7 +100,8 @@ Flickable {
                 { idx: 2, kind: "schedule" },
                 { idx: 3, kind: "urgent" }
             ]
-            tileDelegate: CCTile {
+            tileDelegate: CCAction {
+                kind: modelData.kind === "clear" ? CCAction.Destructive : CCAction.Toggle
                 required property var modelData
                 required property int index
                 objectName: "cc-notif-quick-" + modelData.kind
@@ -219,8 +220,9 @@ Flickable {
             }
         }
 
-        CCTile {
+        CCAction {
             id: focusRow
+            kind: CCAction.Link
             width: Math.min(parent.width, Math.round(300 * FontConfig.scale))
             height: Math.max(44, Math.ceil(tileTitleMetrics.height + 2 * tileDetailMetrics.height + 12))
             inlineContent: true

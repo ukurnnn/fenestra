@@ -138,8 +138,9 @@ Flickable {
                 keyboardFocused: pageWidgets.isFocused(sizeRow.actions, 1)
                 onClicked: sizeRow.commit(sizeRow.preferred + 0.05)
             }
-            CCTile {
+            CCAction {
                 id: resetSize
+                kind: CCAction.Link
                 objectName: "widget-" + sizeRow.which + "-size-reset"
                 Layout.preferredWidth: Math.round(64 * FontConfig.scale)
                 Layout.preferredHeight: 40
@@ -191,7 +192,8 @@ Flickable {
                 maxTileWidth: Math.round(160 * FontConfig.scale)
                 tileHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                 model: ["clocks", "stats", "seconds"]
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Toggle
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: visibilityGrid.tileWidth
@@ -221,7 +223,7 @@ Flickable {
             width: parent.width
             height: clockStyleGrid.implicitHeight
 
-            CCTileGrid {
+            CCChoiceGrid {
                 id: clockStyleGrid
                 objectName: "widget-clock-styles"
                 anchors.top: parent.top
@@ -230,7 +232,8 @@ Flickable {
                 maxTileWidth: Math.round(180 * FontConfig.scale)
                 tileHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                 model: WidgetConfig.clockStyles
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Choice
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: clockStyleGrid.tileWidth
@@ -271,7 +274,7 @@ Flickable {
             width: parent.width
             height: statsModeGrid.implicitHeight
 
-            CCTileGrid {
+            CCChoiceGrid {
                 id: statsModeGrid
                 anchors.top: parent.top
                 width: parent.width
@@ -279,7 +282,8 @@ Flickable {
                 maxTileWidth: Math.round(180 * FontConfig.scale)
                 tileHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                 model: WidgetConfig.statsModes
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Choice
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: statsModeGrid.tileWidth
@@ -310,7 +314,7 @@ Flickable {
             width: parent.width
             height: orientationGrid.implicitHeight
 
-            CCTileGrid {
+            CCChoiceGrid {
                 id: orientationGrid
                 anchors.top: parent.top
                 width: parent.width
@@ -318,7 +322,8 @@ Flickable {
                 maxTileWidth: Math.round(160 * FontConfig.scale)
                 tileHeight: Math.max(42, Math.round(39 * FontConfig.scale))
                 model: WidgetConfig.orientations
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Choice
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: orientationGrid.tileWidth
@@ -353,8 +358,9 @@ Flickable {
             rowSpacing: 6
             readonly property int count: 2
             function itemAt(index) { return index === 0 ? editTile : resetTile }
-            CCTile {
+            CCAction {
                 id: editTile
+                kind: CCAction.Toggle
                 objectName: "widget-placement"
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
@@ -366,8 +372,9 @@ Flickable {
                 keyboardFocused: pageWidgets.isFocused(editGrid, 0)
                 onClicked: pageWidgets.togglePlacement()
             }
-            CCTile {
+            CCAction {
                 id: resetTile
+                kind: CCAction.Link
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: Math.max(44, Math.round(39 * FontConfig.scale))
@@ -417,7 +424,7 @@ Flickable {
             width: parent.width
             spacing: 5
             Hint { text: I18n.t("Шаг сетки (пиксели)", "Grid spacing (pixels)") }
-            CCTileGrid {
+            CCChoiceGrid {
                 id: spacingGrid
                 width: parent.width
                 height: implicitHeight
@@ -427,7 +434,8 @@ Flickable {
                 maxTileWidth: Math.round(74 * Math.max(1, FontConfig.scale))
                 tileHeight: Math.max(42, Math.round(34 * FontConfig.scale))
                 model: WidgetConfig.gridSizes
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Choice
                     required property int modelData
                     required property int index
                     objectName: "widget-grid-step-" + modelData

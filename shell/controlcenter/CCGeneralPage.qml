@@ -459,7 +459,8 @@ Flickable {
                                             { icon: "󰎆", label: I18n.t("Плеер", "Player"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.playerPopup) } },
                                             { icon: "󰐥", label: I18n.t("Питание", "Power"), action: function() { pageGeneral.cc.openAndClose(pageGeneral.cc.powerMenu) } }
                                         ]
-                                    tileDelegate: CCTile {
+                                    tileDelegate: CCAction {
+                                        kind: CCAction.Link
                                         id: quickTile
                                         required property var modelData
                                         required property int index

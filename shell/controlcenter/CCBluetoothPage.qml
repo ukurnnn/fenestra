@@ -92,8 +92,9 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignLeft
                 columnSpacing: 6
                 rowSpacing: 6
-                CCTile {
+                CCAction {
                     id: powerButton
+                    kind: CCAction.Toggle
                     objectName: "cc-bt-power"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                     Layout.preferredHeight: adapterActions.actionHeight
@@ -105,8 +106,9 @@ ColumnLayout {
                     keyboardFocused: btPage.gridNavigation.focused && btPage.cc.contentFocusIndex === 0
                     onClicked: BluetoothService.togglePower()
                 }
-                CCTile {
+                CCAction {
                     id: scanButton
+                    kind: btPage.scanning ? CCAction.Secondary : CCAction.Primary
                     objectName: "cc-bt-scan"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                     Layout.preferredHeight: adapterActions.actionHeight
@@ -118,8 +120,9 @@ ColumnLayout {
                     keyboardFocused: btPage.gridNavigation.focused && btPage.cc.contentFocusIndex === 1
                     onClicked: BluetoothService.toggleScan()
                 }
-                CCTile {
+                CCAction {
                     id: refreshButton
+                    kind: CCAction.Link
                     objectName: "cc-bt-refresh"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                     Layout.preferredHeight: adapterActions.actionHeight

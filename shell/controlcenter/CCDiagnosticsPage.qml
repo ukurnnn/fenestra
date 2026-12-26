@@ -126,8 +126,9 @@ Flickable {
                          "Local checks only. Nothing is changed or sent. The report contains no settings values or logs.")
             color: diagnosticsPage.cc?.detailInk ?? Theme.fgMuted
         }
-        CCTile {
+        CCAction {
             id: refreshButton
+            kind: CCAction.Link
             width: Math.min(parent.width, Math.round(260 * FontConfig.scale))
             height: Math.max(42, Math.round(42 * FontConfig.scale))
             inlineContent: true

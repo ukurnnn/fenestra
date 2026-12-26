@@ -239,7 +239,7 @@ Flickable {
             width: parent.width
             height: sizeGrid.implicitHeight
 
-            CCTileGrid {
+            CCChoiceGrid {
                 id: sizeGrid
                 anchors.top: parent.top
                 width: parent.width
@@ -247,7 +247,8 @@ Flickable {
                 maxTileWidth: Math.round(96 * FontConfig.scale)
                 tileHeight: Math.max(38, Math.round(34 * FontConfig.scale))
                 model: FontConfig.scalePresets
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Choice
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: sizeGrid.tileWidth
@@ -324,7 +325,8 @@ Flickable {
                 tileHeight: Math.max(52, Math.round(50 * FontConfig.scale))
                 maxColumns: 3
                 model: ["reset"]
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Link
                     required property var modelData
                     Layout.preferredWidth: resetGrid.tileWidth
                     Layout.preferredHeight: resetGrid.tileHeight

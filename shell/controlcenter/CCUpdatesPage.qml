@@ -115,8 +115,9 @@ ListView {
             width: Math.min(parent.width, Math.round(440 * FontConfig.scale))
             spacing: 8
 
-            CCTile {
+            CCAction {
                 id: checkButton
+                kind: UpdatesService.hasUpdates ? CCAction.Secondary : CCAction.Primary
                 width: (parent.width - parent.spacing) / 2
                 height: Math.max(44, Math.round(42 * FontConfig.scale))
                 inlineContent: true
@@ -126,8 +127,9 @@ ListView {
                 enabled: !UpdatesService.checking
                 onClicked: UpdatesService.refresh()
             }
-            CCTile {
+            CCAction {
                 id: upgradeButton
+                kind: UpdatesService.hasUpdates ? CCAction.Primary : CCAction.Secondary
                 width: (parent.width - parent.spacing) / 2
                 height: checkButton.height
                 inlineContent: true

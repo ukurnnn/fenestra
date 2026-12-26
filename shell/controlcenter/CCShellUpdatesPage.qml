@@ -115,8 +115,9 @@ Flickable {
             width: Math.min(parent.width, Math.round(460 * FontConfig.scale))
             spacing: 8
 
-            CCTile {
+            CCAction {
                 id: checkButton
+                kind: updateButton.enabled ? CCAction.Secondary : CCAction.Primary
                 width: (parent.width - parent.spacing) / 2
                 height: Math.round(48 * FontConfig.scale)
                 inlineContent: true
@@ -126,8 +127,9 @@ Flickable {
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 0
                 onClicked: ShellUpdatesService.refresh()
             }
-            CCTile {
+            CCAction {
                 id: historyButton
+                kind: CCAction.Link
                 width: checkButton.width
                 height: checkButton.height
                 inlineContent: true
@@ -141,8 +143,9 @@ Flickable {
         Row {
             width: Math.min(parent.width, Math.round(460 * FontConfig.scale))
             spacing: 8
-            CCTile {
+            CCAction {
                 id: updateButton
+                kind: shellPage.pendingAction === "rollback" ? CCAction.Destructive : CCAction.Primary
                 width: (parent.width - parent.spacing) / 2
                 height: checkButton.height
                 inlineContent: true
@@ -153,8 +156,9 @@ Flickable {
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 2
                 onClicked: shellPage.pendingAction ? shellPage.confirmAction() : shellPage.prepareUpdate()
             }
-            CCTile {
+            CCAction {
                 id: rollbackButton
+                kind: shellPage.pendingAction ? CCAction.Link : CCAction.Secondary
                 width: updateButton.width
                 height: updateButton.height
                 inlineContent: true

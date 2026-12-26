@@ -266,7 +266,8 @@ Flickable {
                                             detail: ShellUpdatesService.statusText
                                         }
                                     ]
-                                    tileDelegate: CCTile {
+                                    tileDelegate: CCAction {
+                                        kind: CCAction.Link
                                         required property var modelData
                                         required property int index
                                         Layout.preferredWidth: updateLinks.tileWidth

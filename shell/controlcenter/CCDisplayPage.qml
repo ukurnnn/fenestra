@@ -119,7 +119,7 @@ Flickable {
                                             height: visible ? stepGrid.implicitHeight : 0
                                             visible: BrightnessService.available
 
-                                            CCTileGrid {
+                                            CCChoiceGrid {
                                                 id: stepGrid
                                                 anchors.top: parent.top
                                                 width: parent.width
@@ -130,7 +130,8 @@ Flickable {
                                                 spacing: 6
                                                 visible: BrightnessService.available
                                                 model: [0, 25, 50, 75, 100]
-                                                tileDelegate: CCTile {
+                                                tileDelegate: CCAction {
+                                                    kind: CCAction.Choice
                                                     required property var modelData
                                                     required property int index
                                                     keyboardFocused: pageDisplay.gridNavigation.isFocused(stepGrid, index)

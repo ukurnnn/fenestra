@@ -66,16 +66,18 @@ Flickable {
                                         anchors.top: parent.top
                                         width: parent.width
                                         minTileWidth: Math.round(122 * FontConfig.scale)
-                                        maxTileWidth: Math.round(180 * FontConfig.scale)
+                                        maxTileWidth: Math.round(220 * FontConfig.scale)
                                         maxColumns: 3
-                                        tileHeight: Math.max(46, Math.ceil(44 * FontConfig.scale))
+                                        tileHeight: Math.ceil(92 * FontConfig.scale)
                                         spacing: 10
                                         model: [
                                             { id: "glass", icon: "󰂵" },
                                             { id: "classic", icon: "󰘔" },
                                             { id: "material", icon: "󰸉" }
                                         ]
-                                        tileDelegate: CCTile {
+                                        tileDelegate: CCAction {
+                                            id: parentTile
+                                            kind: CCAction.Preview
                                             required property var modelData
                                             Layout.preferredWidth: styleGrid.tileWidth
                                             Layout.preferredHeight: styleGrid.tileHeight
@@ -84,9 +86,9 @@ Flickable {
                                             keyboardFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
                                             active: Theme.renderStyle === modelData.id
                                             subtext: AutomationService.style === modelData.id ? I18n.t("По сценарию", "Shell scenario") : ""
-                                            inlineContent: true
+                                            inlineContent: false
                                             iconPixelSize: 16
-                                            icon: modelData.icon
+                                            iconDelegate: CCStylePreview { styleId: parentTile.modelData.id }
                                             text: modelData.id === "glass" ? I18n.t("Стекло", "Glass") : (modelData.id === "classic" ? I18n.t("Классика", "Classic") : "Material UI")
                                             onClicked: Theme.setUiStyle(modelData.id)
                                         }

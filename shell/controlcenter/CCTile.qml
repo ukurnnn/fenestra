@@ -6,8 +6,8 @@ import ".."
 Rectangle {
     id: tile
 
-    readonly property color ink: Theme.tileInk(active, hovered, false, color)
-    readonly property color detailInk: Theme.tileInk(active, hovered, true, color)
+    property color ink: Theme.tileInk(active, hovered, false, color)
+    property color detailInk: Theme.tileInk(active, hovered, true, color)
     property string text: ""
     property string subtext: ""
     // Opt in for compact actions; genuine choice/sample tiles remain stacked.
@@ -77,10 +77,11 @@ Rectangle {
     }
     radius: Theme.materialMotion && motion
         ? shapeRadius + (Math.min(10, height / 4) - shapeRadius) * pressedBlend : restingRadius
+    property color targetFill: Theme.tileFill(active, hovered)
     color: fillMotion.value
     CCMotionColor {
         id: fillMotion
-        targetValue: Theme.tileFill(tile.active, tile.hovered)
+        targetValue: tile.targetFill
         animate: tile.motion && !Theme.glassEnabled
         duration: Theme.motionFeedback
     }

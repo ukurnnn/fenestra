@@ -130,7 +130,8 @@ Flickable {
                     { id: "right", label: I18n.t("Справа", "Right"), icon: "󰅂" },
                     { id: "top", label: I18n.t("Сверху", "Top"), icon: "󰅃" }
                 ]
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Preview
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: positionGrid.tileWidth

@@ -213,8 +213,9 @@ Item {
                 }
             }
 
-            CCTile {
+            CCAction {
                 id: composeTile
+                kind: studio.composing ? CCAction.Secondary : CCAction.Primary
                 objectName: "theme-compose"
                 width: parent.width
                 height: Math.max(44, Math.round(42 * FontConfig.scale))
@@ -245,9 +246,11 @@ Item {
                     width: parent.width
                     minTileWidth: Math.round(110 * FontConfig.scale)
                     maxColumns: 3
-                    tileHeight: Math.max(48, Math.round(54 * FontConfig.scale))
+                    tileHeight: Math.ceil(80 * FontConfig.scale)
                     model: studio.styleChoices
-                    tileDelegate: CCTile {
+                    tileDelegate: CCAction {
+                        id: parentTile
+                        kind: CCAction.Preview
                         required property var modelData
                         required property int index
                         Layout.minimumWidth: 0
@@ -258,7 +261,7 @@ Item {
                         keyboardFocused: studio.gridNavigation.isFocused(styleGrid, index)
                         active: Theme.renderStyle === modelData.id
                         text: modelData.label
-                        icon: modelData.icon
+                        iconDelegate: CCStylePreview { styleId: parentTile.modelData.id }
                         onClicked: studio.cc.stageStudioPreview({ style: modelData.id })
                     }
                 }
@@ -346,14 +349,15 @@ Item {
                     font.bold: true
                 }
 
-                CCTileGrid {
+                CCChoiceGrid {
                     id: scaleGrid
                     width: parent.width
                     minTileWidth: Math.round(70 * FontConfig.scale)
                     maxColumns: 5
                     tileHeight: Math.max(42, Math.round(44 * FontConfig.scale))
                     model: [0.85, 1, 1.15, 1.3, 1.5]
-                    tileDelegate: CCTile {
+                    tileDelegate: CCAction {
+                        kind: CCAction.Choice
                         required property real modelData
                         required property int index
                         Layout.minimumWidth: 0
@@ -390,8 +394,9 @@ Item {
             onClicked: studio.openRecipes()
         }
 
-        CCTile {
+        CCAction {
             id: cancelTile
+            kind: CCAction.Link
             Layout.fillWidth: true
             Layout.preferredHeight: Math.max(42, Math.round(42 * FontConfig.scale))
             enabled: studio.dirty && studio.cc.studioEditable && !studio.recipes?.busy
@@ -404,8 +409,9 @@ Item {
             }
         }
 
-        CCTile {
+        CCAction {
             id: applyTile
+            kind: CCAction.Primary
             Layout.fillWidth: true
             Layout.preferredHeight: Math.max(42, Math.round(42 * FontConfig.scale))
             enabled: studio.dirty && studio.cc.studioEditable && !studio.recipes?.busy

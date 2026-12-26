@@ -118,8 +118,9 @@ Flickable {
                 font.bold: true
                 font.pixelSize: Math.round(14 * FontConfig.scale)
             }
-            CCTile {
+            CCAction {
                 id: rescan
+                kind: CCAction.Link
                 Layout.preferredWidth: Math.min(Math.round(160 * FontConfig.scale), parent.width * 0.53)
                 Layout.preferredHeight: Math.round(38 * FontConfig.scale)
                 text: page.busy ? I18n.t("Проверка…", "Working…") : I18n.t("Обновить список", "Refresh apps")
@@ -254,8 +255,9 @@ Flickable {
                     width: parent.width
                     spacing: 6
                     readonly property real cancelWidth: Math.min(Math.round(116 * FontConfig.scale), Math.max(0, (width - spacing) * 0.34))
-                    CCTile {
+                    CCAction {
                         id: applyTile
+                        kind: CCAction.Primary
                         width: Math.min(Math.round(225 * FontConfig.scale), Math.max(0, parent.width - parent.cancelWidth - parent.spacing))
                         height: Math.round(44 * FontConfig.scale)
                         text: I18n.t("Включить синхронизацию", "Enable sync")
@@ -264,8 +266,9 @@ Flickable {
                         keyboardFocused: page.gridNavigation.focused && page.cc.contentFocusIndex === cards.count + 1
                         onClicked: page.request("apply", page.proposal.target)
                     }
-                    CCTile {
+                    CCAction {
                         id: cancelTile
+                        kind: CCAction.Link
                         width: parent.cancelWidth
                         height: Math.round(44 * FontConfig.scale)
                         text: I18n.t("Отмена", "Cancel")
