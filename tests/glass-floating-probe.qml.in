@@ -22,7 +22,7 @@
     }
     IpcHandler {
         target: "floatingQA"
-        function show(mode: string): void {
+        function setProbeMode(mode: string): void {
             floatingProbe.visible = false
             floatingProbe.title = "Fenestra QA floating " + mode
             if (mode !== "off") floatingProbe.visible = true

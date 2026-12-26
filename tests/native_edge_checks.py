@@ -238,7 +238,7 @@ def check_floating(test):
                 reference = test.frame()
                 w, h = reference.width, reference.height
                 for mode in ("live", "xray"):
-                    call("show", mode)
+                    call("setProbeMode", mode)
                     display.until(geometry, lambda r: r and r[2:] == [420, 280], "floating app configure")
                     time.sleep(.5)
                     for dx, dy in itertools.product((-1, 0, 1), repeat=2):
@@ -269,7 +269,7 @@ def check_floating(test):
                                           label + " settled geometry")
                             time.sleep(.18)
                             sample(x, y, label+" rest")
-                    call("show", "off")
+                    call("setProbeMode", "off")
                     time.sleep(.4)
         finally:
             msg("output", output["name"], "scale", str(output["logical"]["scale"]))
