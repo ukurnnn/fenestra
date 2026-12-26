@@ -120,8 +120,10 @@ Flickable {
                 id: positionGrid
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: 96
-                tileHeight: 68
+                minTileWidth: Math.round(100 * FontConfig.scale)
+                maxTileWidth: Math.round(155 * FontConfig.scale)
+                maxColumns: width >= 4 * minTileWidth + 3 * spacing ? 4 : 2
+                tileHeight: Math.round(58 * FontConfig.scale)
                 model: [
                     { id: "bottom", label: I18n.t("Внизу", "Bottom"), icon: "󰅀" },
                     { id: "left", label: I18n.t("Слева", "Left"), icon: "󰅁" },

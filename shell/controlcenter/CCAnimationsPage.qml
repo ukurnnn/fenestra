@@ -288,10 +288,11 @@ Item {
                     id: profiles
                     width: parent.width
                     anchors.top: parent.top
-                    minTileWidth: Math.round(122 * FontConfig.scale)
-                    maxColumns: width >= Math.round(594 * FontConfig.scale) ? 4 : 2
+                    minTileWidth: Math.round(150 * FontConfig.scale)
+                    maxTileWidth: Math.round(220 * FontConfig.scale)
+                    maxColumns: width >= 4 * minTileWidth + 3 * spacing ? 4 : 2
                     spacing: 8
-                    tileHeight: Math.max(64, Math.round(59 * FontConfig.scale))
+                    tileHeight: Math.max(52, Math.round(52 * FontConfig.scale))
                     model: [
                         { id:"calm", icon:"󰾆", name:I18n.t("Спокойные", "Calm"), detail:I18n.t("Меньше упругости", "Less bounce") },
                         { id:"standard", icon:"󰾅", name:I18n.t("Стандартные", "Standard"), detail:I18n.t("Сбалансировано", "Balanced motion") },
@@ -307,10 +308,12 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: profiles.tileHeight
                         Layout.fillHeight: true
+                        inlineContent: true
                         icon: modelData.icon
                         iconPixelSize: 16
                         text: modelData.name
                         subtext: modelData.detail
+                        subtextMaximumLineCount: 2
                         active: Theme.motionProfile === modelData.id
                         Accessible.checkable: true
                         Accessible.checked: active
@@ -350,6 +353,7 @@ Item {
                     width: parent.width
                     anchors.top: parent.top
                     minTileWidth: Math.round(58 * FontConfig.scale)
+                    maxTileWidth: Math.round(88 * FontConfig.scale)
                     maxColumns: 5
                     spacing: 6
                     tileHeight: Math.max(38, Math.round(30 * FontConfig.scale))
@@ -381,7 +385,7 @@ Item {
             CCTile {
                 id: resetButton
                 objectName: "motion-reset"
-                width: parent.width
+                width: Math.min(parent.width, Math.round(285 * FontConfig.scale))
                 height: Math.max(40, Math.round(36 * FontConfig.scale))
                 text: I18n.t("Сбросить настройки анимаций", "Reset animation settings")
                 keyboardFocused: page.gridNavigation.isFocused(page.resetGroup, 0)

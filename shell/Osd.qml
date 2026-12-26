@@ -34,6 +34,12 @@ PanelWindow {
     property string label: ""
     property string kind: ""
     readonly property bool levelFeedback: kind === "volume" || kind === "brightness" || kind === "microphone"
+    // Quickshell's item-backed Region invalidates on x/y/width/height,
+    // not on custom Translate or scale changes. Keep both legacy blur and
+    // the native backdrop on the actual animated card bounds.
+    readonly property bool geometryReveal: (Theme.glassEnabled && Theme.glassBlur) || nativeBackdrop.requested
+    readonly property real revealTravel: (1 - (geometryReveal
+        ? Math.max(0, Math.min(1, reveal.spatialProgress)) : reveal.spatialProgress)) * 30 * Theme.motionIntensity
     readonly property bool hasLevel: Number.isFinite(value) && value >= 0 && maxValue > 0
     readonly property real fraction: hasLevel ? Math.max(0, Math.min(1, value / maxValue)) : 0
     readonly property string title: {
@@ -73,8 +79,10 @@ PanelWindow {
         id: pill
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 60
-        transform: Translate { y: (1 - reveal.spatialProgress) * 30 * Theme.motionIntensity }
+        // Preserve the usual slide, but on blur-backed cards move real
+        // geometry and clamp the spring inside the mapped layer surface.
+        anchors.bottomMargin: 60 - (root.geometryReveal ? root.revealTravel : 0)
+        transform: Translate { y: root.geometryReveal ? 0 : root.revealTravel }
         width: Math.min(Math.max(1, root.width - 16), 300 * Theme.popupWidthScale)
         height: Math.ceil(Math.max(iconTile.implicitHeight, feedbackContent.implicitHeight)) + 24
         radius: Math.min(height / 2, Theme.popupRadius)
@@ -88,7 +96,7 @@ PanelWindow {
         animateColor: true
         opacity: nativeBackdrop.engaged ? 1 : reveal.progress
         contentOpacity: nativeBackdrop.engaged ? reveal.progress : 1
-        scale: nativeBackdrop.requested ? 1 : 1 - (1 - reveal.spatialProgress) * 0.04 * Theme.motionIntensity
+        scale: root.geometryReveal ? 1 : 1 - (1 - reveal.spatialProgress) * 0.04 * Theme.motionIntensity
         transformOrigin: Item.Bottom
         Accessible.role: Accessible.StaticText
         Accessible.name: root.label || root.title

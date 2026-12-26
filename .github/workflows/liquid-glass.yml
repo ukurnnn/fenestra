@@ -298,7 +298,17 @@ jobs:
           niri msg --json outputs
           python3 -B -m unittest discover -s tests -p test_glass_visual_ipc.py -v
           TEST
-          grep -q 'native edge-normal shifts' /tmp/fenestra-native-optics.log
+          # Two scales x two sampling modes x eight directions x three
+          # positions x grabbed/released. Both paths must exercise every case.
+          expected=$((2 * 2 * 8 * 3 * 2))
+          for path in edge floating; do
+            test "$(grep -c "$path stable scale=" /tmp/fenestra-native-optics.log)" -eq "$expected"
+          done
+          # unittest -v writes the test name to stderr before the first
+          # print on stdout. In the merged log both can share a line.
+          for prefix in '' 'fullscreen ' 'restored '; do
+            grep -Eq "(^|[.]{3} )${prefix}native edge-normal shifts" /tmp/fenestra-native-optics.log
+          done
           for enabled in False True; do
             for phase in 0 1; do
               test -s "/tmp/fenestra-native-optics-frames/native-probe-$enabled-$phase.ppm"

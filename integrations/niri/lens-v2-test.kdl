@@ -36,3 +36,52 @@ layer-rule {
         }
     }
 }
+
+// Test control for the compositor's scene-wide xray texture. Production
+// Fenestra namespaces always sample the live framebuffer (xray false).
+layer-rule {
+    match namespace="^fenestra-qa-edge-xray$"
+    geometry-corner-radius 24
+    background-effect {
+        blur true
+        xray true
+        noise 0.0
+        saturation 1.0
+        liquid-glass {
+            refraction-strength 8
+            power-factor 2.4
+            refraction-power 8
+            edge-padding 0
+        }
+    }
+}
+
+// Transparent xdg-toplevel fixture. Keep decorations out of the optical ROI.
+window-rule {
+    match title="^Fenestra QA floating (live|xray)$"
+    open-floating true
+    default-column-width { fixed 420; }
+    default-window-height { fixed 280; }
+    border { off; }
+    shadow { off; }
+    focus-ring { off; }
+    clip-to-geometry true
+    geometry-corner-radius 24
+    background-effect {
+        blur true
+        xray false
+        noise 0.0
+        liquid-glass {
+            refraction-strength 8
+            power-factor 2.4
+            refraction-power 8
+            edge-padding 0
+        }
+    }
+}
+window-rule {
+    match title="^Fenestra QA floating xray$"
+    background-effect {
+        xray true
+    }
+}

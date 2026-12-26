@@ -1262,7 +1262,7 @@ ShellRoot {
         property string invokedOutput: ""
         screen: rootShell.invocationScreen(invokedOutput)
         extensionService: ExtensionService
-        settingsPages: controlCenter.pages
+        settingsPages: controlCenter.pages.filter(page => !page.legacyNavigation)
         settingsIndex: controlCenter.searchIndex
         onSettingsRequested: page => controlCenter.openFrom(appLauncher.screen, page)
         onWallpaperRequested: wallpaperPicker.openOn(appLauncher.screen ?? rootShell.invocationScreen(""))

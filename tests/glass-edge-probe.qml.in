@@ -1,0 +1,53 @@
+    // Injected only into a disposable shell on the nested test output.
+    PanelWindow {
+        id: edgeHost
+        visible: false
+        color: "transparent"
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "fenestra-qa-edge-host"
+        property bool xray: false
+        objectName: xray ? "edge-xray-control" : "edge-live"
+        Item { id: edgeCard; width: 420; height: 280 }
+        MouseArea {
+            id: edgeDrag
+            anchors.fill: parent
+            onPositionChanged: mouse => {
+                if (!pressed) return
+                edgeCard.x = Math.round(mouse.x - edgeCard.width / 2)
+                edgeCard.y = Math.round(mouse.y - edgeCard.height / 2)
+            }
+        }
+        // Produce real damage away from the measurement bands, even when
+        // the witness and glass are stationary.
+        Rectangle {
+            id: heartbeat
+            anchors.centerIn: parent
+            width: 6; height: 6
+            color: "white"
+        }
+    }
+    NativePanelBackdrop {
+        id: edgeLens
+        requested: edgeHost.visible
+        host: edgeHost
+        target: edgeCard
+        cornerRadius: 24
+    }
+    IpcHandler {
+        target: "edgeQA"
+        function place(x: int, y: int, xray: bool): void {
+            edgeHost.xray = xray
+            edgeCard.x = x
+            edgeCard.y = y
+            edgeHost.visible = true
+        }
+        function hide(): void { edgeHost.visible = false }
+        function tick(light: bool): void { heartbeat.color = light ? "white" : "black" }
+        function state(): string {
+            return JSON.stringify([edgeLens.engaged, edgeDrag.pressed, edgeCard.x, edgeCard.y,
+                edgeLens.mappingGeneration, edgeHost.width, edgeHost.height])
+        }
+    }

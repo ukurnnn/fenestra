@@ -128,8 +128,9 @@ Flickable {
         }
         CCTile {
             id: refreshButton
-            width: parent.width
-            height: Math.round(42 * FontConfig.scale)
+            width: Math.min(parent.width, Math.round(260 * FontConfig.scale))
+            height: Math.max(42, Math.round(42 * FontConfig.scale))
+            inlineContent: true
             text: probe.running ? I18n.t("Проверка…", "Checking…") : I18n.t("Проверить ещё раз", "Check again")
             enabled: !probe.running
             keyboardFocused: diagnosticsPage.gridNavigation.focused && diagnosticsPage.cc.contentFocusIndex === 0

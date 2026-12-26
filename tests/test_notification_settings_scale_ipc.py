@@ -62,10 +62,18 @@ HOOK = """
             for (let i=0;i<4;i++) {
                 const tile=grid.itemAt(i)
                 if (!tile || tile.width<1 || tile.height<1) return "{}"
-                const col=tile.children.find(c=>c instanceof Column)
-                const valid=!!col && fits(col,tile) && col.children.filter(c=>c instanceof Text && c.visible).every(c=>fits(c,tile) && !c.truncated)
+                // Inspect the rendered presentation, not the hidden stacked Column.
+                const descendants=(item)=>item.visible
+                    ? [item].concat(...item.children.map(descendants)) : []
+                const content=tile.inlineContent
+                    ? tile.children.find(c=>c instanceof Loader && c.visible && c.item)?.item
+                    : tile.children.find(c=>c instanceof Column && c.visible)
+                const texts=content ? descendants(content).filter(c=>c instanceof Text) : []
+                const label=texts.find(c=>c.text===tile.text)
+                const detail=texts.find(c=>c.text===tile.subtext)
+                const valid=!!content && !!label && (!!detail || !tile.subtext)
+                    && fits(content,tile) && texts.every(c=>fits(c,tile) && !c.truncated)
                 const r=rect(tile)
-                const label=col?.children.find(c=>c instanceof Text && c.text===tile.text)
                 const screenRect=item=>{
                     const q=item.mapToItem(root.contentItem,0,0,item.width,item.height)
                     return [q.x,q.y,q.width,q.height]

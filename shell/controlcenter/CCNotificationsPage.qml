@@ -87,14 +87,13 @@ Flickable {
         CCTileGrid {
             id: tilesGrid
             width: parent.width
-            minTileWidth: Math.round(128 * FontConfig.scale)
-            // CCTile can occupy an icon, two title lines and a detail line.
-            // Account for actual active-font metrics and both 4px gaps.
-            tileHeight: Math.max(76, Math.ceil(tileIconMetrics.height + 2 * tileTitleMetrics.height
-                                               + tileDetailMetrics.height + 8 + 16))
-            // A balanced two-column grid at large typography and on narrower
-            // windows; no clipped four-up cards or orphan third column.
-            maxColumns: FontConfig.scale > 1.2 || width < 4 * minTileWidth + 3 * spacing ? 2 : 4
+            minTileWidth: Math.round(148 * FontConfig.scale)
+            maxTileWidth: Math.round(285 * FontConfig.scale)
+            // Icon and copy are side by side, so only the taller column
+            // contributes to the row height. Preserve font-scaled room for text.
+            tileHeight: Math.max(58, Math.ceil(Math.max(tileIconMetrics.height,
+                2 * tileTitleMetrics.height + tileDetailMetrics.height + 4) + 16))
+            maxColumns: 2
             model: [
                 { idx: 0, kind: "dnd" },
                 { idx: 1, kind: "clear" },
@@ -110,6 +109,7 @@ Flickable {
                 width: tilesGrid.tileWidth
                 height: tilesGrid.tileHeight
                 keyboardFocused: pageNotif.isFocused(modelData.idx)
+                inlineContent: true
                 iconPixelSize: 20
                 icon: {
                     if (modelData.kind === "dnd") return NotificationService.dnd ? "󰂛" : "󰂚"
@@ -175,7 +175,7 @@ Flickable {
             Accessible.description: NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
             Accessible.onPressAction: activate()
             width: parent.width
-            height: Math.max(44, scheduleBody.implicitHeight + 20)
+            height: Math.max(40, scheduleBody.implicitHeight + 12)
             radius: 12
             color: scheduleMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
             border.color: pageNotif.isFocused(4) ? Theme.accent : Theme.chipFillHover
@@ -221,8 +221,11 @@ Flickable {
 
         CCTile {
             id: focusRow
-            width: parent.width
-            height: Math.max(52, Math.round(46 * FontConfig.scale))
+            width: Math.min(parent.width, Math.round(300 * FontConfig.scale))
+            height: Math.max(44, Math.ceil(tileTitleMetrics.height + 2 * tileDetailMetrics.height + 12))
+            inlineContent: true
+            icon: "󰒓"
+            subtextMaximumLineCount: 2
             keyboardFocused: pageNotif.isFocused(5)
             active: NotificationService.matchingRules.length > 0
             text: I18n.t("Правила фокуса", "Focus rules")
@@ -254,13 +257,15 @@ Flickable {
         Rectangle {
             visible: !(NotificationService.history && NotificationService.history.length > 0)
             width: parent.width
-            height: 72
+            height: Math.max(40, emptyHistory.implicitHeight + 12)
             radius: 12
             color: Theme.chipFill
             border.color: Theme.chipFillHover
             border.width: 1
 
             StatusMessage {
+                id: emptyHistory
+                width: Math.min(Math.max(0, parent.width - 16), implicitWidth)
                 anchors.centerIn: parent
                 compact: true
                 icon: "󰂜"

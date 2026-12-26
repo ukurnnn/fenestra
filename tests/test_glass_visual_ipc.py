@@ -68,9 +68,56 @@ BAR_HOOK = HELPERS + """
         mask: Region {}
         Component.onCompleted: opticalNativeProbe.WlrLayershell.namespace = "fenestra-liquid-glass-v2-r24"
     }
+    // Two control markers: a real fullscreen app must hide ordinary Top,
+    // while Overlay must still stay above the promoted lens backdrop.
+    PanelWindow {
+        id: opticalTopSentinel
+        visible: false
+        color: "#ff00ff"
+        anchors { top: true; left: true }
+        margins { top: 40; left: 40 }
+        implicitWidth: 32; implicitHeight: 32
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region {}
+        Component.onCompleted: opticalTopSentinel.WlrLayershell.namespace = "fenestra-qa-ordinary-top-sentinel"
+    }
+    PanelWindow {
+        id: opticalOverlaySentinel
+        visible: false
+        color: "#00ff88"
+        anchors { top: true; left: true }
+        margins { top: 180; left: 300 }
+        implicitWidth: 28; implicitHeight: 28
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region {}
+        Component.onCompleted: opticalOverlaySentinel.WlrLayershell.namespace = "fenestra-qa-overlay-sentinel"
+    }
+    // A native-looking namespace alone must not elevate a non-passive
+    // layer. Deliberately omit the mask: null means full surface input.
+    PanelWindow {
+        id: opticalNonPassiveProbe
+        visible: false
+        color: "transparent"
+        anchors { top: true; left: true }
+        margins { top: 180; left: 620 }
+        implicitWidth: 100; implicitHeight: 90
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        Component.onCompleted: opticalNonPassiveProbe.WlrLayershell.namespace = "fenestra-liquid-glass-v2-r12"
+    }
     IpcHandler {
         target: "opticalQA"
         function probe(on: bool): void { opticalNativeProbe.visible = on }
+        function probeNonPassive(on: bool): void { opticalNonPassiveProbe.visible = on }
+        function probeSentinels(on: bool): void {
+            opticalTopSentinel.visible = on
+            opticalOverlaySentinel.visible = on
+        }
         function configure(style: string, light: bool, scale: real, edge: string): void {
             Theme.setUiStyle(style)
             Theme.setMotionProfile("reduced")
@@ -321,9 +368,9 @@ class GlassVisualTests(unittest.TestCase):
         self.assertTrue(fills_output(json.loads(self.witness_call("state"))),witness)
         return witness
 
-    def frame(self, name=None):
+    def frame(self, name=None, delay=.19):
         # Wait for the compositor presentation after IPC setter completed.
-        time.sleep(.19)
+        time.sleep(delay)
         raw=subprocess.check_output(["grim","-s","1","-t","ppm","-"],
                                     env=self.f.env,timeout=6)
         if self.frames and name:
@@ -502,31 +549,185 @@ class GlassVisualTests(unittest.TestCase):
                     frames.append(self.frame(f"native-probe-{enabled}-{phase}"))
                 captured.append(tuple(frames))
             reference,effect = captured
-            self.assertGreaterEqual(reference[0].width, 800)
-            self.assertGreaterEqual(reference[0].height, 500)
-            # Known exact 420x280 panel, 24px corner radius: sample straight
-            # top and bottom edge bands, clear of the curved corners. First
-            # prove that the *unrefracted* independent app actually supplies a
-            # changing stripe in essentially every sample column; a static
-            # half-tiled backdrop or compositor startup overlay cannot pass.
-            top_rect=(180,105,340,20)
-            bottom_rect=(180,355,340,20)
-            for x,y,w,h in (top_rect,bottom_rect):
-                spans=[]
-                for xx in range(x,x+w,4):
-                    diffs=[reference[0].pixel(xx,yy)[0]-reference[1].pixel(xx,yy)[0]
-                           for yy in range(y-4,y+h+4)]
-                    spans.append(max(diffs)-min(diffs))
-                valid=sum(span>=64 for span in spans)
-                self.assertGreaterEqual(valid,.95*len(spans),
-                    ("native reference lacks live stripe detail across band",x,y,valid,len(spans)))
-            top = directional_shift(reference,effect,top_rect)
-            bottom = directional_shift(reference,effect,bottom_rect)
-            print("native edge-normal shifts (pixel, correlation, improvement):",top,bottom)
-            self.assertGreaterEqual(abs(top[0]),2,top)
-            self.assertGreaterEqual(abs(bottom[0]),2,bottom)
-            self.assertLess(top[0]*bottom[0],0,(top,bottom))
-            self.assertGreater(top[1],.75,top)
-            self.assertGreater(bottom[1],.75,bottom)
-            self.assertGreater(top[2],.01,top)
-            self.assertGreater(bottom[2],.01,bottom)
+            self.assert_native_edge_displacement(reference,effect)
+
+    def assert_native_click_through(self, frame):
+        from wayland_pointer import VirtualPointer
+
+        def state():
+            return json.loads(self.witness_call("state"))
+
+        # Deliver an actual Wayland button event, not an IPC callback on
+        # the recipient. This point is inside the lens and clear of Overlay.
+        before = state()["presses"]
+        with contextlib.closing(VirtualPointer()) as pointer:
+            pointer.click(400, 260, frame.width, frame.height)
+            after = display.until(state, lambda s: s["presses"] > before, "app click under lens")
+        self.assertEqual(after["presses"], before + 1)
+        for actual, expected in zip(after["click"], (400, 260)):
+            self.assertAlmostEqual(actual, expected, delta=2)
+
+    def assert_outside_unchanged(self, original, effect, rect):
+        x, y, w, h = rect
+        self.assertEqual((original.width, original.height), (effect.width, effect.height))
+        # Compare whole row spans, including the pixels adjacent to each
+        # boundary. grim omits the pointer, so no cursor exclusion is needed.
+        stride = 3 * original.width
+        for row in range(original.height):
+            start = row * stride
+            spans = ((0, 3*x), (3*(x+w), stride)) if y <= row < y+h else ((0, stride),)
+            for left, right in spans:
+                if original.data[start+left:start+right] != effect.data[start+left:start+right]:
+                    self.fail(f"unexpected damage outside lens {rect} on row {row} ({left//3}..{right//3})")
+
+    def assert_native_edge_displacement(self, reference, effect, label=""):
+        self.assertGreaterEqual(reference[0].width, 800)
+        self.assertGreaterEqual(reference[0].height, 500)
+        # Known exact 420x280 panel, 24px corner radius: sample straight
+        # top and bottom edge bands, clear of the curved corners. First
+        # prove that the *unrefracted* independent app actually supplies a
+        # changing stripe in essentially every sample column; a static
+        # half-tiled backdrop or compositor startup overlay cannot pass.
+        top_rect=(180,105,340,20)
+        bottom_rect=(180,355,340,20)
+        for x,y,w,h in (top_rect,bottom_rect):
+            spans=[]
+            for xx in range(x,x+w,4):
+                diffs=[reference[0].pixel(xx,yy)[0]-reference[1].pixel(xx,yy)[0]
+                       for yy in range(y-4,y+h+4)]
+                spans.append(max(diffs)-min(diffs))
+            valid=sum(span>=64 for span in spans)
+            self.assertGreaterEqual(valid,.95*len(spans),
+                ("native reference lacks live stripe detail across band",x,y,valid,len(spans)))
+        top = directional_shift(reference,effect,top_rect)
+        bottom = directional_shift(reference,effect,bottom_rect)
+        print(label + "native edge-normal shifts (pixel, correlation, improvement):",top,bottom)
+        self.assertGreaterEqual(abs(top[0]),2,top)
+        self.assertGreaterEqual(abs(bottom[0]),2,bottom)
+        self.assertLess(top[0]*bottom[0],0,(top,bottom))
+        self.assertGreater(top[1],.75,top)
+        self.assertGreater(bottom[1],.75,bottom)
+        self.assertGreater(top[2],.01,top)
+        self.assertGreater(bottom[2],.01,bottom)
+
+
+    @unittest.skipUnless(NATIVE, "requires verified private Niri-glass v2 compositor")
+    def test_native_lens_bends_live_fullscreen_window_without_reordering_top(self):
+        # setUp verifies the private compositor socket/version. Do not send an
+        # action through a global login socket or assume maximization means
+        # fullscreen: the ordinary Top sentinel must actually disappear.
+        with self.witness_session(), self.f.shell_session():
+            self.wait_clean_scene()
+            self.call("barVisible","false")
+            self.witness_call("optical","true")
+            self.witness_call("configure","0","true")
+            self.wait_maximized_witness()
+            self.call("probeSentinels","true")
+
+            def marker(frame, point, rgb):
+                return all(abs(a-b)<=2 for a,b in zip(frame.pixel(*point),rgb))
+
+            top_point=(56,56)
+            overlay_point=(314,194)
+            top_color=(255,0,255)
+            overlay_color=(0,255,136)
+            display.until(lambda:self.frame(),
+                lambda frame:marker(frame,top_point,top_color)
+                    and marker(frame,overlay_point,overlay_color),
+                "ordinary Top and Overlay sentinels visible before fullscreen",timeout=10)
+            windows=json.loads(subprocess.check_output(["niri","msg","--json","windows"],
+                env=self.f.env,text=True,timeout=5))
+            witness=[w for w in windows if w.get("title")=="Fenestra independent optical witness"]
+            self.assertEqual(len(witness),1,windows)
+            self.assertFalse(witness[0].get("is_floating"),witness)
+            target=str(witness[0]["id"])
+            subprocess.run(["niri","msg","action","fullscreen-window","--id",target],
+                env=self.f.env,check=True,capture_output=True,text=True,timeout=5)
+
+            def stationary_fullscreen():
+                frame=self.frame()
+                # During the transition Top is still rendered above the
+                # workspace. Its disappearance confirms the actual stationary
+                # fullscreen render-above-Top branch, not merely 100% geometry.
+                state=json.loads(self.witness_call("state"))
+                exact=state["shown"] and all(abs(a-b)<=2 for a,b in zip(state["window"],state["display"]))
+                if exact and not marker(frame,top_point,top_color) and marker(frame,overlay_point,overlay_color):
+                    return frame
+                return None
+
+            before=display.until(stationary_fullscreen,bool,"actual stationary fullscreen hides ordinary Top",timeout=12)
+            self.call("probeNonPassive","true")
+            def nonpassive_mapped():
+                layers=json.loads(subprocess.check_output(["niri","msg","--json","layers"],
+                    env=self.f.env,text=True,timeout=5))
+                return any(l.get("namespace")=="fenestra-liquid-glass-v2-r12" for l in layers)
+            display.until(nonpassive_mapped,bool,"native-looking input-active layer mapped",timeout=10)
+            nonpassive=self.frame("native-fullscreen-nonpassive")
+            area=[(x,y) for x in range(630,710,10) for y in range(190,260,5)]
+            self.assertEqual([before.pixel(*p) for p in area],[nonpassive.pixel(*p) for p in area],
+                "input-active native-looking namespace was incorrectly elevated")
+            self.call("probeNonPassive","false")
+            display.until(nonpassive_mapped,lambda shown:not shown,"input-active layer removed",timeout=10)
+            captured=[]
+            for enabled in (False,True):
+                self.call("probe",str(enabled).lower())
+                frames=[]
+                for phase in (0,1):
+                    self.witness_call("configure",str(phase),"true")
+                    frame=self.frame(f"native-fullscreen-probe-{enabled}-{phase}")
+                    self.assertFalse(marker(frame,top_point,top_color),"ordinary Top promoted above fullscreen")
+                    self.assertTrue(marker(frame,overlay_point,overlay_color),"lens rendered above Overlay marker")
+                    frames.append(frame)
+                captured.append(tuple(frames))
+            reference,effect=captured
+            self.assert_native_edge_displacement(reference,effect,"fullscreen ")
+            # Promotion is render-only and must preserve a single passive Top
+            # surface, not turn it into an input-bearing Overlay or duplicate
+            # the layer. The patched Rust pass partition checks render-once as
+            # well; this verifies its external layer shape and unmapping.
+            layers=json.loads(subprocess.check_output(["niri","msg","--json","layers"],
+                env=self.f.env,text=True,timeout=5))
+            lenses=[l for l in layers if l.get("namespace")=="fenestra-liquid-glass-v2-r24"]
+            self.assertEqual(len(lenses),1,layers)
+            self.assertEqual(lenses[0].get("layer"),"Top",lenses)
+            self.assertEqual(lenses[0].get("keyboard_interactivity"),"None",lenses)
+            # Same phase, untouched pixels outside the exact 420x280 lens.
+            for original, refracted in zip(reference, effect):
+                self.assert_outside_unchanged(original, refracted, (140, 100, 420, 280))
+            self.assert_native_click_through(effect[1])
+            self.call("probe","false")
+            cleared=self.frame("native-fullscreen-probe-unmapped")
+            inside=[(x,y) for x in range(180,520,20) for y in (105,110,120,355,365,374)]
+            self.assertEqual([reference[1].pixel(*p) for p in inside],
+                [cleared.pixel(*p) for p in inside],"native effect did not disappear on unmap")
+            subprocess.run(["niri","msg","action","fullscreen-window","--id",target],
+                env=self.f.env,check=True,capture_output=True,text=True,timeout=5)
+            display.until(lambda:self.frame(),lambda frame:marker(frame,top_point,top_color),
+                          "ordinary Top restored after leaving fullscreen",timeout=12)
+            self.call("probeSentinels","false")
+            self.wait_maximized_witness()
+            # Reuse the same surface after the transition. A stale capture
+            # or a missed normal pass must not pass on the restored desktop.
+            restored = []
+            for enabled in (False, True):
+                self.call("probe", str(enabled).lower())
+                frames = []
+                for phase in (0, 1):
+                    self.witness_call("configure", str(phase), "true")
+                    frames.append(self.frame(f"native-restored-{enabled}-{phase}"))
+                restored.append(frames)
+            self.assert_native_edge_displacement(*restored, "restored ")
+
+    @unittest.skipUnless(NATIVE, "requires verified private Niri-glass v2 compositor")
+    def test_native_output_edge_drag_and_repaint(self):
+        from native_edge_checks import check_edges
+        check_edges(self)
+
+    @unittest.skipUnless(NATIVE, "requires verified private Niri-glass v2 compositor")
+    def test_native_floating_window_repaint(self):
+        from native_edge_checks import check_floating
+        check_floating(self)
+
+    def test_settings_bottom_edge_drag(self):
+        from settings_drag import check_settings_drag
+        check_settings_drag(self, native=NATIVE)

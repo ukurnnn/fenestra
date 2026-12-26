@@ -46,11 +46,11 @@ Flickable {
                                         objectName: "bar-style-grid"
                                         anchors.top: parent.top
                                         width: parent.width
-                                        // These tiles have icon, title and subtitle. Reflow before
-                                        // either line runs out of room at larger interface scales.
-                                        minTileWidth: Math.round(138 * FontConfig.scale)
-                                        tileHeight: Math.ceil(88 * FontConfig.scale)
-                                        maxColumns: 4
+                                        // Use small descriptive rows rather than tall icon cards.
+                                        minTileWidth: Math.round(150 * FontConfig.scale)
+                                        maxTileWidth: Math.round(260 * FontConfig.scale)
+                                        tileHeight: Math.ceil(64 * FontConfig.scale)
+                                        maxColumns: width >= 4 * minTileWidth + 3 * spacing ? 4 : 2
                                         model: [
                                             { id: "islands", icon: "󰕰", label: I18n.t("Островки", "Islands"), note: I18n.t("По секциям", "Sections") },
                                             { id: "dynamic", icon: "󰝰", label: "Dynamic Island", note: I18n.t("Рост от центра", "Grows from center") },
@@ -66,6 +66,7 @@ Flickable {
                                             height: styleGrid.tileHeight
                                             keyboardFocused: pageBar.cc.navZone === "content" && pageBar.cc.currentPage === "bar" && pageBar.cc.contentFocusIndex === index
                                             active: BarConfig.style === modelData.id
+                                            inlineContent: true
                                             icon: modelData.icon
                                             text: modelData.label
                                             subtext: modelData.note || ""
@@ -108,8 +109,9 @@ Flickable {
                                     id: positionGrid
                                     objectName: "bar-position-grid"
                                     width: parent.width
-                                    minTileWidth: 105
-                                    maxColumns: 4
+                                    minTileWidth: Math.round(105 * FontConfig.scale)
+                                    maxTileWidth: Math.round(150 * FontConfig.scale)
+                                    maxColumns: width >= 4 * minTileWidth + 3 * spacing ? 4 : 2
                                     tileHeight: Math.round(58 * FontConfig.scale)
                                     model: BarConfig.positions
                                     tileDelegate: CCTile {
@@ -146,6 +148,7 @@ Flickable {
                                     id: workspaceGrid
                                     width: parent.width
                                     minTileWidth: Math.round(112 * FontConfig.scale)
+                                    maxTileWidth: Math.round(185 * FontConfig.scale)
                                     maxColumns: 3
                                     tileHeight: Math.round(66 * FontConfig.scale)
                                     model: BarConfig.workspaceStyles
@@ -187,8 +190,9 @@ Flickable {
                                         id: actionsGrid
                                         anchors.top: parent.top
                                         width: parent.width
-                                        minTileWidth: 120
-                                        tileHeight: Math.ceil(76 * FontConfig.scale)
+                                        minTileWidth: Math.round(148 * FontConfig.scale)
+                                        maxTileWidth: Math.round(220 * FontConfig.scale)
+                                        tileHeight: Math.ceil(56 * FontConfig.scale)
                                         model: ["reset"]
                                         tileDelegate: CCTile {
                                             required property var modelData
@@ -198,6 +202,7 @@ Flickable {
                                             Layout.preferredHeight: actionsGrid.tileHeight
                                             width: actionsGrid.tileWidth
                                             height: actionsGrid.tileHeight
+                                            inlineContent: true
                                             icon: "󰑓"
                                             text: I18n.t("Сбросить", "Reset")
                                             subtext: I18n.t("порядок и видимость", "order and visibility")

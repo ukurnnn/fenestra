@@ -12,10 +12,10 @@ ColumnLayout {
 
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: btPage
-        groups: [[powerButton, scanButton, refreshButton], btList]
+        groups: [adapterActions, btList]
         listView: btList
     }
-    readonly property real contentHeight: header.implicitHeight + 24 + spacing
+    readonly property real contentHeight: header.implicitHeight + 2 * card.pad + spacing
         + Math.max(emptyState.visible ? emptyState.implicitHeight + 24 : 0, btList.contentHeight)
     readonly property bool available: BluetoothService.available
     readonly property bool powered: BluetoothService.powered
@@ -32,8 +32,9 @@ ColumnLayout {
 
     Rectangle {
         id: card
+        readonly property int pad: 10
         Layout.fillWidth: true
-        implicitHeight: header.implicitHeight + 24
+        implicitHeight: header.implicitHeight + 2 * pad
         radius: Theme.tileRadius
         color: Theme.tileFill(false, false)
         border.color: Theme.chipFillHover
@@ -41,21 +42,21 @@ ColumnLayout {
         ColumnLayout {
             id: header
             anchors.fill: parent
-            anchors.margins: 12
-            spacing: 10
+            anchors.margins: card.pad
+            spacing: 8
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
                 Rectangle {
-                    Layout.preferredWidth: Math.round(48 * FontConfig.scale)
+                    Layout.preferredWidth: Math.round(40 * FontConfig.scale)
                     Layout.preferredHeight: Layout.preferredWidth
                     radius: Math.min(width / 2, Theme.tileRadius)
                     color: btPage.powered ? Theme.tileSelectedFill : Theme.tileFill(false, false)
                     Label {
                         anchors.centerIn: parent
                         text: btPage.powered ? "󰂯" : "󰂲"
-                        font.pixelSize: Math.round(25 * FontConfig.scale)
+                        font.pixelSize: Math.round(21 * FontConfig.scale)
                         color: btPage.powered ? Theme.tileSelectedInk : Theme.tileInk(false, false, false, parent.color)
                     }
                 }
@@ -78,14 +79,25 @@ ColumnLayout {
                 }
             }
 
-            RowLayout {
+            GridLayout {
+                id: adapterActions
+                readonly property int count: 3
+                readonly property int actionHeight: Math.max(42, Math.round(40 * FontConfig.scale))
+                function itemAt(index) { return [powerButton, scanButton, refreshButton][index] }
+                columns: Math.max(1, Math.min(count,
+                    Math.floor((header.width + columnSpacing) / (Math.round(122 * FontConfig.scale) + columnSpacing))))
                 Layout.fillWidth: true
-                spacing: 6
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: columns * Math.round(158 * FontConfig.scale) + (columns - 1) * columnSpacing
+                Layout.alignment: Qt.AlignLeft
+                columnSpacing: 6
+                rowSpacing: 6
                 CCTile {
                     id: powerButton
                     objectName: "cc-bt-power"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
-                    Layout.preferredHeight: Math.max(66, 54 * FontConfig.scale)
+                    Layout.preferredHeight: adapterActions.actionHeight
+                    inlineContent: true
                     icon: btPage.powered ? "󰂯" : "󰂲"
                     text: btPage.powered ? I18n.t("Выключить", "Turn off") : I18n.t("Включить", "Turn on")
                     active: btPage.powered
@@ -97,7 +109,8 @@ ColumnLayout {
                     id: scanButton
                     objectName: "cc-bt-scan"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
-                    Layout.preferredHeight: powerButton.height
+                    Layout.preferredHeight: adapterActions.actionHeight
+                    inlineContent: true
                     icon: btPage.scanning ? "󰑓" : "󰂰"
                     text: btPage.scanning ? I18n.t("Остановить", "Stop") : I18n.t("Поиск", "Scan")
                     enabled: btPage.available && btPage.powered && (!btPage.busy || btPage.scanning)
@@ -109,7 +122,8 @@ ColumnLayout {
                     id: refreshButton
                     objectName: "cc-bt-refresh"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
-                    Layout.preferredHeight: powerButton.height
+                    Layout.preferredHeight: adapterActions.actionHeight
+                    inlineContent: true
                     icon: "󰑐"
                     text: I18n.t("Обновить", "Refresh")
                     keyboardFocused: btPage.gridNavigation.focused && btPage.cc.contentFocusIndex === 2

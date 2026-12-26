@@ -187,8 +187,9 @@ Flickable {
                 objectName: "widget-visibility"
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: Math.round(100 * FontConfig.scale)
-                tileHeight: Math.max(56, Math.round(48 * FontConfig.scale))
+                minTileWidth: Math.round(110 * FontConfig.scale)
+                maxTileWidth: Math.round(160 * FontConfig.scale)
+                tileHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                 model: ["clocks", "stats", "seconds"]
                 tileDelegate: CCTile {
                     required property var modelData
@@ -198,6 +199,8 @@ Flickable {
                     width: visibilityGrid.tileWidth
                     height: visibilityGrid.tileHeight
                     keyboardFocused: pageWidgets.isFocused(visibilityGrid, index)
+                    inlineContent: true
+                    iconPixelSize: 16
                     active: modelData === "seconds" ? WidgetConfig.clockShowSeconds
                           : modelData === "clocks" ? WidgetConfig.clocksEnabled
                           : WidgetConfig.statsEnabled
@@ -223,8 +226,9 @@ Flickable {
                 objectName: "widget-clock-styles"
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: Math.round(108 * FontConfig.scale)
-                tileHeight: Math.max(56, Math.round(48 * FontConfig.scale))
+                minTileWidth: Math.round(116 * FontConfig.scale)
+                maxTileWidth: Math.round(180 * FontConfig.scale)
+                tileHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                 model: WidgetConfig.clockStyles
                 tileDelegate: CCTile {
                     required property var modelData
@@ -234,6 +238,8 @@ Flickable {
                     width: clockStyleGrid.tileWidth
                     height: clockStyleGrid.tileHeight
                     keyboardFocused: pageWidgets.isFocused(clockStyleGrid, index)
+                    inlineContent: true
+                    iconPixelSize: 16
                     active: WidgetConfig.clockStyle === modelData
                     icon: modelData === "analog" ? "󱑂" : (modelData === "minimal" ? "󰦪" : "󰺗")
                     text: modelData === "analog" ? I18n.t("Круглые", "Round") : (modelData === "minimal" ? I18n.t("Минимальные", "Minimal") : I18n.t("Обычные", "Standard"))
@@ -269,8 +275,9 @@ Flickable {
                 id: statsModeGrid
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: Math.round(108 * FontConfig.scale)
-                tileHeight: Math.max(56, Math.round(48 * FontConfig.scale))
+                minTileWidth: Math.round(116 * FontConfig.scale)
+                maxTileWidth: Math.round(180 * FontConfig.scale)
+                tileHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                 model: WidgetConfig.statsModes
                 tileDelegate: CCTile {
                     required property var modelData
@@ -280,6 +287,8 @@ Flickable {
                     width: statsModeGrid.tileWidth
                     height: statsModeGrid.tileHeight
                     keyboardFocused: pageWidgets.isFocused(statsModeGrid, index)
+                    inlineContent: true
+                    iconPixelSize: 16
                     active: WidgetConfig.statsMode === modelData
                     icon: modelData === "graph" ? "󰄪" : (modelData === "minimal" ? "󰦪" : "󰞯")
                     text: modelData === "graph" ? I18n.t("График", "Graph") : (modelData === "minimal" ? I18n.t("Минимальные", "Minimal") : I18n.t("Кольца", "Rings"))
@@ -305,8 +314,9 @@ Flickable {
                 id: orientationGrid
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: Math.round(108 * FontConfig.scale)
-                tileHeight: Math.max(50, Math.round(45 * FontConfig.scale))
+                minTileWidth: Math.round(112 * FontConfig.scale)
+                maxTileWidth: Math.round(160 * FontConfig.scale)
+                tileHeight: Math.max(42, Math.round(39 * FontConfig.scale))
                 model: WidgetConfig.orientations
                 tileDelegate: CCTile {
                     required property var modelData
@@ -316,6 +326,8 @@ Flickable {
                     width: orientationGrid.tileWidth
                     height: orientationGrid.tileHeight
                     keyboardFocused: pageWidgets.isFocused(orientationGrid, index)
+                    inlineContent: true
+                    iconPixelSize: 16
                     active: WidgetConfig.statsOrientation === modelData
                     icon: modelData === "row" ? "󰡎" : "󰡏"
                     text: modelData === "row" ? I18n.t("Строка", "Row") : I18n.t("Колонка", "Column")
@@ -335,8 +347,8 @@ Flickable {
         }
         GridLayout {
             id: editGrid
-            width: parent.width
-            columns: width < Math.round(245 * FontConfig.scale) ? 1 : 2
+            width: Math.min(parent.width, columns * Math.round(180 * FontConfig.scale) + (columns - 1) * columnSpacing)
+            columns: parent.width < Math.round(245 * FontConfig.scale) ? 1 : 2
             columnSpacing: 8
             rowSpacing: 6
             readonly property int count: 2
@@ -377,6 +389,7 @@ Flickable {
             spacing: 8
             maxColumns: 2
             minTileWidth: Math.round(158 * Math.max(1, FontConfig.scale))
+            maxTileWidth: Math.round(240 * Math.max(1, FontConfig.scale))
             model: ["visible", "snap"]
             tileDelegate: CCSwitch {
                 id: gridSwitch
@@ -411,6 +424,7 @@ Flickable {
                 maxColumns: 5
                 spacing: 6
                 minTileWidth: Math.round(47 * Math.max(1, FontConfig.scale))
+                maxTileWidth: Math.round(74 * Math.max(1, FontConfig.scale))
                 tileHeight: Math.max(42, Math.round(34 * FontConfig.scale))
                 model: WidgetConfig.gridSizes
                 tileDelegate: CCTile {

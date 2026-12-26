@@ -49,11 +49,29 @@ Scope {
         // Conservative rounding never refracts pixels outside a rounded card.
         return Math.max(0, Math.min(256, Math.ceil(logical * scale - 0.0001)))
     }
+    // A clipped child of an inset host must never project glass outside
+    // that host. An output-sized host is different: keep the complete lens
+    // geometry across the boundary and let Niri crop the final framebuffer.
+    readonly property bool spansX: !!host?.screen && host.anchors.left && host.anchors.right
+        && host.margins.left === 0 && host.margins.right === 0
+        && coordinateSpace.width === host.screen.width
+    readonly property bool spansY: !!host?.screen && host.anchors.top && host.anchors.bottom
+        && host.margins.top === 0 && host.margins.bottom === 0
+        && coordinateSpace.height === host.screen.height
+    function fitsAxis(start, length, extent, spansOutput) {
+        if (length <= 0 || length > extent || start >= extent || start + length <= 0) return false
+        return spansOutput || (start >= 0 && start + length <= extent)
+    }
+    // A positive margin from the opposite edge would make layer-shell
+    // shrink the configured size to the remaining space. Anchor the
+    // overshooting side itself, with a negative margin, in the same commit.
+    readonly property bool anchorRight: fromRight || (spansX && bounds.x + bounds.width > coordinateSpace.width)
+    readonly property bool anchorBottom: fromBottom || (spansY && bounds.y + bounds.height > coordinateSpace.height)
     readonly property bool geometryEligible: requested && host?.visible === true && !!host.screen && target?.visible === true
         && presenting && host.WlrLayershell.layer === WlrLayer.Overlay
         && (host.anchors.left || host.anchors.right) && (host.anchors.top || host.anchors.bottom)
-        && bounds.width > 0 && bounds.height > 0 && bounds.x >= 0 && bounds.y >= 0
-        && bounds.x + bounds.width <= coordinateSpace.width && bounds.y + bounds.height <= coordinateSpace.height
+        && fitsAxis(bounds.x, bounds.width, coordinateSpace.width, spansX)
+        && fitsAxis(bounds.y, bounds.height, coordinateSpace.height, spansY)
 
     // Namespace is fixed by the Wayland layer-surface constructor. If the
     // capability switches from legacy Settings-only to v2, or a displayed
@@ -87,12 +105,12 @@ Scope {
         PanelWindow {
             id: backing
             screen: root.host.screen
-            anchors { top: !root.fromBottom; bottom: root.fromBottom; left: !root.fromRight; right: root.fromRight }
+            anchors { top: !root.anchorBottom; bottom: root.anchorBottom; left: !root.anchorRight; right: root.anchorRight }
             margins {
-                left: root.fromRight ? 0 : root.host.margins.left + root.bounds.x
-                right: root.fromRight ? root.host.margins.right + root.coordinateSpace.width - root.bounds.x - root.bounds.width : 0
-                top: root.fromBottom ? 0 : root.host.margins.top + root.bounds.y
-                bottom: root.fromBottom ? root.host.margins.bottom + root.coordinateSpace.height - root.bounds.y - root.bounds.height : 0
+                left: root.anchorRight ? 0 : root.host.margins.left + root.bounds.x
+                right: root.anchorRight ? root.host.margins.right + root.coordinateSpace.width - root.bounds.x - root.bounds.width : 0
+                top: root.anchorBottom ? 0 : root.host.margins.top + root.bounds.y
+                bottom: root.anchorBottom ? root.host.margins.bottom + root.coordinateSpace.height - root.bounds.y - root.bounds.height : 0
             }
             implicitWidth: Math.max(1, root.bounds.width)
             implicitHeight: Math.max(1, root.bounds.height)

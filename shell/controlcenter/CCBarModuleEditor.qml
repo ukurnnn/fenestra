@@ -307,6 +307,7 @@ Column {
         width: editor.width
         height: implicitHeight
         minTileWidth: Math.round(105 * FontConfig.scale)
+        maxTileWidth: Math.round(160 * FontConfig.scale)
         tileHeight: Math.round(40 * FontConfig.scale)
         spacing: 5
         signal choose(string key)

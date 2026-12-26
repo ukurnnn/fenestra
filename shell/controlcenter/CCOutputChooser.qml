@@ -26,6 +26,7 @@ Column {
         id: targetGrid
         width: parent.width
         minTileWidth: Math.round(120 * FontConfig.scale)
+        maxTileWidth: Math.round(195 * FontConfig.scale)
         maxColumns: 4
         tileHeight: Math.round(53 * FontConfig.scale)
         model: {
@@ -52,6 +53,7 @@ Column {
         id: optionsGrid
         width: parent.width
         minTileWidth: Math.round(142 * FontConfig.scale)
+        maxTileWidth: Math.round(230 * FontConfig.scale)
         maxColumns: 2
         tileHeight: Math.round(54 * FontConfig.scale)
         model: control.forDock ? ["local"] : ["local", "visible"]

@@ -1,6 +1,17 @@
 --- a/src/layer/mapped.rs
 +++ b/src/layer/mapped.rs
-@@ -64,6 +64,36 @@
+@@ -4,8 +4,8 @@
+ use smithay::backend::renderer::element::Kind;
+ use smithay::desktop::{LayerSurface, PopupKind, PopupManager};
+ use smithay::utils::{Logical, Point, Rectangle, Scale, Size};
+-use smithay::wayland::compositor::{remove_pre_commit_hook, HookId};
+-use smithay::wayland::shell::wlr_layer::{ExclusiveZone, Layer};
++use smithay::wayland::compositor::{remove_pre_commit_hook, with_states, HookId, SurfaceAttributes};
++use smithay::wayland::shell::wlr_layer::{ExclusiveZone, KeyboardInteractivity, Layer};
+
+ use super::ResolvedLayerRules;
+ use crate::animation::Clock;
+@@ -64,6 +64,69 @@
      }
  }
 
@@ -34,10 +45,125 @@
 +    }
 +}
 +
++// Only the background effect is promoted across a stationary fullscreen
++// workspace; the layer surface tree, shadow, popups and input order stay put.
++#[derive(Clone, Copy)]
++pub enum LayerBackgroundPass {
++    Normal,
++    BelowFullscreen,
++    AboveFullscreenLens,
++}
++
++impl LayerBackgroundPass {
++    fn renders(self, passive_lens: impl FnOnce() -> bool) -> bool {
++        match self {
++            Self::Normal => true,
++            Self::BelowFullscreen => !passive_lens(),
++            Self::AboveFullscreenLens => passive_lens(),
++        }
++    }
++}
++
++#[cfg(test)]
++#[test]
++fn fenestra_fullscreen_background_passes_are_disjoint() {
++    for passive in [false, true] {
++        assert!(LayerBackgroundPass::Normal.renders(|| passive));
++        let promoted = LayerBackgroundPass::AboveFullscreenLens.renders(|| passive);
++        let below = LayerBackgroundPass::BelowFullscreen.renders(|| passive);
++        assert_eq!(promoted, passive);
++        assert_ne!(promoted, below);
++    }
++    // Ordinary rendering never has to inspect input regions or lens metadata.
++    assert!(LayerBackgroundPass::Normal.renders(|| panic!("ordinary pass evaluated predicate")));
++}
++
  impl MappedLayer {
      pub fn new(
          surface: LayerSurface,
-@@ -236,7 +266,85 @@
+@@ -184,12 +247,63 @@
+         Point::from((0., y))
+     }
+
++    /// Fullscreen promotion is intentionally narrower than ordinary lens
++    /// rendering. The exact v2 namespace alone must not elevate an ordinary,
++    /// focusable or reserved Top layer, or one with a broad/foreign blur region.
++    fn passive_fenestra_lens(&self) -> bool {
++        if self.surface.layer() != Layer::Top
++            || fenestra_lens_radius(self.surface.namespace()).is_none()
++            || self.rules.block_out_from.is_some()
++        {
++            return false;
++        }
++        let size = self.block_out_buffer.size();
++        if size.w <= 0. || size.h <= 0.
++            || (size.w >= self.view_size.w && size.h >= self.view_size.h)
++        {
++            return false;
++        }
++        let state = self.surface.cached_state();
++        if state.keyboard_interactivity != KeyboardInteractivity::None
++            || matches!(state.exclusive_zone, ExclusiveZone::Exclusive(_))
++        {
++            return false;
++        }
++        with_states(self.surface.wl_surface(), |states| {
++            // None means the entire surface is input-active. Require the
++            // explicit empty wl_region that the QML passive backing commits.
++            let empty_input = states.cached_state.get::<SurfaceAttributes>()
++                .current().input_region.as_ref().is_some_and(|region| region.rects.is_empty());
++            empty_input && crate::handlers::background_effect::get_cached_blur_region(states).is_none()
++        })
++    }
++
++    /// Draw just the validated native lens beneath Overlay and above a
++    /// fullscreen workspace. No Wayland pixels, shadow or popup are promoted.
++    pub fn render_elevated_fenestra_lens<R: NiriRenderer>(
++        &self,
++        ctx: RenderCtx<R>,
++        ns: Option<usize>,
++        location: Point<f64, Logical>,
++        xray_pos: XrayPos,
++        push: &mut dyn FnMut(LayerSurfaceRenderElement<R>),
++    ) {
++        if !LayerBackgroundPass::AboveFullscreenLens.renders(|| self.passive_fenestra_lens()) {
++            return;
++        }
++        let bob_offset = self.bob_offset();
++        let scale = Scale::from(self.scale);
++        let location = (location + bob_offset).to_physical_precise_round(scale).to_logical(scale);
++        self.render_background_effect(ctx, ns, location, xray_pos.offset(bob_offset), false, push);
++    }
++
+     pub fn render_normal<R: NiriRenderer>(
+         &self,
+         mut ctx: RenderCtx<R>,
+         ns: Option<usize>,
+         location: Point<f64, Logical>,
+         xray_pos: XrayPos,
++        background_pass: LayerBackgroundPass,
+         push: &mut dyn FnMut(LayerSurfaceRenderElement<R>),
+     ) {
+         let scale = Scale::from(self.scale);
+@@ -233,10 +347,103 @@
+         self.shadow
+             .render(ctx.renderer, location, &mut |elem| push(elem.into()));
+
++        if background_pass.renders(|| self.passive_fenestra_lens()) {
++            self.render_background_effect(ctx.r(), ns, location, xray_pos, should_block_out, push);
++        }
++    }
++
++    fn render_background_effect<R: NiriRenderer>(
++        &self,
++        mut ctx: RenderCtx<R>,
++        ns: Option<usize>,
++        location: Point<f64, Logical>,
++        xray_pos: XrayPos,
++        should_block_out: bool,
++        push: &mut dyn FnMut(LayerSurfaceRenderElement<R>),
++    ) {
++        let surface = self.surface.wl_surface();
          let geometry = Rectangle::new(location, self.block_out_buffer.size());
          let surface_off = Point::new(0., 0.); // No geometry on layer surfaces.
          let surface_anim_scale = Scale::from(1.);
@@ -124,7 +250,7 @@
          background_effect::render_for_tile(
              ctx.as_gles(),
              ns,
-@@ -246,9 +354,9 @@
+@@ -246,9 +453,9 @@
              surface,
              surface_off,
              surface_anim_scale,
@@ -357,3 +483,82 @@
              // Dilute mode: independent, ignores kwin/HyprGlass
              float diluteSt = lg_dilute_strength > 0.0
                  ? clamp(lg_dilute_strength * 0.05, 0.0, 1.0)
+--- a/src/niri.rs
++++ b/src/niri.rs
+@@ -137,7 +137,7 @@
+     mods_with_tablet_stylus_binds, mods_with_wheel_binds, TabletData,
+ };
+ use crate::ipc::server::IpcServer;
+-use crate::layer::mapped::LayerSurfaceRenderElement;
++use crate::layer::mapped::{LayerBackgroundPass, LayerSurfaceRenderElement};
+ use crate::layer::MappedLayer;
+ use crate::layout::tile::TileRenderElement;
+ use crate::layout::workspace::{Workspace, WorkspaceId};
+@@ -4347,6 +4347,7 @@
+                     $layer,
+                     $xray_pos,
+                     $backdrop,
++                    LayerBackgroundPass::Normal,
+                     $push,
+                 );
+             }};
+@@ -4372,6 +4373,16 @@
+         // When rendering above the top layer, we put the regular monitor elements first.
+         // Otherwise, we will render all layer-shell pop-ups and the top layer on top.
+         if mon.render_above_top_layer() {
++            // The input-transparent Fenestra lens is optically part of the
++            // Overlay foreground, but its Top layer normally sits behind a
++            // stationary fullscreen workspace. Render only its validated
++            // backdrop here, never elevate the ordinary layer pixels/input.
++            for (mapped, geo) in self.layers_in_render_order(&layer_map, Layer::Top, false) {
++                let loc = geo.loc.to_f64();
++                mapped.render_elevated_fenestra_lens(ctx.r(), None, loc,
++                    XrayPos::default().offset(loc), &mut |elem| push(elem.into()));
++            }
++
+             self.layout
+                 .render_interactive_move_for_output(ctx.r(), output, &mut |elem| push(elem.into()));
+
+@@ -4380,7 +4391,11 @@
+             mon.render_workspaces(ctx.r(), focus_ring, &mut |elem| push(elem.into()));
+
+             push_popups_from_layer!(Layer::Top);
+-            push_normal_from_layer!(Layer::Top);
++            // Same Top stacking as before; the promoted lens effect is
++            // omitted here so the framebuffer cache sees it exactly once.
++            self.render_layer_normal(ctx.r(), None, &layer_map, Layer::Top,
++                XrayPos::default(), false, LayerBackgroundPass::BelowFullscreen,
++                &mut |elem| push(elem.into()));
+
+             push_popups_from_layer!(Layer::Bottom);
+             push_popups_from_layer!(Layer::Background);
+@@ -4480,6 +4495,7 @@
+                 Layer::Background,
+                 XrayPos::default(),
+                 false,
++                LayerBackgroundPass::Normal,
+                 &mut |elem| elements.push(elem.into()),
+             );
+             // Avoid unused capacity remaining forever.
+@@ -4497,6 +4513,7 @@
+                 Layer::Background,
+                 XrayPos::default(),
+                 true,
++                LayerBackgroundPass::Normal,
+                 &mut |elem| elements.push(elem.into()),
+             );
+             // Avoid unused capacity remaining forever.
+@@ -4561,12 +4578,13 @@
+         layer: Layer,
+         xray_pos: XrayPos,
+         for_backdrop: bool,
++        background_pass: LayerBackgroundPass,
+         push: &mut dyn FnMut(LayerSurfaceRenderElement<R>),
+     ) {
+         for (mapped, geo) in self.layers_in_render_order(layer_map, layer, for_backdrop) {
+             let loc = geo.loc.to_f64();
+             let xray_pos = xray_pos.offset(loc);
+-            mapped.render_normal(ctx.r(), ns, loc, xray_pos, push);
++            mapped.render_normal(ctx.r(), ns, loc, xray_pos, background_pass, push);
+         }
+     }

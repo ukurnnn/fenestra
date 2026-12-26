@@ -155,7 +155,7 @@ class OverlayIpcTests(unittest.TestCase):
                             ("material", ": dnd", "notifications"),
                             ("classic", ": updates", "updates"),
                             ("classic", ": fenestra updates", "shellupdates"),
-                            ("classic", ": automation", "automation"),
+                            ("classic", ": diagnostics", "diagnostics"),
                         ):
                             call("style", "set", style_name)
                             self.assertEqual(call("style", "current"), style_name)
@@ -240,7 +240,17 @@ class OverlayIpcTests(unittest.TestCase):
                         # Allow existing default config initialization to settle.
                         time.sleep(0.25)
                         baseline = config_bytes()
-                        assert_settings_route(": theme studio", "studio")
+                        # Retired tools must not appear in launcher discovery, but
+                        # explicit IPC links remain compatible with saved workflows.
+                        for query in (": theme studio", ": automation", ": extensions", ": profiles", ": capture"):
+                            open_launcher()
+                            keys("-s", "250", query, "-k", "Return")
+                            state(True, False)
+                            call("launcher", "toggle")
+                            state(False, False)
+                        call("controlcenter", "open", "studio")
+                        state(False, True)
+                        self.assertEqual(call("controlcenter", "current"), "studio")
                         stage_material_and_palette()
                         frame100 = studio_frame(100)
                         stage_font_and_scale()

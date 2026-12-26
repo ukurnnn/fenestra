@@ -72,14 +72,18 @@ HOOK = """
                 for (let i=0;i<grid.count;i++) {
                     const tile=grid.itemAt(i)
                     if (!tile || tile.height<1) return "{}"
-                    for (const row of tile.children) {
-                        if (!(row instanceof Column)) continue
-                        for (const label of row.children) {
-                            if (!(label instanceof Text) || !label.visible) continue
-                            const box=label.mapToItem(tile,0,0,label.width,label.height)
+                    let labels=0
+                    function inspect(item) {
+                        if (!item || !item.visible) return
+                        if (item instanceof Text && item.text !== "") {
+                            const box=item.mapToItem(tile,0,0,item.width,item.height)
                             fit=fit && box.x>=-1 && box.x+box.width<=tile.width+1 && box.y>=-1 && box.y+box.height<=tile.height+1
+                            labels++
                         }
+                        for (const child of item.children || []) inspect(child)
                     }
+                    inspect(tile)
+                    fit=fit && labels>=2
                 }
                 return JSON.stringify({fit})
             }

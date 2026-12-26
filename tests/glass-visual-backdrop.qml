@@ -10,6 +10,9 @@ ShellRoot {
     id: harness
     property int phase: 0
     property bool opticalMode: false
+    property bool edgeMode: false
+    property int presses: 0
+    property point lastPress: Qt.point(-1, -1)
 
     component Pattern: Item {
         required property int phase
@@ -39,11 +42,19 @@ ShellRoot {
         // Smooth horizontal cycles allow phase/correlation measurement of
         // spatial refraction in a bare, independent compositor lens.
         Repeater {
-            model: parent.opticalMode ? Math.ceil(parent.height / 48) : 0
+            model: parent.opticalMode ? (Math.ceil(parent.height / 48) + 1)
+                * (harness.edgeMode ? Math.ceil(parent.width / 80) : 1) : 0
             delegate: Rectangle {
                 required property int index
-                x: 0; y: index * 48
-                width: parent.width; height: 48
+                // For arbitrary edge positions, stagger adjacent columns
+                // by a quarter period. A straight ramp on its own cannot
+                // distinguish translation from a brightness change.
+                readonly property int rows: Math.ceil(parent.height / 48) + 1
+                readonly property int column: Math.floor(index / rows)
+                x: column * 80
+                y: (index % rows) * 48 - (column % 4) * 12
+                width: harness.edgeMode ? 80 : parent.width
+                height: 48
                 id: ramp
                 readonly property bool reverse: parent.phase % 2 !== 0
                 gradient: Gradient {
@@ -89,17 +100,26 @@ ShellRoot {
         implicitWidth: 1200; implicitHeight: 760
         color: "transparent"
         Pattern { anchors.fill: parent; phase: harness.phase; opticalMode: harness.opticalMode }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: mouse => {
+                harness.lastPress = Qt.point(mouse.x, mouse.y)
+                harness.presses++
+            }
+        }
     }
 
     IpcHandler {
         target: "opticalWitness"
+        function edgeMode(): void { harness.edgeMode = true }
         function optical(on: bool): void { harness.opticalMode = on }
         function configure(phase: int, window: bool): void {
             harness.phase = phase
             app.visible = window
         }
         function state(): string {
-            return JSON.stringify({phase: harness.phase, shown: app.visible,
+            return JSON.stringify({presses: harness.presses, click: [harness.lastPress.x, harness.lastPress.y],
+                phase: harness.phase, shown: app.visible,
                 window: [app.width, app.height], display: [backdrop.width, backdrop.height]})
         }
     }
