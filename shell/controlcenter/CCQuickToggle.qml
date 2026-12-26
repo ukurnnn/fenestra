@@ -12,10 +12,12 @@ Rectangle {
     property string fullLabel: text
     property bool active: false
     property bool checkable: true
-    readonly property color ink: Theme.tileInk(active, mouse.containsMouse, false, color)
+    property bool keyboardFocused: false
+    property bool divided: false
+    readonly property color ink: Theme.tileInk(active, mouse.containsMouse, false, color.a < 0.5 ? Theme.tileFill(false, false) : color)
     readonly property bool motion: visible && enabled && Theme.motionEnabled && (!Window.window || Window.window.visible)
     readonly property bool down: enabled && (mouse.containsPress || keyPress.running)
-    readonly property real restingRadius: Theme.materialActive && active ? height / 2 : Math.min(Theme.tileRadius, height / 2)
+    readonly property real restingRadius: Theme.materialActive && active ? height / 2 : CCDesign.rowRadius
     readonly property real contentScale: !motion ? 1
         : 1 - (1 - Theme.tilePressScale) * feedback.value
             + (Theme.tileHoverScale - 1) * hoverFeedback.value * (1 - feedback.value)
@@ -56,12 +58,19 @@ Rectangle {
     color: fillMotion.value
     CCMotionColor {
         id: fillMotion
-        targetValue: Theme.tileFill(tile.active, mouse.containsMouse)
+        targetValue: tile.active || mouse.containsMouse ? Theme.tileFill(tile.active, mouse.containsMouse) : Qt.rgba(Theme.tileFill(false, false).r, Theme.tileFill(false, false).g, Theme.tileFill(false, false).b, 0)
         animate: tile.motion && !Theme.glassEnabled
         duration: Theme.motionFeedback
     }
-    border.width: Theme.materialActive ? 0 : 1
-    border.color: active ? Theme.accent : Theme.chipFillHover
+    border.width: keyboardFocused ? Theme.focusWidth : 0
+    border.color: ink
+    Rectangle {
+        visible: tile.divided && !tile.active && !mouse.containsMouse && !tile.keyboardFocused
+        anchors.verticalCenter: parent.verticalCenter
+        width: 1
+        height: parent.height * 0.46
+        color: CCDesign.rule
+    }
     opacity: enabled ? 1 : Theme.disabledOpacity
     MaterialPress { surface: tile; input: mouse; keyboardPress: keyPress.running; ink: tile.ink }
 
@@ -81,11 +90,43 @@ Rectangle {
         Text {
             id: label
             anchors.verticalCenter: parent.verticalCenter
-            visible: implicitWidth + glyph.implicitWidth + labels.spacing + 12 <= tile.width
+            visible: implicitWidth + glyph.implicitWidth + 2 * labels.spacing + marker.width + 12 <= tile.width
             text: tile.text
             color: tile.ink
             font.family: FontConfig.family
             font.pixelSize: Math.round(11 * FontConfig.scale)
+        }
+        Item {
+            id: marker
+            width: tile.checkable ? 20 : 10
+            height: 12
+            anchors.verticalCenter: parent.verticalCenter
+            Rectangle {
+                visible: tile.checkable
+                anchors.fill: parent
+                radius: CCDesign.compact ? 3 : height / 2
+                color: "transparent"
+                border.color: tile.ink
+                Rectangle {
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: tile.ink
+                    y: 3
+                    x: tile.active ? 11 : 3
+                    Behavior on x {
+                        enabled: tile.motion
+                        NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
+                    }
+                }
+            }
+            Text {
+                visible: !tile.checkable
+                anchors.centerIn: parent
+                text: "›"
+                font.pixelSize: 16
+                color: tile.ink
+            }
         }
     }
 

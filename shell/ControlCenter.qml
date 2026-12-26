@@ -461,7 +461,8 @@ PanelWindow {
     readonly property var sectionTabs: sectionEntry.section
         ? pages.filter(p => (p.id === sectionId || p.parentId === sectionId) && root.navigationPageVisible(p)) : []
 
-    readonly property int menuHeight: Math.max(38, Math.round(34 * FontConfig.scale))
+    readonly property int menuHeight: CCDesign.menuHeight
+    property int shortcutIndex: 0
     property var expanded: ({})
     readonly property var menuRows: {
         const rows = []
@@ -1643,6 +1644,31 @@ PanelWindow {
                 return
             }
 
+            // Keep the existing Tab and Ctrl+Tab page routes. F6 moves
+            // between the sidebar and the persistent toolbar without taking
+            // native focus away from keyHandler.
+            if (event.key === Qt.Key_F6) {
+                root.navZone = root.navZone === "toolbar" ? "sidebar" : "toolbar"
+                event.accepted = true
+                return
+            }
+            if (root.navZone === "toolbar") {
+                const count = quickGrid.count + 2 // language, close
+                if (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
+                    root.shortcutIndex = (root.shortcutIndex + (event.key === Qt.Key_Left ? -1 : 1) + count) % count
+                else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up)
+                    root.navZone = "sidebar"
+                else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
+                    if (root.shortcutIndex < quickGrid.count) quickGrid.itemAt(root.shortcutIndex).activate()
+                    else if (root.shortcutIndex === quickGrid.count) I18n.select(I18n.language === "ru" ? "en" : "ru")
+                    else root.visible = false
+                } else if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) return
+                if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) {
+                    event.accepted = true
+                    return
+                }
+            }
+
             if (root.sectionTabs.length > 1 && (event.modifiers & Qt.ControlModifier)
                     && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
                 const tabs = root.sectionTabs
@@ -1799,12 +1825,12 @@ PanelWindow {
             spacing: 12
             Rectangle {
                 id: sidebarRect
-                Layout.preferredWidth: Math.min(Math.round(196 + 132 * Math.max(0, FontConfig.scale - 1)), Math.round(panel.width * 0.34))
+                Layout.preferredWidth: Math.min(Math.round(206 + 130 * Math.max(0, FontConfig.scale - 1)), Math.round(panel.width * 0.34))
                 Layout.fillHeight: true
-                radius: Theme.glassEnabled ? Theme.tileRadius + 2 : 14
+                radius: CCDesign.groupRadius
                 color: Theme.glassCard
                 border.color: Theme.glassBorder
-                border.width: Theme.glassEnabled ? 1 : 0
+                border.width: CCDesign.compact ? 1 : 0
                 // Высоту панели задаёт контент страницы или sidebarMinHeight;
                 // сам список навигации при нехватке места скроллится.
                 implicitHeight: 0
@@ -1823,21 +1849,21 @@ PanelWindow {
                         text: I18n.settingsTitle
                         color: root.labelInk
                         font.family: FontConfig.family
-                        font.pixelSize: Math.round((13) * FontConfig.scale)
+                        font.pixelSize: Math.round(16 * FontConfig.scale)
                         font.bold: true
                         leftPadding: 6
                         topPadding: 4
                         bottomPadding: 4
                     }
 
-                    Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled ? Theme.glassBorder : Theme.surface1 }
+                    Rectangle { width: parent.width; height: 1; color: "transparent" }
 
                     // Поиск по настройкам: фильтрует индекс и открывает нужную страницу.
                     Rectangle {
                         id: searchBox
                         width: parent.width
                         height: Math.max(34, Math.round(31 * FontConfig.scale))
-                        radius: 10
+                        radius: CCDesign.rowRadius
                         color: searchInput.activeFocus ? Theme.chipFillHover : Theme.chipFill
                         border.color: searchInput.activeFocus ? Theme.accent : (Theme.glassEnabled ? Theme.glassBorder : Theme.chipFillHover)
                         border.width: searchInput.activeFocus ? 2 : 1
@@ -2098,11 +2124,11 @@ PanelWindow {
                                     Rectangle {
                                         id: navSurface
                                         // Keep glyphs at full size while the row unfolds.
-                                        x: menuRow.childRow ? 17 : 0
+                                        x: 0
                                         y: 1 + (menuRow.height - root.menuHeight) * 0.5
                                         width: parent.width - x
                                         height: root.menuHeight - 2
-                                        radius: Theme.materialActive || Theme.glassEnabled ? height / 2 : 10
+                                        radius: Theme.materialActive ? height / 2 : CCDesign.rowRadius
                                         color: menuRow.active ? (Theme.materialActive ? Theme.primaryContainer
                                             : Theme.glassEnabled ? Theme.tileSelectedFill
                                             : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22))
@@ -2115,16 +2141,16 @@ PanelWindow {
                                         }
                                         RowLayout {
                                             anchors.fill: parent
-                                            anchors.leftMargin: 10
+                                            anchors.leftMargin: menuRow.childRow ? 28 : 10
                                             anchors.rightMargin: 10
-                                            spacing: 10
+                                            spacing: 8
                                             Text {
                                                 Layout.preferredWidth: 18
                                                 horizontalAlignment: Text.AlignHCenter
                                                 text: menuRow.modelData.icon
                                                 color: menuRow.active ? (Theme.materialActive ? Theme.containerInk : Theme.glassEnabled ? Theme.tileSelectedInk : Theme.accent) : root.labelInk
                                                 font.family: FontConfig.family
-                                                font.pixelSize: Math.round(16 * FontConfig.scale)
+                                                font.pixelSize: Math.round((menuRow.childRow ? 14 : 17) * FontConfig.scale)
                                             }
                                             Text {
                                                 Layout.fillWidth: true
@@ -2133,8 +2159,8 @@ PanelWindow {
                                                     : menuRow.active && Theme.glassEnabled ? Theme.tileSelectedInk
                                                     : menuRow.active || sideMouse.containsMouse ? root.labelInk : root.detailInk
                                                 font.family: FontConfig.family
-                                                font.pixelSize: Math.round(12 * FontConfig.scale)
-                                                font.bold: menuRow.active
+                                                font.pixelSize: menuRow.childRow ? Math.round(12 * FontConfig.scale) : CCDesign.labelSize
+                                                font.bold: menuRow.active || !!menuRow.modelData.group
                                                 wrapMode: Text.Wrap
                                                 maximumLineCount: 2
                                                 elide: Text.ElideRight
@@ -2246,12 +2272,15 @@ PanelWindow {
                                 elide: Text.ElideRight
                                 color: root.labelInk
                                 font.family: FontConfig.family
-                                font.pixelSize: Math.round(17 * FontConfig.scale)
+                                font.pixelSize: CCDesign.titleSize
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: Math.round(14 * FontConfig.scale)
                                 font.bold: true
                             }
                         }
 
                         CCSectionTabs {
+                            keyboardFocused: root.navZone === "toolbar" && root.shortcutIndex === quickGrid.count
                             Layout.preferredWidth: Math.round(92 * FontConfig.scale)
                             Accessible.name: I18n.t("Язык интерфейса", "Interface language")
                             tabs: [{ id: "ru", label: "RU" }, { id: "en", label: "EN" }]
@@ -2260,24 +2289,24 @@ PanelWindow {
                         }
 
                         Rectangle {
-                            implicitWidth: Math.max(28, Math.round(24 * FontConfig.scale))
+                            implicitWidth: Math.max(34, Math.round(28 * FontConfig.scale))
                             implicitHeight: implicitWidth
-                            radius: 8
+                            radius: Theme.materialActive ? height / 2 : CCDesign.rowRadius
                             Accessible.role: Accessible.Button
                             Accessible.name: I18n.t("Закрыть настройки", "Close settings")
                             id: closeButton
                             Accessible.onPressAction: root.visible = false
                             color: closeArea.containsMouse
                                 ? (Theme.glassEnabled ? Theme.glassTint(Theme.red, 0.52) : Theme.red)
-                                : Theme.chipFill
-                            border.color: Theme.glassEnabled ? Theme.glassBorder : "transparent"
-                            border.width: Theme.glassEnabled ? 1 : 0
+                                : "transparent"
+                            border.color: root.labelInk
+                            border.width: root.navZone === "toolbar" && root.shortcutIndex === quickGrid.count + 1 ? Theme.focusWidth : 0
                             Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
                                 color: Theme.glassEnabled ? (closeArea.containsMouse ? Theme.accentInk : root.detailInk)
-                                    : Theme.readableInk(closeArea.containsMouse ? Theme.accentInk : root.detailInk, closeButton.color)
+                                    : closeArea.containsMouse ? Theme.readableInk(Theme.accentInk, closeButton.color) : root.labelInk
                                 font.family: FontConfig.family; font.pixelSize: Math.round((14) * FontConfig.scale)}
                             MouseArea {
                                 id: closeArea
@@ -2287,22 +2316,29 @@ PanelWindow {
                         }
                     }
 
-                    Rectangle { width: parent.width; height: 1; color: Theme.glassEnabled ? Theme.glassBorder : Theme.surface }
+                    Rectangle { width: parent.width; height: 1; color: CCDesign.compact ? CCDesign.rule : "transparent" }
 
-                    Item {
+                    Rectangle {
                         width: parent.width
                         height: quickGrid.implicitHeight
+                        color: Theme.tileFill(false, false)
+                        radius: CCDesign.rowRadius
+                        border.color: CCDesign.rule
+                        border.width: Theme.materialActive ? 0 : 1
 
                         CCTileGrid {
                             id: quickGrid
                             anchors.top: parent.top
                             width: parent.width
                             minTileWidth: 64
-                            tileHeight: Math.max(34, Math.ceil(27 * FontConfig.scale))
-                            spacing: 6
+                            tileHeight: Math.max(CCDesign.compact ? 34 : 40, Math.ceil(27 * FontConfig.scale))
+                            spacing: 0
                             maxColumns: 5
                             model: ["wifi", "bt", "dnd", "mic", "profile"]
                             tileDelegate: CCQuickToggle {
+                                required property int index
+                                divided: index > 0
+                                keyboardFocused: root.navZone === "toolbar" && root.shortcutIndex === index
                                 required property string modelData
                                 Layout.preferredWidth: quickGrid.tileWidth
                                 Layout.preferredHeight: quickGrid.tileHeight
@@ -2371,7 +2407,7 @@ PanelWindow {
                         clip: true
                         // Плавное изменение высоты при смене страницы и
                         // изменении контента.
-                        Behavior on height { NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+                        Behavior on height { enabled: root.visible && Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
                         Repeater {
                             id: pageRepeater
                             // Localized labels change with I18n. Keep the loaded pages and scroll offsets.
@@ -2387,9 +2423,11 @@ PanelWindow {
 
                     Text {
                         id: escHint
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 9
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: (root.sectionTabs.length > 1 ? I18n.t("Ctrl+Tab — сменить подпункт     ", "Ctrl+Tab — next item     ") : "") + (root.currentPage === "studio" && Theme.studioDraft && !root.studioPending
+                        text: (width >= 490 * FontConfig.scale ? I18n.t("F6 — панель     ", "F6 — toolbar     ") : "") + (root.sectionTabs.length > 1 ? I18n.t("Ctrl+Tab — сменить подпункт     ", "Ctrl+Tab — next item     ") : "") + (root.currentPage === "studio" && Theme.studioDraft && !root.studioPending
                             ? I18n.t("Esc — отменить предпросмотр", "Esc — cancel preview")
                             : I18n.t("Esc — закрыть", "Esc — close"))
                         color: root.detailInk
