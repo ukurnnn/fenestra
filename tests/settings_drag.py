@@ -44,7 +44,7 @@ HOOK = """
 """
 
 
-def check_settings_drag(test, native):
+def check_settings_drag(test, native, legacy_optics=False):
     display.inject(Path(test.f.shell).parent / "ControlCenter.qml", "    id: root\n", HOOK)
     # A stationary high-frequency texture makes a one-frame loss of blur
     # measurable through a clear strip across the top of the moving panel.
@@ -113,13 +113,31 @@ def check_settings_drag(test, native):
                 move(press_x, bottom+50)
                 display.until(read, lambda v: v["rect"][1]+v["rect"][3] == v["height"],
                               "panel touches bottom")
+                # The legacy optics legitimately vary with horizontal lens
+                # position. Compare absolute pixels at the same geometry, and
+                # compare consecutive frames during smooth horizontal motion.
+                # Begin both phases after the bottom stop has been presented.
+                time.sleep(.25)
                 deadline = time.monotonic()+3
                 with ThreadPoolExecutor(max_workers=1) as pool:
                     samples = pool.submit(capture)
                     i = 0
                     while time.monotonic() < deadline:
-                        # Keep outward pressure even during horizontal motion.
-                        move(press_x + 60 - abs((i*3) % 240 - 120), bottom+50+i%5)
+                        # Repeated requests beyond the stop must never flash,
+                        # even when the displayed geometry remains unchanged.
+                        move(press_x, bottom+50+i%5)
+                        i += 1
+                        time.sleep(1/60)
+                    stationary = samples.result()
+                stationary_end = read()
+                deadline = time.monotonic()+3
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    samples = pool.submit(capture)
+                    i = 0
+                    while time.monotonic() < deadline:
+                        # Start at zero displacement, eliminating an artificial
+                        # 60-pixel jump between the first two captured frames.
+                        move(press_x + 60 - abs((i*3+60) % 240 - 120), bottom+50+i%5)
                         i += 1
                         time.sleep(1/60)
                     rows = samples.result()
@@ -132,11 +150,20 @@ def check_settings_drag(test, native):
             test.assertEqual(end["lost"], start["lost"], "native lens switched off during drag")
             test.assertEqual(end["generation"], start["generation"], "remapped while dragging")
             test.assertEqual(end["overflow"], start["overflow"], "published an unclamped position")
+            test.assertGreaterEqual(len(stationary), 6)
             test.assertGreaterEqual(len(rows), 6)
-            if native:
-                # The same wallpaper stripes remain under these pixels.
-                # A flash changes many pixels together, unlike codec noise.
-                errors = [sum(abs(a-b) for a,b in zip(row, rows[0]))/len(row) for row in rows]
-                print("Settings strip max mean difference", max(errors), flush=True)
-                test.assertLess(max(errors), 5, errors)
+            test.assertEqual(stationary_end["lost"], start["lost"], "lens lost under stationary pressure")
+            test.assertEqual(stationary_end["generation"], start["generation"], "remapped at bottom stop")
+            test.assertEqual(stationary_end["overflow"], start["overflow"], "published an unclamped position at bottom stop")
+            if native or legacy_optics:
+                def mean_difference(a, b):
+                    return sum(abs(x-y) for x,y in zip(a,b))/len(a)
+                stable_errors = [mean_difference(row, stationary[0]) for row in stationary]
+                moving_errors = [mean_difference(a,b) for a,b in zip(rows, rows[1:])]
+                print("Settings stationary strip max mean difference", max(stable_errors), flush=True)
+                print("Settings moving strip max adjacent mean difference", max(moving_errors), flush=True)
+                # Same threshold in each phase: fixed geometry detects unwanted
+                # drift; consecutive movement samples catch abrupt optical loss.
+                test.assertLess(max(stable_errors), 5, stable_errors)
+                test.assertLess(max(moving_errors), 5, moving_errors)
             time.sleep(.5)
