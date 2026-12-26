@@ -551,6 +551,35 @@ class GlassVisualTests(unittest.TestCase):
             reference,effect = captured
             self.assert_native_edge_displacement(reference,effect)
 
+    def assert_native_click_through(self, frame):
+        from wayland_pointer import VirtualPointer
+
+        def state():
+            return json.loads(self.witness_call("state"))
+
+        # Deliver an actual Wayland button event, not an IPC callback on
+        # the recipient. This point is inside the lens and clear of Overlay.
+        before = state()["presses"]
+        with contextlib.closing(VirtualPointer()) as pointer:
+            pointer.click(400, 260, frame.width, frame.height)
+            after = display.until(state, lambda s: s["presses"] > before, "app click under lens")
+        self.assertEqual(after["presses"], before + 1)
+        for actual, expected in zip(after["click"], (400, 260)):
+            self.assertAlmostEqual(actual, expected, delta=2)
+
+    def assert_outside_unchanged(self, original, effect, rect):
+        x, y, w, h = rect
+        self.assertEqual((original.width, original.height), (effect.width, effect.height))
+        # Compare whole row spans, including the pixels adjacent to each
+        # boundary. grim omits the pointer, so no cursor exclusion is needed.
+        stride = 3 * original.width
+        for row in range(original.height):
+            start = row * stride
+            spans = ((0, 3*x), (3*(x+w), stride)) if y <= row < y+h else ((0, stride),)
+            for left, right in spans:
+                if original.data[start+left:start+right] != effect.data[start+left:start+right]:
+                    self.fail(f"unexpected damage outside lens {rect} on row {row} ({left//3}..{right//3})")
+
     def assert_native_edge_displacement(self, reference, effect, label=""):
         self.assertGreaterEqual(reference[0].width, 800)
         self.assertGreaterEqual(reference[0].height, 500)
@@ -663,10 +692,9 @@ class GlassVisualTests(unittest.TestCase):
             self.assertEqual(lenses[0].get("layer"),"Top",lenses)
             self.assertEqual(lenses[0].get("keyboard_interactivity"),"None",lenses)
             # Same phase, untouched pixels outside the exact 420x280 lens.
-            outside=[(x,y) for x in (100,125,575,600,700) for y in range(100,380,19)]
-            for original,refracted in zip(reference,effect):
-                self.assertEqual([original.pixel(*p) for p in outside],
-                    [refracted.pixel(*p) for p in outside],"native effect expanded beyond lens")
+            for original, refracted in zip(reference, effect):
+                self.assert_outside_unchanged(original, refracted, (140, 100, 420, 280))
+            self.assert_native_click_through(effect[1])
             self.call("probe","false")
             cleared=self.frame("native-fullscreen-probe-unmapped")
             inside=[(x,y) for x in range(180,520,20) for y in (105,110,120,355,365,374)]
@@ -677,3 +705,15 @@ class GlassVisualTests(unittest.TestCase):
             display.until(lambda:self.frame(),lambda frame:marker(frame,top_point,top_color),
                           "ordinary Top restored after leaving fullscreen",timeout=12)
             self.call("probeSentinels","false")
+            self.wait_maximized_witness()
+            # Reuse the same surface after the transition. A stale capture
+            # or a missed normal pass must not pass on the restored desktop.
+            restored = []
+            for enabled in (False, True):
+                self.call("probe", str(enabled).lower())
+                frames = []
+                for phase in (0, 1):
+                    self.witness_call("configure", str(phase), "true")
+                    frames.append(self.frame(f"native-restored-{enabled}-{phase}"))
+                restored.append(frames)
+            self.assert_native_edge_displacement(*restored, "restored ")

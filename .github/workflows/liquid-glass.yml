@@ -298,7 +298,9 @@ jobs:
           niri msg --json outputs
           python3 -B -m unittest discover -s tests -p test_glass_visual_ipc.py -v
           TEST
-          grep -q 'native edge-normal shifts' /tmp/fenestra-native-optics.log
+          for prefix in '' 'fullscreen ' 'restored '; do
+            grep -q "^${prefix}native edge-normal shifts" /tmp/fenestra-native-optics.log
+          done
           for enabled in False True; do
             for phase in 0 1; do
               test -s "/tmp/fenestra-native-optics-frames/native-probe-$enabled-$phase.ppm"

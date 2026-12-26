@@ -10,6 +10,8 @@ ShellRoot {
     id: harness
     property int phase: 0
     property bool opticalMode: false
+    property int presses: 0
+    property point lastPress: Qt.point(-1, -1)
 
     component Pattern: Item {
         required property int phase
@@ -89,6 +91,13 @@ ShellRoot {
         implicitWidth: 1200; implicitHeight: 760
         color: "transparent"
         Pattern { anchors.fill: parent; phase: harness.phase; opticalMode: harness.opticalMode }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: mouse => {
+                harness.lastPress = Qt.point(mouse.x, mouse.y)
+                harness.presses++
+            }
+        }
     }
 
     IpcHandler {
@@ -99,7 +108,8 @@ ShellRoot {
             app.visible = window
         }
         function state(): string {
-            return JSON.stringify({phase: harness.phase, shown: app.visible,
+            return JSON.stringify({presses: harness.presses, click: [harness.lastPress.x, harness.lastPress.y],
+                phase: harness.phase, shown: app.visible,
                 window: [app.width, app.height], display: [backdrop.width, backdrop.height]})
         }
     }
