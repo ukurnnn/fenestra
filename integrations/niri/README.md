@@ -40,10 +40,26 @@ The `compositor` value must end in ` [fenestra-liquid-glass-v2]`. Fenestra only 
 
 With a supported floating panel open, `niri msg layers` should list an input-transparent `fenestra-liquid-glass-v2-r<N>` layer, with `<N>` its logical-pixel rounded-corner radius; it covers the actual rounded lens bounds only, not the full-screen input canvas. The compositor performs two blur passes, offset 1, no grain, low chromatic fringing and restricted edge refraction. Its non-xray path (`xray false`) samples actual application windows and lower compositor layers behind the Top-layer lens, without desktop capture. In a stationary fullscreen workspace, the dedicated backdrop's optical effect alone is rendered beneath Overlay and above fullscreen, provided it has an actual empty input region, no keyboard interactivity, no exclusive reservation and valid bounded lens geometry. Ordinary Top content, shadows, popups and input ordering remain unchanged. Simultaneously visible Overlay siblings are above that backing and therefore are not themselves refracted. Lens geometry follows the panel's spatial transition; the native framebuffer effect has no client opacity protocol, so foreground fade is independent and the backing disappears on unmap. The version marker proves compatible code, not that every GPU successfully compiled the optical shaders. On unavailable shaders the compositor suppresses the dedicated backdrop, and the local readable material remains. For complex union shapes (bar islands, dock strips, desktop widgets), the shell keeps its exact normal compositor blur region; that protocol does not preserve independent shape identities needed for per-shape optical refraction.
 
-For an optional optical override in a nested test session, see [`lens-v2-test.kdl`](lens-v2-test.kdl); it targets one precise native namespace. Do **not** apply liquid-glass to full-screen `quickshell` layers or copy unsupported KDL into stock Niri. A stock parser will report `unexpected node liquid-glass`. Validate with the same binary that will run your session. Remove earlier experimental rules to see the defaults.
+The [isolated optical fixture](lens-v2-test.kdl) tunes a single v2 namespace and includes separate QA controls for xray and floating test windows. Do **not** apply liquid-glass to full-screen `quickshell` layers or copy unsupported KDL into stock Niri. A stock parser will report `unexpected node liquid-glass`. Validate with the same binary that will run your session. Remove earlier experimental rules to see the defaults.
 
 If you are already running the legacy Fenestra Niri build, you may update the Fenestra shell first: Settings keeps its explicit legacy lens, and other surfaces use normal compositor blur or material fallback. Run `build` separately for v2, then inspect and `promote` the staged candidate when ready. The current running compositor will not activate the new profile; the capability is checked after the next login. No automatic compositor restart is performed.
 
 ## Revert
 
 To return to the exact previous Fenestra executable, run `./integrations/niri/session.sh rollback`, then log out and back in. The previous binary is validated with the current config before replacement. The Opt-in systemd override stays intact. If instead you want the distribution's stock Niri, run `./integrations/niri/session.sh disable`. It removes only the matching Fenestra override. **Validate the config with stock Niri before logging in again**; remove optional liquid-glass-only KDL from the stock config if necessary. If graphical login fails, use a text console such as Ctrl+Alt+F3 and run rollback or disable from this checkout. Undo any custom launcher or separate Quickshell service changes manually.
+
+
+### Output edges
+
+A v2 backing stays mapped while its card crosses an output boundary. On an
+axis where the host spans the output with zero margins, the backing keeps
+its full size and corner radius. The compositor crops it to the output.
+For right or bottom overshoot the anchor follows the overflowing side so a
+positive margin cannot shrink the configured surface. A fully hidden card
+releases its backing. An inset host still rejects geometry beyond its own
+bounds to avoid exposing glass outside the foreground.
+
+The native v2 profile always samples the live framebuffer. The xray control
+in the nested fixture uses a separate layer rule and the compositor's
+background texture. The [QA guide](../../docs/LIQUID_GLASS_QA.md) describes
+how to distinguish them in the captured frames.
