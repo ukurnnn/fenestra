@@ -722,3 +722,8 @@ class GlassVisualTests(unittest.TestCase):
     def test_native_output_edge_drag_and_repaint(self):
         from native_edge_checks import check_edges
         check_edges(self)
+
+    @unittest.skipUnless(NATIVE, "requires verified private Niri-glass v2 compositor")
+    def test_native_floating_window_repaint(self):
+        from native_edge_checks import check_floating
+        check_floating(self)

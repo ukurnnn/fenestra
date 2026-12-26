@@ -161,3 +161,110 @@ def check_edges(test):
         finally:
             qa("hide")
             set_scale(initial["logical"]["scale"])
+
+
+def check_floating(test):
+    """Cover native app geometry independently of layer-shell anchoring."""
+    fixture = Path(__file__).with_name("glass-floating-probe.qml.in")
+    display.inject(Path(test.witness), "    id: harness\n", fixture.read_text())
+
+    def call(*args):
+        return subprocess.check_output(["qs", "ipc", "-p", test.witness, "call", "floatingQA", *args],
+                                       env=test.f.env, text=True, timeout=5).strip()
+
+    def msg(*args):
+        return subprocess.check_output(["niri", "msg", *args], env=test.f.env, text=True, timeout=6)
+
+    def geometry():
+        for window in json.loads(msg("--json", "windows")):
+            if window.get("title") != "Fenestra QA floating " + mode:
+                continue
+            test.assertTrue(window["is_floating"])
+            layout = window["layout"]
+            if layout["tile_pos_in_workspace_view"]:
+                return [round(a+b) for a, b in zip(layout["tile_pos_in_workspace_view"],
+                                                  layout["window_offset_in_tile"])] + layout["window_size"]
+        return None
+
+    def send(op, *args):
+        pointer.send(op, int(time.monotonic() * 1000) & 0xffffffff, *args)
+        pointer.send(4)
+        test.assertGreaterEqual(pointer.lib.wl_display_roundtrip(pointer.display), 0)
+
+    def sample(x, y, label):
+        frames = []
+        for tick in ("true", "false", "true"):
+            call("tick", tick)
+            frame = test.frame(delay=.10)
+            green = frame.pixel(x+210, y+140)[1]
+            test.assertEqual(green > 127, tick == "true", (label, "missing window marker", green))
+            frames.append(frame)
+        # Compare temporal changes in the glass only, excluding the moving
+        # marker. A transparent window without any effect must also fail.
+        points = [(xx, yy) for xx in range(x+12, x+408, 6)
+                  for yy in range(y+12, y+268, 5) if abs(yy-y-140) > 8]
+        if test.frames and x < 0 and y < 0 and label.endswith("drag"):
+            frame = frames[0]
+            header = f"P6\n{w} {h}\n255\n".encode()
+            (test.frames/f"floating-{scale}-{mode}.ppm").write_bytes(header + frame.data)
+        probe = [frames[0].pixel(*p) for p in points]
+        for frame in frames[1:]:
+            test.assertTrue(all(frame.pixel(*p) == v for p, v in zip(points, probe)),
+                            (label, "flicker while repainting"))
+        changed = sum(abs(v[0]-reference.pixel(*p)[0]) > 5 for p, v in zip(points, probe))
+        test.assertGreater(changed, len(points)//20, (label, "missing glass", changed))
+        print("floating stable", label, x, y, flush=True)
+
+    def pos(direction, extent, gap):
+        return gap if direction < 0 else extent-gap if direction > 0 else extent//2
+
+    output, = json.loads(msg("--json", "outputs")).values()
+    with test.witness_session(), test.f.shell_session(), contextlib.closing(VirtualPointer()) as pointer:
+        test.wait_clean_scene()
+        test.call("barVisible", "false")
+        test.witness_call("optical", "true")
+        test.witness_call("configure", "0", "true")
+        test.wait_maximized_witness()
+        try:
+            for scale in ("1", "1.25"):
+                msg("output", output["name"], "scale", scale)
+                time.sleep(.65)
+                test.wait_maximized_witness()
+                reference = test.frame()
+                w, h = reference.width, reference.height
+                for mode in ("live", "xray"):
+                    call("show", mode)
+                    display.until(geometry, lambda r: r and r[2:] == [420, 280], "floating app configure")
+                    time.sleep(.5)
+                    for dx, dy in itertools.product((-1, 0, 1), repeat=2):
+                        if not (dx or dy):
+                            continue
+                        for gap in (16, 0, -8):
+                            label = f"{scale=} {mode=} {dx=} {dy=} {gap=}"
+                            x, y = pos(dx, w-420, gap), pos(dy, h-280, gap)
+                            old = geometry()
+                            send(1, old[0]+210, old[1]+140, w, h)
+                            time.sleep(.07)
+                            grabs = int(call("grabs"))
+                            send(2, 0x110, 1)
+                            try:
+                                display.until(lambda: int(call("grabs")), lambda n: n > grabs, "xdg move grab")
+                                send(1, x+210, y+140, w, h)
+                                # The compositor springs from the old tile location at
+                                # grab start. Wait for the marker before comparing frames.
+                                call("tick", "true")
+                                display.until(lambda: test.frame(delay=.07).pixel(x+210, y+140),
+                                              lambda rgb: rgb[1] > 220 and rgb[0] < 30 and rgb[2] < 30,
+                                              label + " dragged marker")
+                                time.sleep(.25)
+                                sample(x, y, label+" drag")
+                            finally:
+                                send(2, 0x110, 0)
+                            display.until(geometry, lambda r: r and abs(r[0]-x) <= 1 and abs(r[1]-y) <= 1,
+                                          label + " settled geometry")
+                            time.sleep(.18)
+                            sample(x, y, label+" rest")
+                    call("show", "off")
+                    time.sleep(.4)
+        finally:
+            msg("output", output["name"], "scale", str(output["logical"]["scale"]))

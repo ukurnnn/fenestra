@@ -1,0 +1,32 @@
+    // An ordinary xdg-toplevel, dragged by the compositor via xdg_toplevel.move.
+    FloatingWindow {
+        id: floatingProbe
+        visible: false
+        color: "transparent"
+        implicitWidth: 420; implicitHeight: 280
+        title: "Fenestra QA floating live"
+        property int grabCount: 0
+        Rectangle {
+            id: moveMarker
+            anchors.centerIn: parent
+            width: 10; height: 10
+            color: "#00ff00"
+        }
+        MouseArea {
+            anchors.fill: parent
+            onPressed: {
+                if (floatingProbe.contentItem.Window.window.startSystemMove())
+                    floatingProbe.grabCount++
+            }
+        }
+    }
+    IpcHandler {
+        target: "floatingQA"
+        function show(mode: string): void {
+            floatingProbe.visible = false
+            floatingProbe.title = "Fenestra QA floating " + mode
+            if (mode !== "off") floatingProbe.visible = true
+        }
+        function tick(light: bool): void { moveMarker.color = light ? "#00ff00" : "#ff00ff" }
+        function grabs(): int { return floatingProbe.grabCount }
+    }
