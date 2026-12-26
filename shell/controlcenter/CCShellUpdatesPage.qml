@@ -112,13 +112,15 @@ Flickable {
         }
 
         Row {
-            width: parent.width
+            width: Math.min(parent.width, Math.round(460 * FontConfig.scale))
             spacing: 8
 
             CCTile {
                 id: checkButton
                 width: (parent.width - parent.spacing) / 2
                 height: Math.round(48 * FontConfig.scale)
+                inlineContent: true
+                icon: "󰑐"
                 text: I18n.t("Проверить Fenestra", "Check Fenestra")
                 enabled: !ShellUpdatesService.checking && !ShellUpdatesService.disabled && !ShellUpdatesService.updating && !shellPage.pendingAction
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 0
@@ -128,6 +130,8 @@ Flickable {
                 id: historyButton
                 width: checkButton.width
                 height: checkButton.height
+                inlineContent: true
+                icon: "󰊤"
                 text: I18n.t("История на GitHub ↗", "History on GitHub ↗")
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 1
                 onClicked: Qt.openUrlExternally("https://github.com/ukurnnn/fenestra/commits/master/")
@@ -135,12 +139,14 @@ Flickable {
         }
 
         Row {
-            width: parent.width
+            width: Math.min(parent.width, Math.round(460 * FontConfig.scale))
             spacing: 8
             CCTile {
                 id: updateButton
                 width: (parent.width - parent.spacing) / 2
                 height: checkButton.height
+                inlineContent: true
+                icon: shellPage.pendingAction ? "󰄬" : "󰚰"
                 text: shellPage.pendingAction ? I18n.t("Подтвердить", "Confirm") : I18n.t("Обновить Fenestra", "Update Fenestra")
                 active: enabled
                 enabled: shellPage.pendingAction === "rollback" ? ShellUpdatesService.canRollback : ShellUpdatesService.canInstall
@@ -151,6 +157,8 @@ Flickable {
                 id: rollbackButton
                 width: updateButton.width
                 height: updateButton.height
+                inlineContent: true
+                icon: shellPage.pendingAction ? "󰅖" : "󰕌"
                 text: shellPage.pendingAction ? I18n.t("Отмена", "Cancel") : I18n.t("Откатить версию", "Roll back version")
                 enabled: !!shellPage.pendingAction || ShellUpdatesService.canRollback
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 3

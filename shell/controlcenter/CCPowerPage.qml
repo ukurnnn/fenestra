@@ -110,14 +110,20 @@ Flickable {
                                     GridLayout {
                                         id: tiles
                                         anchors.top: parent.top
-                                        width: parent.width
-                                        readonly property real tileW: Math.max(0, (width - gap * (cols - 1)) / cols)
-                                        readonly property int tileH: Math.max(88, Math.round(88 * FontConfig.scale))
+                                        width: Math.min(parent.width, cols * tileW + gap * (cols - 1))
+                                        readonly property real tileW: Math.max(0, Math.min(Math.round(205 * FontConfig.scale),
+                                            (parent.width - gap * (cols - 1)) / cols))
+                                        // Real font metrics preserve two title/hint lines at large font scales.
+                                        readonly property int tileH: Math.max(58, Math.ceil(2 * titleMetrics.height + 2 * holdMetrics.height + 14))
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (108 * FontConfig.scale + gap))))
+                                        readonly property int fitColumns: Math.max(1, Math.min(5, Math.floor((parent.width + gap) / (135 * FontConfig.scale + gap))))
+                                        readonly property int cols: fitColumns >= 5 ? 5 : fitColumns >= 3 ? 3 : fitColumns
                                         columns: cols
                                         columnSpacing: gap
                                         rowSpacing: gap
+
+                                        FontMetrics { id: titleMetrics; font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale) }
+                                        FontMetrics { id: holdMetrics; font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale) }
 
                                         Repeater {
                                             id: powerRows
@@ -161,32 +167,44 @@ Flickable {
                                                     visible: powerTile.modelData.danger
                                                 }
 
-                                                Column {
+                                                Row {
                                                     anchors.centerIn: parent
-                                                    spacing: 4
+                                                    width: Math.max(0, parent.width - 14)
+                                                    spacing: 6
                                                     Text {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        id: powerGlyph
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: Math.round(20 * FontConfig.scale)
+                                                        horizontalAlignment: Text.AlignHCenter
                                                         text: powerTile.modelData.icon
                                                         color: powerTile.modelData.danger ? Theme.red : Theme.fg
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
-                                                    Text {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        width: tiles.tileW - 8
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        text: powerTile.modelData.label
-                                                        color: Theme.fg
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                        wrapMode: Text.Wrap
+                                                        font.family: FontConfig.family
+                                                        font.pixelSize: Math.round(16 * FontConfig.scale)
                                                     }
-                                                    Text {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        visible: powerTile.modelData.danger
-                                                        width: tiles.tileW - 8
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        wrapMode: Text.Wrap
-                                                        text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать мышью", "Hold with mouse")
-                                                        color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                                    Column {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: Math.max(0, parent.width - powerGlyph.width - parent.spacing)
+                                                        spacing: 2
+                                                        Text {
+                                                            width: parent.width
+                                                            text: powerTile.modelData.label
+                                                            color: Theme.fg
+                                                            font.family: FontConfig.family
+                                                            font.pixelSize: Math.round(11 * FontConfig.scale)
+                                                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                                            maximumLineCount: 2
+                                                        }
+                                                        Text {
+                                                            visible: powerTile.modelData.danger
+                                                            width: parent.width
+                                                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                                            maximumLineCount: 2
+                                                            text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать мышью", "Hold with mouse")
+                                                            color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
+                                                            font.family: FontConfig.family
+                                                            font.pixelSize: Math.round(10 * FontConfig.scale)
+                                                        }
+                                                    }
                                                 }
 
                                                 MouseArea {

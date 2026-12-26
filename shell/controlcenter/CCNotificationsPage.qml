@@ -175,7 +175,7 @@ Flickable {
             Accessible.description: NotificationService.scheduleStart + "–" + NotificationService.scheduleEnd
             Accessible.onPressAction: activate()
             width: parent.width
-            height: Math.max(44, scheduleBody.implicitHeight + 20)
+            height: Math.max(40, scheduleBody.implicitHeight + 12)
             radius: 12
             color: scheduleMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
             border.color: pageNotif.isFocused(4) ? Theme.accent : Theme.chipFillHover
@@ -221,8 +221,11 @@ Flickable {
 
         CCTile {
             id: focusRow
-            width: parent.width
-            height: Math.max(52, Math.round(46 * FontConfig.scale))
+            width: Math.min(parent.width, Math.round(300 * FontConfig.scale))
+            height: Math.max(44, Math.ceil(tileTitleMetrics.height + 2 * tileDetailMetrics.height + 12))
+            inlineContent: true
+            icon: "󰒓"
+            subtextMaximumLineCount: 2
             keyboardFocused: pageNotif.isFocused(5)
             active: NotificationService.matchingRules.length > 0
             text: I18n.t("Правила фокуса", "Focus rules")
@@ -254,13 +257,15 @@ Flickable {
         Rectangle {
             visible: !(NotificationService.history && NotificationService.history.length > 0)
             width: parent.width
-            height: 72
+            height: Math.max(40, emptyHistory.implicitHeight + 12)
             radius: 12
             color: Theme.chipFill
             border.color: Theme.chipFillHover
             border.width: 1
 
             StatusMessage {
+                id: emptyHistory
+                width: Math.min(Math.max(0, parent.width - 16), implicitWidth)
                 anchors.centerIn: parent
                 compact: true
                 icon: "󰂜"

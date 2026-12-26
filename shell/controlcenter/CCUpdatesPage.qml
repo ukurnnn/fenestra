@@ -112,13 +112,15 @@ ListView {
         }
 
         Row {
-            width: parent.width
+            width: Math.min(parent.width, Math.round(440 * FontConfig.scale))
             spacing: 8
 
             CCTile {
                 id: checkButton
                 width: (parent.width - parent.spacing) / 2
                 height: Math.max(44, Math.round(42 * FontConfig.scale))
+                inlineContent: true
+                icon: "󰑐"
                 text: I18n.t("Проверить пакеты", "Check packages")
                 keyboardFocused: view.gridNavigation.focused && view.cc.contentFocusIndex === 0
                 enabled: !UpdatesService.checking
@@ -128,6 +130,8 @@ ListView {
                 id: upgradeButton
                 width: (parent.width - parent.spacing) / 2
                 height: checkButton.height
+                inlineContent: true
+                icon: "󰚰"
                 text: I18n.t("Обновить систему", "Upgrade system")
                 active: UpdatesService.hasUpdates
                 keyboardFocused: view.gridNavigation.focused && view.cc.contentFocusIndex === 1
