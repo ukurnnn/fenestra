@@ -212,10 +212,6 @@ PanelWindow {
         { page: "power", label: I18n.t("Профиль питания", "Power profile"), kw: "система system power profile производительность эконом" },
         { page: "power", label: I18n.t("Блокировка", "Lock screen"), kw: "lock экран заблокировать" },
         { page: "power", label: I18n.t("Выход и перезагрузка", "Sign out and restart"), kw: "logout reboot shutdown выключить" },
-        { page: "capture", label: I18n.t("Захват", "Capture"), kw: "screenshot screen recording video скриншот запись захват предпросмотр" },
-        { page: "profiles", label: I18n.t("Профили и сессии", "Profiles & sessions"), kw: "profiles session work gaming night battery profile backup restore профили сессии раскладка окна дополнительно advanced" },
-        { page: "extensions", label: I18n.t("Расширения", "Extensions"), kw: "extensions add-ons manifest shortcuts расширения ярлыки манифест" },
-        { page: "automation", label: I18n.t("Автоматизация", "Automation"), kw: "automation rules scenarios triggers workflows правила сценарии автоматизация триггеры" },
         { page: "diagnostics", label: I18n.t("Диагностика", "Diagnostics"), kw: "diagnostics doctor recovery safe mode ошибки диагностика безопасный режим" },
         { page: "general", label: I18n.t("Общие настройки", "General settings"), kw: "система общие информация settings настройки control center центр управления контрольный центр" },
         { page: "general", label: I18n.t("Скриншоты и запись", "Screenshots and recording"), kw: "папка скриншотов запись экрана screenshot" },
@@ -444,15 +440,16 @@ PanelWindow {
         { id: "updates", file: "CCUpdatesPage.qml", icon: "󰏖", label: "Pacman", parentId: "power" },
         { id: "shellupdates", file: "CCShellUpdatesPage.qml", icon: "󰚰", label: I18n.t("Обновления Fenestra", "Fenestra updates"), parentId: "power" },
         { id: "diagnostics", file: "CCDiagnosticsPage.qml", icon: "󰒓", label: I18n.t("Диагностика", "Diagnostics"), parentId: "power" },
-        { id: "capture", file: "CCCapturePage.qml", icon: "󰄀", label: I18n.t("Захват", "Capture"), parentId: "power" },
-        { id: "profiles", file: "CCProfilesPage.qml", icon: "󰒓", childIcon: "󰉢", label: I18n.t("Профили и сессии", "Profiles & sessions"), section: I18n.t("Дополнительно", "Advanced") },
-        { id: "automation", file: "CCAutomationPage.qml", icon: "󰒓", label: I18n.t("Автоматизация", "Automation"), parentId: "profiles" },
-        { id: "extensions", file: "CCExtensionsPage.qml", icon: "󰏗", label: I18n.t("Расширения", "Extensions"), parentId: "profiles" }
+        { id: "capture", file: "CCCapturePage.qml", icon: "󰄀", label: I18n.t("Захват", "Capture"), parentId: "power", legacyNavigation: true },
+        { id: "profiles", file: "CCProfilesPage.qml", icon: "󰒓", childIcon: "󰉢", label: I18n.t("Профили и сессии", "Profiles & sessions"), section: I18n.t("Дополнительно", "Advanced"), legacyNavigation: true },
+        { id: "automation", file: "CCAutomationPage.qml", icon: "󰒓", label: I18n.t("Автоматизация", "Automation"), parentId: "profiles", legacyNavigation: true },
+        { id: "extensions", file: "CCExtensionsPage.qml", icon: "󰏗", label: I18n.t("Расширения", "Extensions"), parentId: "profiles", legacyNavigation: true }
     ]
 
     // Stable page IDs serve search, IPC and the keyboard. Only the sidebar
     // collapses child pages into the corresponding section.
-    readonly property var sections: pages.filter(p => !p.parentId)
+    readonly property var sections: pages.filter(p => !p.parentId
+        && (!p.legacyNavigation || p.id === root.sectionId))
     readonly property var currentEntry: pages[pageIndex(currentPage)]
     readonly property string sectionId: currentEntry.parentId || currentEntry.id
     readonly property var sectionEntry: pages[pageIndex(sectionId)]
