@@ -727,3 +727,7 @@ class GlassVisualTests(unittest.TestCase):
     def test_native_floating_window_repaint(self):
         from native_edge_checks import check_floating
         check_floating(self)
+
+    def test_settings_bottom_edge_drag(self):
+        from settings_drag import check_settings_drag
+        check_settings_drag(self, native=NATIVE)
