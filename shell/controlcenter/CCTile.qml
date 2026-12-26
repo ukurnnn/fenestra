@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Layouts
 import ".."
 
 Rectangle {
@@ -9,6 +10,8 @@ Rectangle {
     readonly property color detailInk: Theme.tileInk(active, hovered, true, color)
     property string text: ""
     property string subtext: ""
+    // Opt in for compact actions; genuine choice/sample tiles remain stacked.
+    property bool inlineContent: false
     // Opt in for descriptive cards; all existing compact tile subtitles stay single-line.
     property int subtextMaximumLineCount: 1
     property string icon: ""
@@ -114,6 +117,7 @@ Rectangle {
     }
 
     Column {
+        visible: !tile.inlineContent
         anchors.centerIn: parent
         width: parent.width - 16
         spacing: 4
@@ -122,7 +126,7 @@ Rectangle {
 
         Loader {
             anchors.horizontalCenter: parent.horizontalCenter
-            active: tile.iconDelegate !== null
+            active: !tile.inlineContent && tile.iconDelegate !== null
             visible: active
             sourceComponent: tile.iconDelegate
         }
@@ -159,6 +163,97 @@ Rectangle {
             color: tile.detailInk
             font.family: FontConfig.family
             font.pixelSize: Math.round((10) * FontConfig.scale)}
+    }
+
+    // Instantiate the inline presentation only when requested. The same full-size
+    // tile keeps its existing hit target, keyboard focus, and press feedback.
+    Loader {
+        anchors.centerIn: parent
+        width: Math.max(0, tile.width - 16)
+        height: item ? item.implicitHeight : 0
+        active: tile.inlineContent
+        visible: active
+        scale: tile.contentScale
+        transform: Translate { y: Theme.glassEnabled && tile.motion ? 1.5 * Theme.motionIntensity * tile.pressedBlend : 0 }
+        sourceComponent: RowLayout {
+            id: inlineRow
+            spacing: Math.max(6, Math.round(8 * FontConfig.scale))
+            // Compact cards have an explicit height. Give the title room to wrap
+            // when only it is present, and reserve one subtitle line otherwise.
+            readonly property real lineBudget: Math.max(0, tile.height - 8)
+            readonly property real titleLine: Math.max(1, titleMetrics.height, titleMetrics.lineSpacing)
+            readonly property real detailLine: Math.max(1, detailMetrics.height, detailMetrics.lineSpacing)
+
+            FontMetrics { id: titleMetrics; font: titleLabel.font }
+            FontMetrics { id: detailMetrics; font: detailLabel.font }
+
+            Item {
+                visible: tile.iconDelegate !== null || tile.icon !== ""
+                Layout.preferredWidth: artwork.active ? artwork.width : glyph.implicitWidth
+                Layout.preferredHeight: artwork.active ? artwork.height : glyph.implicitHeight
+                Layout.alignment: Qt.AlignVCenter
+                Accessible.ignored: true
+
+                // Do not resize a caller-provided icon to the surrounding row.
+                Loader {
+                    id: artwork
+                    anchors.centerIn: parent
+                    active: tile.iconDelegate !== null
+                    visible: active
+                    sourceComponent: tile.iconDelegate
+                }
+                Text {
+                    id: glyph
+                    anchors.centerIn: parent
+                    visible: !artwork.active
+                    text: tile.icon
+                    color: tile.ink
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(tile.iconPixelSize * FontConfig.scale)
+                }
+            }
+
+            Column {
+                id: labels
+                visible: tile.text !== "" || tile.subtext !== ""
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 2
+
+                Text {
+                    id: titleLabel
+                    visible: tile.text !== ""
+                    width: parent.width
+                    text: tile.text
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: Math.max(1, Math.min(2, Math.floor((inlineRow.lineBudget
+                        - (detailLabel.visible ? inlineRow.detailLine + labels.spacing : 0)) / inlineRow.titleLine)))
+                    elide: Text.ElideRight
+                    color: tile.ink
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(11 * FontConfig.scale)
+                }
+
+                Text {
+                    id: detailLabel
+                    visible: tile.subtext !== ""
+                    width: parent.width
+                    text: tile.subtext
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: Math.max(1, Math.min(tile.subtextMaximumLineCount,
+                        Math.floor((inlineRow.lineBudget - (titleLabel.visible ? titleLabel.height + labels.spacing : 0))
+                            / inlineRow.detailLine)))
+                    elide: Text.ElideRight
+                    color: tile.detailInk
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(10 * FontConfig.scale)
+                }
+            }
+        }
     }
 
     MouseArea {

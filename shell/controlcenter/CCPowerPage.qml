@@ -9,7 +9,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pagePower
-        groups: [powerRows, [updatesCard], [shellUpdatesCard]]
+        groups: [powerRows, updateLinks]
     }
                             anchors.fill: parent
                             clip: true
@@ -110,14 +110,20 @@ Flickable {
                                     GridLayout {
                                         id: tiles
                                         anchors.top: parent.top
-                                        width: parent.width
-                                        readonly property real tileW: Math.max(0, (width - gap * (cols - 1)) / cols)
-                                        readonly property int tileH: Math.max(88, Math.round(88 * FontConfig.scale))
+                                        width: Math.min(parent.width, cols * tileW + gap * (cols - 1))
+                                        readonly property real tileW: Math.max(0, Math.min(Math.round(205 * FontConfig.scale),
+                                            (parent.width - gap * (cols - 1)) / cols))
+                                        // Real font metrics preserve two title/hint lines at large font scales.
+                                        readonly property int tileH: Math.max(58, Math.ceil(2 * titleMetrics.height + 2 * holdMetrics.height + 14))
                                         readonly property int gap: 10
-                                        readonly property int cols: Math.max(1, Math.min(5, Math.floor((width + gap) / (108 * FontConfig.scale + gap))))
+                                        readonly property int fitColumns: Math.max(1, Math.min(5, Math.floor((parent.width + gap) / (135 * FontConfig.scale + gap))))
+                                        readonly property int cols: fitColumns >= 5 ? 5 : fitColumns >= 3 ? 3 : fitColumns
                                         columns: cols
                                         columnSpacing: gap
                                         rowSpacing: gap
+
+                                        FontMetrics { id: titleMetrics; font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale) }
+                                        FontMetrics { id: holdMetrics; font.family: FontConfig.family; font.pixelSize: Math.round(10 * FontConfig.scale) }
 
                                         Repeater {
                                             id: powerRows
@@ -161,32 +167,44 @@ Flickable {
                                                     visible: powerTile.modelData.danger
                                                 }
 
-                                                Column {
+                                                Row {
                                                     anchors.centerIn: parent
-                                                    spacing: 4
+                                                    width: Math.max(0, parent.width - 14)
+                                                    spacing: 6
                                                     Text {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        id: powerGlyph
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: Math.round(20 * FontConfig.scale)
+                                                        horizontalAlignment: Text.AlignHCenter
                                                         text: powerTile.modelData.icon
                                                         color: powerTile.modelData.danger ? Theme.red : Theme.fg
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round((20) * FontConfig.scale)}
-                                                    Text {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        width: tiles.tileW - 8
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        text: powerTile.modelData.label
-                                                        color: Theme.fg
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)
-                                                        wrapMode: Text.Wrap
+                                                        font.family: FontConfig.family
+                                                        font.pixelSize: Math.round(16 * FontConfig.scale)
                                                     }
-                                                    Text {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        visible: powerTile.modelData.danger
-                                                        width: tiles.tileW - 8
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        wrapMode: Text.Wrap
-                                                        text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать мышью", "Hold with mouse")
-                                                        color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
-                                                        font.family: FontConfig.family; font.pixelSize: Math.round((10) * FontConfig.scale)}
+                                                    Column {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: Math.max(0, parent.width - powerGlyph.width - parent.spacing)
+                                                        spacing: 2
+                                                        Text {
+                                                            width: parent.width
+                                                            text: powerTile.modelData.label
+                                                            color: Theme.fg
+                                                            font.family: FontConfig.family
+                                                            font.pixelSize: Math.round(11 * FontConfig.scale)
+                                                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                                            maximumLineCount: 2
+                                                        }
+                                                        Text {
+                                                            visible: powerTile.modelData.danger
+                                                            width: parent.width
+                                                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                                            maximumLineCount: 2
+                                                            text: pHoldArea.pressed ? Math.round(pHoldArea.holdProgress * 100) + "%" : I18n.t("Удержать мышью", "Hold with mouse")
+                                                            color: pHoldArea.pressed ? Theme.yellow : Theme.fgMuted
+                                                            font.family: FontConfig.family
+                                                            font.pixelSize: Math.round(10 * FontConfig.scale)
+                                                        }
+                                                    }
                                                 }
 
                                                 MouseArea {
@@ -221,114 +239,45 @@ Flickable {
                                     }
                                 }
 
-                                Rectangle {
+                                // Update management lives on its own pages. Keep these
+                                // small status links instead of two full overview cards.
+                                CCTileGrid {
+                                    id: updateLinks
                                     width: parent.width
-                                    implicitHeight: summary.implicitHeight + 28
-                                    id: updatesCard
-                                    function activate() { pagePower.cc.selectPage("updates") }
-                                    radius: 14
-                                    color: updatesLink.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: updatesLink.containsMouse || (pagePower.gridNavigation.focused && pagePower.cc.contentFocusIndex === powerRows.count) ? Theme.accent : Theme.chipFillHover
-                                    RowLayout {
-                                        id: summary
-                                        anchors.fill: parent
-                                        anchors.margins: 14
-                                        spacing: 14
-                                        Text {
-                                            text: "󰚰"
-                                            color: UpdatesService.errorText ? Theme.orange : Theme.accent
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round(24 * FontConfig.scale)
+                                    minTileWidth: Math.round(205 * FontConfig.scale)
+                                    maxTileWidth: Math.round(315 * FontConfig.scale)
+                                    maxColumns: 2
+                                    tileHeight: Math.max(58, Math.round(57 * FontConfig.scale))
+                                    spacing: 8
+                                    model: [
+                                        {
+                                            route: "updates",
+                                            label: I18n.t("Пакеты Pacman", "Pacman packages"),
+                                            detail: UpdatesService.checking ? I18n.t("Идёт проверка…", "Checking…")
+                                                : UpdatesService.errorText ? I18n.t("Проверка недоступна", "Check unavailable")
+                                                : !UpdatesService.lastCheck ? I18n.t("Ещё не проверялось", "Not checked yet")
+                                                : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count + (UpdatesService.source === "pacman" ? I18n.t(" (локальная база)", " (local database)") : "")
+                                                : UpdatesService.source === "pacman" ? I18n.t("В локальной базе обновлений нет", "No updates in the local database")
+                                                : I18n.t("Все пакеты актуальны", "All packages are up to date")
+                                        },
+                                        {
+                                            route: "shellupdates",
+                                            label: I18n.t("Обновления Fenestra", "Fenestra updates"),
+                                            detail: ShellUpdatesService.statusText
                                         }
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            Text {
-                                                text: I18n.t("Пакеты Pacman", "Pacman packages")
-                                                color: Theme.fg
-                                                font.family: FontConfig.family
-                                                font.pixelSize: Math.round(13 * FontConfig.scale)
-                                                font.bold: true
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: UpdatesService.checking ? I18n.t("Идёт проверка…", "Checking…")
-                                                    : UpdatesService.errorText ? I18n.t("Проверка недоступна", "Check unavailable")
-                                                    : !UpdatesService.lastCheck ? I18n.t("Ещё не проверялось", "Not checked yet")
-                                                    : UpdatesService.hasUpdates ? I18n.t("Пакетов для обновления — ", "Packages to update — ") + UpdatesService.count + (UpdatesService.source === "pacman" ? I18n.t(" (локальная база)", " (local database)") : "")
-                                                    : UpdatesService.source === "pacman" ? I18n.t("В локальной базе обновлений нет", "No updates in the local database")
-                                                    : I18n.t("Все пакеты актуальны", "All packages are up to date")
-                                                color: Theme.fgMuted
-                                                font.family: FontConfig.family
-                                                font.pixelSize: Math.round(11 * FontConfig.scale)
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-                                        Text {
-                                            text: "›"
-                                            color: Theme.accent
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round(20 * FontConfig.scale)
-                                        }
-                                    }
-                                    MouseArea {
-                                        id: updatesLink
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: updatesCard.activate()
-                                    }
-                                }
-
-                                Rectangle {
-                                    width: parent.width
-                                    implicitHeight: shellSummary.implicitHeight + 28
-                                    id: shellUpdatesCard
-                                    function activate() { pagePower.cc.selectPage("shellupdates") }
-                                    radius: 14
-                                    color: shellUpdatesLink.containsMouse ? Theme.chipFillHover : Theme.chipFill
-                                    border.color: shellUpdatesLink.containsMouse || (pagePower.gridNavigation.focused && pagePower.cc.contentFocusIndex === powerRows.count + 1) ? Theme.accent : Theme.chipFillHover
-                                    RowLayout {
-                                        id: shellSummary
-                                        anchors.fill: parent
-                                        anchors.margins: 14
-                                        spacing: 14
-                                        Text {
-                                            text: "󰚰"
-                                            color: ShellUpdatesService.errorText ? Theme.orange : Theme.accent
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round(24 * FontConfig.scale)
-                                        }
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            Text {
-                                                text: I18n.t("Обновления Fenestra", "Fenestra updates")
-                                                color: Theme.fg
-                                                font.family: FontConfig.family
-                                                font.pixelSize: Math.round(13 * FontConfig.scale)
-                                                font.bold: true
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: ShellUpdatesService.statusText
-                                                color: Theme.fgMuted
-                                                font.family: FontConfig.family
-                                                font.pixelSize: Math.round(11 * FontConfig.scale)
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-                                        Text {
-                                            text: "›"
-                                            color: Theme.accent
-                                            font.family: FontConfig.family
-                                            font.pixelSize: Math.round(20 * FontConfig.scale)
-                                        }
-                                    }
-                                    MouseArea {
-                                        id: shellUpdatesLink
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: shellUpdatesCard.activate()
+                                    ]
+                                    tileDelegate: CCTile {
+                                        required property var modelData
+                                        required property int index
+                                        Layout.preferredWidth: updateLinks.tileWidth
+                                        Layout.preferredHeight: updateLinks.tileHeight
+                                        inlineContent: true
+                                        icon: modelData.route === "updates" ? "󰚰" : "󰏖"
+                                        text: modelData.label + " ›"
+                                        subtext: modelData.detail
+                                        Accessible.name: modelData.label
+                                        keyboardFocused: pagePower.gridNavigation.isFocused(updateLinks, index)
+                                        onClicked: pagePower.cc.selectPage(modelData.route)
                                     }
                                 }
                             }

@@ -193,8 +193,7 @@ PanelWindow {
         { page: "widgets", label: I18n.t("Размер статистики", "Statistics size"), kw: "масштаб статистики размер" },
         { page: "widgets", label: I18n.t("Сбросить положение", "Reset position"), kw: "расположение виджетов reset" },
         { page: "appthemes", label: I18n.t("Темы приложений", "App themes"), kw: "matugen sync browser firefox chromium kitty gtk neovim палитра оформление приложения синхронизация" },
-        { page: "studio", label: I18n.t("Мои темы", "My themes"), kw: "theme studio my themes appearance presets preview live apply предпросмотр студия тема темы мои примерка пресеты" },
-        { page: "colors", label: I18n.t("Тема", "Theme"), kw: "цвета палитра theme colors import export profile palette импорт экспорт профиль оформление" },
+        { page: "colors", label: I18n.t("Тема", "Theme"), kw: "цвета палитра theme colors import export profile palette импорт экспорт профиль оформление внешний вид appearance" },
         { page: "colors", label: I18n.t("Стиль интерфейса", "Interface style"), kw: "стекло glass classic material ui материал стиль ui" },
         { page: "animations", label: I18n.t("Анимации интерфейса", "Interface animations"), kw: "анимации интерфейса interface animations motion animation animations движение анимации эффекты transition transitions переходы material expressive плавность" },
         { page: "animations", label: I18n.t("Скорость анимаций", "Animation speed"), kw: "скорость анимаций animation speed motion speed duration длительность ускорить замедлить slow fast" },
@@ -213,10 +212,6 @@ PanelWindow {
         { page: "power", label: I18n.t("Профиль питания", "Power profile"), kw: "система system power profile производительность эконом" },
         { page: "power", label: I18n.t("Блокировка", "Lock screen"), kw: "lock экран заблокировать" },
         { page: "power", label: I18n.t("Выход и перезагрузка", "Sign out and restart"), kw: "logout reboot shutdown выключить" },
-        { page: "capture", label: I18n.t("Захват", "Capture"), kw: "screenshot screen recording video скриншот запись захват предпросмотр" },
-        { page: "profiles", label: I18n.t("Профили и сессии", "Profiles & sessions"), kw: "profiles session work gaming night battery profile backup restore профили сессии раскладка окна" },
-        { page: "extensions", label: I18n.t("Расширения", "Extensions"), kw: "extensions add-ons manifest shortcuts расширения ярлыки манифест" },
-        { page: "automation", label: I18n.t("Автоматизация", "Automation"), kw: "automation rules scenarios triggers workflows правила сценарии автоматизация триггеры" },
         { page: "diagnostics", label: I18n.t("Диагностика", "Diagnostics"), kw: "diagnostics doctor recovery safe mode ошибки диагностика безопасный режим" },
         { page: "general", label: I18n.t("Общие настройки", "General settings"), kw: "система общие информация settings настройки control center центр управления контрольный центр" },
         { page: "general", label: I18n.t("Скриншоты и запись", "Screenshots and recording"), kw: "папка скриншотов запись экрана screenshot" },
@@ -430,34 +425,41 @@ PanelWindow {
         { id: "audio", file: "CCAudioPage.qml", icon: "󰕾", label: I18n.t("Звук", "Sound") },
         { id: "display", file: "CCDisplayPage.qml", icon: "󰃟", label: I18n.t("Дисплей", "Display") },
         { id: "notifications", file: "CCNotificationsPage.qml", icon: "󰂚", label: I18n.t("Уведомления", "Notifications") },
-        { id: "layoutstudio", file: "CCLayoutStudioPage.qml", icon: "󰉢", label: I18n.t("Студия раскладки", "Layout Studio") },
-        { id: "bar", file: "CCBarPage.qml", icon: "󰕰", label: I18n.t("Бар", "Bar") },
-        { id: "dock", file: "CCDockPage.qml", icon: "󰅒", label: I18n.t("Док", "Dock") },
-        { id: "widgets", file: "CCWidgetsPage.qml", icon: "󰥔", label: I18n.t("Виджеты", "Widgets") },
-        { id: "colors", file: "CCColorsPage.qml", icon: "󰏘", childIcon: "󰸌", label: I18n.t("Цвета", "Colors"), section: I18n.t("Тема", "Theme") },
+        { id: "layoutstudio", file: "CCLayoutStudioPage.qml", icon: "󰉢", label: I18n.t("Студия раскладки", "Layout Studio"), section: I18n.t("Рабочий стол", "Desktop") },
+        { id: "bar", file: "CCBarPage.qml", icon: "󰕰", label: I18n.t("Бар", "Bar"), parentId: "layoutstudio" },
+        { id: "dock", file: "CCDockPage.qml", icon: "󰅒", label: I18n.t("Док", "Dock"), parentId: "layoutstudio" },
+        { id: "widgets", file: "CCWidgetsPage.qml", icon: "󰥔", label: I18n.t("Виджеты", "Widgets"), parentId: "layoutstudio" },
+        { id: "colors", file: "CCColorsPage.qml", icon: "󰏘", childIcon: "󰸌", label: I18n.t("Цвета", "Colors"), section: I18n.t("Внешний вид", "Appearance") },
         { id: "fonts", file: "CCFontsPage.qml", icon: "󰛖", label: I18n.t("Шрифты", "Fonts"), parentId: "colors" },
         { id: "appthemes", file: "CCAppThemesPage.qml", icon: "󰏘", label: I18n.t("Темы приложений", "App themes"), parentId: "colors" },
         { id: "animations", file: "CCAnimationsPage.qml", icon: "󰑮", label: I18n.t("Анимации", "Animations"), parentId: "colors" },
-        { id: "studio", file: "CCThemeStudioPage.qml", icon: "󰉼", label: I18n.t("Мои темы", "My themes"), parentId: "colors" },
+        { id: "studio", file: "CCThemeStudioPage.qml", icon: "󰉼", label: I18n.t("Мои темы", "My themes"), parentId: "colors", legacyNavigation: true },
+        // Keep the System group keyed by its existing power route; General is its first child.
+        { id: "general", file: "CCGeneralPage.qml", icon: "󰒓", label: I18n.t("Общие", "General"), parentId: "power" },
         { id: "power", file: "CCPowerPage.qml", icon: "󰍹", childIcon: "󰐥", label: I18n.t("Питание", "Power"), section: I18n.t("Система", "System") },
         { id: "updates", file: "CCUpdatesPage.qml", icon: "󰏖", label: "Pacman", parentId: "power" },
         { id: "shellupdates", file: "CCShellUpdatesPage.qml", icon: "󰚰", label: I18n.t("Обновления Fenestra", "Fenestra updates"), parentId: "power" },
-        { id: "general", file: "CCGeneralPage.qml", icon: "󰒓", label: I18n.t("Общие", "General"), section: I18n.t("Инструменты", "Tools") },
-        { id: "capture", file: "CCCapturePage.qml", icon: "󰄀", label: I18n.t("Захват", "Capture"), parentId: "general" },
-        { id: "profiles", file: "CCProfilesPage.qml", icon: "󰉢", label: I18n.t("Профили и сессии", "Profiles & sessions"), parentId: "general" },
-        { id: "extensions", file: "CCExtensionsPage.qml", icon: "󰏗", label: I18n.t("Расширения", "Extensions"), parentId: "general" },
-        { id: "automation", file: "CCAutomationPage.qml", icon: "󰒓", label: I18n.t("Автоматизация", "Automation"), parentId: "general" },
-        { id: "diagnostics", file: "CCDiagnosticsPage.qml", icon: "󰒓", label: I18n.t("Диагностика", "Diagnostics"), parentId: "general" }
+        { id: "diagnostics", file: "CCDiagnosticsPage.qml", icon: "󰒓", label: I18n.t("Диагностика", "Diagnostics"), parentId: "power" },
+        { id: "capture", file: "CCCapturePage.qml", icon: "󰄀", label: I18n.t("Захват", "Capture"), parentId: "power", legacyNavigation: true },
+        { id: "profiles", file: "CCProfilesPage.qml", icon: "󰒓", childIcon: "󰉢", label: I18n.t("Профили и сессии", "Profiles & sessions"), section: I18n.t("Дополнительно", "Advanced"), legacyNavigation: true },
+        { id: "automation", file: "CCAutomationPage.qml", icon: "󰒓", label: I18n.t("Автоматизация", "Automation"), parentId: "profiles", legacyNavigation: true },
+        { id: "extensions", file: "CCExtensionsPage.qml", icon: "󰏗", label: I18n.t("Расширения", "Extensions"), parentId: "profiles", legacyNavigation: true }
     ]
 
     // Stable page IDs serve search, IPC and the keyboard. Only the sidebar
     // collapses child pages into the corresponding section.
-    readonly property var sections: pages.filter(p => !p.parentId)
+    readonly property var sections: pages.filter(p => !p.parentId
+        && (!p.legacyNavigation || p.id === root.sectionId))
     readonly property var currentEntry: pages[pageIndex(currentPage)]
     readonly property string sectionId: currentEntry.parentId || currentEntry.id
     readonly property var sectionEntry: pages[pageIndex(sectionId)]
+    // Keep retired page IDs for existing IPC callers and saved extension links.
+    // Only an explicit legacy-route open temporarily reveals its own row.
+    function navigationPageVisible(page) {
+        return !page.legacyNavigation || page.id === root.currentPage
+    }
     readonly property var sectionTabs: sectionEntry.section
-        ? pages.filter(p => p.id === sectionId || p.parentId === sectionId) : []
+        ? pages.filter(p => (p.id === sectionId || p.parentId === sectionId) && root.navigationPageVisible(p)) : []
 
     readonly property int menuHeight: Math.max(38, Math.round(34 * FontConfig.scale))
     property var expanded: ({})
@@ -466,7 +468,7 @@ PanelWindow {
         for (const section of sections) {
             if (section.section) {
                 rows.push({ id: section.id, title: section.section, icon: section.icon, group: true })
-                for (const child of pages.filter(p => p.id === section.id || p.parentId === section.id))
+                for (const child of pages.filter(p => (p.id === section.id || p.parentId === section.id) && root.navigationPageVisible(p)))
                     rows.push({ id: child.id, title: child.label, icon: child.childIcon || child.icon, parentId: section.id })
             } else {
                 rows.push({ id: section.id, title: section.label, icon: section.icon })

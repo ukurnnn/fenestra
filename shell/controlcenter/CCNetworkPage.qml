@@ -36,12 +36,10 @@ Flickable {
         page: pageNetwork
         groups: {
             const result = []
-            if (forgetButton.visible && commands.columns === 3)
-                result.push([refreshButton, openButton, forgetButton])
-            else {
-                result.push([refreshButton, openButton])
-                if (forgetButton.visible) result.push([forgetButton])
-            }
+            const controls = [refreshButton, openButton]
+            if (forgetButton.visible) controls.push(forgetButton)
+            for (let i = 0; i < controls.length; i += commands.columns)
+                result.push(controls.slice(i, i + commands.columns))
             if (errorCard.visible) result.push([dismissError])
             result.push([hiddenButton], wifiRows)
             return result
@@ -261,8 +259,11 @@ Flickable {
 
         GridLayout {
             id: commands
-            width: parent.width
-            columns: forgetButton.visible && width >= Math.round(354 * FontConfig.scale) ? 3 : 2
+            // Keep short commands a readable action row rather than stretching
+            // them across the connection panel (or spanning a final singleton).
+            columns: Math.max(1, Math.min(forgetButton.visible ? 3 : 2,
+                Math.floor((parent.width + columnSpacing) / (Math.round(142 * FontConfig.scale) + columnSpacing))))
+            width: Math.min(parent.width, columns * Math.round(176 * FontConfig.scale) + (columns - 1) * columnSpacing)
             columnSpacing: 6
             rowSpacing: 6
 
@@ -292,7 +293,6 @@ Flickable {
                 enabled: !pageNetwork.busy
                 Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                 Layout.fillHeight: true
-                Layout.columnSpan: commands.columns === 2 ? 2 : 1
                 danger: true
                 glyph: "󰆴"
                 label: I18n.t("Забыть сеть", "Forget network")

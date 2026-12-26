@@ -11,6 +11,9 @@ Item {
     property int tileHeight: 84
     property int spacing: 10
     property int maxColumns: 0
+    // A positive cap keeps short action rows compact and left-aligned; choices
+    // that intentionally span the page retain the original behavior with 0.
+    property int maxTileWidth: 0
     // true (по умолчанию): ряд из меньшего числа карточек занимает всю ширину
     // (колонки сжимаются под их количество). false: ширина колонки считается
     // без учёта числа карточек — плитки не растягиваются, когда сетей меньше,
@@ -26,7 +29,8 @@ Item {
         var byFit = Math.max(1, Math.min(cap, fit))
         return tiles.count > 0 && grid.shrinkToCount ? Math.min(byFit, tiles.count) : byFit
     }
-    readonly property real tileWidth: (width - (columns - 1) * spacing) / columns
+    readonly property real availableTileWidth: Math.max(0, (width - (columns - 1) * spacing) / columns)
+    readonly property real tileWidth: maxTileWidth > 0 ? Math.min(maxTileWidth, availableTileWidth) : availableTileWidth
     readonly property int count: tiles.count
     readonly property int rows: Math.ceil(count / columns)
 
@@ -37,7 +41,17 @@ Item {
 
     GridLayout {
         id: layout
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        // Size the actual layout, not only its delegates: a filling delegate
+        // would otherwise expand back past the cap. A partial row stays left.
+        readonly property int occupiedColumns: Math.min(grid.columns, grid.count)
+        width: grid.maxTileWidth > 0
+            ? Math.min(grid.width, occupiedColumns * grid.tileWidth + Math.max(0, occupiedColumns - 1) * grid.spacing)
+            : grid.width
+        // The parent can reserve more space than necessary; rows still use
+        // their preferred heights instead of being stretched across it.
+        height: implicitHeight
         columns: grid.columns
         columnSpacing: grid.spacing
         rowSpacing: grid.spacing

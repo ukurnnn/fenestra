@@ -52,6 +52,7 @@ Flickable {
                     width: parent.width
                     spacing: 10
                     Text {
+                        id: previewIcon
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰛖"
                         color: Theme.accent
@@ -59,7 +60,9 @@ Flickable {
                         font.pixelSize: Math.round((20) * FontConfig.scale)}
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(0, parent.width - previewIcon.width - parent.spacing)
                         text: I18n.t("Aa Бб 0123", "Aa Bb 0123")
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         color: Theme.fg
                         font.family: FontConfig.family
                         font.pixelSize: Math.round((22) * FontConfig.scale)
@@ -79,6 +82,7 @@ Flickable {
                 Text {
                     width: parent.width
                     text: I18n.t("Иконки: 󰕾 󰖩 󰍛 󰐥 󰅒 󰏘 󰥔 󰝰", "Icons: 󰕾 󰖩 󰍛 󰐥 󰅒 󰏘 󰥔 󰝰")
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     color: Theme.fgMuted
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((14) * FontConfig.scale)}
@@ -88,6 +92,7 @@ Flickable {
                     color: Theme.accent
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((10) * FontConfig.scale)
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     text: {
                         var m = FontConfig.metaFor(FontConfig.family)
                         return I18n.t("Активно: ", "Active: ") + (m ? m.label : FontConfig.family)
@@ -124,6 +129,7 @@ Flickable {
                 anchors.top: parent.top
                 width: parent.width
                 minTileWidth: Math.max(150, Math.ceil(155 * FontConfig.scale))
+                maxTileWidth: Math.round(245 * FontConfig.scale)
                 tileHeight: Math.max(96, Math.ceil(88 * FontConfig.scale))
                 model: FontConfig.availableFonts
                 tileDelegate: Rectangle {
@@ -155,7 +161,10 @@ Flickable {
                         spacing: 3
 
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Math.round(14 * FontConfig.scale)
                             text: "Aa 0123 󰕾"
                             color: fontTile.ink
                             font.family: fontTile.modelData.family
@@ -234,8 +243,9 @@ Flickable {
                 id: sizeGrid
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: 84
-                tileHeight: 44
+                minTileWidth: Math.round(64 * FontConfig.scale)
+                maxTileWidth: Math.round(96 * FontConfig.scale)
+                tileHeight: Math.max(38, Math.round(34 * FontConfig.scale))
                 model: FontConfig.scalePresets
                 tileDelegate: CCTile {
                     required property var modelData
@@ -309,8 +319,9 @@ Flickable {
                 id: resetGrid
                 anchors.top: parent.top
                 width: parent.width
-                minTileWidth: 150
-                tileHeight: Math.max(68, Math.ceil(62 * FontConfig.scale))
+                minTileWidth: Math.round(180 * FontConfig.scale)
+                maxTileWidth: Math.round(284 * FontConfig.scale)
+                tileHeight: Math.max(52, Math.round(50 * FontConfig.scale))
                 maxColumns: 3
                 model: ["reset"]
                 tileDelegate: CCTile {
@@ -321,6 +332,9 @@ Flickable {
                     height: resetGrid.tileHeight
                     keyboardFocused: pageFonts.cc.navZone === "content" && pageFonts.cc.currentPage === "fonts" && pageFonts.cc.contentFocusIndex === FontConfig.availableFonts.length + FontConfig.scalePresets.length
                     active: FontConfig.family === FontConfig.defaultFamily && FontConfig.scale === 1
+                    inlineContent: true
+                    iconPixelSize: 16
+                    subtextMaximumLineCount: 2
                     icon: "󰑓"
                     text: I18n.t("Сбросить шрифт", "Reset font")
                     subtext: I18n.t("вернуть JetBrains Mono", "restore JetBrains Mono")

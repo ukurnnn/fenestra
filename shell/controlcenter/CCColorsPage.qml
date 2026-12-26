@@ -65,9 +65,10 @@ Flickable {
                                         id: styleGrid
                                         anchors.top: parent.top
                                         width: parent.width
-                                        minTileWidth: Math.round(114 * FontConfig.scale)
+                                        minTileWidth: Math.round(122 * FontConfig.scale)
+                                        maxTileWidth: Math.round(180 * FontConfig.scale)
                                         maxColumns: 3
-                                        tileHeight: Math.max(52, Math.ceil(48 * FontConfig.scale))
+                                        tileHeight: Math.max(46, Math.ceil(44 * FontConfig.scale))
                                         spacing: 10
                                         model: [
                                             { id: "glass", icon: "󰂵" },
@@ -83,6 +84,8 @@ Flickable {
                                             keyboardFocused: pageColors.cc.navZone === "content" && pageColors.cc.currentPage === "colors" && pageColors.cc.contentFocusIndex === (modelData.id === "glass" ? 0 : (modelData.id === "classic" ? 1 : 2))
                                             active: Theme.renderStyle === modelData.id
                                             subtext: AutomationService.style === modelData.id ? I18n.t("По сценарию", "Shell scenario") : ""
+                                            inlineContent: true
+                                            iconPixelSize: 16
                                             icon: modelData.icon
                                             text: modelData.id === "glass" ? I18n.t("Стекло", "Glass") : (modelData.id === "classic" ? I18n.t("Классика", "Classic") : "Material UI")
                                             onClicked: Theme.setUiStyle(modelData.id)
@@ -104,7 +107,7 @@ Flickable {
 
                                 CCSwitch {
                                     id: colorModeTile
-                                    width: parent.width
+                                    width: Math.min(parent.width, Math.round(340 * FontConfig.scale))
                                     text: I18n.t("Режим оформления: ", "Color mode: ")
                                         + (pageColors.cc.displayColorMode === "light" ? I18n.light : I18n.dark)
                                     checked: pageColors.cc.displayColorMode === "light"
@@ -123,7 +126,8 @@ Flickable {
                                         id: dynamicGrid
                                         anchors.top: parent.top
                                         width: parent.width
-                                        minTileWidth: 200
+                                        minTileWidth: Math.round(200 * FontConfig.scale)
+                                        maxTileWidth: Math.round(370 * FontConfig.scale)
                                         maxColumns: 1
                                         tileHeight: Math.max(64, Math.round(54 * FontConfig.scale))
                                         model: pageColors.cc.colorPresets.filter(p => p.kind === "wallpaper")
@@ -223,6 +227,7 @@ Flickable {
                                         anchors.top: parent.top
                                         width: parent.width
                                         minTileWidth: Math.round(188 * FontConfig.scale)
+                                        maxTileWidth: Math.round(290 * FontConfig.scale)
                                         tileHeight: Math.max(54, Math.ceil(53 * FontConfig.scale))
                                         model: pageColors.cc.colorPresets.filter(p => p.kind !== "wallpaper")
                                         tileDelegate: Rectangle {
@@ -356,7 +361,7 @@ Flickable {
                                                 required property real maxVal
                                                 signal moved(real v)
                                                 width: parent ? parent.width : 200
-                                                height: Math.round(30 * FontConfig.scale)
+                                                height: Math.max(Math.round(30 * FontConfig.scale), sliderLabel.implicitHeight)
                                                 spacing: 8
                                                 Text {
                                                     id: sliderLabel
@@ -366,7 +371,7 @@ Flickable {
                                                     color: pageColors.cc.detailInk
                                                     font.family: FontConfig.family
                                                     font.pixelSize: Math.round((11) * FontConfig.scale)
-                                                    elide: Text.ElideRight
+                                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                                 }
                                                 Item {
                                                     id: track
@@ -430,6 +435,7 @@ Flickable {
                                                     anchors.top: parent.top
                                                     width: parent.width
                                                     minTileWidth: Math.round(85 * FontConfig.scale)
+                                                    maxTileWidth: Math.round(140 * FontConfig.scale)
                                                     tileHeight: Math.round(38 * FontConfig.scale)
                                                     model: [
                                                         { id: "light", label: I18n.t("Прозрачное", "Clear") },
@@ -508,6 +514,7 @@ Flickable {
                                                     anchors.top: parent.top
                                                     width: parent.width
                                                     minTileWidth: Math.round(125 * FontConfig.scale)
+                                                    maxTileWidth: Math.round(190 * FontConfig.scale)
                                                     tileHeight: Math.round(38 * FontConfig.scale)
                                                     model: [
                                                         { id: "blur", label: I18n.t("Размытие", "Blur") },
@@ -596,9 +603,11 @@ Flickable {
                                             }
                                         }
 
-                                        RowLayout {
-                                            width: parent.width
-                                            spacing: 8
+                                        GridLayout {
+                                            width: Math.min(parent.width, columns * Math.round(172 * FontConfig.scale) + (columns - 1) * columnSpacing)
+                                            columns: parent.width >= Math.round(260 * FontConfig.scale) ? 2 : 1
+                                            columnSpacing: 8
+                                            rowSpacing: 6
                                             Repeater {
                                                 model: [I18n.t("Экспорт темы", "Export theme"), I18n.t("Импорт темы", "Import theme")]
                                                 delegate: Rectangle {
@@ -606,14 +615,30 @@ Flickable {
                                                     id: transferButton
                                                     required property string modelData
                                                     Layout.fillWidth: true
-                                                    implicitHeight: Math.max(32, 24 * FontConfig.scale)
+                                                    Layout.minimumWidth: 0
+                                                    Layout.preferredWidth: 1
+                                                    implicitHeight: Math.max(38, Math.round(34 * FontConfig.scale))
                                                     radius: 10
                                                     enabled: !pageColors.cc.settingsBusy && !pageColors.cc.themeApplyBusy
+                                                    Accessible.role: Accessible.Button
+                                                    Accessible.name: modelData
+                                                    Accessible.onPressAction: transferButton.activate()
+                                                    function activate() {
+                                                        if (!enabled) return
+                                                        if (index === 0) pageColors.cc.exportSettings(true)
+                                                        else pageColors.cc.openSettingsDialog("import-theme")
+                                                    }
                                                     opacity: enabled ? 1 : 0.6
                                                     color: actionMouse.containsMouse ? Theme.chipFillHover : Theme.chipFill
                                                     border.color: actionMouse.containsMouse ? Theme.accent : Theme.glassBorder
                                                     Text {
-                                                        anchors.centerIn: parent
+                                                        anchors.fill: parent
+                                                        anchors.margins: 4
+                                                        horizontalAlignment: Text.AlignHCenter
+                                                        verticalAlignment: Text.AlignVCenter
+                                                        wrapMode: Text.Wrap
+                                                        maximumLineCount: 2
+                                                        elide: Text.ElideRight
                                                         text: transferButton.modelData
                                                         color: pageColors.cc.labelInk
                                                         font.family: FontConfig.family
@@ -624,7 +649,7 @@ Flickable {
                                                         anchors.fill: parent
                                                         hoverEnabled: true
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: transferButton.index === 0 ? pageColors.cc.exportSettings(true) : pageColors.cc.openSettingsDialog("import-theme")
+                                                        onClicked: transferButton.activate()
                                                     }
                                                 }
                                             }

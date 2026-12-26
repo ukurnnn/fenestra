@@ -123,8 +123,11 @@ Flickable {
                                                 id: stepGrid
                                                 anchors.top: parent.top
                                                 width: parent.width
-                                                minTileWidth: 110
-                                                tileHeight: 56
+                                                minTileWidth: Math.round(58 * FontConfig.scale)
+                                                maxTileWidth: Math.round(84 * FontConfig.scale)
+                                                maxColumns: 5
+                                                tileHeight: Math.max(34, Math.round(32 * FontConfig.scale))
+                                                spacing: 6
                                                 visible: BrightnessService.available
                                                 model: [0, 25, 50, 75, 100]
                                                 tileDelegate: CCTile {
@@ -135,7 +138,6 @@ Flickable {
                                                     Layout.preferredHeight: stepGrid.tileHeight
                                                     width: stepGrid.tileWidth
                                                     height: stepGrid.tileHeight
-                                                    icon: "󰃟"
                                                     text: modelData + "%"
                                                     active: BrightnessService.percent === modelData
                                                     onClicked: {

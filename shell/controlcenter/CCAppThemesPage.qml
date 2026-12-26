@@ -120,7 +120,7 @@ Flickable {
             }
             CCTile {
                 id: rescan
-                Layout.preferredWidth: Math.min(210 * FontConfig.scale, parent.width * 0.53)
+                Layout.preferredWidth: Math.min(Math.round(160 * FontConfig.scale), parent.width * 0.53)
                 Layout.preferredHeight: Math.round(38 * FontConfig.scale)
                 text: page.busy ? I18n.t("Проверка…", "Working…") : I18n.t("Обновить список", "Refresh apps")
                 enabled: !page.busy
@@ -174,7 +174,7 @@ Flickable {
                         }
                         CCTile {
                             id: actionTile
-                            Layout.preferredWidth: Math.min(206 * FontConfig.scale, parent.width * 0.51)
+                            Layout.preferredWidth: Math.min(Math.round(148 * FontConfig.scale), parent.width * 0.51)
                             Layout.preferredHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                             enabled: !page.busy && !card.modelData.conflict && (card.modelData.detected || card.modelData.managed)
                             active: card.modelData.managed
@@ -236,7 +236,8 @@ Flickable {
                     text: page.instruction(page.proposal?.target)
                 }
                 Label { text: I18n.t("Будут изменены только эти файлы", "Only these files will change"); font.bold: true }
-                Row {
+                Flow {
+                    width: parent.width
                     spacing: 5
                     Repeater {
                         model: page.proposal ? [page.proposal.palette.bg, page.proposal.palette.fg, page.proposal.palette.accent, page.proposal.palette.accent2] : []
@@ -252,9 +253,10 @@ Flickable {
                 Row {
                     width: parent.width
                     spacing: 6
+                    readonly property real cancelWidth: Math.min(Math.round(116 * FontConfig.scale), Math.max(0, (width - spacing) * 0.34))
                     CCTile {
                         id: applyTile
-                        width: (parent.width - 6) / 2
+                        width: Math.min(Math.round(225 * FontConfig.scale), Math.max(0, parent.width - parent.cancelWidth - parent.spacing))
                         height: Math.round(44 * FontConfig.scale)
                         text: I18n.t("Включить синхронизацию", "Enable sync")
                         active: true
@@ -264,7 +266,7 @@ Flickable {
                     }
                     CCTile {
                         id: cancelTile
-                        width: (parent.width - 6) / 2
+                        width: parent.cancelWidth
                         height: Math.round(44 * FontConfig.scale)
                         text: I18n.t("Отмена", "Cancel")
                         enabled: !!page.proposal && !page.busy
