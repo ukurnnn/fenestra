@@ -86,7 +86,7 @@ The layer-shell check moves the actual native adapter by Wayland pointer
 events. The floating-window check uses xdg-toplevel move requests. Both
 cover four sides and four corners at 1× and 1.25×, with a 16 px gap, exact
 contact and 8 px overshoot. Each placement is measured during a pointer
-grab and after release. Each path must report 96 observations including
+grab and after release. Each path must report 192 observations including
 both live framebuffer and xray controls.
 
 A color marker changes on three successive captures per observation.

@@ -165,6 +165,11 @@ def check_edges(test):
 
 def check_floating(test):
     """Cover native app geometry independently of layer-shell anchoring."""
+    # Qt adds a client-side title bar on nested Wayland by default. The
+    # marker and the Wayland move origin must both use the same 420x280
+    # geometry as Niri's window rule. This environment belongs to just
+    # this test case, leaving the independent fullscreen witness unchanged.
+    test.f.env["QT_WAYLAND_DISABLE_WINDOWDECORATION"] = "1"
     fixture = Path(__file__).with_name("glass-floating-probe.qml.in")
     display.inject(Path(test.witness), "    id: harness\n", fixture.read_text())
 
