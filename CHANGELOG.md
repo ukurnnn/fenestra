@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## 0.5.0 (in preparation)
+
+### Added
+- Optional native Liquid Glass refraction for compatible Niri builds, with a fallback for other compositors. ([#53](https://github.com/ukurnnn/fenestra/pull/53), [#55](https://github.com/ukurnnn/fenestra/pull/55))
+
+### Changed
+- Reorganize Settings navigation and page controls, and clarify manual opacity in Glass. ([#54](https://github.com/ukurnnn/fenestra/pull/54), [#56](https://github.com/ukurnnn/fenestra/pull/56))
+- Build Settings pages and navigation on first use, skip hidden bar meter animations and reduce the cost of checking for wallpaper changes. ([#57](https://github.com/ukurnnn/fenestra/pull/57))
+- Reuse headset battery readings for up to 15 seconds when reopening the audio panel or Settings. Changing the output invalidates the reading.
+
+### Fixed
+- Keep local `.before-import-*` recovery directories when updating through the installer or Settings. Fresh installations still exclude the source checkout's personal data.
+
 ## [0.4.1] - 2026-12-25
 
 ### Added
