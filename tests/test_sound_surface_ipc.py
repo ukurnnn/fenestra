@@ -88,6 +88,7 @@ AUDIO = """
         function state(): string {
             return JSON.stringify({opened:root.visible && !root.closing, progress:root.revealProgress,
                 battery:root.headphoneBatteries[0]?.percent ?? -1,
+                batteryName:root.headphoneBatteries[0]?.name ?? "",
                 rect:root.qaRect(), screen:[root.width,root.height], sink:root.sink?.description ?? "",
                 out:root.sinkAudio?.volume ?? -1, muted:root.sinkAudio?.muted ?? false,
                 inputs:root.inputNodes().length, streams:root.streamNodes().length, micMuted:!!root.sourceAudio?.muted,
@@ -259,23 +260,30 @@ class SoundSurfaceTests(unittest.TestCase):
         home = Path(sh.env["HOME"])
         tool = home / "bin/headsetcontrol"
         tool.unlink()  # replace the fixture symlink, never write through it
-        tool.write_text('#!/bin/sh\necho probe >> "$HOME/probes"\ncat "$HOME/charge"\n')
+        tool.write_text('#!/bin/sh\necho probe >> "$HOME/probes"\necho "Battery: 82%"\n')
         tool.chmod(0o755)
-        charge = home / "charge"
-        charge.write_text("Battery: 82%\n")
+        pactl = home / "bin/pactl"
+        pactl.unlink()
+        pactl.write_text('#!/bin/sh\ncase "$*" in\n'
+                         '  "list sinks") cat "$HOME/sinks" ;;\n'
+                         '  get-default-sink) echo usb ;;\nesac\n')
+        pactl.chmod(0o755)
+        sinks = home / "sinks"
+        sinks.touch()
         with sh.shell_session():
             self.audio("seed", "true")
             sh.call("toggle", target="audiopopup")
             display.until(self.state, lambda s: s["battery"] == 82, "initial battery")
             sh.call("toggle", target="audiopopup")
             display.until(self.state, lambda s: not s["opened"] and s["progress"] == 0, "sound closes")
-            charge.write_text("Battery: 47%\n")
+            sinks.write_text("Sink #1\n Name: usb\n Description: USB Headset\n bluetooth.battery.percentage: 47%\n")
             sh.call("toggle", target="audiopopup")
             state = display.until(self.state, lambda s: s["opened"] and s["progress"] == 1, "sound reopens")
             self.assertEqual(state["battery"], 82)
             self.assertEqual((home / "probes").read_text().splitlines(), ["probe"])
             self.audio("seed", "false")
-            display.until(self.state, lambda s: s["battery"] == 47, "new sink invalidates cached battery")
+            state = display.until(self.state, lambda s: s["battery"] == 47, "sink change invalidates cached battery")
+            self.assertEqual(state["batteryName"], "USB Headset")
 
     def test_device_selection_keyboard_mutes_levels_and_feedback(self):
         with self.sh.shell_session():

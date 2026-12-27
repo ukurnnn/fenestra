@@ -43,8 +43,8 @@ Process {
         "    line=$0; gsub(/^[ \\t]+/,\"\",line); " +
         "    if (match(line,/[0-9]+%/)) pct=substr(line,RSTART,RLENGTH-1); else pct=\"\"; " +
         "    sub(/:.*/,\"\",line); lbl=line; " +
-        "    gsub(/bluetooth\\\\.battery\\\\.percentage|\\\\.percentage|\\\\.battery/,\"\",lbl); " +
-        "    gsub(/[_\\\\.]+/,\" \",lbl); gsub(/^[ \\t]+|[ \\t]+$/,\"\",lbl); " +
+        "    gsub(/bluetooth[.]battery[.]percentage|[.]percentage|[.]battery/,\"\",lbl); " +
+        "    gsub(/[_.]+/,\" \",lbl); gsub(/^[ \\t]+|[ \\t]+$/,\"\",lbl); " +
         "    if (lbl==\"\") lbl=\"Battery\"; " +
         "    if (pct!=\"\") print pr \"\\t\" desc \"\\t\" lbl \"\\t\" pct; " +
         "  } " +
