@@ -118,8 +118,9 @@ Flickable {
                 font.bold: true
                 font.pixelSize: Math.round(14 * FontConfig.scale)
             }
-            CCTile {
+            CCAction {
                 id: rescan
+                kind: CCAction.Link
                 Layout.preferredWidth: Math.min(Math.round(160 * FontConfig.scale), parent.width * 0.53)
                 Layout.preferredHeight: Math.round(38 * FontConfig.scale)
                 text: page.busy ? I18n.t("Проверка…", "Working…") : I18n.t("Обновить список", "Refresh apps")
@@ -137,17 +138,15 @@ Flickable {
         Repeater {
             id: cards
             model: page.entries
-            delegate: Rectangle {
+            delegate: CCReportRow {
                 id: card
                 required property var modelData
                 required property int index
+                rowIndex: index
+                highlighted: page.gridNavigation.isFocused(cards, index)
                 width: body.width
                 implicitHeight: details.implicitHeight + 20
                 height: implicitHeight
-                radius: Theme.tileRadius
-                color: Theme.chipFill
-                border.width: page.gridNavigation.isFocused(cards, index) ? Theme.focusWidth : 1
-                border.color: page.gridNavigation.isFocused(cards, index) ? Theme.accent : Theme.chipFillHover
                 function activate() { if (actionTile.enabled) actionTile.activate() }
                 Column {
                     id: details
@@ -172,18 +171,14 @@ Flickable {
                                 color: page.cc?.detailInk ?? Theme.fgMuted
                             }
                         }
-                        CCTile {
+                        CCAction {
                             id: actionTile
+                            kind: CCAction.Secondary
                             Layout.preferredWidth: Math.min(Math.round(148 * FontConfig.scale), parent.width * 0.51)
                             Layout.preferredHeight: Math.max(42, Math.round(40 * FontConfig.scale))
                             enabled: !page.busy && !card.modelData.conflict && (card.modelData.detected || card.modelData.managed)
                             active: card.modelData.managed
                             keyboardFocused: page.gridNavigation.isFocused(cards, card.index)
-                            // The row and tile share a palette; a quiet outline keeps the
-                            // action distinct even when Material's ordinary tiles have no border.
-                            border.width: keyboardFocused ? Theme.focusWidth : 1
-                            border.color: keyboardFocused ? Theme.controlFocusInk(color, ink)
-                                : Theme.readableInk(Theme.fgMuted, color)
                             text: active ? I18n.t("Отключить", "Disable") : I18n.t("Настроить…", "Set up…")
                             Accessible.name: active ? I18n.t("Отключить и откатить", "Disable and roll back") : text
                             onClicked: {
@@ -254,8 +249,9 @@ Flickable {
                     width: parent.width
                     spacing: 6
                     readonly property real cancelWidth: Math.min(Math.round(116 * FontConfig.scale), Math.max(0, (width - spacing) * 0.34))
-                    CCTile {
+                    CCAction {
                         id: applyTile
+                        kind: CCAction.Primary
                         width: Math.min(Math.round(225 * FontConfig.scale), Math.max(0, parent.width - parent.cancelWidth - parent.spacing))
                         height: Math.round(44 * FontConfig.scale)
                         text: I18n.t("Включить синхронизацию", "Enable sync")
@@ -264,8 +260,9 @@ Flickable {
                         keyboardFocused: page.gridNavigation.focused && page.cc.contentFocusIndex === cards.count + 1
                         onClicked: page.request("apply", page.proposal.target)
                     }
-                    CCTile {
+                    CCAction {
                         id: cancelTile
+                        kind: CCAction.Link
                         width: parent.cancelWidth
                         height: Math.round(44 * FontConfig.scale)
                         text: I18n.t("Отмена", "Cancel")

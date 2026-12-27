@@ -35,7 +35,7 @@ ColumnLayout {
         readonly property int pad: 10
         Layout.fillWidth: true
         implicitHeight: header.implicitHeight + 2 * pad
-        radius: Theme.tileRadius
+        radius: CCDesign.groupRadius
         color: Theme.tileFill(false, false)
         border.color: Theme.chipFillHover
 
@@ -92,8 +92,9 @@ ColumnLayout {
                 Layout.alignment: Qt.AlignLeft
                 columnSpacing: 6
                 rowSpacing: 6
-                CCTile {
+                CCAction {
                     id: powerButton
+                    kind: CCAction.Toggle
                     objectName: "cc-bt-power"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                     Layout.preferredHeight: adapterActions.actionHeight
@@ -105,8 +106,9 @@ ColumnLayout {
                     keyboardFocused: btPage.gridNavigation.focused && btPage.cc.contentFocusIndex === 0
                     onClicked: BluetoothService.togglePower()
                 }
-                CCTile {
+                CCAction {
                     id: scanButton
+                    kind: btPage.scanning ? CCAction.Secondary : CCAction.Primary
                     objectName: "cc-bt-scan"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                     Layout.preferredHeight: adapterActions.actionHeight
@@ -118,8 +120,9 @@ ColumnLayout {
                     keyboardFocused: btPage.gridNavigation.focused && btPage.cc.contentFocusIndex === 1
                     onClicked: BluetoothService.toggleScan()
                 }
-                CCTile {
+                CCAction {
                     id: refreshButton
+                    kind: CCAction.Link
                     objectName: "cc-bt-refresh"
                     Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1
                     Layout.preferredHeight: adapterActions.actionHeight
@@ -149,8 +152,8 @@ ColumnLayout {
             required property int index
             objectName: "cc-bt-device-" + index
             width: ListView.view.width
-            height: Math.max(58, row.implicitHeight + 20)
-            radius: Theme.tileRadius
+            height: Math.max(52, row.implicitHeight + 2 * CCDesign.inset)
+            radius: CCDesign.rowRadius
             enabled: btPage.available && btPage.powered && !btPage.busy
             readonly property bool connected: modelData.connected
             readonly property bool selected: btPage.gridNavigation.isFocused(btList, index)
@@ -159,9 +162,9 @@ ColumnLayout {
                 : modelData.paired ? I18n.t("Подключить", "Connect") : I18n.t("Сопрячь", "Pair")
             readonly property color ink: Theme.tileInk(false, pointer.containsMouse && enabled, false, color)
             readonly property color detailInk: Theme.tileInk(false, pointer.containsMouse && enabled, true, color)
-            color: Theme.tileFill(false, pointer.containsMouse && enabled)
+            color: connected || Theme.glassEnabled || pointer.containsMouse ? Theme.tileFill(false, pointer.containsMouse && enabled) : Theme.bg
             border.color: selected ? Theme.controlFocusInk(color, ink) : connected ? Theme.accent : Theme.chipFillHover
-            border.width: selected ? Theme.focusWidth : 1
+            border.width: selected ? Theme.focusWidth : connected || CCDesign.compact ? 1 : 0
             opacity: enabled ? 1 : Theme.disabledOpacity
             Accessible.role: Accessible.Button
             Accessible.name: deviceName

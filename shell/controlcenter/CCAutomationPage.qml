@@ -70,7 +70,7 @@ Flickable {
         font.family: FontConfig.family
         font.pixelSize: Math.round(12 * FontConfig.scale)
     }
-    component Tile: CCTile {
+    component Tile: CCAction {
         id: tile
         width: parent.width
         height: Math.max(43, Math.round(48 * FontConfig.scale))
@@ -92,6 +92,7 @@ Flickable {
         Copy { visible: text !== ""; text: automationPage.notice }
         Tile {
             id: retryTile
+            kind: CCAction.Link
             visible: !AutomationService.forcedOff && !AutomationService.ready
             text: I18n.t("Перечитать файл", "Reload settings")
             enabled: !AutomationService.busy
@@ -99,6 +100,7 @@ Flickable {
         }
         Tile {
             id: enableTile
+            kind: CCAction.Toggle
             objectName: "scenarioEnable"
             visible: AutomationService.ready && !AutomationService.forcedOff
             active: AutomationService.config.enabled
@@ -108,6 +110,7 @@ Flickable {
         }
         Tile {
             id: pauseTile
+            kind: CCAction.Toggle
             objectName: "scenarioPause"
             visible: enableTile.visible && AutomationService.config.enabled
             active: AutomationService.paused
@@ -118,6 +121,7 @@ Flickable {
                                                           "For each effect the first matching rule wins. A manual choice overrides the current effect until its match changes or the shell restarts.") }
         Tile {
             id: addTile
+            kind: CCAction.Primary
             objectName: "scenarioNew"
             visible: enableTile.visible
             enabled: !AutomationService.writing && AutomationService.config.rules.length < Rules.limit

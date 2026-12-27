@@ -46,8 +46,9 @@ Flickable {
             text: I18n.t("Папка для .json: ", "Folder for .json files: ") + ExtensionService.directoryLabel
             color: extensionsPage.cc?.detailInk ?? Theme.fgMuted
         }
-        CCTile {
+        CCAction {
             id: rescan
+            kind: CCAction.Link
             width: parent.width
             height: Math.round(42 * FontConfig.scale)
             text: ExtensionService.busy ? I18n.t("Проверка…", "Scanning…") : I18n.t("Перечитать манифесты", "Rescan manifests")
@@ -69,16 +70,14 @@ Flickable {
         Repeater {
             id: cards
             model: ExtensionService.entries
-            delegate: Rectangle {
+            delegate: CCReportRow {
                 id: card
                 required property var modelData
                 required property int index
+                rowIndex: index
+                highlighted: extensionsPage.gridNavigation.isFocused(cards, index)
                 width: body.width
                 height: details.implicitHeight + 20
-                radius: Theme.tileRadius
-                color: Theme.chipFill
-                border.width: extensionsPage.gridNavigation.isFocused(cards, index) ? Theme.focusWidth : 1
-                border.color: extensionsPage.gridNavigation.isFocused(cards, index) ? Theme.accent : Theme.chipFillHover
 
                 // Shared mouse, keyboard and accessibility activation path.
                 function activate() {
@@ -126,8 +125,9 @@ Flickable {
                         text: I18n.t("Манифест или разрешение изменились. Расширение отключено до подтверждения.",
                                      "Manifest or grant changed. The extension stays off until approved again.")
                     }
-                    CCTile {
+                    CCAction {
                         id: toggle
+                        kind: CCAction.Toggle
                         visible: !card.modelData.error
                         enabled: visible && !ExtensionService.busy && !ExtensionService.disabled
                         width: parent.width

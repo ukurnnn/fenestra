@@ -78,7 +78,7 @@ Flickable {
         color: capturePage.cc?.detailInk ?? Theme.fgMuted
         font.pixelSize: Math.round(11 * FontConfig.scale)
     }
-    component Command: CCTile {
+    component Command: CCAction {
         required property int navIndex
         keyboardFocused: capturePage.gridNavigation.focused && capturePage.cc.contentFocusIndex === navIndex
         width: (body.width - 16) / 3
@@ -153,6 +153,7 @@ Flickable {
         }
         Command {
             id: recordTile
+            kind: ScreenshotService.recording ? CCAction.Destructive : CCAction.Primary
             navIndex: 3
             width: parent.width
             text: ScreenshotService.finalizing ? I18n.t("Проверка видео…", "Checking video…")
@@ -256,6 +257,7 @@ Flickable {
             }
             Command {
                 id: settingsTile
+                kind: CCAction.Link
                 navIndex: 6
                 text: I18n.t("Папки…", "Folders…")
                 onClicked: capturePage.cc.openPage("general")

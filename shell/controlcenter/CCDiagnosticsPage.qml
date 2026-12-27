@@ -126,8 +126,9 @@ Flickable {
                          "Local checks only. Nothing is changed or sent. The report contains no settings values or logs.")
             color: diagnosticsPage.cc?.detailInk ?? Theme.fgMuted
         }
-        CCTile {
+        CCAction {
             id: refreshButton
+            kind: CCAction.Link
             width: Math.min(parent.width, Math.round(260 * FontConfig.scale))
             height: Math.max(42, Math.round(42 * FontConfig.scale))
             inlineContent: true
@@ -144,15 +145,14 @@ Flickable {
         Repeater {
             id: cards
             model: diagnosticsPage.details
-            delegate: Rectangle {
+            delegate: CCReportRow {
                 id: card
                 required property var modelData
                 required property int index
+                rowIndex: index
+                highlighted: diagnosticsPage.gridNavigation.isFocused(cards, index)
                 width: body.width
                 height: content.implicitHeight + 20
-                color: Theme.chipFill
-                radius: Theme.tileRadius
-                border.color: diagnosticsPage.gridNavigation.isFocused(cards, index) ? Theme.accent : Theme.chipFillHover
                 Column {
                     id: content
                     anchors.centerIn: parent

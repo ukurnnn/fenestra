@@ -50,30 +50,31 @@ Flickable {
     Column {
         id: body
         width: shellPage.width
-        spacing: 10
+        spacing: 12
         bottomPadding: 16
 
         Label {
             objectName: "releaseHeader"
-            text: "Fenestra · ukurnnn/fenestra · " + (ShellUpdatesService.installedVersion || I18n.t("версия неизвестна", "version unknown"))
+            text: "Fenestra  " + (ShellUpdatesService.installedVersion || I18n.t("версия неизвестна", "version unknown"))
+            font.pixelSize: CCDesign.labelSize
             font.bold: true
         }
 
         Rectangle {
             width: parent.width
-            height: summary.implicitHeight + 24
-            radius: Theme.tileRadius
-            color: Theme.chipFill
-            border.color: Theme.chipFillHover
+            height: summary.implicitHeight + 32
+            radius: CCDesign.groupRadius
+            color: Theme.glassCard
+            border.color: CCDesign.rule
 
             Column {
                 id: summary
                 anchors.centerIn: parent
-                width: parent.width - 24
+                width: parent.width - 32
                 spacing: 6
                 Label {
                     text: ShellUpdatesService.statusText
-                    font.pixelSize: Math.round(15 * FontConfig.scale)
+                    font.pixelSize: CCDesign.titleSize
                     font.bold: true
                 }
                 Label {
@@ -115,8 +116,9 @@ Flickable {
             width: Math.min(parent.width, Math.round(460 * FontConfig.scale))
             spacing: 8
 
-            CCTile {
+            CCAction {
                 id: checkButton
+                kind: updateButton.enabled ? CCAction.Secondary : CCAction.Primary
                 width: (parent.width - parent.spacing) / 2
                 height: Math.round(48 * FontConfig.scale)
                 inlineContent: true
@@ -126,8 +128,9 @@ Flickable {
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 0
                 onClicked: ShellUpdatesService.refresh()
             }
-            CCTile {
+            CCAction {
                 id: historyButton
+                kind: CCAction.Link
                 width: checkButton.width
                 height: checkButton.height
                 inlineContent: true
@@ -141,8 +144,9 @@ Flickable {
         Row {
             width: Math.min(parent.width, Math.round(460 * FontConfig.scale))
             spacing: 8
-            CCTile {
+            CCAction {
                 id: updateButton
+                kind: shellPage.pendingAction === "rollback" ? CCAction.Destructive : CCAction.Primary
                 width: (parent.width - parent.spacing) / 2
                 height: checkButton.height
                 inlineContent: true
@@ -153,8 +157,9 @@ Flickable {
                 keyboardFocused: shellPage.gridNavigation.focused && shellPage.cc.contentFocusIndex === 2
                 onClicked: shellPage.pendingAction ? shellPage.confirmAction() : shellPage.prepareUpdate()
             }
-            CCTile {
+            CCAction {
                 id: rollbackButton
+                kind: shellPage.pendingAction ? CCAction.Link : CCAction.Secondary
                 width: updateButton.width
                 height: updateButton.height
                 inlineContent: true
@@ -195,15 +200,14 @@ Flickable {
         Repeater {
             id: changes
             model: ShellUpdatesService.commits
-            delegate: Rectangle {
+            delegate: CCReportRow {
                 id: revision
                 required property var modelData
                 required property int index
+                rowIndex: index
+                highlighted: shellPage.gridNavigation.isFocused(changes, index)
                 width: body.width
                 height: subject.implicitHeight + 18
-                radius: Theme.tileRadius
-                color: Theme.chipFill
-                border.color: shellPage.gridNavigation.isFocused(changes, index) ? Theme.accent : Theme.chipFillHover
 
                 Label {
                     id: subject

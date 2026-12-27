@@ -23,7 +23,7 @@ Item {
     signal choose(var node)
 
     readonly property bool offerRoutes: devices.length > 1 || (devices.length === 1 && devices[0] !== currentNode)
-    readonly property bool beside: offerRoutes && width >= Math.round(525 * FontConfig.scale)
+    readonly property bool beside: kind !== "volume" && offerRoutes && width >= Math.round(525 * FontConfig.scale)
     implicitHeight: beside ? Math.max(level.height, choices.height)
                            : level.height + (offerRoutes ? choices.height + 5 : 0)
 

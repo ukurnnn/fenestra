@@ -34,7 +34,7 @@ Flickable {
         // Живой предпросмотр выбранного шрифта.
         Rectangle {
             width: parent.width
-            radius: 12
+            radius: CCDesign.groupRadius
             color: Theme.glassEnabled ? Theme.chipFill : Theme.bg
             border.color: Theme.chipFillHover
             border.width: 1
@@ -140,7 +140,7 @@ Flickable {
                     Layout.preferredHeight: fontGrid.tileHeight
                     width: fontGrid.tileWidth
                     height: fontGrid.tileHeight
-                    radius: 14
+                    radius: CCDesign.rowRadius
                     property bool kbdFocused: pageFonts.cc.navZone === "content" && pageFonts.cc.currentPage === "fonts" && pageFonts.cc.contentFocusIndex === index
                     readonly property bool hovered: fontMouse.containsMouse
                     property bool active: FontConfig.family === modelData.family
@@ -149,6 +149,8 @@ Flickable {
                     onClicked: FontConfig.setFamily(modelData.family)
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.label
+                    Accessible.checkable: true
+                    Accessible.checked: active
                     Accessible.onPressAction: fontTile.clicked()
                     color: Theme.tileFill(active, hovered)
                     border.color: kbdFocused ? (active ? ink : Theme.accent) : (active ? Theme.accent : Theme.chipFillHover)
@@ -239,7 +241,7 @@ Flickable {
             width: parent.width
             height: sizeGrid.implicitHeight
 
-            CCTileGrid {
+            CCChoiceGrid {
                 id: sizeGrid
                 anchors.top: parent.top
                 width: parent.width
@@ -247,7 +249,8 @@ Flickable {
                 maxTileWidth: Math.round(96 * FontConfig.scale)
                 tileHeight: Math.max(38, Math.round(34 * FontConfig.scale))
                 model: FontConfig.scalePresets
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Choice
                     required property var modelData
                     required property int index
                     Layout.preferredWidth: sizeGrid.tileWidth
@@ -266,15 +269,15 @@ Flickable {
         Item {
             id: sizeSlider
             width: parent.width
-            height: 30
+            height: 36
             readonly property real frac: (FontConfig.scale - FontConfig.minScale)
                 / (FontConfig.maxScale - FontConfig.minScale)
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                height: 6
-                radius: 3
+                height: Theme.materialActive ? 12 : CCDesign.compact ? 5 : 8
+                radius: height / 2
                 color: Theme.chipFillHover
 
                 Rectangle {
@@ -309,6 +312,13 @@ Flickable {
                 onCanceled: FontConfig.save()
                 onPositionChanged: (mouse) => { if (pressed) applyFrom(mouse.x) }
             }
+            CCWheel {
+                current: FontConfig.scale
+                minimum: FontConfig.minScale
+                maximum: FontConfig.maxScale
+                step: 0.05
+                onAdjusted: nextValue => FontConfig.setScale(Math.round(nextValue * 100) / 100)
+            }
         }
 
         Item {
@@ -324,7 +334,8 @@ Flickable {
                 tileHeight: Math.max(52, Math.round(50 * FontConfig.scale))
                 maxColumns: 3
                 model: ["reset"]
-                tileDelegate: CCTile {
+                tileDelegate: CCAction {
+                    kind: CCAction.Link
                     required property var modelData
                     Layout.preferredWidth: resetGrid.tileWidth
                     Layout.preferredHeight: resetGrid.tileHeight

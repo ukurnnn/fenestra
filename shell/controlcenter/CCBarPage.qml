@@ -114,7 +114,8 @@ Flickable {
                                     maxColumns: width >= 4 * minTileWidth + 3 * spacing ? 4 : 2
                                     tileHeight: Math.round(58 * FontConfig.scale)
                                     model: BarConfig.positions
-                                    tileDelegate: CCTile {
+                                    tileDelegate: CCAction {
+                                        kind: CCAction.Preview
                                         id: edgeTile
                                         required property var modelData
                                         required property int index
@@ -152,7 +153,8 @@ Flickable {
                                     maxColumns: 3
                                     tileHeight: Math.round(66 * FontConfig.scale)
                                     model: BarConfig.workspaceStyles
-                                    tileDelegate: CCTile {
+                                    tileDelegate: CCAction {
+                                        kind: CCAction.Preview
                                         id: workspaceTile
                                         required property var modelData
                                         required property int index
@@ -194,7 +196,8 @@ Flickable {
                                         maxTileWidth: Math.round(220 * FontConfig.scale)
                                         tileHeight: Math.ceil(56 * FontConfig.scale)
                                         model: ["reset"]
-                                        tileDelegate: CCTile {
+                                        tileDelegate: CCAction {
+                                            kind: CCAction.Link
                                             required property var modelData
                                             required property int index
                                             keyboardFocused: pageBar.gridNavigation.isFocused(actionsGrid, index)

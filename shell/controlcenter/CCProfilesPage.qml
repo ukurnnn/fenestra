@@ -230,7 +230,7 @@ Flickable {
         font.family: FontConfig.family
         font.pixelSize: Math.round(12 * FontConfig.scale)
     }
-    component ButtonTile: CCTile {
+    component ButtonTile: CCAction {
         id: tile
         enabled: !profilePage.busy
         keyboardFocused: profilePage.gridNavigation.focused &&
@@ -267,7 +267,7 @@ Flickable {
         width: profilePage.width
         spacing: 10
         bottomPadding: 16
-        CCTileGrid {
+        CCChoiceGrid {
             id: sectionGrid
             width: parent.width
             minTileWidth: Math.round(86 * FontConfig.scale)
@@ -275,6 +275,7 @@ Flickable {
             tileHeight: Math.round(42 * FontConfig.scale)
             model: profilePage.sections
             tileDelegate: ButtonTile {
+                kind: CCAction.Choice
                 required property var modelData
                 Layout.preferredWidth: sectionGrid.tileWidth
                 Layout.preferredHeight: sectionGrid.tileHeight
@@ -323,6 +324,7 @@ Flickable {
             visible: !!profilePage.preview || profilePage.form === "delete"
             ButtonTile {
                 id: cancelButton
+                kind: CCAction.Link
                 width: saveAction.visible ? (parent.width - 8) / 2 : parent.width
                 height: Math.round(44 * FontConfig.scale)
                 text: I18n.t("Назад", "Back")
@@ -330,6 +332,7 @@ Flickable {
             }
             ButtonTile {
                 id: saveAction
+                kind: CCAction.Primary
                 visible: profilePage.form === "delete" || (profilePage.preview?.count ?? 0) > 0
                 width: (parent.width - 8) / 2; height: cancelButton.height
                 text: profilePage.form === "delete" ? I18n.t("Да, удалить", "Yes, remove")
@@ -381,12 +384,14 @@ Flickable {
                 width: parent.width; spacing: 8
                 ButtonTile {
                     id: formCancel
+                    kind: CCAction.Link
                     width: (parent.width - 8) / 2; height: Math.round(44 * FontConfig.scale)
                     text: I18n.t("Отмена", "Cancel")
                     onClicked: profilePage.clearReview()
                 }
                 ButtonTile {
                     id: formSave
+                    kind: CCAction.Primary
                     enabled: !profilePage.busy && profilePage.formReady
                     width: formCancel.width; height: formCancel.height
                     text: profilePage.rules ? I18n.t("Включить правило", "Enable rule") : I18n.t("Сохранить копию", "Save copy")
@@ -402,6 +407,7 @@ Flickable {
             readonly property real buttonWidth: (width - 8 * Math.max(0, n - 1)) / Math.max(1, n)
             ButtonTile {
                 id: reviewAction
+                kind: CCAction.Primary
                 visible: !profilePage.rules
                 width: actionRow.buttonWidth; height: Math.round(48 * FontConfig.scale)
                 text: I18n.t("Предпросмотр", "Preview")
@@ -416,6 +422,7 @@ Flickable {
             }
             ButtonTile {
                 id: removeAction
+                kind: CCAction.Destructive
                 visible: profilePage.selectedKind !== "preset"
                 width: actionRow.buttonWidth; height: reviewAction.height
                 text: I18n.t("Удалить…", "Remove…")
@@ -427,6 +434,7 @@ Flickable {
             visible: !profilePage.preview && !profilePage.form
             ButtonTile {
                 id: newButton
+                kind: CCAction.Primary
                 width: profilePage.rules ? parent.width : (parent.width - 8) / 2
                 height: Math.round(46 * FontConfig.scale)
                 text: profilePage.rules ? I18n.t("+ Добавить правило", "+ Add rule")
@@ -435,6 +443,7 @@ Flickable {
             }
             ButtonTile {
                 id: importButton
+                kind: CCAction.Link
                 visible: !profilePage.rules
                 width: newButton.width; height: newButton.height
                 text: I18n.t("Импорт JSON…", "Import JSON…")

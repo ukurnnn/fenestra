@@ -299,7 +299,8 @@ Item {
                         { id:"expressive", icon:"󰓅", name:I18n.t("Выразительные", "Expressive"), detail:I18n.t("Больше упругости", "More bounce") },
                         { id:"reduced", icon:"󰏤", name:I18n.t("Без движения", "Reduced motion"), detail:I18n.t("Мгновенные переходы", "Instant transitions") }
                     ]
-                    tileDelegate: CCTile {
+                    tileDelegate: CCAction {
+                        kind: CCAction.Preview
                         required property var modelData
                         required property int index
                         objectName: "motion-profile-" + modelData.id
@@ -348,7 +349,7 @@ Item {
             Item {
                 width: parent.width
                 height: speeds.implicitHeight
-                CCTileGrid {
+                CCChoiceGrid {
                     id: speeds
                     width: parent.width
                     anchors.top: parent.top
@@ -358,7 +359,8 @@ Item {
                     spacing: 6
                     tileHeight: Math.max(38, Math.round(30 * FontConfig.scale))
                     model: [0.5, 0.75, 1, 1.5, 2]
-                    tileDelegate: CCTile {
+                    tileDelegate: CCAction {
+                        kind: CCAction.Choice
                         required property real modelData
                         required property int index
                         objectName: "motion-speed-" + modelData
@@ -382,8 +384,9 @@ Item {
                              "0.5× is slower; 2× is faster. Speed has no effect in reduced motion.")
             }
 
-            CCTile {
+            CCAction {
                 id: resetButton
+                kind: CCAction.Link
                 objectName: "motion-reset"
                 width: Math.min(parent.width, Math.round(285 * FontConfig.scale))
                 height: Math.max(40, Math.round(36 * FontConfig.scale))

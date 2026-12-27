@@ -121,7 +121,9 @@ Flickable {
         maxTileWidth: Math.round(205 * FontConfig.scale)
         maxColumns: 4
         tileHeight: Math.round(rowHeight * FontConfig.scale)
-        tileDelegate: CCTile {
+        tileDelegate: CCAction {
+            kind: actions === visibility || actions === gridOptions ? CCAction.Toggle
+                : modelData.active !== undefined ? CCAction.Choice : CCAction.Secondary
             required property var modelData
             required property int index
             Layout.minimumWidth: 0

@@ -53,9 +53,9 @@ ListView {
         Rectangle {
             width: parent.width
             height: summary.implicitHeight + 24
-            radius: Theme.tileRadius
-            color: Theme.chipFill
-            border.color: Theme.chipFillHover
+            radius: CCDesign.groupRadius
+            color: Theme.glassCard
+            border.color: CCDesign.rule
 
             Column {
                 id: summary
@@ -80,7 +80,7 @@ ListView {
                         : UpdatesService.source === "pacman" ? I18n.t("В локальной базе обновлений нет", "No updates in the local database")
                         : I18n.t("Обновлений для пакетов нет", "No package updates available")
                     font.bold: true
-                    font.pixelSize: Math.round(16 * FontConfig.scale)
+                    font.pixelSize: CCDesign.titleSize
                 }
                 Label {
                     visible: UpdatesService.errorDetail !== ""
@@ -115,8 +115,9 @@ ListView {
             width: Math.min(parent.width, Math.round(440 * FontConfig.scale))
             spacing: 8
 
-            CCTile {
+            CCAction {
                 id: checkButton
+                kind: UpdatesService.hasUpdates ? CCAction.Secondary : CCAction.Primary
                 width: (parent.width - parent.spacing) / 2
                 height: Math.max(44, Math.round(42 * FontConfig.scale))
                 inlineContent: true
@@ -126,8 +127,9 @@ ListView {
                 enabled: !UpdatesService.checking
                 onClicked: UpdatesService.refresh()
             }
-            CCTile {
+            CCAction {
                 id: upgradeButton
+                kind: UpdatesService.hasUpdates ? CCAction.Primary : CCAction.Secondary
                 width: (parent.width - parent.spacing) / 2
                 height: checkButton.height
                 inlineContent: true

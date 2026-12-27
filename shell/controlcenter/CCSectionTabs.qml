@@ -7,12 +7,14 @@ Rectangle {
     required property var tabs
     required property string current
     signal selected(string id)
+    property bool keyboardFocused: false
 
     implicitWidth: Math.round(242 * FontConfig.scale)
     implicitHeight: Math.max(34, 28 * FontConfig.scale)
-    radius: height / 2
+    radius: CCDesign.compact ? 5 : height / 2
     color: Theme.tileFill(false, false)
-    border.color: Theme.glassEnabled ? Theme.glassBorder : Theme.surface1
+    border.width: keyboardFocused ? Theme.focusWidth : 1
+    border.color: keyboardFocused ? Theme.controlFocusInk(color, Theme.tileInk(false, false, false, color)) : CCDesign.rule
     readonly property real cell: Math.max(0, width - 6) / Math.max(1, tabs.length)
     readonly property int activeIndex: Math.max(0, tabs.findIndex(p => p.id === current))
     readonly property bool motion: visible && enabled && Theme.motionEnabled && (!Window.window || Window.window.visible)
@@ -79,7 +81,7 @@ Rectangle {
         y: 3 + stretch * 5
         width: Math.max(0, rightEdge - leftEdge) * tabsBar.cell
         height: parent.height - 2 * y
-        radius: height / 2
+        radius: CCDesign.compact ? 5 : height / 2
         color: Theme.tileFill(true, false)
         border.color: Theme.accent
         clip: true
