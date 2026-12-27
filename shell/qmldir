@@ -55,6 +55,7 @@ WeatherModule 1.0 WeatherModule.qml
 WeatherPopup 1.0 WeatherPopup.qml
 CloseHandler 1.0 CloseHandler.qml
 AudioPopup 1.0 AudioPopup.qml
+HeadsetBatteryMonitor 1.0 HeadsetBatteryMonitor.qml
 NetworkPopup 1.0 NetworkPopup.qml
 ControlCenter 1.0 ControlCenter.qml
 Osd 1.0 Osd.qml

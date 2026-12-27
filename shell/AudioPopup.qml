@@ -24,7 +24,12 @@ BarPopupWindow {
     property var sinkAudio: sink ? sink.audio : null
     property var source: Pipewire.defaultAudioSource
     property var sourceAudio: source ? source.audio : null
-    property var headphoneBatteries: []
+    property var headphoneBatteries: batteryMonitor.readings
+    HeadsetBatteryMonitor {
+        id: batteryMonitor
+        active: root.visible
+        sink: root.sink
+    }
 
     readonly property var nodes: {
         var n = Pipewire.nodes
@@ -53,95 +58,7 @@ BarPopupWindow {
         return Theme.green
     }
 
-    function refreshBatteries() {
-        batteryProc.running = true
-    }
-
-    Process {
-        id: batteryProc
-        command: ["bash", "-c",
-            "out=''; " +
-            "def_sink=$(pactl get-default-sink 2>/dev/null || pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}'); " +
-            "out=$(pactl list sinks 2>/dev/null | awk -v def=\"$def_sink\" ' " +
-            "  $1==\"Sink\"{inb=0} " +
-            "  $1==\"Name:\"{inb=1; sname=$2; desc=sname; pr=(sname==def?0:1)} " +
-            "  inb && $1==\"Description:\"{sub(/^.*Description: /,\"\"); desc=$0} " +
-            "  inb && index($0,\"battery\") && $0 ~ /%/{ " +
-            "    line=$0; gsub(/^[ \\t]+/,\"\",line); " +
-            "    if (match(line,/([0-9]{1,3})%/,m)) pct=m[1]; else pct=\"\"; " +
-            "    sub(/:.*/,\"\",line); lbl=line; " +
-            "    gsub(/bluetooth\\\\.battery\\\\.percentage|\\\\.percentage|\\\\.battery/,\"\",lbl); " +
-            "    gsub(/[_\\\\.]+/,\" \",lbl); gsub(/^[ \\t]+|[ \\t]+$/,\"\",lbl); " +
-            "    if (lbl==\"\") lbl=\"Battery\"; " +
-            "    if (pct!=\"\") print pr \"\\t\" desc \"\\t\" lbl \"\\t\" pct; " +
-            "  } " +
-            "' | sort -n | cut -f2-); " +
-            "if [ -n \"$out\" ]; then printf '%s\\n' \"$out\"; exit 0; fi; " +
-            "if command -v headsetcontrol >/dev/null 2>&1; then " +
-            "  hc=$(headsetcontrol -b 2>/dev/null || true); " +
-            "  pct=$(printf '%s\\n' \"$hc\" | awk 'match($0,/([0-9]{1,3})%/,m){print m[1]; exit}'); " +
-            "  if [ -n \"$pct\" ]; then printf '%s\\t%s\\t%s\\n' \"Headset\" \"\" \"$pct\"; exit 0; fi; " +
-            "fi; " +
-            "for dev in $(upower -e 2>/dev/null); do " +
-            "  info=$(upower -i \"$dev\" 2>/dev/null) || continue; " +
-            "  pct=$(printf '%s\\n' \"$info\" | awk '/^[[:space:]]*percentage:/{gsub(/%/,\"\",$2); print $2; exit}'); " +
-            "  [ -z \"$pct\" ] && continue; " +
-            "  model=$(printf '%s\\n' \"$info\" | awk -F: '/^[[:space:]]*model:/{sub(/^[^:]*:/,\"\",$0); gsub(/^[ \\t]+|[ \\t]+$/, \"\", $0); print $0; exit}'); " +
-            "  icon=$(printf '%s\\n' \"$info\" | awk -F: '/^[[:space:]]*icon-name:/{sub(/^[^:]*:/,\"\",$0); gsub(/^[ \\t]+|[ \\t]+$/, \"\", $0); print $0; exit}'); " +
-            "  np=$(printf '%s\\n' \"$info\" | awk -F: '/^[[:space:]]*native-path:/{sub(/^[^:]*:/,\"\",$0); gsub(/^[ \\t]+|[ \\t]+$/, \"\", $0); print $0; exit}'); " +
-            "  low=$(printf '%s' \"$dev $model $icon $np\" | tr '[:upper:]' '[:lower:]'); " +
-            "  case \"$low\" in " +
-            "    *displaydevice*|*line_power*|*/ac*|*battery_bat*) continue ;; " +
-            "  esac; " +
-            "  case \"$low\" in " +
-            "    *headset*|*headphone*|*earbud*|*airpod*|*buds*|*handsfree*|*audio-head*|*headset_dev*|*audio*) " +
-            "      name=\"$model\"; [ -z \"$name\" ] && name=$(basename \"$dev\"); " +
-            "      printf '%s\\t%s\\t%s\\n' \"$name\" \"\" \"${pct%.*}\" ;; " +
-            "  esac; " +
-            "done | awk -F'\\t' '!seen[$1\"\\t\"$3]++'"
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = (this.text || "").trim().split("\n")
-                var out = []
-                for (let i = 0; i < lines.length; i++) {
-                    let line = (lines[i] || "").trim()
-                    if (line === "") continue
-                    let parts = line.split("\t")
-                    let name = (parts[0] || "Headphones").trim()
-                    let label = ""
-                    let pct = NaN
-                    if (parts.length >= 3) {
-                        label = (parts[1] || "").trim()
-                        pct = parseInt(parts[2])
-                    } else {
-                        pct = parseInt(parts[1])
-                    }
-                    if (isNaN(pct)) continue
-                    let shownName = label && label !== "" && label.toLowerCase() !== "battery"
-                        ? name + " (" + label + ")"
-                        : name
-                    out.push({ name: shownName, percent: pct })
-                }
-                root.headphoneBatteries = out
-            }
-        }
-    }
-
-    onVisibleChanged: {
-        if (visible) {
-            selectPage("mixer")
-            refreshBatteries()
-        }
-    }
-
-    Timer {
-        interval: 15000
-        running: root.visible
-        repeat: true
-        onTriggered: root.refreshBatteries()
-    }
+    onVisibleChanged: if (visible) selectPage("mixer")
 
     function nodeName(node) {
         return node?.description || node?.nickname || node?.name || I18n.t("Неизвестное устройство", "Unknown device")
