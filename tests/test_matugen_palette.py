@@ -67,6 +67,28 @@ class MatugenTests(unittest.TestCase):
         args.waypaper_only = True
         self.assertEqual(mat.resolve_wallpaper(args), (green, "waypaper"))
 
+    def test_settings_probe_matches_cli_and_never_writes(self):
+        image = self.root / "current image.png"
+        image.write_bytes(b"sample")
+        args = ["--wallpaper", "--probe", "--mode", "light", "--config-dir", str(self.root),
+                "--output", "DP-3", "--waypaper-config", str(self.config)]
+        # Reordering the two flags exercises the regular CLI parser.
+        regular = mat.parse_args(["--probe", "--wallpaper", *args[2:]])
+        self.assertEqual(vars(mat.parse_args(args)), vars(regular))
+        palette = self.root / "matugen-colors.json"
+        palette.write_text("{}")
+        marker = self.root / ".last-wallpaper-source.json"
+        marker.write_text(json.dumps({"source": mat.wallpaper_identity(image, "awww", regular),
+                                      "palette_sha256": mat.palette_digest(palette)}))
+        with patch.object(sys, "argv", [str(SCRIPT), *args]), patch.object(
+            mat, "query_live_wallpaper", return_value=(image, "awww")
+        ) as query, patch.object(mat, "atomic_write") as write:
+            self.assertEqual(mat.main(), 0)
+            query.assert_called_once_with("DP-3")
+            image.write_bytes(b"new image")
+            self.assertEqual(mat.main(), 10)
+            write.assert_not_called()
+
     def test_legacy_query_parsing(self):
         text = ": DP-3: 1920x1080, scale: 1, currently displaying: image: /tmp/Обои с пробелами.png"
         self.assertEqual(mat.parse_wallpaper_query(text), [("DP-3", "image", "/tmp/Обои с пробелами.png")])
