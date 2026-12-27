@@ -151,10 +151,11 @@ ShellRoot {
             with path.open("w") as log:
                 process = subprocess.Popen([qs], env=env, cwd=home, stdout=log, stderr=log)
                 try:
-                    wait(loaded=True)
+                    wait(centerVisible=False, loaded=False)
                     self.assertEqual(call("geometry"), "true")  # 400 viewport/edge combinations
                     call("open", "studio")
-                    clean = wait(route="studio", loaded=True, style="classic", count=4, composing=False, busy=False, folder=bool)
+                    clean = wait(route="studio", centerVisible=True, loaded=True, style="classic",
+                                 count=4, composing=False, busy=False, folder=bool)
                     self.assertEqual(clean["savedLook"], clean["previewLook"])
                     # The normal entry is a compact shelf, not a second Colors/Fonts page.
                     self.assertEqual(call("clickControl", "theme-compose"), "true")
