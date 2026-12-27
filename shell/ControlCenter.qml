@@ -1552,7 +1552,8 @@ PanelWindow {
         id: wallpaperProbe
         property string mode: "dark"
         property string output: ""
-        command: ["python3", root.repoDir + "/tools/matugen-palette.py", "--wallpaper", "--probe",
+        // This read-only path uses only the standard library, unlike generation.
+        command: ["python3", "-S", root.repoDir + "/tools/matugen-palette.py", "--wallpaper", "--probe",
                   "--mode", mode, "--config-dir", root.configDir, "--output", output,
                   "--waypaper-config", root.configHome + "/waypaper/config.ini"]
         running: false

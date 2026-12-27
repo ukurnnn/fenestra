@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 
@@ -132,8 +131,6 @@ def query_live_wallpaper(output):
     """Use the actual daemon state. An authoritative non-image/missing file
     must never be replaced with a stale Waypaper configuration path."""
     for backend in ("awww", "swww"):
-        if not shutil.which(backend):
-            continue
         commands = ([["query", "--json"], ["query", "--all", "--json"], ["query"]]
                     if backend == "awww" else [["query"]])
         rows = []
@@ -141,6 +138,9 @@ def query_live_wallpaper(output):
             try:
                 result = subprocess.run([backend, *flags], capture_output=True, text=True,
                                         timeout=2, stdin=subprocess.DEVNULL)
+            except FileNotFoundError:
+                # The executable is absent. Other flags cannot help.
+                break
             except (OSError, subprocess.TimeoutExpired):
                 continue
             if result.returncode == 0:
@@ -222,6 +222,8 @@ def wallpaper_sample(path):
     try:
         from PIL import Image
     except ImportError:
+        import shutil
+
         # ffmpeg is already used by Fenestra. Restrict its input to the image
         # on stdin; no network, playlists, subprocess hooks or file outputs.
         if not shutil.which("ffmpeg"):

@@ -51,7 +51,7 @@ class MatugenTests(unittest.TestCase):
                      {"name": "HDMI-A-1", "displaying": {"image": str(green)}}]}
         args = __import__("argparse").Namespace(output="DP-3", waypaper_only=False,
                                                  waypaper_config=self.config)
-        with patch.object(mat.shutil, "which", return_value="/usr/bin/awww"), patch.object(
+        with patch.object(
             mat.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, json.dumps(live), "")
         ):
             self.assertEqual(mat.resolve_wallpaper(args), (peach, "awww"))
@@ -66,6 +66,14 @@ class MatugenTests(unittest.TestCase):
                 mat.resolve_wallpaper(args)  # never silently revert to stale green
         args.waypaper_only = True
         self.assertEqual(mat.resolve_wallpaper(args), (green, "waypaper"))
+
+    def test_missing_awww_falls_back_to_swww_without_retries(self):
+        image = self.root / "wallpaper.png"
+        image.touch()
+        reply = subprocess.CompletedProcess([], 0, f"DP-3: 1920x1080, currently displaying: image: {image}", "")
+        with patch.object(mat.subprocess, "run", side_effect=[FileNotFoundError(), reply]) as run:
+            self.assertEqual(mat.query_live_wallpaper("DP-3"), (image.resolve(), "swww"))
+            self.assertEqual([call.args[0][0] for call in run.call_args_list], ["awww", "swww"])
 
     def test_settings_probe_matches_cli_and_never_writes(self):
         image = self.root / "current image.png"
