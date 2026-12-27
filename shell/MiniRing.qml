@@ -19,8 +19,8 @@ Item {
 
     property real shownValue: value
     property real shownValue2: value2
-    Behavior on shownValue { enabled: Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
-    Behavior on shownValue2 { enabled: Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+    Behavior on shownValue { enabled: root.visible && Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
+    Behavior on shownValue2 { enabled: root.visible && Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
 
     readonly property bool hasInner: root.value2 >= 0
     readonly property real sOuter: root.hasInner ? Math.max(2, Math.round(root.size * 0.11))
