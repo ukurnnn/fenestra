@@ -37,6 +37,7 @@ HOOK = """
         }
         function state(): string {
             return JSON.stringify({page:root.currentPage, visible:root.visible, zone:root.navZone,
+                rows:navRows.count, loaders:pageRepeater.count, loaded:Object.keys(root.loadedPages),
                 index:root.shortcutIndex, focus:keyHandler.activeFocus, lang:I18n.language,
                 size:DockConfig.effectiveIconSize, style:Theme.renderStyle, ready:root.activeLoader?.reveal === 1 && !!root.activePage,
                 buttons:Array.from({length:quickGrid.count}, (_,i)=>quickGrid.itemAt(i)?.keyboardFocused)})
@@ -65,8 +66,11 @@ class SettingsInputTests(unittest.TestCase):
             self.assertEqual(call("key", name), "true")
 
         with session.shell_session():
+            wait(visible=False, rows=0, loaders=0, loaded=[])
             session.call("open", "colors", target="controlcenter")
-            initial = wait(visible=True, page="colors", focus=True, ready=True)
+            initial = wait(visible=True, page="colors", focus=True, ready=True, loaded=["colors"])
+            self.assertGreater(initial["rows"], 0)
+            self.assertGreater(initial["loaders"], 0)
             key("toolbar")
             s = wait(zone="toolbar", index=0)
             self.assertEqual(s["buttons"], [True, False, False, False, False])

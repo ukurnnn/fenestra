@@ -241,8 +241,14 @@ PanelWindow {
     }
 
     property string currentPage: "network"
-    // Keep the active page warm. Release visited pages after the center closes.
-    property var loadedPages: ({ network: true })
+    // Keep the launcher index available at startup, but build the sidebar and
+    // page loaders only on first use. Retain the last page across reopenings.
+    property var loadedPages: ({})
+    readonly property bool pagesInitialized: Object.keys(loadedPages).length > 0
+    function ensureCurrentPage() {
+        if (loadedPages[currentPage] !== true)
+            loadedPages = Object.assign({}, loadedPages, { [currentPage]: true })
+    }
     Timer {
         interval: 15000
         running: !root.visible && Object.keys(root.loadedPages).length > 1
@@ -555,6 +561,7 @@ PanelWindow {
 
     onVisibleChanged: {
         if (visible) {
+            ensureCurrentPage()
             revealPage(currentPage)
             navZone = "sidebar"
             shortcutIndex = 0
@@ -591,12 +598,7 @@ PanelWindow {
         if (currentPage !== "studio") root.discardStudioPreview()
         revealPage(currentPage)
         contentFocusIndex = 0
-        if (root.loadedPages[root.currentPage] !== true) {
-            let lp = {}
-            for (let k in root.loadedPages) lp[k] = root.loadedPages[k]
-            lp[root.currentPage] = true
-            root.loadedPages = lp
-        }
+        ensureCurrentPage()
         if (!visible) return
         if (currentPage === "network") refreshNetwork()
         if (currentPage === "audio") refreshBatteries()
@@ -2098,7 +2100,7 @@ PanelWindow {
 
                             Repeater {
                                 id: navRows
-                                model: root.menuRows
+                                model: root.pagesInitialized ? root.menuRows : []
                                 delegate: Item {
                                     id: menuRow
                                     required property var modelData
@@ -2421,7 +2423,7 @@ PanelWindow {
                         Repeater {
                             id: pageRepeater
                             // Localized labels change with I18n. Keep the loaded pages and scroll offsets.
-                            model: root.pages.length
+                            model: root.pagesInitialized ? root.pages.length : 0
                             delegate: CCPageLoader {
                                 required property int index
                                 controller: root
