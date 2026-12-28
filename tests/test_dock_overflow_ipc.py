@@ -25,6 +25,9 @@ SHELL_HOOK = """
         }
         function reveal(): void { dock.revealed = true; dock.cancelHide() }
         function motion(on: bool): void { Theme.sheenEnabled = on }
+        function hoverPin(index:real): void { dock.hoverPin(index) }
+        function menu(): void { dock.openActions() }
+        function reduced(on:bool): void { Theme.motionProfile = on ? "reduced" : "standard" }
         function manualAppearance(light: bool, density: real): void {
             // The test starts from a fully persisted manual style. Use the
             // real slider setter (including its save debounce) rather than
@@ -59,13 +62,28 @@ DOCK_HOOK = """
         return { visible: visible, revealed: revealed, pointer: !!pointer, edge: normalizedEdge, bar: BarConfig.effectivePosition,
                  usable: [leftReserve, topReserve, width-leftReserve-rightReserve, height-topReserve-bottomReserve],
                  surface: bounds(dockSurface), strip: bounds(stripMouse), count: dockIcons.count,
-                 viewport: bounds(pinsView), crowded: pinsView.crowded,
+                 viewport: bounds(pinsView), crowded: pinsView.crowded, menu:actions.visible,
+                 tracking:root.tracking, hover:dockHover.hovered, pointerAxis:root.pointerAxis,
+                 motion:Theme.motionEnabled, profile:Theme.motionProfile, zoomOn:root.zoomEnabled,
+                 zoom:Array.from({length:Math.min(dockIcons.count, 5)}, (_,i) => {
+                    const item = dockIcons.itemAt(i)
+                    return [item.axis,item.expansion,item.push]
+                 }),
                  previous: previousCue.visible, next: nextCue.visible,
                  previousRect: bounds(previousCue), nextRect: bounds(nextCue),
                  cuesPassive: !previousCue.enabled && !nextCue.enabled,
                  offset: pinsView.offset, remaining: pinsView.maxOffset - pinsView.offset,
                  first: dockIcons.count ? bounds(dockIcons.itemAt(0)) : [],
                  last: dockIcons.count ? bounds(dockIcons.itemAt(dockIcons.count-1)) : [] }
+    }
+    function hoverPin(index) {
+        const along = root.iconCellSize/2 + root.pitch * index
+        pointer.mouseMove(pinsView, root.vertical ? pinsView.width/2 : along,
+            root.vertical ? along : pinsView.height/2, 0, Qt.NoButton, Qt.NoModifier)
+    }
+    function openActions() {
+        const pin = dockIcons.itemAt(2)
+        pointer.mouseClick(pin, pin.width/2, pin.height/2, Qt.RightButton, Qt.NoModifier, 0)
     }
     function glyphReadingState() {
         function named(item, name) {
@@ -191,6 +209,32 @@ class DockOverflowTests(unittest.TestCase):
                         self.assertGreaterEqual(state["ratio"], 4.5, state)
                         self.assertTrue(state["outsideInkRange"], state)
                         self.assertGreater(state["local"], state["outer"], state)
+
+    def test_continuous_magnification_fixed_cells_and_reduced_motion(self):
+        config = json.loads(self.config.read_text())
+        self.pins = self.pins[:5]
+        self.config.write_text(json.dumps(dict(config, pinnedApps=self.pins)))
+        with self.fixture.shell_session():
+            for edge in bar.EDGES:
+                self.select(edge)
+                self.call("reduced", "false")
+                self.call("motion", "true")
+                initial = self.state()
+                self.call("hoverPin", "2")
+                zoom = bar.until(self.state, lambda q: q["zoom"][2][1] > .62, "peak zoom")
+                self.assertEqual(zoom["viewport"], initial["viewport"])
+                self.assertEqual(zoom["first"], initial["first"])
+                self.assertEqual(zoom["last"], initial["last"])
+                self.assertLess(zoom["zoom"][1][2], 0)
+                self.assertGreater(zoom["zoom"][3][2], 0)
+                self.assertGreater(zoom["zoom"][1][1], zoom["zoom"][0][1])
+                self.call("hoverPin", "2.5")
+                bar.until(self.state, lambda q: abs(q["zoom"][2][1]-q["zoom"][3][1]) < .02, "continuous midpoint")
+                self.call("reduced", "true")
+                bar.until(self.state, lambda q: all(a[1:] == [0,0] for a in q["zoom"]), "static")
+            self.call("menu")
+            self.assertTrue(self.state()["menu"])
+        self.assertNotRegex(self.fixture.log.read_text(), "TypeError|ReferenceError|Binding loop")
 
     def test_large_dock_stays_inside_usable_output(self):
         with self.fixture.shell_session():

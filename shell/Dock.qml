@@ -71,6 +71,7 @@ PanelWindow {
         Region { item: stripMouse }
         Region { item: root.revealed ? dockMouse : null }
         Region { item: root.revealed ? dockSurface : null }
+        Region { item: actions.visible ? actions : null }
     }
 
     BackgroundEffect.blurRegion: Region {
@@ -101,7 +102,10 @@ PanelWindow {
         revealAnimation.easing.type = revealed ? Easing.OutCubic : Easing.InCubic
         revealAnimation.start()
     }
-    onRevealedChanged: syncReveal(true)
+    onRevealedChanged: {
+        if (!revealed) menuPin = null
+        syncReveal(true)
+    }
     onRevealMotionChanged: if (!revealMotion) syncReveal(false)
     NumberAnimation { id: revealAnimation; target: root; property: "revealProgress" }
     readonly property var runningIds: {
@@ -132,7 +136,18 @@ PanelWindow {
         }
     }
     property bool dragging: false
-    readonly property bool hovered: stripMouse.containsMouse || dockMouse.containsMouse || dockHover.hovered
+    property Item menuPin: null
+    onNormalizedEdgeChanged: menuPin = null
+    readonly property bool hovered: stripMouse.containsMouse || dockMouse.containsMouse || dockHover.hovered || menuHover.hovered
+    readonly property bool zoomEnabled: visible && revealed && !dragging && Theme.motionEnabled && DockConfig.magnification
+    readonly property bool tracking: zoomEnabled && dockHover.hovered && !menuPin && !pinsView.moving
+    readonly property real pitch: iconCellSize + iconGap
+    readonly property real pointerAxis: vertical ? dockHover.point.position.y - pinsView.y + pinsView.contentY
+                                               : dockHover.point.position.x - pinsView.x + pinsView.contentX
+    readonly property int zoomDuration: Theme.motionDuration(10500 / DockConfig.zoomSpeed)
+    readonly property real gain: Math.min(1, DockConfig.zoomPercent * Theme.motionIntensity / 100)
+    readonly property int visualOrigin: vertical ? (hiddenDirection > 0 ? Item.Right : Item.Left)
+                                               : (topEdge ? Item.Top : Item.Bottom)
 
     function cancelHide() { hideTimer.stop() }
     function scheduleHide() { hideTimer.restart() }
@@ -143,6 +158,109 @@ PanelWindow {
             root.revealed = true
         } else {
             root.scheduleHide()
+        }
+    }
+
+    // Keep focus with the client. Only the menu rectangle accepts extra
+    // input, and only while a user has explicitly opened it.
+    GlassSurface {
+        id: actions
+        visible: root.revealed && !!root.menuPin
+        z: 20
+        readingSurface: true
+        radius: Theme.tileRadius
+        readonly property var pin: root.menuPin
+        readonly property var windows: pin ? root.runningIds[pin.normalizedId] ?? [] : []
+        readonly property real center: pin ? pin.axis - pinsView.offset + (root.vertical
+            ? dockSurface.y + pinsView.y : dockSurface.x + pinsView.x) : 0
+        readonly property real gap: 6
+        width: Math.min(290 * FontConfig.scale, Math.max(0, root.width-root.leftReserve-root.rightReserve-12))
+        height: Math.min(list.contentHeight + 16, Math.max(0, root.height-root.topReserve-root.bottomReserve-12))
+        x: Math.max(root.leftReserve, Math.min(root.width - width - root.rightReserve,
+            root.vertical ? (root.hiddenDirection > 0 ? dockSurface.x-width-gap : dockSurface.x+dockSurface.width+gap) : center-width/2))
+        y: Math.max(root.topReserve, Math.min(root.height - height - root.bottomReserve,
+            !root.vertical ? (root.topEdge ? dockSurface.y+dockSurface.height+gap : dockSurface.y-height-gap) : center-height/2))
+        HoverHandler {
+            id: menuHover
+            onHoveredChanged: root.syncHover()
+        }
+        ListView {
+            id: list
+            anchors.fill: parent
+            anchors.margins: 8
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: !actions.pin ? [] : [
+                {label:I18n.t("Новое окно", "New window") + " · " + actions.pin.entry.name, action:"launch"},
+                ...actions.windows.map(w => ({label:w.title || w.app_id, win:w, action:"focus"})),
+                {label:I18n.t("Убрать из дока", "Unpin from dock"), action:"unpin"}
+            ]
+            delegate: Rectangle {
+                id: choice
+                required property var modelData
+                width: list.width
+                height: Math.round(38 * FontConfig.scale)
+                radius: Math.min(height / 2, Theme.tileRadius)
+                color: Theme.tileFill(!!modelData.win?.is_focused, tap.containsMouse)
+                Accessible.role: Accessible.MenuItem
+                Accessible.name: modelData.label
+                function choose() {
+                    if (!actions.pin) return
+                    const app = actions.pin.entry
+                    const row = modelData
+                    root.menuPin = null
+                    if (row.action === "launch") root.activate(app, true)
+                    else if (row.action === "unpin") DockConfig.togglePin(app.id)
+                    else {
+                        const command = CompositorService.focusWindowCommand(row.win.id)
+                        if (command.length) Quickshell.execDetached(command)
+                    }
+                    root.syncHover()
+                }
+                Accessible.onPressAction: choose()
+                Text {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: preview.item?.hasContent ? preview.width + 12 : 10
+                    verticalAlignment: Text.AlignVCenter
+                    text: choice.modelData.label
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Theme.tileInk(!!choice.modelData.win?.is_focused, tap.containsMouse, tap.pressed, choice.color)
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(12 * FontConfig.scale)
+                }
+                Loader {
+                    id: preview
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 52 * FontConfig.scale
+                    height: parent.height - 4
+                    readonly property var window: choice.modelData.win
+                    readonly property var sourceWindow: {
+                        if (!actions.visible || !tap.containsMouse || !window?.title || !window.app_id) return null
+                        const matches = ToplevelManager.toplevels.values.filter(t =>
+                            t.appId === window.app_id && t.title === window.title)
+                        return matches.length === 1 && actions.windows.filter(w => w.title === window.title).length === 1
+                            ? matches[0] : null
+                    }
+                    active: !!sourceWindow
+                    sourceComponent: ScreencopyView {
+                        captureSource: preview.sourceWindow
+                        live: false
+                        paintCursor: false
+                        constraintSize: Qt.size(preview.width, preview.height)
+                        onCaptureSourceChanged: if (captureSource) captureFrame()
+                    }
+                }
+                MouseArea {
+                    id: tap
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: choice.choose()
+                }
+            }
         }
     }
 
@@ -342,6 +460,32 @@ PanelWindow {
                     readonly property bool hovered: iconMouse.containsMouse
                     readonly property bool running: !!root.runningIds[normalizedId]
                     readonly property bool focusedApp: root.runningIds[normalizedId]?.some(w => w.is_focused) ?? false
+                    readonly property real axis: (root.vertical ? y : x) + root.iconCellSize / 2
+                    readonly property real distance: root.tracking ? (axis - root.pointerAxis) / root.pitch : 0
+                    readonly property real phase: Math.min(1, Math.abs(distance) / DockConfig.zoomRadius)
+                    // Integrate the cosine kernel away from the pointer. The
+                    // resulting displacement is odd and flat at the boundary.
+                    readonly property real weight: (1 + Math.cos(Math.PI * phase)) / 2
+                    readonly property real spread: Math.sign(distance) * root.gain * root.iconCellSize
+                        * (phase + Math.sin(Math.PI * phase) / Math.PI) * Math.min(1.2, DockConfig.zoomRadius * 0.30)
+                    readonly property real along: axis - pinsView.offset
+                    readonly property real clearance: Math.max(0, Math.min(along,
+                        (root.vertical ? pinsView.height : pinsView.width) - along) - root.iconCellSize / 2)
+                    readonly property real room: root.vertical ? Math.max(0, root.verticalDockY - root.topReserve)
+                        : Math.max(0, root.horizontalDockX - root.leftReserve)
+                    readonly property real available: room + clearance + root.dockPadding + dockSurface.cueGutter
+                    property real expansion: root.tracking ? Math.min(root.gain * weight, Math.max(0,
+                        (available * 2 + root.iconInset) / (root.iconCellSize - root.iconInset))) : 0
+                    property real push: root.tracking ? Math.sign(spread) * Math.min(Math.abs(spread),
+                        Math.max(0, available - root.gain * weight * root.iconCellSize / 2)) : 0
+                    Behavior on expansion {
+                        enabled: root.zoomEnabled
+                        NumberAnimation { duration: root.zoomDuration; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on push {
+                        enabled: root.zoomEnabled
+                        NumberAnimation { duration: root.zoomDuration; easing.type: Easing.OutCubic }
+                    }
                     readonly property bool feedbackMotion: Theme.materialMotion && !root.dragging && root.revealed
                     z: iconMouse.drag.active ? 2 : 0
                     opacity: iconMouse.drag.active ? 0.8 : 1
@@ -383,16 +527,23 @@ PanelWindow {
                     }
 
                     Item {
-                        width: parent.width - root.iconInset
-                        height: parent.height - root.iconInset
-                        anchors.centerIn: parent
-                        scale: !Theme.motionEnabled || root.dragging ? 1
-                            : iconMouse.pressed && (Theme.materialActive || Theme.glassEnabled) ? 1 - 0.085 * (Theme.motionIntensity ?? 1)
-                            : iconDelegate.hovered ? 1 + (Theme.materialMotion ? 0.075 : Theme.glassEnabled ? 0.10 : 0.14) * (Theme.motionIntensity ?? 1) : 1
-                        transformOrigin: Item.Center
-                        Behavior on scale {
-                            enabled: Theme.motionEnabled && !root.dragging && root.revealed
-                            NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
+                        id: artwork
+                        objectName: "dockArtwork"
+                        // Overflow clips input and plates only. Present the
+                        // artwork on the same surface outside that clip.
+                        parent: pinsView.crowded && root.zoomEnabled ? dockSurface : iconDelegate
+                        readonly property bool lifted: parent === dockSurface
+                        visible: !lifted || (iconDelegate.along >= 0 && iconDelegate.along <= (root.vertical ? pinsView.height : pinsView.width))
+                        width: root.iconCellSize - root.iconInset
+                        height: width
+                        x: root.iconInset / 2 + (lifted ? pinsView.x + dockRow.x + iconDelegate.x - pinsView.contentX : 0)
+                        y: root.iconInset / 2 + (lifted ? pinsView.y + dockRow.y + iconDelegate.y - pinsView.contentY : 0)
+                        z: 1 + iconDelegate.expansion
+                        scale: root.zoomEnabled ? 1 + iconDelegate.expansion : 1
+                        transformOrigin: root.visualOrigin
+                        transform: Translate {
+                            x: root.zoomEnabled && !root.vertical ? iconDelegate.push : 0
+                            y: root.zoomEnabled && root.vertical ? iconDelegate.push : 0
                         }
 
                         // Fallback glyphs are text, unlike app artwork. A
@@ -412,9 +563,11 @@ PanelWindow {
                                 : Theme.barSurfaceTint(Theme.glassPanel)
                         }
 
-                        IconImage {
+                        Image {
                             id: dockIcon
                             anchors.fill: parent
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(width * 2, height * 2)
                             source: iconDelegate.iconSource
                             visible: iconDelegate.iconSource !== "" && status !== Image.Error
                             asynchronous: true
@@ -448,31 +601,23 @@ PanelWindow {
                             font.pixelSize: Math.round((Math.round(root.iconCellSize * root.iconFill * 0.82)) * FontConfig.scale)}
                     }
 
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: Math.round(root.iconCellSize * 0.055)
+                    Grid {
+                        readonly property int count: Math.min(3, root.runningIds[iconDelegate.normalizedId]?.length || 0)
                         readonly property real dot: Math.round(root.iconCellSize * 0.11)
-                        width: (Theme.materialActive || Theme.glassEnabled) && iconDelegate.focusedApp ? dot * 2.4 : dot
-                        height: dot
-                        radius: height / 2
-                        color: Theme.accent
-                        border.width: Theme.glassEnabled ? 1 : 0
-                        border.color: Theme.glassTint(Theme.readableInk(Theme.accentInk, color), 0.65)
-                        opacity: iconDelegate.running ? 1 : 0
-                        visible: opacity > 0
-                        scale: iconDelegate.feedbackMotion && !iconDelegate.running ? 0.6 : 1
-                        Behavior on opacity {
-                            enabled: iconDelegate.feedbackMotion
-                            NumberAnimation { duration: Theme.motionFeedback }
-                        }
-                        Behavior on scale {
-                            enabled: iconDelegate.feedbackMotion
-                            NumberAnimation { duration: Theme.motionFeedback; easing.type: Easing.OutCubic }
-                        }
-                        Behavior on width {
-                            enabled: iconDelegate.feedbackMotion
-                            NumberAnimation { duration: Theme.glassEnabled ? Theme.motionFeedback : Theme.materialFast; easing.type: Easing.OutCubic }
+                        columns: root.vertical ? 1 : 3
+                        spacing: 2
+                        x: root.vertical ? (root.hiddenDirection > 0 ? parent.width - dot : 0) : (parent.width-width)/2
+                        y: root.vertical ? (parent.height-height)/2 : (root.topEdge ? 0 : parent.height - dot)
+                        Repeater {
+                            model: parent.count
+                            Rectangle {
+                                required property int index
+                                readonly property real length: iconDelegate.focusedApp && index === 0 ? parent.dot * 2 : parent.dot
+                                width: root.vertical ? parent.dot : length
+                                height: root.vertical ? length : parent.dot
+                                radius: parent.dot / 2
+                                color: iconDelegate.focusedApp ? Theme.accent : Theme.fg
+                            }
                         }
                     }
 
@@ -481,10 +626,10 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         // A pin drag reorders it; viewport motion must not steal it.
                         preventStealing: !root.launcherOnly
-                        drag.target: root.launcherOnly ? null : iconDelegate
+                        drag.target: root.launcherOnly || pressedButtons & Qt.RightButton ? null : iconDelegate
                         drag.axis: root.vertical ? Drag.YAxis : Drag.XAxis
                         drag.threshold: 8
                         drag.onActiveChanged: {
@@ -494,7 +639,10 @@ PanelWindow {
                                 root.cancelHide()
                             }
                         }
-                        onPressed: iconDelegate.dragged = false
+                        onPressed: e => {
+                            iconDelegate.dragged = false
+                            if (e.button !== Qt.RightButton) root.menuPin = null
+                        }
                         onPositionChanged: if (drag.active) iconDelegate.dragged = true
                         onReleased: {
                             var step = root.iconCellSize + root.iconGap
@@ -520,7 +668,9 @@ PanelWindow {
                             root.syncHover()
                         }
                         onClicked: mouse => {
-                            if (!iconDelegate.dragged)
+                            if (mouse.button === Qt.RightButton && !root.launcherOnly) {
+                                root.menuPin = root.menuPin === iconDelegate ? null : iconDelegate
+                            } else if (!iconDelegate.dragged)
                                 root.activate(iconDelegate.entry, mouse.button === Qt.MiddleButton)
                         }
                     }
