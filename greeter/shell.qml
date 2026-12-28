@@ -61,7 +61,15 @@ ShellRoot {
         return 1
     }
     function scrim(alpha) { return Qt.rgba(root.canvas.r, root.canvas.g, root.canvas.b, alpha) }
-    readonly property string typeface: Qt.fontFamilies().indexOf("JetBrains Mono") >= 0 ? "JetBrains Mono" : "sans-serif"
+    readonly property string typeface: "JetBrains Mono"
+    readonly property string style: ["material", "classic"].includes(Quickshell.env("GREETER_STYLE"))
+        ? Quickshell.env("GREETER_STYLE") : "glass"
+    readonly property bool glass: style === "glass"
+    readonly property bool material: style === "material"
+    readonly property bool motion: Quickshell.env("GREETER_REDUCED_MOTION") !== "1"
+        && Quickshell.env("QT_QUICK_CONTROLS_REDUCE_MOTION") !== "1"
+    readonly property int controlRadius: material ? 14 : glass ? 11 : 4
+    readonly property color rim: glass ? Qt.tint(card, Qt.rgba(ink.r, ink.g, ink.b, 0.22)) : border
     readonly property bool russian: Quickshell.env("GREETER_LANGUAGE") !== "en"
     function tr(ru, en) { return root.russian ? ru : en }
 
@@ -90,16 +98,12 @@ ShellRoot {
         }
     }
 
-    property string clockTime: ""
-    property string clockDate: ""
-    Timer {
-        interval: 1000; repeat: true; running: true; triggeredOnStart: true
-        onTriggered: {
-            const now = new Date()
-            root.clockTime = Qt.formatDateTime(now, "HH:mm")
-            root.clockDate = now.toLocaleDateString(Qt.locale(root.russian ? "ru_RU" : "en_US"), "dddd, d MMMM")
-        }
-    }
+    SystemClock { id: clock; precision: SystemClock.Minutes }
+    readonly property string clockTime: Qt.formatDateTime(clock.date, "HH:mm")
+    readonly property string clockDate: clock.date.toLocaleDateString(Qt.locale(russian ? "ru_RU" : "en_US"), "dddd, d MMMM")
+    SeatKeyboard { id: keyboard; backend: Quickshell.env("GREETER_COMPOSITOR") || "" }
+    Loader { id: battery; asynchronous: true; source: Qt.resolvedUrl("LockBattery.qml") }
+    Loader { id: network; asynchronous: true; source: Qt.resolvedUrl("NetworkStatus.qml") }
 
     // Session desktop IDs/argv come only from the existing launcher discovery.
     property var sessions: []
@@ -169,7 +173,7 @@ ShellRoot {
     readonly property string idleHint: !Greetd.available ? root.tr("Служба greetd недоступна", "greetd is unavailable")
         : !root.sessionsLoaded ? root.tr("Поиск сеансов…", "Finding sessions…")
         : !root.selectedSession ? root.tr("Нет доступных Wayland-сеансов", "No available Wayland sessions")
-        : root.tr("Введите данные для входа в выбранный сеанс.", "Enter your credentials to start this session.")
+        : ""
 
     function clearResponse() {
         root.pendingSecret = ""
@@ -311,11 +315,11 @@ ShellRoot {
             elide: Text.ElideRight
         }
         background: Rectangle {
-            radius: ctl.primary ? 24 : 14
+            radius: root.material && ctl.primary ? height / 2 : root.controlRadius
             color: ctl.primary ? root.accent : ctl.hovered || ctl.down ? root.raised : root.field
             border.width: ctl.activeFocus ? 2 : 1
             border.color: ctl.activeFocus ? root.readable(root.accent, color, 3) : ctl.primary ? root.accent : root.border
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { enabled: root.motion; ColorAnimation { duration: 120 } }
         }
     }
     component InputField: C.TextField {
@@ -328,7 +332,7 @@ ShellRoot {
         selectByMouse: true
         activeFocusOnTab: true
         background: Rectangle {
-            radius: 14; color: root.field
+            radius: root.controlRadius; color: root.field
             border.color: ctl.activeFocus ? root.readable(root.accent, color, 3) : root.border
             border.width: ctl.activeFocus ? 2 : 1
         }
@@ -341,7 +345,7 @@ ShellRoot {
         activeFocusOnTab: true
         opacity: enabled ? 1 : 0.55
         contentItem: Text {
-            text: ctl.displayText
+            textFormat: Text.PlainText; text: ctl.displayText
             color: root.fieldInk; font: ctl.font
             elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
         }
@@ -350,7 +354,7 @@ ShellRoot {
             text: "⌄"; font.pixelSize: 18; color: root.fieldMuted
         }
         background: Rectangle {
-            radius: 13; color: root.field
+            radius: root.controlRadius; color: root.field
             border.width: ctl.activeFocus ? 2 : 1
             border.color: ctl.activeFocus ? root.readable(root.accent, color, 3) : root.border
         }
@@ -363,14 +367,14 @@ ShellRoot {
             font: ctl.font
             highlighted: ctl.highlightedIndex === index
             contentItem: Text {
-                text: rowDelegate.text; font: rowDelegate.font
+                textFormat: Text.PlainText; text: rowDelegate.text; font: rowDelegate.font
                 color: rowDelegate.highlighted ? root.accentInk : root.fieldInk
                 elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
             }
             background: Rectangle { radius: 8; color: rowDelegate.highlighted ? root.accent : root.field }
         }
         popup: C.Popup {
-            y: ctl.height + 4; width: ctl.width
+            y: ctl.height + 4; width: ctl.width; margins: 6
             implicitHeight: Math.min(contentItem.implicitHeight + 8, 200)
             padding: 4
             contentItem: ListView {
@@ -380,7 +384,7 @@ ShellRoot {
                 currentIndex: ctl.highlightedIndex
                 C.ScrollBar.vertical: C.ScrollBar { }
             }
-            background: Rectangle { radius: 14; color: root.field; border.color: root.border }
+            background: Rectangle { radius: root.controlRadius; color: root.field; border.color: root.border }
         }
     }
 
@@ -424,15 +428,12 @@ ShellRoot {
             id: viewport
             anchors.fill: parent
             readonly property bool wide: width >= 790 && height >= 450
-            readonly property bool compact: height < 650 || width < 600
+            readonly property bool compact: height < 700 || width < 600
             readonly property real edge: compact ? 16 : 34
-            Rectangle {
+            SeatBackdrop {
                 anchors.fill: parent
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: root.raised }
-                    GradientStop { position: 1; color: root.canvas }
-                }
+                visible: !wallpaper.visible
+                base: root.canvas; accent: root.accent; style: root.style
             }
             Image {
                 id: wallpaper
@@ -454,11 +455,6 @@ ShellRoot {
                     GradientStop { position: 1; color: root.scrim(root.wallpaperScrim) }
                 }
             }
-            Rectangle {
-                anchors.fill: parent
-                visible: !wallpaper.visible
-                color: root.scrim(0.68)
-            }
             readonly property color sceneInk: wallpaper.visible ? root.wallpaperInk : root.clockInk
             readonly property color sceneMuted: wallpaper.visible ? root.wallpaperInk : root.labelInk
 
@@ -467,29 +463,59 @@ ShellRoot {
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
                 anchors.margins: viewport.edge
                 spacing: 12
-                Grid {
-                    columns: 2; spacing: 3
-                    Repeater {
-                        model: 4
-                        delegate: Rectangle {
-                            required property int index
-                            width: 10; height: 10; radius: 3
-                            color: index === 1 ? viewport.sceneInk : root.accent
-                        }
-                    }
+                SeatBrand {
+                    family: root.typeface; ink: viewport.sceneInk; accent: root.accent
+                    compact: viewport.width < 465
                 }
-                Text { text: "Fenestra"; font.family: root.typeface; font.pixelSize: 18; font.weight: Font.DemiBold; color: viewport.sceneInk }
                 Item { Layout.fillWidth: true }
                 Rectangle {
-                    visible: viewport.width >= 380
-                    implicitHeight: topLabel.implicitHeight + 10
-                    implicitWidth: topLabel.implicitWidth + 18
-                    radius: height / 2; color: wallpaper.visible ? root.canvas : "transparent"
-                    Text {
-                        id: topLabel
+                    implicitHeight: 38
+                    implicitWidth: indicators.implicitWidth + 26
+                    radius: root.material ? 19 : root.controlRadius
+                    color: root.card; border.color: root.rim
+                    RowLayout {
+                        id: indicators
                         anchors.centerIn: parent
-                        text: root.tr("Экран входа", "Sign-in screen")
-                        font.family: root.typeface; font.pixelSize: 12; color: root.labelInk
+                        spacing: 12
+                        Rectangle {
+                            implicitHeight: 8; implicitWidth: 8; radius: 4
+                            visible: link.visible
+                            color: network.item?.state === 1 ? root.readable(root.accent, root.card, 3) : root.muted
+                        }
+                        Text {
+                            id: link
+                            visible: viewport.width > 350
+                            text: network.item?.state === 1 ? root.tr("В сети", "Connected")
+                                : network.item?.state === 0 ? root.tr("Нет сети", "Offline") : root.tr("Сеть —", "Network —")
+                            font.family: root.typeface; font.pixelSize: 12; color: root.ink
+                        }
+                        Text {
+                            visible: (battery.item?.percent ?? -1) >= 0
+                            text: (battery.item?.charging ? "ϟ " : "") + (battery.item?.percent ?? 0) + "%"
+                            font.family: root.typeface; font.pixelSize: 12; color: root.ink
+                        }
+                        Rectangle { visible: link.visible; implicitWidth: 1; implicitHeight: 15; color: root.rim }
+                        C.Button {
+                            id: switchKeymap
+                            flat: true; padding: 2
+                            enabled: keyboard.canSwitch && !root.startingSession
+                            Accessible.name: root.tr("Сменить раскладку", "Switch keyboard layout")
+                            contentItem: Text {
+                                text: keyboard.label
+                                color: root.readable(root.accent, root.card, 4.5)
+                                font.family: root.typeface; font.pixelSize: 13; font.bold: true
+                            }
+                            background: Rectangle {
+                                color: "transparent"; radius: 4
+                                border.width: switchKeymap.activeFocus || switchKeymap.hovered ? 1 : 0
+                                border.color: root.accent
+                            }
+                            onClicked: {
+                                keyboard.next()
+                                if (userField.text && responseField.enabled) responseField.forceActiveFocus()
+                                else userField.forceActiveFocus()
+                            }
+                        }
                     }
                 }
             }
@@ -534,7 +560,7 @@ ShellRoot {
                 }
                 GridLayout {
                     id: main
-                    width: Math.min(scroll.width - 4, viewport.wide ? 1060 : 470)
+                    width: Math.min(scroll.width - 4, viewport.wide ? 1020 : 440)
                     x: (scroll.width - width) / 2
                     y: Math.max(0, (scroll.height - implicitHeight) / 2)
                     height: implicitHeight
@@ -552,12 +578,13 @@ ShellRoot {
                             text: root.clockTime
                             horizontalAlignment: viewport.wide ? Text.AlignLeft : Text.AlignHCenter
                             font.family: root.typeface
-                            font.pixelSize: viewport.wide ? Math.max(56, Math.min(98, parent.width * 0.16)) : viewport.compact ? 38 : 56
-                            font.weight: Font.DemiBold; color: viewport.sceneInk
+                            font.pixelSize: viewport.wide ? Math.max(52, Math.min(120, parent.width * 0.29)) : viewport.compact ? 38 : 56
+                            font.weight: root.glass ? Font.Light : root.material ? Font.Medium : Font.Bold; color: viewport.sceneInk
+                            fontSizeMode: Text.HorizontalFit; minimumPixelSize: 28
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: root.clockDate
+                            text: root.clockDate.charAt(0).toUpperCase() + root.clockDate.slice(1)
                             horizontalAlignment: viewport.wide ? Text.AlignLeft : Text.AlignHCenter
                             font.family: root.typeface; font.pixelSize: viewport.compact ? 12 : 17
                             color: viewport.sceneMuted; wrapMode: Text.Wrap
@@ -566,21 +593,36 @@ ShellRoot {
                     Rectangle {
                         id: authCard
                         Layout.fillWidth: true
-                        Layout.preferredWidth: viewport.wide ? 450 : main.width
-                        Layout.maximumWidth: 470
+                        Layout.preferredWidth: viewport.wide ? 430 : main.width
+                        Layout.maximumWidth: 440
                         implicitHeight: form.implicitHeight + formMargin * 2
                         readonly property int formMargin: viewport.compact ? 18 : 28
-                        radius: 26; color: root.card
-                        border.color: root.border; border.width: 1
+                        radius: root.material ? 28 : root.glass ? 22 : 6
+                        color: root.card
+                        border.color: root.rim; border.width: root.material ? 0 : 1
+                        Rectangle {
+                            visible: root.glass
+                            height: 1; anchors.top: parent.top
+                            width: parent.width - 2 * parent.radius
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            color: Qt.rgba(1,1,1,0.26)
+                        }
+                        transform: Translate {
+                            id: travel
+                            NumberAnimation on y {
+                                running: root.motion
+                                from: 12; to: 0; duration: 220; easing.type: Easing.OutCubic
+                            }
+                        }
                         ColumnLayout {
                             id: form
                             x: authCard.formMargin; y: authCard.formMargin
                             width: authCard.width - authCard.formMargin * 2
-                            spacing: viewport.compact ? 9 : 15
+                            spacing: viewport.compact ? 7 : 12
                             Text {
                                 Layout.fillWidth: true
                                 text: root.tr("Вход в систему", "Sign in")
-                                font.family: root.typeface; font.pixelSize: viewport.compact ? 24 : 30
+                                font.family: root.typeface; font.pixelSize: viewport.compact ? 21 : 26
                                 font.weight: Font.DemiBold; color: root.ink; wrapMode: Text.Wrap
                             }
                             Text {
@@ -593,7 +635,7 @@ ShellRoot {
                                 objectName: "greeterUser"
                                 Layout.fillWidth: true
                                 enabled: !root.inAttempt && !root.startingSession
-                                placeholderText: root.tr("Имя пользователя", "Username")
+                                Accessible.name: root.tr("Имя пользователя", "Username")
                                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                                 onTextEdited: { root.userEdited = true; root.authError = false; root.statusText = "" }
                                 onAccepted: responseField.forceActiveFocus()
@@ -616,7 +658,11 @@ ShellRoot {
                                     enabled: !root.inAttempt || root.promptPending
                                     echoMode: root.showSecret || root.echoResponse ? TextInput.Normal : TextInput.Password
                                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhSensitiveData
-                                    placeholderText: root.promptPending ? root.tr("Ответ", "Response") : root.tr("Пароль", "Password")
+                                    passwordMaskDelay: 0
+                                    Accessible.name: root.promptLabel || root.tr("Пароль", "Password")
+                                    onTextEdited: {
+                                        if (root.authError && !root.inAttempt) { root.authError = false; root.statusText = "" }
+                                    }
                                     onAccepted: root.submit()
                                     onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
                                 }
@@ -675,7 +721,8 @@ ShellRoot {
                             }
                             Rectangle {
                                 Layout.fillWidth: true
-                                implicitHeight: Math.max(42, statusLabel.implicitHeight + 16)
+                                visible: statusLabel.text.length > 0
+                                implicitHeight: Math.max(38, statusLabel.implicitHeight + 16)
                                 radius: 12; color: root.authError ? root.field : root.raised
                                 border.width: root.authError ? 1 : 0; border.color: root.danger
                                 Text {
@@ -701,6 +748,7 @@ ShellRoot {
                                     objectName: "greeterSubmit"
                                     Layout.fillWidth: true
                                     primary: true; enabled: root.canRespond
+                                    Layout.topMargin: 5
                                     text: root.startingSession ? root.tr("Запуск…", "Starting…")
                                         : root.promptPending ? root.tr("Ответить", "Respond")
                                         : root.inAttempt ? root.tr("Проверка…", "Verifying…") : root.tr("Войти →", "Sign in →")

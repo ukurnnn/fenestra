@@ -30,6 +30,7 @@ case "$host" in
     niri|hyprland) ;;
     *) echo "GREETER_COMPOSITOR must be auto, niri or hyprland." >&2; exit 2 ;;
 esac
+export GREETER_COMPOSITOR="$host"
 for cmd in qs python3; do
     command -v "$cmd" >/dev/null || { echo "Missing greeter dependency: $cmd" >&2; exit 1; }
 done

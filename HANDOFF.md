@@ -1,3 +1,15 @@
+# Greeter + Lock Screen 2.0 · codex/greeter-lock-2
+
+Based on origin/master 375c9154fbce5bbc0d5c9e6d3e9e82bcc8ef4eae. Worktree only. No installation, live session changes, merge or release.
+
+## 1. Login surface
+
+Shared static backdrop, brand and seat keyboard observer. Greeter keeps its own validated palette, challenge flow, session selection and hold-to-confirm power actions. GREETER_STYLE selects glass (default), material or classic. GREETER_REDUCED_MOTION=1 disables visual motion. Optional UPower and Networking providers load asynchronously. Only a link state is displayed. The top keyboard indicator changes the host layout, independent of the after-login selector.
+
+Five isolated tests passed including rejection, cancellation, visible and secret challenges, session argv and both launcher branches. Baseline on a private 1600×900 headless Sway output with Qt software rendering, from qs spawn to the first non-null Wayland buffer commit, seven fresh profiles after one warm-up per entry. Greeter 186.0 ms median, LockScreen 281.6 ms. These timings exclude compositor startup, shell preflight and authentication.
+
+---
+
 # Fenestra 0.5.0 — codex/fenestra-050-studio
 
 Base ff499ee (#58), includes 0875e20 (#57) and aad368f (master). Each section names its code commit. Verification uses isolated HOME/XDG, D-Bus and headless Wayland. No release or merge.

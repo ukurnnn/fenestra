@@ -6,6 +6,7 @@ set -euo pipefail
 src="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 dst="/etc/xdg/quickshell/greeter"
 polkit_dst="/etc/polkit-1/rules.d/50-greeter.rules"
+components=(SeatBackdrop.qml SeatBrand.qml SeatKeyboard.qml NetworkStatus.qml LockBattery.qml Indicators.js)
 mode="install"
 shared_root="/var/lib/fenestra-greeter-palette"
 shared_dir="$shared_root/shared"
@@ -99,10 +100,14 @@ if [[ "$mode" == "install" ]]; then
   require_file "$src/sessions.py"
   require_file "$palette_helper"
   require_file "$src/50-greeter.rules"
+  for name in "${components[@]}"; do require_file "$src/$name"; done
 
   sudo install -d -m 755 -o greeter -g greeter -- "$dst"
   sudo install -m 755 -o greeter -g greeter -- "$src/launch.sh" "$dst/launch.sh"
   sudo install -m 644 -o greeter -g greeter -- "$src/shell.qml" "$src/sessions.py" "$palette_helper" "$dst/"
+  for name in "${components[@]}"; do
+    sudo install -m 644 -o greeter -g greeter -- "$src/$name" "$dst/"
+  done
   sudo install -d -m 755 -- /etc/polkit-1/rules.d
   sudo install -m 644 -o root -g root -- "$src/50-greeter.rules" "$polkit_dst"
   sudo systemctl restart polkit 2>/dev/null || true
@@ -129,7 +134,7 @@ if [[ -L "$dst" || -L "$polkit_dst" ]]; then
 fi
 
 if [[ -d "$dst" ]]; then
-  for f in "$dst/launch.sh" "$dst/shell.qml" "$dst/sessions.py" "$dst/palette.py"; do
+  for f in "$dst/launch.sh" "$dst/shell.qml" "$dst/sessions.py" "$dst/palette.py" "${components[@]/#/$dst/}"; do
     if [[ -e "$f" || -L "$f" ]]; then
       sudo rm -f -- "$f"
     fi
