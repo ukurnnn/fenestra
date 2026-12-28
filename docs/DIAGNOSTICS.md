@@ -1,5 +1,9 @@
 # Shell diagnostics
 
+Run `fenestra doctor` after installation or `./fenestra doctor` from a checkout. Add `--json` for the machine-readable report. The command reads the default XDG installation, package metadata on Arch, socket file types, known process names and the last update status. It never authenticates, connects to a socket, starts a program or uploads the report. Suggested commands are for manual review.
+
+Exit status 1 indicates an installation, session, required-tool, settings or update problem. Optional features produce advice. A running process can belong to another display. A socket file alone cannot prove responsiveness. To check a specific instance yourself, run `qs list -p "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" --json --any-display`.
+
 Open **Settings → Diagnostics**, or use `qs ipc call controlcenter open diagnostics`. Files and executable availability are checked once on entry and when you press **Check again**. Active compositor connection status and logical display geometry follow local events. Display scale is the Qt device-pixel ratio, not a physical DPI measurement. Nothing is uploaded or changed by the check.
 
 From the repository these commands provide the same file and tool checks without needing the GUI:
