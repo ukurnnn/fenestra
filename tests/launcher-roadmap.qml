@@ -92,6 +92,12 @@ ShellRoot {
             menu.copyItem(secret, false)
             root.check(menu.pending === "copyHidden" && menu.hiddenId === "29", "concealed copy asks first")
             root.check(Clips.copy("nn", false) === null && Clips.parseRows("bad json") === null, "invalid helper data")
+            root.check(Model.match("Visual Studio Code","vsc").score > Model.match("Vigorous Science","vsc").score,
+                       "word boundaries outrank distant matches")
+            root.check(Model.marked("<b>&", "b") === "&lt;<u>b</u>&gt;&amp;", "escaped highlight")
+            app.filterApps("/private")
+            root.check(app.displayItems[0].type === "addRoot", "no implicit home permission")
+            app.directories = ["/fixture"]
             app.filterApps("/old-query")
             supersede.start()
         }
@@ -113,7 +119,7 @@ ShellRoot {
             if (app.displayItems.some(row => row.path === "/fixture/new result") || ticks >= 100) {
                 stop()
                 root.check(app.displayItems.length === 1 && app.displayItems[0].path === "/fixture/new result",
-                           "a superseding file query is executed and its NUL-delimited result is preserved")
+                           "a superseding file query is executed and its JSON result is preserved")
                 app.opened = false
                 app.allApps = []
                 // Exercise the real 500 ms interval; skip only the first 38 attempts.
