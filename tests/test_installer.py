@@ -165,7 +165,7 @@ class InstallerTests(unittest.TestCase):
         self.assertNotIn('/private/', out)
 
     def test_unused_clis_and_greeter_are_not_dependencies_of_desktop_install(self):
-        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) exit 0;; *) exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si|-Sp) exit 0;; *) exit 97;; esac')
         out = self.install('--deps', '--dry-run', '--no-aur')
         cmd, = [shlex.split(line.split('[dry]', 1)[1]) for line in out.splitlines() if '[dry]' in line]
         self.assertTrue({'qt6-5compat', 'playerctl', 'waypaper', 'greetd', 'awww', 'swww', 'matuwall'}.isdisjoint(cmd))
@@ -174,7 +174,7 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('[GREETER] greetd', self.install('--print-deps'))
 
     def test_existing_terminal_gets_a_selector_not_another_emulator(self):
-        self.stub('pacman', 'case "$1" in -Si) exit 0;; *) exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -Si|-Sp) exit 0;; *) exit 97;; esac')
         for name in ('ghostty', 'thunar', 'swayimg'):
             self.stub(name, 'echo launched >> "$CALL_LOG"; exit 97')
         out = self.install('--apps', '--dry-run')
@@ -192,7 +192,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_healthy_repo_queries_keep_real_aur_only_tools_separate(self):
-        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) [ "$2" != headsetcontrol ];; *) exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) [ "$2" != headsetcontrol ];; -Sp) exit 0;; *) exit 97;; esac')
         self.stub('yay', 'echo bad >> "$CALL_LOG"; exit 97')
         out = self.install('--deps', '--dry-run', '--yes')
         commands = [shlex.split(line.split('[dry]', 1)[1]) for line in out.splitlines() if '[dry]' in line]
@@ -488,7 +488,7 @@ class InstallerTests(unittest.TestCase):
     def test_dry_run_dependency_resolution_never_installs_or_replaces_installed_alternative(self):
         # Only metadata queries are allowed. The installed alternative should be
         # recognized before its repository equivalent is considered for install.
-        self.stub('pacman', 'case "$1" in -T) [ "$2" = quickshell-git ];; -Si) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -T) [ "$2" = quickshell-git ];; -Si|-Sp) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
         output = self.install('--deps', '--dry-run', '--yes', '--no-aur')
         planned = [shlex.split(line.split('[dry]', 1)[1]) for line in output.splitlines() if '[dry]' in line]
         package_command, = [cmd for cmd in planned if 'pacman' in cmd and '-S' in cmd]
@@ -505,7 +505,7 @@ class InstallerTests(unittest.TestCase):
     def test_preserve_existing_pulse_server_and_pipewire_session_manager(self):
         for installed in ('pulse-native-provider', 'pipewire-session-manager'):
             with self.subTest(installed=installed):
-                self.stub('pacman', f'case "$1" in -T) [ "$2" = {installed} ] || [ "$2" = power-profiles-daemon ];; -Si) exit 0;; *) exit 97;; esac')
+                self.stub('pacman', f'case "$1" in -T) [ "$2" = {installed} ] || [ "$2" = power-profiles-daemon ];; -Si|-Sp) exit 0;; *) exit 97;; esac')
                 out = self.install('--all', '--dry-run', '--yes', '--no-aur')
                 args, = [shlex.split(s.split('[dry]', 1)[1]) for s in out.splitlines()
                          if '[dry]' in s and 'pacman -S' in s]
@@ -518,7 +518,7 @@ class InstallerTests(unittest.TestCase):
                     self.assertIn('Existing PulseAudio-compatible server kept', out)
 
     def test_starter_apps_plan_respects_other_apps_and_desktop_handlers(self):
-        self.stub('pacman', 'case "$1" in -Si) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -Si|-Sp) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
         self.stub('imv', 'echo renameutils >> "$CALL_LOG"; exit 97')  # ambiguous: interactive move, not always an image viewer
         out = self.install('--apps', '--dry-run')
         self.assertIn('sudo pacman -S --needed kitty thunar swayimg', out)

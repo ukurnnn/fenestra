@@ -288,6 +288,7 @@ check_features() {
       esac
     fi
   fi
+  if [[ "${1:-}" == core ]]; then return "$CHECK_FAILED"; fi
   section 02 'Feature availability (local checks only; not active services)'
   check_feature 'Native sound backend (not a device check)' optional pipewire
   check_feature 'Sound diagnostics' optional wpctl
@@ -442,6 +443,10 @@ detect_aur_helper() {
 pacman_install() {
   local pkgs=("$@")
   [[ ${#pkgs[@]} -eq 0 ]] && return 0
+  local transaction
+  transaction="$(pacman -Sp --needed --print-format '%n %v' "${pkgs[@]}" </dev/null)" ||
+    die 'Cannot preview the repository transaction. Check package conflicts and repository metadata.'
+  if [[ -n "$transaction" ]]; then NOTES+=("Transaction including dependencies:" "$transaction"); fi
   if [[ "$DRY_RUN" -eq 0 ]] && ! command -v sudo >/dev/null 2>&1; then
     error "Package installation needs sudo. Install the listed packages as an administrator, then run --check and --copy/--link as your desktop user."
     return 1
@@ -508,7 +513,6 @@ install_deps_arch() {
   if [[ "$NO_AUR" -eq 0 ]]; then
     helper="$(detect_aur_helper || true)"
   fi
-  [[ -z "$helper" ]] || NOTES+=("AUR helper: $helper (third-party builds may request sudo)")
 
   local groups=("${GROUPS_SELECTED[@]/#/DEPS_}")
   local all_pkgs=()
@@ -554,7 +558,7 @@ install_deps_arch() {
 
   if [[ ${#aur_pkgs[@]} -gt 0 ]]; then
     if [[ -n "$helper" && "$NO_AUR" -eq 0 ]]; then
-      NOTES+=("AUR: ${#aur_pkgs[@]} package(s) via $helper")
+      NOTES+=("AUR: ${#aur_pkgs[@]} package(s) via $helper. Third-party builds may request sudo and resolve extra dependencies.")
       aur_install "$helper" "${aur_pkgs[@]}" || warn "AUR packages incomplete; check availability below."
     else
       NOTES+=("Manual only, no AUR command scheduled: ${aur_pkgs[*]}")
@@ -804,7 +808,7 @@ main() {
     "${command[@]}" || die 'Package installation failed. Configuration left untouched.'
   done
   if [[ " ${GROUPS_SELECTED[*]} " == *' CORE '* ]]; then
-    check_features || die 'Core commands missing. No configuration installed.'
+    check_features core || die 'Core commands missing. No configuration installed.'
   fi
   if (( DO_LINK )); then section "$((++stage))/$total" 'Link shell'; link_config; fi
   if (( DO_COPY )); then section "$((++stage))/$total" 'Copy shell'; copy_config; fi
@@ -819,8 +823,25 @@ main() {
   if (( INTEGRATION )); then section "$((++stage))/$total" 'Compositor snippet'; fi
   python3 -B "$TOOLS/installer.py" add "$TARGET_DIR" "${FILE_ARGS[@]}"
   if (( DO_GREETER )); then section "$((++stage))/$total" 'System greeter'; install_greeter; fi
-  ok "Completed: $action | $stage steps. Check with ./fenestra doctor."
-  if (( ACTION_COUNT && ! VERIFY )); then post_install_notes; fi
+  if [[ -n "${FENESTRA_TUI_LANG:-}" ]]; then
+    printf '\n  ━━━  F E N E S T R A   2.0  ━━━\n'
+    if [[ "$FENESTRA_TUI_LANG" == ru ]]; then
+      ok "Готово  ·  $action  ·  Шагов выполнено: $stage"
+      if (( VERIFY )); then ok 'Оболочка запущена. IPC отвечает.'; fi
+      if (( KEYS || INTEGRATION )); then info 'Примеры нужно подключить вручную.'; fi
+    else
+      ok "Complete  ·  $action  ·  $stage steps"
+      if (( VERIFY )); then ok 'Shell running. IPC ready.'; fi
+      if (( KEYS || INTEGRATION )); then info 'Merge the snippets manually.'; fi
+    fi
+    info "$TARGET_DIR"
+    info './fenestra doctor'
+    if (( ! VERIFY )); then printf '  $ qs -p %q\n' "$TARGET_DIR/shell.qml"; fi
+    if [[ -n "$SNAPSHOT" ]]; then info "./install.sh --rollback $SNAPSHOT"; fi
+  else
+    ok "Completed: $action | $stage steps. Check with ./fenestra doctor."
+    if (( ACTION_COUNT && ! VERIFY )); then post_install_notes; fi
+  fi
 }
 
 main
