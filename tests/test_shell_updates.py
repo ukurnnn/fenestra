@@ -180,7 +180,9 @@ class InstallationIdentity(unittest.TestCase):
         self.shell = self.repo / "shell"
         (self.shell / "tools").mkdir(parents=True)
         for name in (".gitattributes", ".gitignore", "install.sh", "shell/.fenestra-revision",
-                     "shell/tools/shell_updates.py", "shell/tools/maintenance.py"):
+                     "shell/tools/shell_updates.py", "shell/tools/maintenance.py",
+                     "shell/tools/installer.py", "shell/tools/in_shell_update.py",
+                     "shell/tools/health.py", "shell/tools/hypr_ipc.py"):
             shutil.copyfile(ROOT / name, self.repo / name)
         for name in ("shell.qml", "BarConfig.qml"):
             (self.shell / name).write_text("// tracked\n")
