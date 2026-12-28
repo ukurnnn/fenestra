@@ -80,6 +80,8 @@ def manifest():
     for root, dirs, names in os.walk(SOURCE):
         ignore = maint.excluded(root, dirs + names)
         dirs[:] = [d for d in dirs if d not in ignore]
+        if any((Path(root) / d).is_symlink() for d in dirs):
+            raise ValueError(f"Refusing a linked release directory under {root}")
         for name in set(names) - set(ignore):
             file = Path(root) / name
             if not file.is_file() or file.is_symlink():

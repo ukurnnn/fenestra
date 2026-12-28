@@ -96,6 +96,12 @@ def key():
                 b"[6~": "pgdn", b"[H": "home", b"[F": "end"}.get(seq, "back")
     if not char or char in (b"0", b"q", b"Q", b"\x04"):
         raise KeyboardInterrupt
+    # Keep shortcuts on the same physical keys with the Russian layout active.
+    if char in (b"\xd0", b"\xd1") and select.select([0], [], [], .045)[0]:
+        letter = (char + os.read(0, 1)).decode("utf-8", "ignore").lower()
+        if letter == "й":
+            raise KeyboardInterrupt
+        return {"ф": "a", "в": "d", "н": "y", "д": "y", "и": "back"}.get(letter, "")
     return {b"\r": "next", b"\n": "next", b"\t": "down", b"k": "up", b"j": "down",
             b"\x7f": "back", b"b": "back"}.get(char, char.decode("ascii", "ignore").lower())
 

@@ -1,6 +1,7 @@
 """Black-box install.sh tests. All writes, tools, services and config are isolated."""
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import pty
@@ -607,7 +608,7 @@ class InstallerTests(unittest.TestCase):
             os.close(slave)
             try:
                 # EN -> RU, copy, back from modules, copy, modules, integrations, review.
-                os.write(master, b'\x1b[A\r\r\x1b[D\r\r\rd' + decision)
+                os.write(master, b'\x1b[A\r\r\x1b[D\r\r\r' + ('вй' if decision == b'q' else 'вф').encode())
                 data = bytearray()
                 deadline = time.monotonic() + 15
                 while time.monotonic() < deadline:
@@ -636,6 +637,14 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(command.is_symlink())
         result = sp.run([command, 'doctor', '--json'], env=self.env, text=True, capture_output=True)
         self.assertEqual(json.loads(result.stdout)['install'], 'directory')
+
+    def test_changed_release_after_review_cannot_apply(self):
+        opts = ('--copy', '--plain', '--yes')
+        preview = self.install(*opts, '--dry-run')
+        self.env['FENESTRA_REVIEW_SHA'] = hashlib.sha256(preview.encode()).hexdigest()
+        (self.repo / 'shell/shell.qml').write_text('changed')
+        self.assertIn('Plan changed', self.install(*opts, succeeds=False))
+        self.assertEqual(list(self.home.iterdir()), [])
 
     def test_dry_run_dependency_resolution_never_installs_or_replaces_installed_alternative(self):
         # Only metadata queries are allowed. The installed alternative should be
