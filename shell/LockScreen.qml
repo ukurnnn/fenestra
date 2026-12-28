@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -116,7 +115,9 @@ ShellRoot {
                         Layout.preferredHeight: cardCol.implicitHeight + 44
                         radius: Theme.materialActive ? 24 : Theme.glassEnabled ? 22 : 6
                         transform: Translate {
-                            NumberAnimation on y {
+                            property real offset: 0
+                            y: Theme.motionEnabled ? offset : 0
+                            NumberAnimation on offset {
                                 running: Theme.motionEnabled
                                 from: 10; to: 0; duration: Theme.motionEnter; easing.type: Easing.OutCubic
                             }
@@ -184,19 +185,30 @@ ShellRoot {
                                     : pwField.activeFocus ? Theme.readableInk(Theme.accent, color) : Theme.readableInk(Theme.overlay, color)
                                 Behavior on border.color { enabled: Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
-                                TextField {
+                                TextInput {
                                     id: pwField
                                     anchors.fill: parent
                                     anchors.leftMargin: 12
                                     anchors.rightMargin: layoutButton.width + 16
-                                    placeholderText: I18n.t("Пароль", "Password")
-                                    placeholderTextColor: Theme.readableInk(Theme.fgMuted, parent.color)
+                                    clip: true
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    Accessible.name: I18n.t("Пароль", "Password")
+                                    cursorDelegate: Rectangle {
+                                        width: 1; color: pwField.color
+                                        visible: pwField.activeFocus && pwField.length > 0
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: !pwField.length && !pwField.inputMethodComposing
+                                        text: pwField.Accessible.name
+                                        font: pwField.font
+                                        color: Theme.readableInk(Theme.fgMuted, pwField.parent.color)
+                                    }
                                     color: Theme.readableInk(Theme.fg, parent.color)
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round(14 * FontConfig.scale)
                                     echoMode: TextInput.Password
                                     passwordCharacter: "•"
-                                    background: null
                                     passwordMaskDelay: 0
                                     inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                                     selectByMouse: false

@@ -240,6 +240,14 @@ Niri handles focused-screen and focused-window screenshots natively. Hyprland us
 
 ## Session lock and PAM
 
+Once the compositor confirms the lock, type on the active screen and press
+Enter to submit. Escape clears the field. Use the keyboard indicator or
+Ctrl+Space to switch available layouts on Niri and Hyprland. The password
+stays on the focused surface. The lock observes login1 via `gdbus monitor`
+when available. Sleep discards partial input and invalidates any pending
+response. After waking, type a fresh password. This handles an already locked
+session. Configure the compositor's lock-before-suspend action separately.
+
 The supported lock action (`qs ipc call lock lock` or Power → Lock screen) first checks the `quickshell` PAM service for a missing, unreadable or plainly malformed file. It reports **Screen is NOT locked** on a failed preflight rather than knowingly trapping you in an unusable password screen. A plausible file permits the normal compositor session lock (`WlSessionLock`), which can only unlock on successful PAM authentication. There is no password bypass or automatic fallback to another service. The check is not a full PAM parser or authentication test: included policies, modules, account lockouts and runtime availability still matter.
 
 Use `./install.sh --check` or Settings → Diagnostics before your first lock. Fenestra does not change PAM system files during installation, updates or diagnostics. If the check reports a missing/malformed `/etc/pam.d/quickshell`, ask your administrator to repair that service according to your distribution's screen-lock policy. Do not copy shell command lines (`sudo tee ...`, `EOF`, prompts, or Markdown fences) into a PAM file. Quickshell uses `/etc/pam.d` explicitly, so a vendor-only service may need an administrator-managed file or symlink in that directory. Repairing a malformed local service is essential.

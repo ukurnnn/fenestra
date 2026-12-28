@@ -196,11 +196,22 @@ def publish(root=SHARED_ROOT, root_uid=0, sources=None):
         return False
 
 
+def wallpaper_uri(legacy_dir):
+    # Fixed local filenames only. A shared JSON snapshot can never set a URL.
+    for directory in (legacy_dir, Path(__file__).absolute().parent):
+        for suffix in ("jpg", "jpeg", "png", "webp"):
+            path = directory / f"wallpaper.{suffix}"
+            if path.is_file() and os.access(path, os.R_OK):
+                return path.absolute().as_uri()
+    return ""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="action", required=True)
     reader = subs.add_parser("read")
     reader.add_argument("--legacy-dir", type=Path, default=Path("/var/lib/greeter"))
+    reader.add_argument("--appearance", action="store_true")
     writer = subs.add_parser("publish")
     writer.add_argument("--require", action="store_true", help="fail if opt-in or palette is unavailable")
     subs.add_parser("outputs").add_argument("host", choices=("niri", "hyprland"))
@@ -215,7 +226,10 @@ def main():
             return 1
         return 0
     if args.action == "read":
-        print(json.dumps(login_palette(args.legacy_dir), sort_keys=True))
+        result = login_palette(args.legacy_dir)
+        if args.appearance:
+            result = dict(palette=result, wallpaper=wallpaper_uri(args.legacy_dir))
+        print(json.dumps(result, sort_keys=True))
     elif not publish() and args.require:
         print("No writable greeter share or valid Fenestra palette.", file=sys.stderr)
         return 1

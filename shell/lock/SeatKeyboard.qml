@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Observe this seat only. Never synthesize keystrokes or read desktop window titles.
+// Only decode keyboard layout events. Never synthesize keystrokes.
 Scope {
     id: seat
     required property string backend
@@ -24,10 +24,11 @@ Scope {
         change.running = true
     }
     function refresh() {
+        if ((niri || hypr) && !events.connected) { events.connected = true; return }
         if (hypr) {
             if (devices.running) devices.again = true
             else devices.running = true
-        } else if (niri && !events.connected) events.connected = true
+        }
     }
     function updateDevices(data) {
         const keys = (data.keyboards || []).filter(k => {
@@ -36,6 +37,10 @@ Scope {
         })
         const keyboard = keys.find(k => k.main) || keys[0]
         hyprName = (keyboard?.active_keymap || keyboard?.activeKeymap || "").trim()
+        if (typeof keyboard?.layout === "string" && !keyboard.layout.includes(",")) {
+            hyprTarget = ""
+            return
+        }
         const target = keyboard?.name || ""
         hyprTarget = /^[a-zA-Z0-9_.-]+$/.test(target) && !["all", "main", "active", "current"].includes(target)
             ? target : keyboard?.main ? "current" : ""

@@ -35,7 +35,9 @@ Rectangle {
 
     SeatBackdrop {
         anchors.fill: parent
-        base: face.color; accent: Theme.accent; style: Theme.renderStyle
+        base: Theme.materialActive ? Theme.solidBg : Theme.paletteBg
+        accent: Theme.materialActive ? Theme.materialPrimary : Theme.paletteAccent
+        style: Theme.renderStyle
     }
     SeatBrand {
         id: brand

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 // Separate login-seat UI. Never import the user-session singleton graph here.
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls.Basic as C
+import QtQuick.Templates as C
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -77,11 +77,13 @@ ShellRoot {
         running: true
         command: ["python3", "-I", "-B", "-S",
             decodeURIComponent(String(Qt.resolvedUrl("palette.py")).replace(/^file:\/\//, "")),
-            "read", "--legacy-dir", "/var/lib/greeter"]
+            "read", "--legacy-dir", "/var/lib/greeter", "--appearance"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const parsed = JSON.parse(this.text)
+                    const appearance = JSON.parse(this.text)
+                    root.wallpaperPath = appearance.wallpaper || ""
+                    const parsed = appearance.palette
                     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) root.paletteData = parsed
                 } catch (_error) {}
             }
@@ -89,14 +91,6 @@ ShellRoot {
     }
 
     property string wallpaperPath: ""
-    Process {
-        running: true
-        // Keep both the documented data directory and older installed wallpaper paths.
-        command: ["bash", "-c", "for dir in /var/lib/greeter \"$1\"; do for ext in jpg jpeg png webp; do f=\"$dir/wallpaper.$ext\"; if [ -r \"$f\" ]; then printf '%s' \"$f\"; exit 0; fi; done; done", "greeter-wallpaper", decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, ""))]
-        stdout: StdioCollector {
-            onStreamFinished: { if (this.text.trim()) root.wallpaperPath = "file://" + this.text.trim() }
-        }
-    }
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
     readonly property string clockTime: Qt.formatDateTime(clock.date, "HH:mm")
@@ -119,7 +113,7 @@ ShellRoot {
     }
     Process {
         running: true
-        command: ["python3", decodeURIComponent(String(Qt.resolvedUrl("sessions.py")).replace(/^file:\/\//, ""))]
+        command: ["python3", "-I", "-B", "-S", decodeURIComponent(String(Qt.resolvedUrl("sessions.py")).replace(/^file:\/\//, ""))]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -294,11 +288,17 @@ ShellRoot {
         }
     }
 
-    // Local Material-style controls share the shell's palette, radius and motion
+    // Local templates share the shell's palette, radius and motion
     // without requiring a logged-in user's Theme/Automation/Compositor services.
+    component ScrollThumb: C.ScrollBar {
+        implicitWidth: 5
+        visible: size < 1
+        contentItem: Rectangle { radius: 2; color: root.muted }
+    }
     component ActionButton: C.Button {
         id: ctl
         property bool primary: false
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
         implicitHeight: 46
         padding: 14
         hoverEnabled: true
@@ -325,6 +325,10 @@ ShellRoot {
     component InputField: C.TextField {
         id: ctl
         implicitHeight: 48
+        verticalAlignment: TextInput.AlignVCenter
+        clip: true
+        // Keep a steady caret without repainting a full-screen window at idle.
+        cursorDelegate: Rectangle { width: 1; color: root.fieldInk; visible: ctl.activeFocus }
         leftPadding: 14; rightPadding: 14
         font.family: root.typeface; font.pixelSize: 14
         color: root.fieldInk; placeholderTextColor: root.fieldMuted
@@ -362,7 +366,10 @@ ShellRoot {
             id: rowDelegate
             required property int index
             required property var model
-            width: ctl.width
+            width: ctl.availableWidth + ctl.leftPadding + ctl.rightPadding - 8
+            implicitHeight: 38
+            padding: 8
+            hoverEnabled: true
             text: ctl.textRole ? rowDelegate.model[ctl.textRole] : rowDelegate.model.modelData
             font: ctl.font
             highlighted: ctl.highlightedIndex === index
@@ -382,7 +389,7 @@ ShellRoot {
                 implicitHeight: contentHeight
                 model: ctl.popup.visible ? ctl.delegateModel : null
                 currentIndex: ctl.highlightedIndex
-                C.ScrollBar.vertical: C.ScrollBar { }
+                C.ScrollBar.vertical: ScrollThumb {}
             }
             background: Rectangle { radius: root.controlRadius; color: root.field; border.color: root.border }
         }
@@ -411,7 +418,7 @@ ShellRoot {
         Rectangle {
             anchors.left: parent.left; anchors.bottom: parent.bottom
             anchors.leftMargin: 8; anchors.bottomMargin: 4
-            height: 3; width: Math.max(0, (parent.width - 16) * ctl.progress)
+            height: 3; width: Math.max(0, (parent.width - 16) * (root.motion ? ctl.progress : ctl.down ? 1 : 0))
             radius: 2; color: root.accent
         }
     }
@@ -431,12 +438,11 @@ ShellRoot {
         })
     }
     Variants {
-        model: Quickshell.screens
+        model: Quickshell.screens.filter(s => s !== root.activeOutput)
         PanelWindow {
             id: secondary
             required property var modelData
             screen: modelData
-            visible: modelData !== root.activeOutput
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -472,11 +478,16 @@ ShellRoot {
             anchors.fill: parent
             readonly property bool wide: width >= 790 && height >= 450
             readonly property bool compact: height < 700 || width < 600
-            readonly property real edge: compact ? 16 : 34
-            SeatBackdrop {
+            readonly property bool low: height < 590
+            readonly property real edge: low ? 10 : compact ? 16 : 34
+            Loader {
+                id: folds
                 anchors.fill: parent
-                visible: !wallpaper.visible
-                base: root.canvas; accent: root.accent; style: root.style
+                active: !wallpaper.visible && root.style !== "classic"
+                asynchronous: true
+                Component.onCompleted: setSource(Qt.resolvedUrl("SeatBackdrop.qml"), {
+                    base: Qt.binding(() => root.canvas), accent: Qt.binding(() => root.accent), style: root.style
+                })
             }
             Image {
                 id: wallpaper
@@ -511,6 +522,11 @@ ShellRoot {
                     compact: viewport.width < 465
                 }
                 Item { Layout.fillWidth: true }
+                Text {
+                    visible: viewport.low && !viewport.wide && viewport.width >= 410
+                    text: root.clockTime
+                    font.family: root.typeface; font.pixelSize: 15; color: viewport.sceneInk
+                }
                 Rectangle {
                     implicitHeight: 38
                     implicitWidth: indicators.implicitWidth + 26
@@ -541,6 +557,9 @@ ShellRoot {
                         C.Button {
                             id: switchKeymap
                             flat: true; padding: 2
+                            implicitWidth: implicitContentWidth + 4
+                            implicitHeight: implicitContentHeight + 4
+                            hoverEnabled: true
                             enabled: keyboard.canSwitch && !root.startingSession
                             Accessible.name: root.tr("Сменить раскладку", "Switch keyboard layout")
                             contentItem: Text {
@@ -589,12 +608,12 @@ ShellRoot {
                 id: scroll
                 anchors { left: parent.left; right: parent.right; top: header.bottom; bottom: footer.top }
                 anchors.leftMargin: viewport.edge; anchors.rightMargin: viewport.edge
-                anchors.topMargin: 12; anchors.bottomMargin: 12
+                anchors.topMargin: viewport.low ? 5 : 12; anchors.bottomMargin: anchors.topMargin
                 clip: true
                 contentWidth: width
                 contentHeight: Math.max(height, main.implicitHeight)
                 boundsBehavior: Flickable.StopAtBounds
-                C.ScrollBar.vertical: C.ScrollBar { }
+                C.ScrollBar.vertical: ScrollThumb {}
                 function reveal(item) {
                     const p = item.mapToItem(scroll.contentItem, 0, 0)
                     if (p.y < contentY + 4) contentY = Math.max(0, p.y - 4)
@@ -613,6 +632,7 @@ ShellRoot {
 
                     ColumnLayout {
                         Layout.fillWidth: true
+                        visible: viewport.wide || !viewport.low
                         Layout.minimumWidth: viewport.wide ? 240 : 0
                         Layout.alignment: Qt.AlignVCenter
                         spacing: viewport.compact ? 4 : 10
@@ -639,7 +659,7 @@ ShellRoot {
                         Layout.preferredWidth: viewport.wide ? 430 : main.width
                         Layout.maximumWidth: 440
                         implicitHeight: form.implicitHeight + formMargin * 2
-                        readonly property int formMargin: viewport.compact ? 18 : 28
+                        readonly property int formMargin: viewport.low ? 13 : viewport.compact ? 18 : 28
                         radius: root.material ? 28 : root.glass ? 22 : 6
                         color: root.card
                         border.color: root.rim; border.width: root.material ? 0 : 1
@@ -661,7 +681,7 @@ ShellRoot {
                             id: form
                             x: authCard.formMargin; y: authCard.formMargin
                             width: authCard.width - authCard.formMargin * 2
-                            spacing: viewport.compact ? 7 : 12
+                            spacing: viewport.low ? 5 : viewport.compact ? 7 : 12
                             Text {
                                 Layout.fillWidth: true
                                 text: root.tr("Вход в систему", "Sign in")
@@ -770,6 +790,7 @@ ShellRoot {
                                 border.width: root.authError ? 1 : 0; border.color: root.danger
                                 Text {
                                     id: statusLabel
+                                    onTextChanged: if (statusLabel.text && root.authError) Qt.callLater(scroll.reveal, statusLabel)
                                     anchors.fill: parent; anchors.margins: 8
                                     color: root.authError ? root.readable(root.danger, root.field, 4.5) : root.readable(root.muted, root.raised, 4.5)
                                     text: root.statusText || root.idleHint
