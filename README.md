@@ -40,46 +40,50 @@ Explore [Wallpaper Studio](docs/WALLPAPERS.md): a native animated gallery, searc
 
 ## 📸 Gallery
 
-[![Material desktop with the Low Tide media bar, CPU and memory meters, minute clock and dock](docs/screenshots/showcase/fenestra-desktop.webp)](docs/screenshots/showcase/fenestra-desktop.webp)
+[![Fenestra desktop with a dock, desktop clock and the Lake palette](docs/screenshots/v050/desktop.webp)](docs/screenshots/v050/desktop.webp)
 
-*Material desktop · minute clock, live media controls and resource meters.* Select any frame to open the full 1920 × 1080 screenshot.
+*Fenestra 0.5.0 desktop · adaptive wallpaper colors, desktop clock and dock.* Click the frames for their full-resolution captures.
 
 ### Three interface styles
 
 | Glass | Material UI | Classic |
 | :---: | :---: | :---: |
-| [![Translucent Colors page with the dark lake palette](docs/screenshots/showcase/fenestra-glass.webp)](docs/screenshots/showcase/fenestra-glass.webp) | [![Colors page with tonal surfaces and rounded controls](docs/screenshots/showcase/fenestra-material.webp)](docs/screenshots/showcase/fenestra-material.webp) | [![Compact Colors page in the same dark palette](docs/screenshots/showcase/fenestra-classic.webp)](docs/screenshots/showcase/fenestra-classic.webp) |
+| [![Glass settings](docs/screenshots/v050/colors-glass.webp)](docs/screenshots/v050/colors-glass.webp) | [![Material settings](docs/screenshots/v050/colors-material.webp)](docs/screenshots/v050/colors-material.webp) | [![Classic settings](docs/screenshots/v050/colors-classic.webp)](docs/screenshots/v050/colors-classic.webp) |
 
-Glass, Material UI and Classic share the same controls. Switch under **Settings → Theme → Colors**, or use `qs ipc call style set <style>` (`glass`, `material`, `classic`). A patched compositor is not required. [Optional live-window refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is separate from the Glass style shown here.
+Glass, Material UI and Classic share the same controls. Switch under **Settings → Appearance → Colors**, or use `qs ipc call style set <style>` (`glass`, `material`, `classic`). A patched compositor is not required. [Optional live-window refraction](docs/CONFIGURATION.md#optional-control-center-refraction) is separate from the Glass style shown here.
 
-### Everyday tools
+### Everyday workspace
 
-| Launcher | Now playing |
+| Launcher 2.0 | Wallpaper Studio |
 | :---: | :---: |
-| [![Keyboard launcher with six example app entries](docs/screenshots/showcase/fenestra-launcher.webp)](docs/screenshots/showcase/fenestra-launcher.webp) | [![Expanded player showing Low Tide, artwork and playback controls](docs/screenshots/showcase/fenestra-player.webp)](docs/screenshots/showcase/fenestra-player.webp) |
+| [![Keyboard launcher](docs/screenshots/v050/launcher.webp)](docs/screenshots/v050/launcher.webp) | [![Wallpaper gallery and palette preview](docs/screenshots/v050/wallpaper-studio.webp)](docs/screenshots/v050/wallpaper-studio.webp) |
 
-| Calendar | Notifications |
+| Layout Studio 2.0 | Dock 2.0 |
 | :---: | :---: |
-| [![Calendar popup over a winter landscape](docs/screenshots/showcase/fenestra-calendar.webp)](docs/screenshots/showcase/fenestra-calendar.webp) | [![Notification history with example notes and calendar messages](docs/screenshots/showcase/fenestra-notifications.webp)](docs/screenshots/showcase/fenestra-notifications.webp) |
+| [![Interactive workspace map and placement settings](docs/screenshots/v050/layout-studio.webp)](docs/screenshots/v050/layout-studio.webp) | [![Dock position and magnification settings](docs/screenshots/v050/dock-settings.webp)](docs/screenshots/v050/dock-settings.webp) |
 
-### Make the desktop yours
+| Matugen app theme sync | Bar layout |
+| :---: | :---: |
+| [![Individual application theme exports and sync controls](docs/screenshots/v050/app-themes.webp)](docs/screenshots/v050/app-themes.webp) | [![Bar positioning and layout settings](docs/screenshots/v050/bar.webp)](docs/screenshots/v050/bar.webp) |
 
-| Widgets | Typography | Bar layout |
-| :---: | :---: | :---: |
-| [![Analog clock and CPU and memory graphs with their settings](docs/screenshots/showcase/fenestra-widgets.webp)](docs/screenshots/showcase/fenestra-widgets.webp) | [![Font preview and family selection in the light palette](docs/screenshots/showcase/fenestra-fonts.webp)](docs/screenshots/showcase/fenestra-fonts.webp) | [![Bar styles, positions and workspace indicator settings](docs/screenshots/showcase/fenestra-bar.webp)](docs/screenshots/showcase/fenestra-bar.webp) |
+### Greeter + Lock Screen 2.0
 
-The status bar can attach to any edge. The desktop above uses the top edge; here are the other three:
+| Glass greeter | Glass lock screen |
+| :---: | :---: |
+| [![Greeter with username, password and session controls](docs/screenshots/v050/g-glass-1280x720-1.webp)](docs/screenshots/v050/g-glass-1280x720-1.webp) | [![Secure lock screen with time and password field](docs/screenshots/v050/l-glass-1280x720-1.webp)](docs/screenshots/v050/l-glass-1280x720-1.webp) |
 
-| Left · Beads | Bottom · Tabs | Right · Beads |
-| :---: | :---: | :---: |
-| [![Glass rail on the left with workspace beads](docs/screenshots/showcase/fenestra-bar-left.webp)](docs/screenshots/showcase/fenestra-bar-left.webp) | [![Bottom rail and Layout Studio with minimal desktop widgets](docs/screenshots/showcase/fenestra-bar-bottom.webp)](docs/screenshots/showcase/fenestra-bar-bottom.webp) | [![Right rail, compact telemetry graphs and an analog clock](docs/screenshots/showcase/fenestra-bar-right.webp)](docs/screenshots/showcase/fenestra-bar-right.webp) |
+| Light Material greeter | Light Material lock screen |
+| :---: | :---: |
+| [![Material greeter at fractional scale](docs/screenshots/v050/g-material-1600x900-1.25.webp)](docs/screenshots/v050/g-material-1600x900-1.25.webp) | [![Material lock screen at fractional scale](docs/screenshots/v050/l-material-1600x900-1.25.webp)](docs/screenshots/v050/l-material-1600x900-1.25.webp) |
 
 <details>
-<summary>Automation, extensions and per-monitor placement</summary>
+<summary>More desktop controls and earlier showcase</summary>
 
-| Automation | Extension widgets | Monitor placement |
-| :---: | :---: | :---: |
-| [![Two example workspace and time-based rules](docs/screenshots/showcase/fenestra-automation.webp)](docs/screenshots/showcase/fenestra-automation.webp) | [![Enabled clock, memory and focus cards](docs/screenshots/showcase/fenestra-extension-widgets.webp)](docs/screenshots/showcase/fenestra-extension-widgets.webp) | [![Per-output bar placement and module ordering](docs/screenshots/showcase/fenestra-monitor-profiles.webp)](docs/screenshots/showcase/fenestra-monitor-profiles.webp) |
+| Widgets | Typography |
+| :---: | :---: |
+| [![Widget configuration](docs/screenshots/v050/widgets.webp)](docs/screenshots/v050/widgets.webp) | [![Font selection and scaling](docs/screenshots/v050/fonts.webp)](docs/screenshots/v050/fonts.webp) |
+
+The [earlier showcase](docs/screenshots/README.md#earlier-showcase) preserves the older player, notifications, calendar, side-rail and extension shots.
 
 </details>
 
