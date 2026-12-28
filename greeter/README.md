@@ -5,12 +5,16 @@ responsive Fenestra sign-in panel with the local Fenestra palette, real
 Wayland sessions and greetd's PAM conversation. It does not import user-session
 QML or enable a second display manager automatically.
 
-## Upgrade an installed greeter
+## Deploy the greeter
 
-From the updated repository, on your normal unlocked desktop:
+Preview the destinations first. Installation requires an unused greeter directory
+and rule path. For upgrades, review and back up your existing deployment separately.
+Only remove a previous Fenestra deployment with `./greeter/deploy.sh --uninstall`
+after checking the listed files and arranging a working secondary login.
 
 ```sh
-./greeter/deploy.sh --install
+./install.sh --greeter --dry-run
+./install.sh --greeter
 ```
 
 This copies the current `launch.sh`, `shell.qml`, `sessions.py`, palette reader, shared visual components and the existing

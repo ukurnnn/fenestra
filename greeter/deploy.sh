@@ -18,6 +18,7 @@ Usage: ./deploy.sh [--install|--uninstall|--sync-theme|--disable-theme-sync]
        ./deploy.sh [--sync-displays|--refresh-displays|--disable-display-sync]
 
   --install     Install greeter files and polkit rule (default)
+  --plan        List destinations and check conflicts without privileges
   --uninstall   Remove greeter files and polkit rule installed by this script
   --sync-theme  Explicitly share this account's committed Matugen colors with the greeter
   --disable-theme-sync  Disable the shared palette; use legacy/built-in colors
@@ -31,6 +32,7 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --install) mode="install"; shift ;;
+    --plan) mode="plan"; shift ;;
     --uninstall) mode="uninstall"; shift ;;
     --sync-theme) mode="sync-theme"; shift ;;
     --disable-theme-sync) mode="disable-theme-sync"; shift ;;
@@ -114,7 +116,7 @@ if [[ "$mode" == "disable-theme-sync" || "$mode" == "disable-display-sync" ]]; t
   exit 0
 fi
 
-if [[ "$mode" == "install" ]]; then
+if [[ "$mode" == install || "$mode" == plan ]]; then
   require_file "$src/launch.sh"
   require_file "$src/shell.qml"
   require_file "$src/sessions.py"
@@ -122,15 +124,34 @@ if [[ "$mode" == "install" ]]; then
   require_file "$src/50-greeter.rules"
   for name in "${components[@]}"; do require_file "$src/$name"; done
 
-  sudo install -d -m 755 -o greeter -g greeter -- "$dst"
-  sudo install -m 755 -o greeter -g greeter -- "$src/launch.sh" "$dst/launch.sh"
-  sudo install -m 644 -o greeter -g greeter -- "$src/shell.qml" "$src/sessions.py" "$palette_helper" "$dst/"
-  for name in "${components[@]}"; do
-    sudo install -m 644 -o greeter -g greeter -- "$src/$name" "$dst/"
+  files=(shell.qml sessions.py palette.py "${components[@]}")
+  if [[ "$mode" == plan ]]; then
+    printf 'sudo mkdir -p /etc/xdg/quickshell /etc/polkit-1/rules.d\n'
+    printf 'sudo install (root:root) 0755 %s/  0644 %s\n' "$dst" "$polkit_dst"
+    printf '  0755 %s/launch.sh\n' "$dst"
+    printf '  0644 %s\n' "${files[@]/#/$dst/}"
+    echo "Polkit grants login1 reboot/power-off to greeter. No service restart or display manager switch."
+  fi
+  for path in "$dst" "$polkit_dst"; do
+    if [[ -e "$path" || -L "$path" ]]; then
+      echo "Conflict: $path already exists. Review it manually before deployment." >&2
+      exit 1
+    fi
   done
-  sudo install -d -m 755 -- /etc/polkit-1/rules.d
+  [[ "$mode" != plan ]] || exit 0
+
+  # A rules directory may not be searchable by the desktop user. Recheck as root.
+  sudo mkdir -p -- /etc/xdg/quickshell /etc/polkit-1/rules.d
+  if ! sudo test ! -e "$polkit_dst" || ! sudo test ! -L "$polkit_dst"; then
+    echo "Cannot confirm an unused Polkit rule path" >&2
+    exit 1
+  fi
+  sudo mkdir -m 755 -- "$dst"
+  sudo install -m 755 -o root -g root -- "$src/launch.sh" "$dst/launch.sh"
+  for name in "${files[@]}"; do
+    sudo install -m 644 -o root -g root -- "$src/$name" "$dst/"
+  done
   sudo install -m 644 -o root -g root -- "$src/50-greeter.rules" "$polkit_dst"
-  sudo systemctl restart polkit 2>/dev/null || true
 
   echo "Installed greeter files to $dst"
   echo "Installed polkit rule to $polkit_dst"
@@ -165,7 +186,6 @@ fi
 
 if [[ -f "$polkit_dst" ]]; then
   sudo rm -f -- "$polkit_dst"
-  sudo systemctl restart polkit 2>/dev/null || true
 fi
 
 echo "Greeter uninstall step complete."
