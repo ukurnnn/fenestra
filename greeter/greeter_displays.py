@@ -1,0 +1,1 @@
+../shell/tools/greeter_displays.py

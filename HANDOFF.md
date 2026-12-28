@@ -2,11 +2,17 @@
 
 Based on origin/master 375c9154fbce5bbc0d5c9e6d3e9e82bcc8ef4eae. Worktree only. No installation, live session changes, merge or release.
 
-## 1. Login surface
+## 1. Login surface · f9967a9
 
 Shared static backdrop, brand and seat keyboard observer. Greeter keeps its own validated palette, challenge flow, session selection and hold-to-confirm power actions. GREETER_STYLE selects glass (default), material or classic. GREETER_REDUCED_MOTION=1 disables visual motion. Optional UPower and Networking providers load asynchronously. Only a link state is displayed. The top keyboard indicator changes the host layout, independent of the after-login selector.
 
 Five isolated tests passed including rejection, cancellation, visible and secret challenges, session argv and both launcher branches. Baseline on a private 1600×900 headless Sway output with Qt software rendering, from qs spawn to the first non-null Wayland buffer commit, seven fresh profiles after one warm-up per entry. Greeter 186.0 ms median, LockScreen 281.6 ms. These timings exclude compositor startup, shell preflight and authentication.
+
+## 2. Display inheritance and hotplug
+
+Separate --sync-displays opt-in. The desktop publishes active compositor modes at startup and after output geometry changes. Use --refresh-displays for a refresh-only change. Reading and writing reuse the palette owner, size, link and atomic replacement checks. Temporary KDL and Lua only request a mode, scale and transform on named outputs. No output-off or position directives. A single input panel moves between screens and discards responses on transfer.
+
+Five display tests passed, including 164998 mHz, all transforms via niri validate, unplug, malformed snapshots and file trust. Eleven existing palette tests passed including isolated IPC. Login still completed the mock challenge flow. Disabling the first of two headless outputs revealed a visibility loop on a passive panel. Binding to its model screen fixed the warning and the form stayed available on the remaining output. Hardware refresh negotiation is untested.
 
 ---
 

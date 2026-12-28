@@ -416,7 +416,50 @@ ShellRoot {
         }
     }
 
+    // A single conversation and a single keyboard-exclusive form, even when
+    // the compositor removes the last focused output. Other screens are passive.
+    property string preferredOutput: ""
+    readonly property var activeOutput: Quickshell.screens.find(s => s.name === root.preferredOutput)
+        ?? Quickshell.screens[0] ?? null
+    onActiveOutputChanged: {
+        root.showSecret = false
+        if (responseField) responseField.clear()
+        if (root.inAttempt && !root.startingSession) root.cancel()
+        Qt.callLater(function() {
+            if (userField.text && responseField.enabled) responseField.forceActiveFocus()
+            else userField.forceActiveFocus()
+        })
+    }
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            id: secondary
+            required property var modelData
+            screen: modelData
+            visible: modelData !== root.activeOutput
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "quickshell-greeter-secondary"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            color: root.canvas
+            Column {
+                anchors.centerIn: parent; spacing: 20
+                SeatBrand {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    family: root.typeface; ink: root.clockInk; accent: root.accent
+                }
+                ActionButton {
+                    text: root.tr("Войти на этом экране", "Sign in here")
+                    onClicked: root.preferredOutput = secondary.modelData.name
+                }
+            }
+        }
+    }
+
     PanelWindow {
+        screen: root.activeOutput
+        visible: root.activeOutput !== null
         anchors { top: true; bottom: true; left: true; right: true }
         color: root.canvas
         WlrLayershell.layer: WlrLayer.Overlay

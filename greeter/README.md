@@ -57,6 +57,26 @@ Colors are bounded JSON data, not executable configuration, and text contrast
 is checked independently by the greeter. Updating or enabling palette sharing
 does not restart greetd or modify authentication.
 
+### Follow desktop displays (separate opt-in)
+
+With the updated files deployed, the desktop owner can authorize display
+sharing using `./greeter/deploy.sh --sync-displays` from their graphical
+session. This requires administrator approval once, independently of colors.
+The publisher reads applied modes from Niri or Hyprland. The shell refreshes
+the snapshot on start and geometry changes. After changing only the refresh
+rate, run `./greeter/deploy.sh --refresh-displays` without sudo. Revoke with
+`./greeter/deploy.sh --disable-display-sync`.
+
+The snapshot under `/var/lib/fenestra-greeter-displays/shared` is bounded
+JSON. Only connector names, pixel dimensions, integer millihertz, scale and
+transform are accepted. For example, 164998 mHz becomes 164.998 Hz. The
+login launcher generates temporary output rules for its own host. It never
+copies user configuration, modelines, serial numbers, positions or disabled
+outputs. Invalid snapshots are ignored. The compositor negotiates supported
+modes and places outputs. Existing explicit Niri overrides take precedence.
+The form moves to a remaining output if disconnected. A secondary screen
+can request the form, clearing any typed response during transfer.
+
 ### Other appearance and session options
 
 - Choose `GREETER_STYLE=glass` (default), `material` or `classic` in the
