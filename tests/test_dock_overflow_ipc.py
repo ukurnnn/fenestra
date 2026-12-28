@@ -9,6 +9,7 @@ from pathlib import Path
 import unittest
 
 import test_bar_edges_ipc as bar
+from wayland_pointer import VirtualPointer
 
 
 SHELL_HOOK = """
@@ -41,6 +42,8 @@ SHELL_HOOK = """
         function clearPins(): void { DockConfig.pinnedApps = [] }
         function glyphState(): string { return JSON.stringify(dock.glyphReadingState()) }
         function state(): string { return JSON.stringify(dock.pinState()) }
+        function beginFrames(): void { dock.beginPaintFrames() }
+        function endFrames(): string { return JSON.stringify(dock.endPaintFrames()) }
         function roll(amount: int): void { dock.rollPins(amount) }
         function rollCue(amount: int): void { dock.rollCue(amount) }
         function clickLast(): void { dock.clickLastPin() }
@@ -69,12 +72,57 @@ DOCK_HOOK = """
                     const item = dockIcons.itemAt(i)
                     return [item.axis,item.expansion,item.push]
                  }),
+                 ready: root.revealProgress >= 0.999,
+                 painted: Array.from({length:dockIcons.count}, (_, i) => {
+                    const item = dockIcons.itemAt(i), art = item.qaArt
+                    const rect = art.mapToItem(root.contentItem, 0, 0, art.width, art.height)
+                    const axis = vertical ? rect.y : rect.x
+                    const size = vertical ? rect.height : rect.width
+                    const viewport = bounds(pinsView)
+                    // Partial pins remain in the Flickable's own clip.
+                    const clipped = pinsView.crowded && art.parent === item
+                    const start = clipped ? Math.max(axis, viewport[vertical?1:0]) : axis
+                    const end = clipped ? Math.min(axis+size, viewport[vertical?1:0]+viewport[vertical?3:2]) : axis+size
+                    return end > start && art.visible ? {start:start,end:end,
+                        rect:[rect.x,rect.y,rect.width,rect.height],expansion:item.expansion} : null
+                 }).filter(Boolean),
                  previous: previousCue.visible, next: nextCue.visible,
                  previousRect: bounds(previousCue), nextRect: bounds(nextCue),
                  cuesPassive: !previousCue.enabled && !nextCue.enabled,
                  offset: pinsView.offset, remaining: pinsView.maxOffset - pinsView.offset,
                  first: dockIcons.count ? bounds(dockIcons.itemAt(0)) : [],
                  last: dockIcons.count ? bounds(dockIcons.itemAt(dockIcons.count-1)) : [] }
+    }
+    property bool qaPaintRecording: false
+    property var qaPaintStats: null
+    function beginPaintFrames() {
+        qaPaintStats = {samples:0, minGap:100000, maxOverflow:0, maxCrossOverflow:0}
+        qaPaintRecording = true
+    }
+    function endPaintFrames() {
+        qaPaintRecording = false
+        return qaPaintStats
+    }
+    FrameAnimation {
+        running: root.qaPaintRecording
+        onTriggered: {
+            const state = root.pinState()
+            if (!state.ready || state.painted.length === 0) return
+            const axis = root.vertical ? 1 : 0, cross = 1-axis
+            const bounds = state.crowded ? state.viewport : state.surface
+            const lo = bounds[axis], hi = lo+bounds[axis+2]
+            const crossLo=state.usable[cross], crossHi=crossLo+state.usable[cross+2]
+            const stats = root.qaPaintStats
+            let prev = lo
+            for (const art of state.painted) {
+                stats.maxOverflow = Math.max(stats.maxOverflow, lo-art.start, art.end-hi)
+                stats.minGap = Math.min(stats.minGap, art.start-prev)
+                stats.maxCrossOverflow = Math.max(stats.maxCrossOverflow,
+                    crossLo-art.rect[cross], art.rect[cross]+art.rect[cross+2]-crossHi)
+                prev = art.end
+            }
+            stats.samples++
+        }
     }
     function hoverPin(index) {
         const along = root.iconCellSize/2 + root.pitch * index
@@ -141,6 +189,8 @@ class DockOverflowTests(unittest.TestCase):
         shell = Path(fixture.shell).parent
         bar.inject(Path(fixture.shell), "    id: rootShell\n", SHELL_HOOK)
         bar.inject(shell / "Dock.qml", "    id: root\n", DOCK_HOOK)
+        bar.inject(shell / "Dock.qml", "                    id: iconDelegate\n",
+                   "                    readonly property Item qaArt: artwork\n")
         home = Path(fixture.env["HOME"])
         apps = Path(fixture.env["XDG_DATA_HOME"]) / "applications"
         apps.mkdir(parents=True, exist_ok=True)
@@ -235,6 +285,80 @@ class DockOverflowTests(unittest.TestCase):
             self.call("menu")
             self.assertTrue(self.state()["menu"])
         self.assertNotRegex(self.fixture.log.read_text(), "TypeError|ReferenceError|Binding loop")
+
+    def _assert_painted_intervals(self, state):
+        vertical = state["edge"] in ("left", "right")
+        axis = 1 if vertical else 0
+        # Crowded docks have dedicated overflow indicators, hence their
+        # drawable area is narrower than the backing on the long axis.
+        bounds = state["viewport"] if state["crowded"] else state["surface"]
+        low, high = bounds[axis], bounds[axis] + bounds[axis+2]
+        prev = low
+        for art in state["painted"]:
+            self.assertGreaterEqual(art["start"], prev - 0.75, state)
+            self.assertLessEqual(art["end"], high + 0.75, state)
+            self.assertGreaterEqual(art["start"], low - 0.75, state)
+            prev = art["end"]
+            # The perpendicular growth must still move into the desktop.
+            rect = art["rect"]
+            cross = 1 - axis
+            self.assertGreaterEqual(rect[cross], state["usable"][cross]-1, state)
+            self.assertLessEqual(rect[cross]+rect[cross+2],
+                state["usable"][cross]+state["usable"][cross+2]+1, state)
+
+    def test_magnification_painted_intervals_all_edges(self):
+        config = json.loads(self.config.read_text())
+        self.pins = self.pins[:6]
+        self.config.write_text(json.dumps(dict(config, pinnedApps=self.pins, zoomPercent=100)))
+        shell=self.config.parent
+        (shell/"ui-style.json").write_bytes((shell/"ui-style.default.json").read_bytes())
+        with self.fixture.shell_session():
+            # The outer compositor and test shell are both disposable. Using
+            # its real virtual pointer catches painted geometry, not only
+            # synthetic setter targets or unscaled input-cell dimensions.
+            pointer = VirtualPointer()
+            self.addCleanup(pointer.close)
+            for edge in bar.EDGES:
+                with self.subTest(edge=edge):
+                    initial = self.select(edge)
+                    self.call("reduced", "false")
+                    self.call("motion", "true")
+                    initial = bar.until(self.state, lambda q:q["ready"] and q["motion"], "settled reveal")
+                    vertical = edge in ("left", "right")
+                    x,y,w,h = initial["viewport"]
+                    extent = h if vertical else w
+                    # Use actual screen size, including bar-reserved pixels.
+                    sw,sh=json.loads(self.fixture.call("state"))["screen"]
+                    def move(at):
+                        xx = x+w/2 if vertical else x+at
+                        yy = y+at if vertical else y+h/2
+                        pointer.send(1,int(time.monotonic()*1000)&0xffffffff,
+                                     round(xx),round(yy),sw,sh)
+                        pointer.send(4); pointer.lib.wl_display_roundtrip(pointer.display)
+                    self.call("beginFrames")
+                    for pos in (28, extent-28, extent/2, 28, extent-28):
+                        self.call("reveal")
+                        move(pos)
+                        # Assert the animation, including rapid retargets.
+                        for j in range(5):
+                            state=self.state()
+                            self._assert_painted_intervals(state)
+                            self.assertEqual(state["viewport"],initial["viewport"])
+                            self.assertEqual(state["first"],initial["first"])
+                            self.assertEqual(state["last"],initial["last"])
+                            time.sleep(.025)
+                        state=bar.until(self.state, lambda q:q["tracking"] and
+                            max((a["expansion"] for a in q["painted"]), default=0) > .40,
+                            "actual magnification")
+                        self._assert_painted_intervals(state)
+                    stats = json.loads(self.call("endFrames"))
+                    self.assertGreater(stats["samples"], 10, stats)
+                    self.assertGreaterEqual(stats["minGap"], -0.75, stats)
+                    self.assertLessEqual(stats["maxOverflow"], 0.75, stats)
+                    self.assertLessEqual(stats["maxCrossOverflow"], 1.0, stats)
+            self.call("reduced","true")
+            bar.until(self.state,lambda q: all(a[1:] == [0,0] for a in q["zoom"]),"static art")
+        self.assertNotRegex(self.fixture.log.read_text(),"TypeError|ReferenceError|Binding loop")
 
     def test_large_dock_stays_inside_usable_output(self):
         with self.fixture.shell_session():

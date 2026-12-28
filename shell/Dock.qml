@@ -154,6 +154,26 @@ PanelWindow {
     readonly property int visualOrigin: vertical ? (hiddenDirection > 0 ? Item.Right : Item.Left)
                                                : (topEdge ? Item.Top : Item.Bottom)
 
+    // Animate the common input to the visual layout. Each frame solves all
+    // intervals at the same progress, without touching the actual hit cells.
+    property real zoomTargetAxis: 0
+    onPointerAxisChanged: if (tracking) zoomTargetAxis = pointerAxis
+    onTrackingChanged: if (tracking) zoomTargetAxis = pointerAxis
+    property real zoomAxis: zoomTargetAxis
+    property real zoomProgress: tracking ? gain : 0
+    Behavior on zoomAxis {
+        enabled: root.zoomEnabled && root.zoomProgress > 0.001
+        NumberAnimation { duration: root.zoomDuration; easing.type: Easing.OutCubic }
+    }
+    Behavior on zoomProgress {
+        enabled: root.zoomEnabled
+        NumberAnimation { duration: root.zoomDuration; easing.type: Easing.OutCubic }
+    }
+    readonly property var zoomLayout: !zoomEnabled || zoomProgress <= 0 ? ({})
+        : DockConfigJs.magnification(dockIcons.count, pitch, iconCellSize,
+            iconCellSize - iconInset, pinsView.offset, vertical ? pinsView.height : pinsView.width,
+            dockPadding, pinsView.crowded, zoomAxis, DockConfig.zoomRadius, zoomProgress, iconGap)
+
     function cancelHide() { hideTimer.stop() }
     function scheduleHide() { hideTimer.restart() }
     function syncHover() {
@@ -453,34 +473,12 @@ PanelWindow {
                     readonly property bool running: !!root.runningIds[normalizedId]
                     readonly property bool focusedApp: root.runningIds[normalizedId]?.some(w => w.is_focused) ?? false
                     readonly property real axis: (root.vertical ? y : x) + root.iconCellSize / 2
-                    readonly property bool inViewport: !pinsView.crowded || (along >= 0
-                        && along <= (root.vertical ? pinsView.height : pinsView.width))
-                    readonly property bool followsPointer: inViewport && root.tracking
-                    readonly property real distance: followsPointer ? (axis - root.pointerAxis) / root.pitch : 0
-                    readonly property real phase: Math.min(1, Math.abs(distance) / DockConfig.zoomRadius)
-                    // Integrate the cosine kernel away from the pointer. The
-                    // resulting displacement is odd and flat at the boundary.
-                    readonly property real weight: (1 + Math.cos(Math.PI * phase)) / 2
-                    readonly property real spread: Math.sign(distance) * root.gain * root.iconCellSize
-                        * (phase + Math.sin(Math.PI * phase) / Math.PI) * Math.min(1.2, DockConfig.zoomRadius * 0.30)
                     readonly property real along: axis - pinsView.offset
-                    readonly property real clearance: Math.max(0, Math.min(along,
-                        (root.vertical ? pinsView.height : pinsView.width) - along) - root.iconCellSize / 2)
-                    readonly property real room: root.vertical ? Math.max(0, root.verticalDockY - root.topReserve)
-                        : Math.max(0, root.horizontalDockX - root.leftReserve)
-                    readonly property real available: room + clearance + root.dockPadding + dockSurface.cueGutter
-                    property real expansion: followsPointer ? Math.min(root.gain * weight, Math.max(0,
-                        (available * 2 + root.iconInset) / (root.iconCellSize - root.iconInset))) : 0
-                    property real push: followsPointer ? Math.sign(spread) * Math.min(Math.abs(spread),
-                        Math.max(0, available - root.gain * weight * root.iconCellSize / 2)) : 0
-                    Behavior on expansion {
-                        enabled: root.zoomEnabled && iconDelegate.inViewport
-                        NumberAnimation { duration: root.zoomDuration; easing.type: Easing.OutCubic }
-                    }
-                    Behavior on push {
-                        enabled: root.zoomEnabled && iconDelegate.inViewport
-                        NumberAnimation { duration: root.zoomDuration; easing.type: Easing.OutCubic }
-                    }
+                    readonly property real artHalf: (root.iconCellSize - root.iconInset) / 2
+                    readonly property bool inViewport: !pinsView.crowded || (along - artHalf >= 0
+                        && along + artHalf <= (root.vertical ? pinsView.height : pinsView.width))
+                    readonly property real expansion: root.zoomLayout[index]?.expansion ?? 0
+                    readonly property real push: root.zoomLayout[index]?.push ?? 0
                     readonly property bool feedbackMotion: Theme.materialMotion && !root.dragging && root.revealed
                     z: iconMouse.drag.active ? 2 : 0
                     opacity: iconMouse.drag.active ? 0.8 : 1
@@ -526,20 +524,18 @@ PanelWindow {
                         objectName: "dockArtwork"
                         // Overflow clips input and plates only. Present the
                         // artwork on the same surface outside that clip.
-                        parent: pinsView.crowded && root.zoomEnabled ? dockSurface : iconDelegate
+                        parent: pinsView.crowded && root.zoomEnabled && iconDelegate.inViewport ? dockSurface : iconDelegate
                         readonly property bool lifted: parent === dockSurface
                         visible: !lifted || iconDelegate.inViewport
                         width: root.iconCellSize - root.iconInset
                         height: width
                         x: root.iconInset / 2 + (lifted ? pinsView.x + dockRow.x + iconDelegate.x - pinsView.contentX : 0)
+                            + (!root.vertical ? iconDelegate.push : 0)
                         y: root.iconInset / 2 + (lifted ? pinsView.y + dockRow.y + iconDelegate.y - pinsView.contentY : 0)
+                            + (root.vertical ? iconDelegate.push : 0)
                         z: 1 + iconDelegate.expansion
                         scale: root.zoomEnabled ? 1 + iconDelegate.expansion : 1
                         transformOrigin: root.visualOrigin
-                        transform: Translate {
-                            x: root.zoomEnabled && !root.vertical ? iconDelegate.push : 0
-                            y: root.zoomEnabled && root.vertical ? iconDelegate.push : 0
-                        }
 
                         // Fallback glyphs are text, unlike app artwork. A
                         // small local reading plate keeps them legible even
