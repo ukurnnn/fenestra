@@ -1,7 +1,7 @@
 # Fenestra greeter
 
 The optional greetd screen is separate from the desktop shell. It uses a
-responsive Material-style sign-in panel with the local Fenestra palette, real
+responsive Fenestra sign-in panel with the local Fenestra palette, real
 Wayland sessions and greetd's PAM conversation. It does not import user-session
 QML or enable a second display manager automatically.
 
@@ -13,7 +13,7 @@ From the updated repository, on your normal unlocked desktop:
 ./greeter/deploy.sh --install
 ```
 
-This copies the current `launch.sh`, `shell.qml`, `sessions.py`, palette reader and the existing
+This copies the current `launch.sh`, `shell.qml`, `sessions.py`, palette reader, shared visual components and the existing
 greeter polkit rule. It leaves the compositor, wallpaper and other greeter state
 in place. Shell-only updates do not replace the system-wide greeter; use the
 command above when updating it. The installer does not restart greetd or your
@@ -57,8 +57,34 @@ Colors are bounded JSON data, not executable configuration, and text contrast
 is checked independently by the greeter. Updating or enabling palette sharing
 does not restart greetd or modify authentication.
 
+### Follow desktop displays (separate opt-in)
+
+With the updated files deployed, the desktop owner can authorize display
+sharing using `./greeter/deploy.sh --sync-displays` from their graphical
+session. This requires administrator approval once, independently of colors.
+The publisher reads applied modes from Niri or Hyprland. The shell refreshes
+the snapshot on start and geometry changes. After changing only the refresh
+rate, run `./greeter/deploy.sh --refresh-displays` without sudo. Revoke with
+`./greeter/deploy.sh --disable-display-sync`.
+
+The snapshot under `/var/lib/fenestra-greeter-displays/shared` is bounded
+JSON. Only connector names, pixel dimensions, integer millihertz, scale and
+transform are accepted. For example, 164998 mHz becomes 164.998 Hz. The
+login launcher generates temporary output rules for its own host. It never
+copies user configuration, modelines, serial numbers, positions or disabled
+outputs. Invalid snapshots are ignored. The compositor negotiates supported
+modes and places outputs. Existing explicit Niri overrides take precedence.
+The form moves to a remaining output if disconnected. A secondary screen
+can request the form, clearing any typed response during transfer.
+
 ### Other appearance and session options
 
+- Choose `GREETER_STYLE=glass` (default), `material` or `classic` in the
+  login host environment. `GREETER_REDUCED_MOTION=1` disables the entrance and
+  color transitions. Power actions still require a deliberate hold.
+- The upper strip shows the current host keyboard layout, network link state
+  and battery charge where available. Select the layout to cycle available
+  keymaps. Missing providers do not block login. No Wi-Fi names are shown.
 - Optional wallpaper: `wallpaper.jpg`, `.jpeg`, `.png` or `.webp` in
   `/var/lib/greeter/`. The matching filenames in
   `/etc/xdg/quickshell/greeter/` are supported for older installations. The

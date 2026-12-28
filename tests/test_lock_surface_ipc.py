@@ -103,12 +103,20 @@ class LockSurfaceIpcTests(unittest.TestCase):
             services.mkdir()
             policy = services / 'quickshell'
             policy.write_text("sudo tee /etc/pam.d/quickshell << 'EOF'\nauth required pam_unix.so\nEOF\n")
+            sleep_pipe = root / 'logind'
+            os.mkfifo(sleep_pipe)
+            release = root / 'release'
             verifier = root / 'verify'
             events = root / 'events'
             verifier.write_text('#!/usr/bin/env python3\nimport sys, os, pwd\n'
                 'assert os.environ["PAM_USER"] == pwd.getpwuid(os.getuid()).pw_name\n'
                 "ok = sys.stdin.buffer.read().rstrip(b'\\0') == b'fixture-expected'\n"
                 f'with open({str(events)!r}, "a") as out: print("right" if ok else "wrong", file=out)\n'
+                f'if ok and not os.path.exists({str(release)!r}):\n'
+                '    import time\n'
+                '    for _ in range(500):\n'
+                f'        if os.path.exists({str(release)!r}): break\n'
+                '        time.sleep(.01)\n'
                 'raise SystemExit(0 if ok else 1)\n')
             verifier.chmod(0o700)
             # Both paths changed in this copied test config ONLY. The production
@@ -120,20 +128,30 @@ class LockSurfaceIpcTests(unittest.TestCase):
             # Read-only test IPC exposes just compositor confirmation and feedback
             # state. It has no password access and cannot approve authentication.
             replace_once(shell / 'shell.qml', '    id: rootShell\n', '''    id: rootShell
+    // A real, focused client underneath the lock. Count events only.
+    Window {
+        visible: true
+        width: 320; height: 160
+        Item {
+            id: sentinel
+            focus: true
+            property int keys: 0
+            Keys.onPressed: event => { ++keys; event.accepted = true }
+        }
+    }
     IpcHandler {
         target: "lockqa"
+        function keys(): string { return JSON.stringify(sentinel.keys) }
         function feedback(): string {
             return JSON.stringify({kind: osd.kind, title: osd.title, level: osd.hasLevel, percent: osd.levelFeedback})
         }
     }
 ''')
-            replace_once(shell / 'LockScreen.qml', 'import Quickshell.Wayland\n',
-                         'import Quickshell.Wayland\nimport Quickshell.Io\n')
             replace_once(shell / 'LockScreen.qml', '    id: root\n', '''    id: root
     IpcHandler {
         target: "lockqa"
         function state(): string {
-            return JSON.stringify({secure: lock.secure, locked: lock.locked, busy: root.authenticating, error: root.errorText})
+            return JSON.stringify({secure: lock.secure, locked: lock.locked, busy: root.authenticating, sleeping: root.sleeping, error: root.errorText})
         }
     }
 ''')
@@ -142,6 +160,8 @@ class LockSurfaceIpcTests(unittest.TestCase):
             commands.mkdir()
             (commands / 'curl').write_text('#!/bin/sh\nexit 1\n')
             (commands / 'curl').chmod(0o700)
+            (commands / 'gdbus').write_text(f'#!/bin/sh\nexec cat "{sleep_pipe}"\n')
+            (commands / 'gdbus').chmod(0o700)
             env = dict(os.environ, HOME=tmp, USER='intentionally-not-a-real-user',
                        XDG_RUNTIME_DIR=str(runtime), XDG_CONFIG_HOME=str(root / 'config'),
                        XDG_DATA_HOME=str(root / 'data'), XDG_STATE_HOME=str(root / 'state'),
@@ -162,7 +182,8 @@ class LockSurfaceIpcTests(unittest.TestCase):
                            WLR_LIBINPUT_NO_DEVICES='1')
             swaylog = root / 'sway.log'; qslog = root / 'qs.log'
             main = None
-            with swaylog.open('w') as swayout, qslog.open('w') as qsout:
+            with swaylog.open('w') as swayout, qslog.open('w') as qsout, \
+                    os.fdopen(os.open(sleep_pipe, os.O_RDWR), 'w', buffering=1) as logind:
                 sway = sp.Popen(['sway', '-c', sway_config], env=swayenv, cwd=root,
                                 stdout=swayout, stderr=sp.STDOUT)
                 try:
@@ -217,6 +238,14 @@ class LockSurfaceIpcTests(unittest.TestCase):
                     self.assertFalse(feedback['level'] or feedback['percent'])
                     self.assertIsNone(state(lockfile, 'state'))
                     self.assertEqual(recorded(), [])
+                    input_password('baseline')
+                    before = until(lambda: state(shell, 'keys'), lambda n: n and n > 0)
+
+                    def suspend(preparing):
+                        flag = 'true' if preparing else 'false'
+                        print(f'/org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep ({flag},)', file=logind)
+                        until(lambda: state(lockfile, 'state'), lambda s: s and s['sleeping'] == preparing and s['secure'])
+
                     policy.write_text(f'auth [success=done default=ignore] pam_exec.so expose_authtok {verifier}\n'
                                       'auth required pam_deny.so\n')
                     self.assertEqual(call(shell, 'lock', 'lock').returncode, 0)
@@ -228,7 +257,20 @@ class LockSurfaceIpcTests(unittest.TestCase):
                     self.assertEqual(denied['error'], 'Password rejected by PAM policy')
                     input_password('fixture-expected')
                     until(recorded, lambda e: e == ['wrong', 'right'])
+                    # Even a correct response in flight must expire across sleep.
+                    suspend(True)
+                    input_password('ignored-while-asleep')
+                    suspend(False)
+                    release.touch()
+                    until(lambda: state(lockfile, 'state'), lambda s: s and s['secure'] and not s['busy'])
+                    self.assertEqual(state(shell, 'keys'), before)
+                    sp.run(['wtype', '-s', '180', 'discard-me'], env=env, check=True, timeout=5)
+                    suspend(True)
+                    suspend(False)
+                    input_password('fixture-expected')
+                    until(recorded, lambda e: e == ['wrong', 'right', 'right'])
                     until(lambda: state(lockfile, 'state'), lambda s: s is None)
+                    self.assertEqual(state(shell, 'keys'), before)
                     self.assertIsNotNone(state(shell, 'feedback'))
                 finally:
                     # This compositor is disposable even when a test fails

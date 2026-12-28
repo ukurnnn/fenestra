@@ -13,7 +13,8 @@ Rectangle {
     property bool charging: false
     property bool mediaPlaying: false
     readonly property bool compact: height < 540
-    readonly property real uiScale: Math.max(0.75, Math.min(1.35, width / 1440, height / 900))
+    readonly property bool wide: width >= 790 && height >= 450
+    readonly property real uiScale: Math.max(0.85, Math.min(1.15, width / 1280, height / 720))
     readonly property bool hasBattery: batteryPercent >= 0 && batteryPercent <= 100
     readonly property string statusLabel: [hasBattery ? (charging ? I18n.t("Зарядка", "Charging") : I18n.t("Батарея", "Battery")) + " " + batteryPercent + "%" : "",
         mediaPlaying ? I18n.t("Идёт воспроизведение", "Media playing") : ""].filter(Boolean).join("   ·   ")
@@ -32,44 +33,26 @@ Rectangle {
     color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 1)
     clip: true
 
-    // Unmoving edge detail, deliberately kept out of the central reading area.
-    Item {
-        id: motif
-        width: Math.min(face.width * 0.23, face.height * 0.42)
-        height: width
-        anchors.top: parent.top
-        anchors.right: parent.right
-        clip: true
-        visible: !face.compact && face.width >= 640 && (Theme.glassEnabled || Theme.materialActive)
-        Accessible.ignored: true
-        Rectangle {
-            width: parent.width * 1.7
-            height: width
-            anchors.centerIn: parent
-            anchors.horizontalCenterOffset: width * 0.42
-            anchors.verticalCenterOffset: -height * 0.42
-            radius: width / 2
-            color: Theme.materialActive ? Qt.tint(face.color, Theme.glassTint(Theme.accent, 0.14)) : "transparent"
-            border.width: Theme.glassEnabled ? 2 : 0
-            border.color: Theme.glassTint(Theme.accent, 0.38)
-        }
-        Rectangle {
-            width: parent.width * 1.15
-            height: width
-            anchors.right: parent.right
-            anchors.rightMargin: -width * 0.57
-            anchors.top: parent.top
-            anchors.topMargin: -height * 0.54
-            radius: width / 2
-            color: Theme.materialActive ? face.color : "transparent"
-            border.width: Theme.glassEnabled ? 1 : 0
-            border.color: Theme.glassTint(Theme.accent, 0.28)
-        }
+    SeatBackdrop {
+        anchors.fill: parent
+        base: Theme.materialActive ? Theme.solidBg : Theme.paletteBg
+        accent: Theme.materialActive ? Theme.materialPrimary : Theme.paletteAccent
+        style: Theme.renderStyle
+    }
+    SeatBrand {
+        id: brand
+        visible: !face.compact
+        anchors.left: parent.left; anchors.top: parent.top
+        anchors.margins: face.width >= 900 ? 34 : 16
+        family: FontConfig.family; ink: Theme.readableInk(Theme.fg, face.color)
+        accent: Theme.accent
     }
 
     Flickable {
         id: view
         anchors.fill: parent
+        anchors.topMargin: brand.visible ? brand.y + brand.height + 4 : 0
+        anchors.bottomMargin: anchors.topMargin
         contentWidth: width
         contentHeight: Math.max(height, stack.implicitHeight + 24)
         boundsBehavior: Flickable.StopAtBounds
@@ -77,49 +60,56 @@ Rectangle {
         interactive: contentHeight > height
         clip: true
 
-        ColumnLayout {
+        GridLayout {
             id: stack
+            columns: face.wide ? 2 : 1
+            columnSpacing: face.width > 960 ? 54 : 20
+            rowSpacing: face.compact ? 8 : 24
             x: (view.width - width) / 2
             y: Math.max(12, (view.contentHeight - height) / 2)
-            width: Math.max(1, Math.min(view.width - 24, Math.max(480, 560 * face.uiScale)))
+            width: Math.max(1, Math.min(view.width - 32, face.wide ? 1020 : 460))
             height: implicitHeight
-            spacing: 0
-
-            Text {
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: face.timeLabel
-                textFormat: Text.PlainText
-                horizontalAlignment: Text.AlignHCenter
-                font.family: FontConfig.family
-                font.weight: Theme.materialActive ? Font.Medium : Theme.glassEnabled ? Font.Light : Font.Bold
-                font.pixelSize: Math.round((face.compact ? 54 : 86) * face.uiScale * FontConfig.scale)
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 20
-                color: Theme.readableInk(Theme.fg, face.color)
+                Layout.minimumWidth: face.wide ? 200 : 0
+                Layout.preferredWidth: face.wide ? 520 : stack.width
+                Layout.alignment: Qt.AlignVCenter
+                spacing: face.compact ? 2 : 10
+                Text {
+                    Layout.fillWidth: true
+                    text: face.timeLabel
+                    textFormat: Text.PlainText
+                    horizontalAlignment: face.wide ? Text.AlignLeft : Text.AlignHCenter
+                    font.family: FontConfig.family
+                    font.weight: Theme.materialActive ? Font.Medium : Theme.glassEnabled ? Font.Light : Font.Bold
+                    font.pixelSize: Math.round((face.wide ? 120 : face.compact ? 36 : 74) * FontConfig.scale)
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 20
+                    color: Theme.readableInk(Theme.fg, face.color)
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: face.dateLabel
+                    textFormat: Text.PlainText
+                    horizontalAlignment: face.wide ? Text.AlignLeft : Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.max(12, Math.round(17 * face.uiScale * FontConfig.scale))
+                    color: Theme.readableInk(Theme.fgMuted, face.color)
+                }
+                Text {
+                    Layout.fillWidth: true
+                    Layout.topMargin: visible ? 6 : 0
+                    visible: face.statusLabel.length > 0
+                    text: face.statusLabel
+                    textFormat: Text.PlainText
+                    horizontalAlignment: face.wide ? Text.AlignLeft : Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.max(11, Math.round(12 * face.uiScale * FontConfig.scale))
+                    color: Theme.readableInk(Theme.accent, face.color)
+                }
             }
-            Text {
-                Layout.fillWidth: true
-                text: face.dateLabel
-                textFormat: Text.PlainText
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                font.family: FontConfig.family
-                font.pixelSize: Math.max(12, Math.round(16 * face.uiScale * FontConfig.scale))
-                color: Theme.readableInk(Theme.fgMuted, face.color)
-            }
-            Text {
-                Layout.fillWidth: true
-                Layout.topMargin: visible ? 6 : 0
-                visible: face.statusLabel.length > 0
-                text: face.statusLabel
-                textFormat: Text.PlainText
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                font.family: FontConfig.family
-                font.pixelSize: Math.max(11, Math.round(12 * face.uiScale * FontConfig.scale))
-                color: Theme.readableInk(Theme.accent, face.color)
-            }
-            Item { Layout.preferredHeight: face.compact ? 10 : Math.round(24 * face.uiScale) }
         }
     }
 }

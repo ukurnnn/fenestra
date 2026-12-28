@@ -30,9 +30,19 @@ case "$host" in
     niri|hyprland) ;;
     *) echo "GREETER_COMPOSITOR must be auto, niri or hyprland." >&2; exit 2 ;;
 esac
+export GREETER_COMPOSITOR="$host"
 for cmd in qs python3; do
     command -v "$cmd" >/dev/null || { echo "Missing greeter dependency: $cmd" >&2; exit 1; }
 done
+# Only read an explicitly authorized data snapshot. Never source user configs.
+# Explicit administrator overrides take precedence over desktop suggestions.
+display_config() {
+    [[ -d /var/lib/fenestra-greeter-displays/shared ]] || return 0
+    local helper="${BASH_SOURCE[0]%/*}/palette.py" rules
+    if rules=$(python3 -I -B -S "$helper" outputs "$host"); then
+        printf '%s\n' "$rules"
+    fi
+}
 if [[ "$host" == hyprland ]]; then
     for cmd in Hyprland hyprctl; do
         command -v "$cmd" >/dev/null || { echo "Missing greeter host: $cmd" >&2; exit 1; }
@@ -53,6 +63,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd([[sh -c 'qs -p /etc/xdg/quickshell/greeter/shell.qml; hyprctl dispatch "hl.dsp.exit()"']])
 end)
 HYPR_EOF
+    display_config >> "$TEMP_CONFIG"
     export HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_NOTIFY=1 HYPRLAND_NO_SD_TARGET=1
     if command -v start-hyprland >/dev/null; then start-hyprland -- -c "$TEMP_CONFIG"
     else Hyprland -c "$TEMP_CONFIG"; fi
@@ -114,6 +125,9 @@ NIRI_EOF
 }
 
 NIRI_EOF
+    if [[ -z "$output_block" && -z "$extra_config" ]]; then
+        display_config
+    fi
     if [ -n "$output_block" ]; then
         printf '%b\n' "$output_block"
     fi

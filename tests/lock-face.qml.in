@@ -2,7 +2,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import Quickshell
 import "../shell"
 import "../shell/lock" as LockVisual
@@ -11,7 +10,13 @@ import "../shell/lock/Indicators.js" as Indicators
 
 ShellRoot {
     id: root
-    property string password: ""
+    readonly property bool canType: !authenticating && !unlocked
+    QtObject {
+        id: keyboard
+        readonly property string label: "EN"
+        readonly property bool canSwitch: true
+        function next() {}
+    }
     property string errorText: ""
     property bool authenticating: false
     property bool unlocked: false

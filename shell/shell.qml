@@ -12,6 +12,7 @@ ShellRoot {
 
     Component.onCompleted: Dependencies.reportMissing()
     GreeterPaletteSync {}
+    GreeterDisplaySync {}
 
     // Mouse-invoked overlays belong to their actual layer surface, not the
     // last keyboard-focused monitor. Keyboard-only opens keep following focus.

@@ -1,3 +1,49 @@
+# Greeter + Lock Screen 2.0 · codex/greeter-lock-2
+
+Based on origin/master 375c9154fbce5bbc0d5c9e6d3e9e82bcc8ef4eae. Worktree only. No installation, live session changes, merge or release.
+
+## 1. Login surface · f9967a9
+
+Shared static backdrop, brand and seat keyboard observer. Greeter keeps its own validated palette, challenge flow, session selection and hold-to-confirm power actions. GREETER_STYLE selects glass (default), material or classic. GREETER_REDUCED_MOTION=1 disables visual motion. Optional UPower and Networking providers load asynchronously. Only a link state is displayed. The top keyboard indicator changes the host layout, independent of the after-login selector.
+
+Five isolated tests passed including rejection, cancellation, visible and secret challenges, session argv and both launcher branches. Baseline on a private 1600×900 headless Sway output with Qt software rendering, from qs spawn to the first non-null Wayland buffer commit, seven fresh profiles after one warm-up per entry. Greeter 186.0 ms median, LockScreen 281.6 ms. These timings exclude compositor startup, shell preflight and authentication.
+
+## 2. Display inheritance and hotplug · 1f3c669
+
+Separate --sync-displays opt-in. The desktop publishes active compositor modes at startup and after output geometry changes. Use --refresh-displays for a refresh-only change. Reading and writing reuse the palette owner, size, link and atomic replacement checks. Temporary KDL and Lua only request a mode, scale and transform on named outputs. No output-off or position directives. A single input panel moves between screens and discards responses on transfer.
+
+Five display tests passed, including 164998 mHz, all transforms via niri validate, unplug, malformed snapshots and file trust. Eleven existing palette tests passed including isolated IPC. Login still completed the mock challenge flow. Disabling the first of two headless outputs revealed a visibility loop on a passive panel. Binding to its model screen fixed the warning and the form stayed available on the remaining output. Hardware refresh negotiation is untested.
+
+## 3. Secure lock input and resume · 9d0422f
+
+The existing WlSessionLock and LockAuth retain exclusive control. Each field holds only its own text, masks immediately and clears on focus loss or submit. Input requires compositor confirmation. The login1 PrepareForSleep observer expires submitted attempts and resets focus on resume. The keyboard indicator and Ctrl+Space use the current compositor, without synthesizing input. Added the display publisher to the shell module manifest.
+
+All seven targeted lock checks passed, including six visual fixtures. A strengthened headless Sway test also passed with a keyboard event counter behind the secure surface, a deliberately delayed successful PAM result across simulated sleep, a partial response discarded on wake and a fresh successful retry. Fixture policy only. The real Niri 26.04 and Hyprland 0.57.2 nested hosts each confirmed secure lock, EN to RU in Greeter and RU to EN in LockScreen. Hyprland accepted the generated Lua output rule with no config errors. No machine suspend was requested.
+
+## 4. Startup, idle rendering and compact layouts · 852ca91
+
+Switched the already custom greeter controls to Qt Quick Templates, loaded the decorative background asynchronously and folded the unchanged wallpaper lookup into the palette reader. The lock only needs a TextInput. Both surfaces use static carets. A short viewport now moves the time into the header. The lock backdrop uses final palette roles so that a theme transition does not animate the full-screen gradients.
+
+In six idle seconds, Greeter buffer submissions fell from 13 to zero. Lock stayed at zero between minute changes. Software rendering uses more memory for the new lock backdrop. At 1920×1080 sampled RSS was about 135 MiB before and 143–144 MiB with the static colors. An SVG experiment used more memory and was discarded. Verified keyboard selection in the popup, compact 1024×768 at 150 percent, secure input and retry after the control changes.
+
+## 5. Final verification
+
+29 distinct targeted unittest cases passed over the stages (6 displays, 5 login auth and portability, 11 palette and 7 lock). The additional CLI fixture goes from a synthetic Niri response to an owner-checked snapshot and the actual temporary host configs, including cleanup. A separate private QML publisher run refreshed the output list from two to one on geometry change. Bash syntax and git diff whitespace checks passed. No full-suite run.
+
+| 1600×900, headless Sway 1.12 / Qt software | 375c915 | Branch |
+| --- | ---: | ---: |
+| Greeter first Wayland buffer, median | 191.7 ms | 191.7 ms |
+| Lock first Wayland buffer, median | 287.6 ms | 278.9 ms |
+
+Paired comparisons alternate versions with fresh HOME/XDG directories, one warm-up and seven measured launches per version. Timed from qs process creation to the first non-null buffer commit using client protocol logs. These are local first-frame timings. They exclude the host, PAM preflight and authentication. Real boot and GPU results can differ.
+
+- Captured both surfaces in Glass 1280×720 at 100%, light Material UI 1600×900 at 125%, and Classic 1024×768 at 150%. The latter two used reduced motion. Account, layout, charge and network indicators were fixtures.
+- A disconnected Greeter screen cleared the typed response. Input continued on the remaining output, including after reconnection. Nested Hyprland maintained both lock flags during a 1 → 2 → 1 output change. Nested Niri was a single virtual output.
+- One Sway hot-unplug run terminated the locker with a Wayland surface dimension mismatch. It did not reproduce in six subsequent disconnect/reconnect cycles on the branch or six on the base. Treat this as unresolved. Keep the compositor lock fail-closed. No simulated unlock or ordinary-window fallback is provided.
+- No physical DP refresh negotiation, real system suspend or production credentials were tested. Display publishing remains disabled without explicit consent. See greeter/README.md for the refresh-only update and docs/CONFIGURATION.md for resume behavior.
+
+---
+
 # Fenestra 0.5.0 — codex/fenestra-050-studio
 
 Base ff499ee (#58), includes 0875e20 (#57) and aad368f (master). Each section names its code commit. Verification uses isolated HOME/XDG, D-Bus and headless Wayland. No release or merge.

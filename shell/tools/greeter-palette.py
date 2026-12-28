@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Share only Fenestra palette data with the greeter, after explicit admin opt-in."""
+"""Share bounded login data after separate administrator opt-ins."""
 import argparse
 from contextlib import contextmanager
 import json
@@ -59,7 +59,7 @@ def shared_directory(root=SHARED_ROOT, root_uid=0):
         os.close(root_fd)
 
 
-def read_json(path, *, dir_fd=None, owner=None, complete=True):
+def read_json(path, *, dir_fd=None, owner=None, complete=True, validator=None):
     try:
         fd = os.open(path, READ_FLAGS, dir_fd=dir_fd)
         with os.fdopen(fd, "rb") as stream:
@@ -71,7 +71,7 @@ def read_json(path, *, dir_fd=None, owner=None, complete=True):
             data = stream.read(LIMIT + 1)
         if len(data) > LIMIT:
             return None
-        return sanitize(json.loads(data), complete)
+        return validator(json.loads(data)) if validator else sanitize(json.loads(data), complete)
     except (OSError, ValueError, UnicodeError, RecursionError):
         return None
 
@@ -133,6 +133,49 @@ def login_palette(legacy_dir, root=SHARED_ROOT, root_uid=0):
     return {}
 
 
+def write_snapshot(directory, filename, value):
+    raw = (json.dumps(value, sort_keys=True) + "\n").encode("ascii")
+    temp = f".snapshot-{secrets.token_hex(12)}.tmp"
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                 0o600, dir_fd=directory)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fchmod(stream.fileno(), 0o644)
+            os.fsync(stream.fileno())
+        # Replaces even an attacker-controlled symlink, never its target.
+        os.replace(temp, filename, src_dir_fd=directory, dst_dir_fd=directory)
+    finally:
+        try:
+            os.unlink(temp, dir_fd=directory)
+        except FileNotFoundError:
+            pass
+
+
+def displays(host):
+    # With -I, only add the trusted sibling modules, never the caller's cwd.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import greeter_displays as outputs
+    try:
+        with shared_directory(outputs.ROOT) as (directory, owner):
+            old = read_json(outputs.FILE, dir_fd=directory, owner=owner, validator=outputs.validate)
+            if host:
+                for block in outputs.render(host, old):
+                    print(block)
+                return True
+            if owner != os.geteuid():
+                return False
+            rows = outputs.capture()
+            if not rows:
+                return False
+            if rows != old:
+                write_snapshot(directory, outputs.FILE, rows)
+            return True
+    except OSError:
+        return False
+
+
 def publish(root=SHARED_ROOT, root_uid=0, sources=None):
     """Unprivileged writer. A missing/unowned share is an ordinary no-op."""
     try:
@@ -147,26 +190,20 @@ def publish(root=SHARED_ROOT, root_uid=0, sources=None):
                 return False
             if colors == read_json(PALETTE, dir_fd=directory, owner=owner):
                 return True
-            raw = (json.dumps(colors, sort_keys=True) + "\n").encode("ascii")
-            temp = f".palette-{secrets.token_hex(12)}.tmp"
-            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                         0o600, dir_fd=directory)
-            try:
-                with os.fdopen(fd, "wb") as stream:
-                    stream.write(raw)
-                    stream.flush()
-                    os.fchmod(stream.fileno(), 0o644)
-                    os.fsync(stream.fileno())
-                # Replaces even an attacker-controlled symlink, never its target.
-                os.replace(temp, PALETTE, src_dir_fd=directory, dst_dir_fd=directory)
-            finally:
-                try:
-                    os.unlink(temp, dir_fd=directory)
-                except FileNotFoundError:
-                    pass
+            write_snapshot(directory, PALETTE, colors)
             return True
     except OSError:
         return False
+
+
+def wallpaper_uri(legacy_dir):
+    # Fixed local filenames only. A shared JSON snapshot can never set a URL.
+    for directory in (legacy_dir, Path(__file__).absolute().parent):
+        for suffix in ("jpg", "jpeg", "png", "webp"):
+            path = directory / f"wallpaper.{suffix}"
+            if path.is_file() and os.access(path, os.R_OK):
+                return path.absolute().as_uri()
+    return ""
 
 
 def main():
@@ -174,11 +211,25 @@ def main():
     subs = parser.add_subparsers(dest="action", required=True)
     reader = subs.add_parser("read")
     reader.add_argument("--legacy-dir", type=Path, default=Path("/var/lib/greeter"))
+    reader.add_argument("--appearance", action="store_true")
     writer = subs.add_parser("publish")
     writer.add_argument("--require", action="store_true", help="fail if opt-in or palette is unavailable")
+    subs.add_parser("outputs").add_argument("host", choices=("niri", "hyprland"))
+    subs.add_parser("publish-displays").add_argument("--require", action="store_true")
     args = parser.parse_args()
+    if args.action == "outputs":
+        displays(args.host)
+        return 0
+    if args.action == "publish-displays":
+        if not displays(None) and args.require:
+            print("No selected publisher or active supported display.", file=sys.stderr)
+            return 1
+        return 0
     if args.action == "read":
-        print(json.dumps(login_palette(args.legacy_dir), sort_keys=True))
+        result = login_palette(args.legacy_dir)
+        if args.appearance:
+            result = dict(palette=result, wallpaper=wallpaper_uri(args.legacy_dir))
+        print(json.dumps(result, sort_keys=True))
     elif not publish() and args.require:
         print("No writable greeter share or valid Fenestra palette.", file=sys.stderr)
         return 1
