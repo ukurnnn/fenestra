@@ -144,7 +144,17 @@ Item {
     Process {
         id: setProc
         command: ["true"]; running: false
-        onExited: { root.busy = false; root.refresh() }
+        onExited: (code, status) => {
+            root.busy = false
+            if (code || status) DesktopFeedback.report("error", I18n.t("Ошибка Bluetooth", "Bluetooth action failed"))
+            else DesktopFeedback.report("success", I18n.t("Настройки Bluetooth обновлены", "Bluetooth settings updated"))
+            root.refresh()
+        }
+    }
+    Timer {
+        running: root.busy
+        interval: 650
+        onTriggered: DesktopFeedback.report("progress", I18n.t("Ожидание Bluetooth…", "Waiting for Bluetooth…"))
     }
 
     Component.onCompleted: refresh()

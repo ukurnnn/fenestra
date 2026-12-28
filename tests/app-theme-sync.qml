@@ -39,9 +39,9 @@ ShellRoot {
                 center.visible = true
                 center.openPage("appthemes")
                 root.step = 1
-            } else if (root.step === 1 && page?.entries?.length === 6 && !page.busy) {
+            } else if (root.step === 1 && page?.entries?.length && !page.busy) {
                 const target = page.entries.findIndex(x => x.id === "kitty")
-                if (target < 0 || !page.entries[target].detected || page.entries[target].managed) {
+                if (target < 0 || !page.entries[target].configured || page.entries[target].managed) {
                     console.error("APP_THEME_FAIL discovery")
                     Qt.quit()
                     return
@@ -51,7 +51,7 @@ ShellRoot {
                 center.activateFocused()
                 root.step = 2
             } else if (root.step === 2 && page?.proposal && !page.busy) {
-                if (page.proposal.target !== "kitty" || page.proposal.operations.length !== 2) {
+                if (page.proposal.target !== "kitty" || page.proposal.operations.length !== 3) {
                     console.error("APP_THEME_FAIL preview")
                     Qt.quit()
                     return

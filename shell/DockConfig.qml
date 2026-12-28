@@ -9,6 +9,18 @@ Scope {
 
     property bool enabled: false
     property int iconSize: 36
+    property bool magnification: true
+    property int zoomPercent: 70
+    property int zoomRadius: 3
+    property int zoomSpeed: 100
+    function setZoom(key, value) {
+        if (key === "magnification") magnification = !!value
+        else if (key === "zoomPercent") zoomPercent = Math.max(10, Math.min(100, Math.round(value)))
+        else if (key === "zoomRadius") zoomRadius = Math.max(2, Math.min(5, Math.round(value)))
+        else if (key === "zoomSpeed") zoomSpeed = Math.max(50, Math.min(200, Math.round(value)))
+        else return
+        save()
+    }
     property string position: "bottom"
     readonly property PanelPlacement placement: PanelPlacement {
         defaultEdge: root.position
@@ -74,6 +86,10 @@ Scope {
             root.placement.load(obj)
             root.enabled = obj.enabled === true
             root.iconSize = clampSize(obj.iconSize === undefined ? 36 : obj.iconSize)
+            root.magnification = obj.magnification !== false
+            root.zoomPercent = Number.isInteger(obj.zoomPercent) ? Math.max(10, Math.min(100, obj.zoomPercent)) : 70
+            root.zoomRadius = Number.isInteger(obj.zoomRadius) ? Math.max(2, Math.min(5, obj.zoomRadius)) : 3
+            root.zoomSpeed = Number.isInteger(obj.zoomSpeed) ? Math.max(50, Math.min(200, obj.zoomSpeed)) : 100
             root.position = DockConfigJs.normalizePosition(obj.position)
             let pins = []
             if (obj.pinnedApps instanceof Array) {
@@ -127,6 +143,10 @@ Scope {
             configVersion: root.configVersion,
             enabled: root.enabled,
             iconSize: root.iconSize,
+            magnification: root.magnification,
+            zoomPercent: root.zoomPercent,
+            zoomRadius: root.zoomRadius,
+            zoomSpeed: root.zoomSpeed,
             position: root.position,
             preferredOutput: root.placement.preferredOutput,
             outputProfiles: root.placement.outputProfiles,

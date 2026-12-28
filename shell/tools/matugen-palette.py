@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
 """Generate Fenestra-only palettes from Matugen's JSON output, without hooks."""
-import argparse
-import configparser
 from collections import Counter
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 
 HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 # Keep the existing flat palette schema so Glass, Classic and the greeter work.
@@ -74,6 +70,8 @@ def convert_palette(data, mode, defaults):
 
 def wallpaper_path(config_path, home):
     """Read the selected Waypaper wallpaper; never select a random file."""
+    import configparser
+
     cfg = configparser.ConfigParser(interpolation=None, strict=False)
     try:
         with config_path.open(encoding="utf-8-sig") as file:
@@ -133,8 +131,6 @@ def query_live_wallpaper(output):
     """Use the actual daemon state. An authoritative non-image/missing file
     must never be replaced with a stale Waypaper configuration path."""
     for backend in ("awww", "swww"):
-        if not shutil.which(backend):
-            continue
         commands = ([["query", "--json"], ["query", "--all", "--json"], ["query"]]
                     if backend == "awww" else [["query"]])
         rows = []
@@ -142,6 +138,9 @@ def query_live_wallpaper(output):
             try:
                 result = subprocess.run([backend, *flags], capture_output=True, text=True,
                                         timeout=2, stdin=subprocess.DEVNULL)
+            except FileNotFoundError:
+                # The executable is absent. Other flags cannot help.
+                break
             except (OSError, subprocess.TimeoutExpired):
                 continue
             if result.returncode == 0:
@@ -202,6 +201,8 @@ def probe_changed(args, identity):
 
 
 def atomic_write(path, text):
+    import tempfile
+
     path.parent.mkdir(parents=True, exist_ok=True)
     name = None
     try:
@@ -221,6 +222,8 @@ def wallpaper_sample(path):
     try:
         from PIL import Image
     except ImportError:
+        import shutil
+
         # ffmpeg is already used by Fenestra. Restrict its input to the image
         # on stdin; no network, playlists, subprocess hooks or file outputs.
         if not shutil.which("ffmpeg"):
@@ -284,6 +287,8 @@ def wallpaper_hint(path):
 
 
 def generate(args, defaults, wallpaper=None):
+    import tempfile
+
     if args.wallpaper:
         if wallpaper is None:
             wallpaper, _ = resolve_wallpaper(args)
@@ -311,7 +316,21 @@ def generate(args, defaults, wallpaper=None):
     return convert_palette(json.loads(proc.stdout), args.mode, defaults), wallpaper
 
 
-def main():
+def parse_args(argv):
+    # Settings sends this exact read-only request every five seconds. Avoid
+    # constructing the general CLI and its help formatter on every tick.
+    match argv:
+        case ["--wallpaper", "--probe", "--mode", ("dark" | "light") as mode,
+              "--config-dir", config, "--output", output, "--waypaper-config", waypaper] \
+                if not any(value.startswith("-") for value in (config, output, waypaper)):
+            from types import SimpleNamespace
+
+            return SimpleNamespace(wallpaper=True, probe=True, mode=mode, scheme=None,
+                                   seed=None, custom_json=None, config_dir=Path(config), output=output,
+                                   waypaper_config=Path(waypaper), waypaper_only=False)
+
+    import argparse
+
     home = Path.home()
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
     parser = argparse.ArgumentParser(description=__doc__)
@@ -326,10 +345,14 @@ def main():
     parser.add_argument("--probe", action="store_true", help="Check if the wallpaper palette is stale (exit 10 = changed, 0 = unchanged)")
     parser.add_argument("--config-dir", type=Path, default=config_home / "quickshell")
     parser.add_argument("--waypaper-config", type=Path, default=config_home / "waypaper/config.ini")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.probe and not args.wallpaper:
         parser.error("--probe requires --wallpaper")
-    defaults = json.loads((Path(__file__).resolve().parents[1] / "matugen-colors.default.json").read_text())
+    return args
+
+
+def main():
+    args = parse_args(sys.argv[1:])
     identity = None
     wallpaper = None
     try:
@@ -347,6 +370,7 @@ def main():
                 raise ValueError("Invalid custom palette")
             wallpaper = None
         else:
+            defaults = json.loads((Path(__file__).resolve().parents[1] / "matugen-colors.default.json").read_text())
             palette, wallpaper = generate(args, defaults, wallpaper)
     except FileNotFoundError as e:
         print(str(e), file=sys.stderr)

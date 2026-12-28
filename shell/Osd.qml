@@ -70,7 +70,7 @@ PanelWindow {
 
     Timer {
         id: hideTimer
-        interval: 1600
+        interval: root.kind === "error" ? 3200 : root.kind === "progress" ? 2400 : 1600
         repeat: false
         onTriggered: root.showing = false
     }

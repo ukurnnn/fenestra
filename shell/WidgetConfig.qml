@@ -27,6 +27,8 @@ Item {
 
     // Edit mode is transient; geometry is persisted in normalized screen coordinates.
     property bool editMode: false
+    signal placementStarting()
+    signal placementFinished()
     property bool saveFailed: false
     property real clockX: 0.8
     property real clockY: 0.06

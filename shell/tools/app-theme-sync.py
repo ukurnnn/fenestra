@@ -22,6 +22,8 @@ LOCK = "fenestra/theme-sync/lock"
 # All destinations are fixed, relative to XDG_CONFIG_HOME. Browser packages
 # contain only public colors, never touch a browser's profile or preferences.
 TARGETS = {
+    "alacritty": {"name": "Alacritty", "bins": ("alacritty",), "desktop": ("Alacritty",),
+                  "files": ("alacritty/fenestra.toml",)},
     "kitty": {"name": "Kitty", "bins": ("kitty",), "detect": ("kitty",),
               "files": ("kitty/fenestra-colors.conf",), "hook": "kitty/kitty.conf"},
     "gtk3": {"name": "GTK 3", "bins": ("gtk3-demo", "gtk-query-immodules-3.0"), "detect": ("gtk-3.0",),
@@ -208,6 +210,10 @@ def blend(a, b, weight):
 def render(target, colors):
     p = colors
     fg, mute, on_accent = ink(p["fg"], p["bg"]), ink(p["fgMuted"], p["bg"]), ink(p["bg"], p["accent"])
+    if target == "alacritty":
+        return (f'[colors.primary]\nbackground = "{p["bg"]}"\nforeground = "{fg}"\n'
+                f'[colors.cursor]\ncursor = "{p["accent"]}"\ntext = "{on_accent}"\n'
+                f'[colors.selection]\nbackground = "{p["accent"]}"\ntext = "{on_accent}"\n').encode()
     if target == "kitty":
         roles = {"foreground": fg, "background": p["bg"], "selection_foreground": on_accent,
                  "selection_background": p["accent"], "cursor": p["accent"], "cursor_text_color": on_accent,
@@ -328,7 +334,16 @@ def changes_for(root, target, entry, colors, automatic, rollback=False):
             operations.insert(0, (spec["hook"], old, new))
         else:
             if entry is None:
+                if old is not None:
+                    # Keep one private copy per distinct original, even after rollback.
+                    backup = f"fenestra/theme-sync/backups/{target}/{digest(old)}.bak"
+                    previous = read(root, backup)
+                    if previous is not None and previous != old:
+                        raise Conflict(f"modified backup: {root / backup}")
+                    operations.insert(0, (backup, previous, old))
                 new = (old or b"") + block if target == "kitty" else block + (old or b"")
+                if len(new) > LIMIT:
+                    raise Conflict("include would exceed safe rollback size")
                 operations.append((spec["hook"], old, new))
             metadata["hook"] = hook
     return operations, metadata
@@ -352,11 +367,15 @@ def commit(root, operations):
 
 
 def detected(root, spec):
-    if any(shutil.which(x) for x in spec.get("bins", ())) or any((root / x).is_dir() for x in spec.get("detect", ())):
+    if any(shutil.which(x) for x in spec.get("bins", ())):
         return True
     if spec.get("library") and any((Path(lib) / spec["library"]).exists() for lib in ("/usr/lib", "/usr/lib64", "/usr/lib/x86_64-linux-gnu", "/usr/lib/aarch64-linux-gnu")):
         return True
-    desktop_dirs = (Path.home() / ".local/share/flatpak/exports/share/applications", Path("/var/lib/flatpak/exports/share/applications"), Path("/usr/share/applications"))
+    data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    dirs = (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    desktop_dirs = (data / "applications", data / "flatpak/exports/share/applications",
+                    Path("/var/lib/flatpak/exports/share/applications"),
+                    *(Path(d) / "applications" for d in dirs if d.startswith("/")))
     return any((path / (name + ".desktop")).is_file() for name in spec.get("desktop", ()) for path in desktop_dirs)
 
 
@@ -377,6 +396,7 @@ def target_conflict(root, target, entry):
 
 def list_targets(root, state):
     return [{"id": target, "name": spec["name"], "detected": detected(root, spec), "managed": target in state["targets"],
+             "configured": any((root / x).is_dir() for x in spec.get("detect", ())),
              "auto": state["targets"].get(target, {}).get("auto", False), "paths": [str(root / name) for name in (*spec["files"], *((spec["hook"],) if spec.get("hook") else ()))],
              "manual": not bool(spec.get("hook")), "conflict": target_conflict(root, target, state["targets"].get(target))} for target, spec in TARGETS.items()]
 

@@ -208,6 +208,11 @@ def sanitize(name, obj, defaults):
                     out[key] = v
     elif name == "dock-config.json":
         out["configVersion"] = 1
+        if type(obj.get("magnification")) is bool:
+            out["magnification"] = obj["magnification"]
+        for key, low, high in (("zoomPercent", 10, 100), ("zoomRadius", 2, 5), ("zoomSpeed", 50, 200)):
+            if type(obj.get(key)) is int:
+                out[key] = max(low, min(high, obj[key]))
         if isinstance(obj.get("enabled"), bool):
             out["enabled"] = obj["enabled"]
         if "iconSize" in obj and not isinstance(obj.get("iconSize"), bool):

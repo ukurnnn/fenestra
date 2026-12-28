@@ -27,10 +27,12 @@ PanelWindow {
     property bool opened: false
     visible: opened || reveal.progress > 0
     contentItem.enabled: opened
-    mask: Region { item: launcher.opened ? launcher.contentItem : null }
+    mask: Region { item: launcher.opened ? launcherSurface : null; radius: launcherSurface.radius }
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: launcher.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Dropping to OnDemand can send the next keystroke to the client
+    // underneath on Hyprland. The pointer mask stays local to the panel.
+    WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     NativePanelBackdrop {
         id: nativeBackdrop
@@ -45,7 +47,50 @@ PanelWindow {
 
     property var allApps: []
     property var displayItems: []
-    onModeChanged: if (mode !== "files" && fileProc && fileProc.running) fileProc.running = false
+    property var directories: []
+    property bool includeClips: false
+    property bool clipsLoaded: false
+    property var files: []
+    property string filesFor: ""
+    readonly property string fileQuery: mode === "files" ? searchText.substring(1).trim()
+        : mode === "search" && searchText.trim().length >= 3 ? searchText.trim() : ""
+    FileView {
+        id: permissions
+        // Local grants deliberately live outside distributable presets.
+        path: launcher.configHome + "/fenestra-launcher.json"
+        atomicWrites: true
+        printErrors: false
+        preload: true
+        onLoaded: {
+            try {
+                const data = JSON.parse(text())
+                launcher.directories = Array.isArray(data.directories)
+                    ? data.directories.filter(d => typeof d === "string" && d.startsWith("/") && d !== "/").slice(0,16) : []
+                launcher.includeClips = data.clipboard === true
+            } catch (_) { launcher.directories = []; launcher.includeClips = false }
+        }
+        onSaveFailed: launcher.displayItems = [{type:"info", title:I18n.t("Не удалось сохранить доступ", "Could not save search permissions")}]
+    }
+    function savePermissions() {
+        permissions.setText(JSON.stringify({directories, clipboard:includeClips}) + "\n")
+        filesFor = ""
+        files = []
+        searchField.text = "/"
+        filterApps("/")
+    }
+    Process {
+        id: checkDirectory
+        property string path
+        onExited: (code, status) => {
+            if (!launcher.opened || launcher.searchText !== "/+ " + path) return
+            if (code || status) {
+                launcher.displayItems = [{type:"info", title:I18n.t("Укажите существующую папку без символьных ссылок", "Use an existing folder without symlinks"), subtitle:path}]
+                return
+            }
+            launcher.directories = launcher.directories.concat([path])
+            launcher.savePermissions()
+        }
+    }
     property string searchText: ""
     property int maxSearchResults: 12
     property string mode: "apps"
@@ -421,6 +466,9 @@ PanelWindow {
         }
 
         if (s === 0 && allowFuzzy === true && q.length >= 3 && q.length <= 60) {
+            s = Model.match(name, q)?.score || 0
+        }
+        if (s === 0 && allowFuzzy === true && q.length >= 3 && q.length <= 60) {
             let minBlock = Math.ceil(q.length * 0.8)
             let bestBlock = 0
             for (let start = 0; start <= q.length - minBlock; start++) {
@@ -454,19 +502,10 @@ PanelWindow {
         }
         var scored = []
         for (let i = 0; i < allApps.length; i++) {
-            let s = scoreApp(allApps[i], q, false)
+            let s = scoreApp(allApps[i], q, true)
             if (s > 0) {
                 if (launcher.isRunningByUser(allApps[i])) s += 35
                 scored.push({ app: allApps[i], score: s })
-            }
-        }
-        if (scored.length === 0) {
-            for (let f = 0; f < allApps.length; f++) {
-                let fs = scoreApp(allApps[f], q, true)
-                if (fs > 0) {
-                    if (launcher.isRunningByUser(allApps[f])) fs += 35
-                    scored.push({ app: allApps[f], score: fs })
-                }
             }
         }
         scored.sort(function(a, b) {
@@ -607,6 +646,9 @@ PanelWindow {
     // Only the explicit launcher activation handler can dispatch a catalog action.
     function quickActions(query) {
         const data = [
+            ["permissions", "󰈞", I18n.t("Доступ к поиску", "Search permissions"), "folders directories files папки файлы"],
+            ["mixedClips", "󰅇", includeClips ? I18n.t("Исключить буфер из общего поиска", "Exclude clipboard from universal search")
+                : I18n.t("Включить буфер в общий поиск", "Include clipboard in universal search"), "clipboard буфер"],
             ["windows", "󰖯", I18n.t("Переключиться на окно", "Switch to a window"), "окна windows switch focus"],
             ["clipboard", "󰅇", I18n.t("Найти в истории буфера", "Search clipboard history"), "буфер история clipboard search"],
             ["calc", "󰃬", I18n.t("Открыть калькулятор", "Open calculator"), "вычислить калькулятор calculator"],
@@ -682,7 +724,10 @@ PanelWindow {
             resultsList.currentIndex = 0
             return
         }
-        clipboardItems = []
+        if (!includeClips || t.trim().length < 3 || /^[#:=/>?]/.test(t)) {
+            clipboardItems = []
+            clipsLoaded = false
+        }
 
         if (t.startsWith(":")) {
             mode = "settings"
@@ -738,14 +783,26 @@ PanelWindow {
         if (t.startsWith("/")) {
             mode = "files"
             let fq = t.substring(1).trim()
-            if (fq.length === 0) {
-                displayItems = [{ type: "info", icon: "󰈞", title: I18n.t("Поиск файлов", "File search"), subtitle: I18n.t("/ имя или часть пути", "/ name or partial path"), badge: I18n.t("ФАЙЛ", "FILE") }]
+            if (t.startsWith("/+")) {
+                const path = t.slice(3)
+                const valid = t.startsWith("/+ /") && path !== "/" && !directories.includes(path) && directories.length < 16
+                displayItems = [{type:valid ? "grant" : "info", icon:"󰈞", path:path,
+                    title:valid ? I18n.t("Enter — разрешить поиск в папке", "Enter to allow searching this folder") : I18n.t("Укажите абсолютный путь к новой папке", "Enter an absolute path to a new folder"),
+                    subtitle:valid ? path : "/+ " + Quickshell.env("HOME") + "/Documents"}]
+                resultsList.currentIndex = 0
+                return
+            }
+            if (!fq || !directories.length) {
+                displayItems = [{type:"addRoot", icon:"󰈞", title:I18n.t("Добавить папку", "Add search folder"),
+                    subtitle:I18n.t("/+ путь · / имя для поиска", "/+ path · / name to search")}].concat(directories.map(path => ({
+                        type:"revoke", path, title:path, subtitle:I18n.t("Enter — убрать из поиска", "Enter to remove from search")})))
                 resultsList.currentIndex = 0
                 return
             }
             displayItems = [{ type: "info", icon: "󰈞", title: I18n.t("Поиск файлов...", "Searching files…"), subtitle: fq, badge: I18n.t("ФАЙЛ", "FILE") }]
             // Debounce keystrokes and never label the output of one search with another query.
-            fileDelay.restart()
+            if (filesFor === fq) displayItems = files.length ? files : [{type:"info", title:I18n.t("Нет совпадений в выбранных папках", "No matches in selected folders"), subtitle:fq}]
+            else fileDelay.restart()
             resultsList.currentIndex = 0
             return
         }
@@ -760,7 +817,16 @@ PanelWindow {
 
         var combined = windowResults(query, 5).concat(appResults(query))
         if (query.trim().length >= 2)
-            combined = combined.concat(settingsResults(query, false), extensionResults(query))
+            combined = combined.concat(settingsResults(query, false), extensionResults(query),
+                quickActions(query).map(a => Object.assign({}, a, {score:210})))
+        if (fileQuery && directories.length) {
+            if (filesFor === fileQuery) combined = combined.concat(files)
+            else fileDelay.restart()
+        }
+        if (includeClips && query.trim().length >= 3) {
+            if (!clipsLoaded && !clipListProc.running) clipListProc.running = true
+            combined = combined.concat(clipboardResults(query).slice(0,3).map(c => Object.assign({}, c, {score:180})))
+        }
         var calcItem = computeCalc(query, false)
         if (calcItem) {
             calcItem.score = 1450
@@ -770,8 +836,33 @@ PanelWindow {
         resultsList.currentIndex = displayItems.length ? 0 : -1
     }
 
+    function secondary(item) {
+        if (item?.type === "app") {
+            DockConfig.togglePin(item.app.id)
+            return true
+        }
+        if (item?.type === "file") {
+            Quickshell.execDetached(["wl-copy", "--", item.path])
+            launcher.opened = false
+            return true
+        }
+        return false
+    }
+
     function launchItem(item) {
         if (!item) return
+        if (item.type === "addRoot") { searchField.text = "/+ "; return }
+        if (item.type === "grant" && !checkDirectory.running) {
+            checkDirectory.path = item.path
+            checkDirectory.command = ["python3", "-IS", repoDir + "/tools/launcher_files.py", "check", item.path]
+            checkDirectory.running = true
+            return
+        }
+        if (item.type === "revoke") {
+            directories = directories.filter(d => d !== item.path)
+            savePermissions()
+            return
+        }
         if (item.type === "settings") {
             launcher.settingsRequested(item.pageId)
             return
@@ -789,6 +880,8 @@ PanelWindow {
         }
         if (item.type === "action") {
             switch (item.actionId) {
+            case "permissions": searchField.text = "/"; break
+            case "mixedClips": includeClips = !includeClips; savePermissions(); break
             case "windows": searchField.text = "#"; break
             case "clipboard": searchField.text = "@"; break
             case "calc": searchField.text = "="; break
@@ -850,61 +943,59 @@ PanelWindow {
         command: ["python3", launcher.repoDir + "/tools/clipboard.py"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!launcher.opened || launcher.mode !== "clipboard") return
+                if (!launcher.opened || !(launcher.mode === "clipboard" || (launcher.mode === "search" && launcher.includeClips && launcher.searchText.trim().length >= 3))) return
                 const rows = Clipboard.parseRows(this.text)
                 launcher.clipboardFailed = rows === null
                 launcher.clipboardItems = rows || []
-                launcher.filterApps(launcher.searchText)
+                launcher.clipsLoaded = true
+                if (launcher.mode === "clipboard") launcher.filterApps(launcher.searchText)
+                else launcher.refreshSelection()
             }
         }
     }
 
     Timer {
         id: fileDelay
-        interval: 120
+        interval: 190
         onTriggered: {
-            if (!launcher.opened || launcher.mode !== "files" || fileProc.running) return
-            const query = launcher.searchText.substring(1).trim()
-            if (!query) return
+            const query = launcher.fileQuery
+            if (!launcher.opened || !query || query === launcher.filesFor || fileProc.running
+                || !launcher.directories.length || launcher.searchText.startsWith("/+")) return
             fileProc.query = query
             fileProc.viewRevision = launcher.viewRevision
-            fileProc.command = ["sh", "-c",
-                "if command -v fd >/dev/null 2>&1; then exec fd -H -i -F -0 -t f --max-results 8 -- \"$1\" \"$HOME\" 2>/dev/null; "
-                + "else find \"$HOME\" -type f -iname \"*$1*\" -print0 2>/dev/null | head -z -n 8; fi",
-                "fenestra-file-search", query]
+            fileProc.roots = JSON.stringify(launcher.directories)
+            fileProc.command = ["python3", "-IS", launcher.repoDir + "/tools/launcher_files.py", "search", query].concat(launcher.directories)
             fileProc.running = true
         }
     }
 
     Process {
         id: fileProc
-        property string query: ""
+        property string query
+        property string roots
         property int viewRevision: -1
-        function current(): bool {
-            return launcher.opened && launcher.mode === "files" && launcher.viewRevision === viewRevision
-                && launcher.searchText.substring(1).trim() === query
-        }
-        onExited: if (!current() && launcher.opened && launcher.mode === "files") fileDelay.restart()
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (!fileProc.current()) return
-                var lines = (this.text || "").split("\u0000")
-                var out = []
-                for (let i = 0; i < lines.length; i++) {
-                    let p = lines[i] || ""
-                    if (p === "") continue
-                    let parts = p.split("/")
-                    let name = parts[parts.length - 1] || p
-                    out.push({ type: "file", icon: "󰈔", title: name, subtitle: p, path: p, badge: I18n.t("ФАЙЛ", "FILE") })
-                }
-                if (out.length === 0) out.push({ type: "info", icon: "󰈞", title: I18n.t("Ничего не найдено", "No results"), subtitle: fileProc.query, badge: I18n.t("ФАЙЛ", "FILE") })
-                launcher.displayItems = out
-                resultsList.currentIndex = 0
+        stdout: StdioCollector { id: fileOutput }
+        onExited: (code, status) => {
+            if (!launcher.opened) return
+            if (viewRevision !== launcher.viewRevision || query !== launcher.fileQuery
+                || roots !== JSON.stringify(launcher.directories)) {
+                if (launcher.fileQuery) fileDelay.restart()
+                return
             }
+            launcher.filesFor = query
+            try {
+                if (code || status) throw new Error()
+                launcher.files = JSON.parse(fileOutput.text).map(path => ({
+                    type: "file", icon: "󰈔", title: path.split("/").pop(), subtitle: path,
+                    path, score: 255, badge: I18n.t("ФАЙЛ", "FILE")
+                }))
+            } catch (_) {
+                launcher.files = launcher.mode === "files" ? [{type:"info", title:I18n.t("Ошибка поиска", "File search failed")}] : []
+            }
+            if (launcher.mode === "files") launcher.filterApps(launcher.searchText)
+            else launcher.refreshSelection()
         }
     }
-
-    MouseArea { anchors.fill: parent; onClicked: launcher.opened = false }
 
     PopupReveal {
         id: reveal
@@ -921,10 +1012,12 @@ PanelWindow {
         // not 40px gutters, on a small display or with large interface text.
         readonly property real sideInset: parent.width >= 680 ? 40 : 12
         width: Math.max(1, Math.min(600 * Theme.popupWidthScale, parent.width - 2 * sideInset))
-        // Lay out the input and results at their final size before mapping.
-        // Animate a short translation, not a repeatedly collapsing ListView.
-        height: Math.max(1, Math.min(320 * Theme.popupWidthScale, parent.height - 20))
-        anchors.bottomMargin: 10
+        // Keep the search field stationary when delayed matches arrive.
+        readonly property real limit: Math.max(1, Math.min(320 * Theme.popupWidthScale, parent.height - 20))
+        readonly property int rowsShown: Math.min(6, Math.max(2, launcher.displayItems.length))
+        height: !launcher.searchText ? limit : Math.min(limit, Math.ceil(
+            (72 + rowsShown * 44) * FontConfig.scale))
+        anchors.bottomMargin: 10 + limit - height
         transform: Translate {
             y: (1 - reveal.spatialProgress) * Theme.motionIntensity * (Theme.materialActive ? 32 : 20)
         }
@@ -994,13 +1087,20 @@ PanelWindow {
                         }
 
                         Keys.onPressed: function(event) {
-                            if (event.key === Qt.Key_Down) {
+                            if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
+                                const target = resultsList.currentIndex + (event.key === Qt.Key_PageDown ? 5 : -5)
+                                resultsList.currentIndex = Math.min(resultsList.count-1, Math.max(0, target))
+                                event.accepted = true
+                            } else if (event.key === Qt.Key_Down) {
                                 resultsList.incrementCurrentIndex(); event.accepted = true
                             } else if (event.key === Qt.Key_Up) {
                                 resultsList.decrementCurrentIndex(); event.accepted = true
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                 const item = launcher.displayItems[resultsList.currentIndex]
-                                if (!event.isAutoRepeat && item && item.type !== "info") launcher.launchItem(item)
+                                if (!event.isAutoRepeat && item && item.type !== "info") {
+                                    if (event.modifiers & Qt.ControlModifier) launcher.secondary(item)
+                                    else launcher.launchItem(item)
+                                }
                                 event.accepted = true
                             } else if (event.key === Qt.Key_Escape) {
                                 launcher.opened = false
@@ -1050,7 +1150,7 @@ PanelWindow {
                         readonly property bool actionable: modelData.type !== "info"
                         readonly property bool selected: actionable && index === resultsList.currentIndex
                         Accessible.role: actionable ? Accessible.ListItem : Accessible.StaticText
-                        Accessible.name: resultTitle.text
+                        Accessible.name: resultTitle.titleText
                         Accessible.description: resultDetail.text
                         Accessible.selectable: actionable
                         Accessible.selected: selected
@@ -1123,8 +1223,9 @@ PanelWindow {
                                     Text {
                                         id: resultTitle
                                         Layout.fillWidth: true
-                                        textFormat: Text.PlainText
-                                        text: resultItem.isApp ? (resultItem.modelData.app.name || "") : (resultItem.modelData.title || "")
+                                        textFormat: Text.StyledText
+                                        readonly property string titleText: resultItem.isApp ? (resultItem.modelData.app.name || "") : (resultItem.modelData.title || "")
+                                        text: Model.marked(titleText, launcher.searchText.replace(/^[#:@>\/=]/, ""))
                                         color: resultItem.selected ? Theme.tileSelectedInk : Theme.fg
                                         font.family: FontConfig.family
                                         font.pixelSize: Math.round((12) * FontConfig.scale)
@@ -1170,7 +1271,11 @@ PanelWindow {
                             enabled: resultItem.actionable
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: launcher.launchItem(resultItem.modelData)
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: e => {
+                                if (e.button === Qt.RightButton) launcher.secondary(resultItem.modelData)
+                                else launcher.launchItem(resultItem.modelData)
+                            }
                         }
                     }
                 }
@@ -1227,9 +1332,13 @@ PanelWindow {
             if (catalogProc.running) catalogProc.running = false
             fileDelay.stop()
             if (fileProc.running) fileProc.running = false
+            if (checkDirectory.running) checkDirectory.running = false
             if (clipListProc.running) clipListProc.running = false
             clipboardItems = []
-            if (mode === "clipboard") {
+            clipsLoaded = false
+            filesFor = ""
+            files = []
+            if (mode === "clipboard" || includeClips) {
                 displayItems = []
                 searchField.text = ""
             }

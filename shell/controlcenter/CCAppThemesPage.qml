@@ -15,7 +15,7 @@ Flickable {
     readonly property bool selected: !!cc && cc.visible && cc.currentPage === "appthemes"
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: page
-        groups: [[rescan], cards, page.proposal ? [applyTile, cancelTile] : []]
+        groups: [[rescan], cards, page.proposal ? [applyTile, cancelTile, onceTile] : []]
     }
     anchors.fill: parent
     contentWidth: width
@@ -41,9 +41,12 @@ Flickable {
     }
     function request(action, target) {
         if (busy) return false
+        const once = action === "once"
+        if (once) action = "apply"
         const cmd = ["python3", "-I", "-B", "-S", Theme.repoDir + "/tools/app-theme-sync.py", action]
         if (target) cmd.push(target)
-        if (action === "apply") cmd.push("--auto", "--expect", proposal.paletteDigest)
+        if (action === "apply") cmd.push("--expect", proposal.paletteDigest)
+        if (action === "apply" && !once) cmd.push("--auto")
         if (action === "preview") cmd.push("--auto")
         busy = true
         error = ""
@@ -54,6 +57,7 @@ Flickable {
     }
     function instruction(id) {
         switch (id) {
+        case "alacritty": return I18n.t("Добавьте путь к fenestra.toml в массив general.import в alacritty.toml.", "Add the path to fenestra.toml to general.import in alacritty.toml.")
         case "kitty": return I18n.t("Подключение цветов в kitty.conf. Перечитайте конфиг Kitty или откройте новое окно.", "Adds a color include to kitty.conf. Reload Kitty or open a new window.")
         case "gtk3": case "gtk4": return I18n.t("Подключает именованные цвета в gtk.css; отдельные темы могут их переопределять. Перезапустите приложение.", "Adds named colors to gtk.css; individual themes may override them. Restart the application.")
         case "neovim": return I18n.t("Выберите :colorscheme fenestra. Для постоянного использования добавьте эту команду в собственную конфигурацию.", "Select :colorscheme fenestra. Add it to your own config for persistent use.")
@@ -72,7 +76,7 @@ Flickable {
                 const result = JSON.parse(output.text)
                 if (code !== 0 || status !== 0 || result.error)
                     throw new Error(result.error || I18n.t("Ошибка операции", "Operation failed"))
-                if (Array.isArray(result.targets)) page.entries = result.targets
+                if (Array.isArray(result.targets)) page.entries = result.targets.filter(x => x.detected || x.configured || x.managed || x.conflict)
                 if (action === "preview") {
                     page.proposal = result
                     page.note = ""
@@ -84,7 +88,7 @@ Flickable {
                     })
                 } else if (action === "apply" || action === "rollback") {
                     page.proposal = null
-                    page.note = action === "apply" ? I18n.t("Цвета записаны. Автообновление включено.", "Colors written. Auto-sync enabled.")
+                    page.note = action === "apply" ? I18n.t("Цвета записаны", "Colors written")
                         : I18n.t("Управляемые файлы и подключения удалены.", "Managed files and includes removed.")
                     Theme.refreshAppThemeSync()
                     if (result.updated?.length) Qt.callLater(() => page.focusTarget(result.updated[0]))
@@ -130,7 +134,8 @@ Flickable {
             }
         }
         Label {
-            text: I18n.t("Перед подключением покажем изменяемые файлы.", "Review changed files before connecting.")
+            text: page.entries.length || page.busy ? I18n.t("Перед подключением покажем изменяемые файлы.", "Review changed files before connecting.")
+                : I18n.t("Поддерживаемых приложений не найдено.", "No supported applications found.")
             color: page.cc?.detailInk ?? Theme.fgMuted
         }
         Label { visible: !!page.error; color: Theme.red; text: page.error }
@@ -167,7 +172,7 @@ Flickable {
                             Label {
                                 text: card.modelData.managed
                                     ? (card.modelData.auto ? I18n.t("Автосинхронизация", "Auto-sync") : I18n.t("Одноразовый экспорт", "One-time export"))
-                                    : card.modelData.detected ? I18n.t("Найдено", "Detected") : I18n.t("Не найдено", "Not detected")
+                                    : card.modelData.detected ? I18n.t("Найдено", "Detected") : I18n.t("Найдена конфигурация", "Configuration found")
                                 color: page.cc?.detailInk ?? Theme.fgMuted
                             }
                         }
@@ -176,7 +181,7 @@ Flickable {
                             kind: CCAction.Secondary
                             Layout.preferredWidth: Math.min(Math.round(148 * FontConfig.scale), parent.width * 0.51)
                             Layout.preferredHeight: Math.max(42, Math.round(40 * FontConfig.scale))
-                            enabled: !page.busy && !card.modelData.conflict && (card.modelData.detected || card.modelData.managed)
+                            enabled: !page.busy && !card.modelData.conflict && (card.modelData.detected || card.modelData.configured || card.modelData.managed)
                             active: card.modelData.managed
                             keyboardFocused: page.gridNavigation.isFocused(cards, card.index)
                             text: active ? I18n.t("Отключить", "Disable") : I18n.t("Настроить…", "Set up…")
@@ -192,8 +197,7 @@ Flickable {
                         visible: card.modelData.managed
                     }
                     Label {
-                        visible: !card.modelData.managed && card.modelData.detected
-                            && ["neovim", "chromium", "firefox"].includes(card.modelData.id)
+                        visible: !card.modelData.managed && card.modelData.manual
                         text: I18n.t("Нужно ручное подключение", "Manual activation required")
                         color: page.cc?.detailInk ?? Theme.fgMuted
                     }
@@ -244,7 +248,7 @@ Flickable {
                     }
                 }
                 Label { text: page.proposal ? page.proposal.operations.map(x => x.path).join("\n") : "" }
-                Label { text: I18n.t("Управляемые цвета будут обновляться при смене палитры. Откат не удаляет чужие правки.", "Managed colors follow palette changes. Rollback preserves unrelated edits.") }
+                Label { text: I18n.t("Синхронизация обновляет цвета при смене палитры. Откат сохраняет сторонние правки и резервные копии.", "Sync follows palette changes. Rollback preserves unrelated edits and backups.") }
                 Row {
                     width: parent.width
                     spacing: 6
@@ -270,6 +274,16 @@ Flickable {
                         keyboardFocused: page.gridNavigation.focused && page.cc.contentFocusIndex === cards.count + 2
                         onClicked: page.cancelProposal()
                     }
+                }
+                CCAction {
+                    id: onceTile
+                    kind: CCAction.Secondary
+                    width: parent.width
+                    height: Math.round(40 * FontConfig.scale)
+                    text: I18n.t("Применить один раз", "Apply once")
+                    enabled: !!page.proposal && !page.busy
+                    keyboardFocused: page.gridNavigation.focused && page.cc.contentFocusIndex === cards.count + 3
+                    onClicked: page.request("once", page.proposal.target)
                 }
             }
         }

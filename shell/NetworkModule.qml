@@ -8,6 +8,7 @@ Item {
     implicitHeight: contentRow.implicitHeight
 
     property var popup: null
+    signal settingsRequested()
     property bool monitoring: true
 
     property string connType: "none"
@@ -105,13 +106,19 @@ Item {
         pressed: mouseArea.pressed
     }
 
+    BarHint {
+        hovered: mouseArea.containsMouse && !mouseArea.pressed && !root.popup?.visible
+        label: I18n.t("Сеть · правая кнопка — настройки", "Network · right-click for settings")
+    }
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            if (root.popup) root.popup.toggleFromBar()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: e => {
+            if (e.button === Qt.RightButton) root.settingsRequested()
+            else if (root.popup) root.popup.toggleFromBar()
         }
     }
 }

@@ -241,8 +241,14 @@ PanelWindow {
     }
 
     property string currentPage: "network"
-    // Keep the active page warm. Release visited pages after the center closes.
-    property var loadedPages: ({ network: true })
+    // Keep the launcher index available at startup, but build the sidebar and
+    // page loaders only on first use. Retain the last page across reopenings.
+    property var loadedPages: ({})
+    readonly property bool pagesInitialized: Object.keys(loadedPages).length > 0
+    function ensureCurrentPage() {
+        if (loadedPages[currentPage] !== true)
+            loadedPages = Object.assign({}, loadedPages, { [currentPage]: true })
+    }
     Timer {
         interval: 15000
         running: !root.visible && Object.keys(root.loadedPages).length > 1
@@ -254,7 +260,12 @@ PanelWindow {
     property var sinkAudio: sink ? sink.audio : null
     property var source: Pipewire.defaultAudioSource
     property var sourceAudio: source ? source.audio : null
-    property var headphoneBatteries: []
+    property var headphoneBatteries: batteryMonitor.readings
+    HeadsetBatteryMonitor {
+        id: batteryMonitor
+        active: root.visible && root.currentPage === "audio"
+        sink: root.sink
+    }
     readonly property var nodes: {
         var n = Pipewire.nodes
         if (!n) return []
@@ -555,6 +566,7 @@ PanelWindow {
 
     onVisibleChanged: {
         if (visible) {
+            ensureCurrentPage()
             revealPage(currentPage)
             navZone = "sidebar"
             shortcutIndex = 0
@@ -563,7 +575,6 @@ PanelWindow {
             searchInput.text = ""
             keyHandler.forceActiveFocus()
             if (currentPage === "network") refreshNetwork()
-            if (currentPage === "audio") refreshBatteries()
             if (currentPage === "bluetooth") { BluetoothService.refresh(); BluetoothService.refreshDevices() }
             if (currentPage === "general") refreshDeviceInfo()
         } else {
@@ -591,15 +602,9 @@ PanelWindow {
         if (currentPage !== "studio") root.discardStudioPreview()
         revealPage(currentPage)
         contentFocusIndex = 0
-        if (root.loadedPages[root.currentPage] !== true) {
-            let lp = {}
-            for (let k in root.loadedPages) lp[k] = root.loadedPages[k]
-            lp[root.currentPage] = true
-            root.loadedPages = lp
-        }
+        ensureCurrentPage()
         if (!visible) return
         if (currentPage === "network") refreshNetwork()
-        if (currentPage === "audio") refreshBatteries()
         if (currentPage === "bluetooth") { BluetoothService.refresh(); BluetoothService.refreshDevices() }
         if (currentPage === "general") refreshDeviceInfo()
     }
@@ -622,7 +627,6 @@ PanelWindow {
         if (percent <= 30) return Theme.orange
         return Theme.green
     }
-    function refreshBatteries() { batteryProc.running = true }
     function refreshDeviceInfo() {
         deviceInfoProc.running = true
         devSensorsProc.running = true
@@ -893,6 +897,8 @@ PanelWindow {
         root.netPendingAction = ""
         root.netPendingSsid = ""
         if (exitCode === 0) {
+            DesktopFeedback.report("success", kind === "forget" ? I18n.t("Профиль удалён", "Network forgotten")
+                : kind === "disconnect" ? I18n.t("Сеть отключена", "Network disconnected") : I18n.t("Сеть подключена", "Network connected"))
             if (root.wifiDialogOpen) {
                 root.wifiDialogOpen = false
                 root.wifiDialogPassword = ""
@@ -906,6 +912,7 @@ PanelWindow {
             return
         }
         var msg = root.netErrorText(raw, kind)
+        DesktopFeedback.report("error", msg)
         if (fromDialog && root.wifiDialogOpen) {
             root.wifiDialogBusy = false
             root.wifiDialogError = msg
@@ -1108,68 +1115,6 @@ PanelWindow {
         function onPostTrackChanged() { root.updatePlayer() }
         function onTrackArtUrlChanged() { root.updatePlayer() }
     }
-    Process {
-        id: batteryProc
-        command: ["bash", "-c",
-            "out=''; " +
-            "def_sink=$(pactl get-default-sink 2>/dev/null || pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}'); " +
-            "out=$(pactl list sinks 2>/dev/null | awk -v def=\"$def_sink\" ' " +
-            "  $1==\"Sink\"{inb=0} " +
-            "  $1==\"Name:\"{inb=1; sname=$2; desc=sname; pr=(sname==def?0:1)} " +
-            "  inb && $1==\"Description:\"{sub(/^.*Description: /,\"\"); desc=$0} " +
-            "  inb && index($0,\"battery\") && $0 ~ /%/{ " +
-            "    line=$0; gsub(/^[ \\t]+/,\"\",line); " +
-            "    if (match(line,/([0-9]{1,3})%/,m)) pct=m[1]; else pct=\"\"; " +
-            "    sub(/:.*/,\"\",line); lbl=line; " +
-            "    gsub(/bluetooth\\.battery\\.percentage|\\.percentage|\\.battery/,\"\",lbl); " +
-            "    gsub(/[_\\.]+/,\" \",lbl); gsub(/^[ \\t]+|[ \\t]+$/,\"\",lbl); " +
-            "    if (lbl==\"\") lbl=\"Battery\"; " +
-            "    if (pct!=\"\") print pr \"\\t\" desc \"\\t\" lbl \"\\t\" pct; " +
-            "  } " +
-            "' | sort -n | cut -f2-); " +
-            "if [ -n \"$out\" ]; then printf '%s\\n' \"$out\"; exit 0; fi; " +
-            "if command -v headsetcontrol >/dev/null 2>&1; then " +
-            "  hc=$(headsetcontrol -b 2>/dev/null || true); " +
-            "  pct=$(printf '%s\\n' \"$hc\" | awk 'match($0,/([0-9]{1,3})%/,m){print m[1]; exit}'); " +
-            "  if [ -n \"$pct\" ]; then printf '%s\\t%s\\t%s\\n' \"Headset\" \"\" \"$pct\"; exit 0; fi; " +
-            "fi; " +
-            "for dev in $(upower -e 2>/dev/null); do " +
-            "  info=$(upower -i \"$dev\" 2>/dev/null) || continue; " +
-            "  pct=$(printf '%s\\n' \"$info\" | awk '/^[[:space:]]*percentage:/{gsub(/%/,\"\",$2); print $2; exit}'); " +
-            "  [ -z \"$pct\" ] && continue; " +
-            "  model=$(printf '%s\\n' \"$info\" | awk -F: '/^[[:space:]]*model:/{sub(/^[^:]*:/,\"\",$0); gsub(/^[ \\t]+|[ \\t]+$/, \"\", $0); print $0; exit}'); " +
-            "  icon=$(printf '%s\\n' \"$info\" | awk -F: '/^[[:space:]]*icon-name:/{sub(/^[^:]*:/,\"\",$0); gsub(/^[ \\t]+|[ \\t]+$/, \"\", $0); print $0; exit}'); " +
-            "  np=$(printf '%s\\n' \"$info\" | awk -F: '/^[[:space:]]*native-path:/{sub(/^[^:]*:/,\"\",$0); gsub(/^[ \\t]+|[ \\t]+$/, \"\", $0); print $0; exit}'); " +
-            "  low=$(printf '%s' \"$dev $model $icon $np\" | tr '[:upper:]' '[:lower:]'); " +
-            "  case \"$low\" in *displaydevice*|*line_power*|*/ac*|*battery_bat*) continue ;; esac; " +
-            "  case \"$low\" in *headset*|*headphone*|*earbud*|*airpod*|*buds*|*handsfree*|*audio-head*|*headset_dev*|*audio*) " +
-            "      name=\"$model\"; [ -z \"$name\" ] && name=$(basename \"$dev\"); " +
-            "      printf '%s\\t%s\\t%s\\n' \"$name\" \"\" \"${pct%.*}\" ;; esac; " +
-            "done | awk -F'\\t' '!seen[$1\"\\t\"$3]++'"
-        ]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = (this.text || "").trim().split("\n")
-                var out = []
-                for (let i = 0; i < lines.length; i++) {
-                    let line = (lines[i] || "").trim()
-                    if (line === "") continue
-                    let parts = line.split("\t")
-                    let name = (parts[0] || I18n.headphones).trim()
-                    let label = ""
-                    let pct = NaN
-                    if (parts.length >= 3) { label = (parts[1] || "").trim(); pct = parseInt(parts[2]) }
-                    else { pct = parseInt(parts[1]) }
-                    if (isNaN(pct)) continue
-                    let shownName = label && label !== "" && label.toLowerCase() !== "battery" ? name + " (" + label + ")" : name
-                    out.push({ name: shownName, percent: pct })
-                }
-                root.headphoneBatteries = out
-            }
-        }
-    }
-
     Process {
         id: netStatusProc
         command: ["bash", "-c",
@@ -1550,7 +1495,8 @@ PanelWindow {
         id: wallpaperProbe
         property string mode: "dark"
         property string output: ""
-        command: ["python3", root.repoDir + "/tools/matugen-palette.py", "--wallpaper", "--probe",
+        // This read-only path uses only the standard library, unlike generation.
+        command: ["python3", "-S", root.repoDir + "/tools/matugen-palette.py", "--wallpaper", "--probe",
                   "--mode", mode, "--config-dir", root.configDir, "--output", output,
                   "--waypaper-config", root.configHome + "/waypaper/config.ini"]
         running: false
@@ -1587,12 +1533,6 @@ PanelWindow {
         printErrors: false
     }
 
-    Timer {
-        interval: 15000
-        running: root.visible && root.currentPage === "audio"
-        repeat: true
-        onTriggered: root.refreshBatteries()
-    }
     Item {
         id: keyHandler
         anchors.fill: parent
@@ -2098,7 +2038,7 @@ PanelWindow {
 
                             Repeater {
                                 id: navRows
-                                model: root.menuRows
+                                model: root.pagesInitialized ? root.menuRows : []
                                 delegate: Item {
                                     id: menuRow
                                     required property var modelData
@@ -2421,7 +2361,7 @@ PanelWindow {
                         Repeater {
                             id: pageRepeater
                             // Localized labels change with I18n. Keep the loaded pages and scroll offsets.
-                            model: root.pages.length
+                            model: root.pagesInitialized ? root.pages.length : 0
                             delegate: CCPageLoader {
                                 required property int index
                                 controller: root

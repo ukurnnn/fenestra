@@ -11,7 +11,7 @@ import test_bar_edges_ipc as display
 # column counts, labels and control order are presentation details.
 PAGE_PROBE = """
     function qaTile(group, id) {
-        const grid = {tab: tabs, corner: corners, section: sections, mod: modules,
+        const grid = {edit: edits, tab: tabs, corner: corners, section: sections, mod: modules,
                       move: destinations, order: moduleActions}[group]
         if (!grid) return null
         for (let i=0; i<grid.count; i++) {

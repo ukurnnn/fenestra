@@ -45,6 +45,11 @@ Item {
     property alias backgroundItem: railBackground
     property alias blurClipItem: scroller
 
+    function studioItems() {
+        return topGroup.modules.concat(centerGroup.modules, endGroup.modules)
+            .map(id => itemFor(id)).filter(item => !!item)
+    }
+
     function itemFor(id) {
         for (const group of [topGroup, centerGroup, endGroup]) {
             const item = group.itemFor(id)
@@ -60,6 +65,7 @@ Item {
             : audioSource.sinkAudio.volume < 0.3 ? "󰕿" : audioSource.sinkAudio.volume < 0.7 ? "󰖀" : "󰕾"
         case "updates": return "󰚰"
         case "recording": return "󰑋"
+        case "microphone": return "󰍬"
         case "timer": return "󰔛"
         case "devices": return "󰂯"
         case "operation": return "󰑓"
@@ -78,6 +84,7 @@ Item {
         case "layout": return CompositorService.layoutLabel
         case "power": return PowerProfileService.available ? PowerProfileService.iconFor(PowerProfileService.current || "balanced") : ""
         case "recording": return I18n.t("Стоп", "Stop")
+        case "microphone": return I18n.t("Мик", "Mic")
         case "timer": return activities.timerText
         case "devices": return String(activities.deviceCount)
         case "operation": return activities.operationKind === "capture" ? I18n.t("Запись", "Video") : activities.operationKind === "packages" ? "Pacman" : "Fenestra"
@@ -356,6 +363,15 @@ Item {
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: m => rail.actionRequested(tile.module, m.button === Qt.RightButton)
+            onWheel: wheel => {
+                const sink = rail.audioSource?.sinkAudio
+                if (tile.module !== "volume" || !sink || scroller.interactive || !wheel.angleDelta.y) {
+                    wheel.accepted = false
+                    return
+                }
+                sink.volume = Math.min(1, Math.max(0, sink.volume + Math.sign(wheel.angleDelta.y) * 0.05))
+                rail.audioSource.showSinkOsd()
+            }
         }
     }
 
@@ -539,6 +555,7 @@ Item {
                 // the horizontal right anchor here used to invert its ↑/↓ buttons.
                 modules: BarConfig.visibleOrder("right").concat(
                     ScreenshotService.recording ? ["recording"] : [],
+                    rail.activities.microphoneShown ? ["microphone"] : [],
                     BarConfig.style === "dynamic" && rail.activities.timerShown ? ["timer"] : [],
                     BarConfig.style === "dynamic" && rail.activities.dndShown ? ["dnd"] : [],
                     BarConfig.style === "dynamic" && rail.activities.devicesShown ? ["devices"] : [],

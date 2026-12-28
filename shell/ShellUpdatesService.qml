@@ -161,6 +161,7 @@ QtObject {
                 if (code !== 0 || exitStatus !== 0) throw new Error("probe")
                 const next = JSON.parse(updateOutput.text)
                 root.updateInfo = next
+                if (next.importRecovery && !importRecovery.running) importRecovery.running = true
                 if (root.pendingOperation && next.operation === root.pendingOperation) {
                     if (!next.busy && ["done", "failed", "rolled-back", "rollback-done", "interrupted", "recovery-needed"].includes(next.phase)) {
                         root.pendingOperation = ""
@@ -174,6 +175,12 @@ QtObject {
                     root.pendingOperation = ""; root.updateWorkerError = true
                 }
             }
+        }
+    }
+    readonly property Process importRecovery: Process {
+        command: ["/usr/bin/env", "python3", "-B", root.updater, "recover-imports"]
+        onExited: (code, status) => {
+            if (code || status) DesktopFeedback.report("error", I18n.t("Копии настроек остались в каталоге отката", "Settings snapshots remain in the rollback folder"))
         }
     }
     Component.onCompleted: refreshUpdaterState()

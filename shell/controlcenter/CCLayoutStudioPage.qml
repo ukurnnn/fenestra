@@ -7,6 +7,27 @@ import ".."
 Flickable {
     id: studio
     property var cc: null
+    LayoutHistory { id: history }
+    readonly property bool canReplay: !!cc && cc.visible && cc.activePage === studio && !monitor.gesture && !monitor.edgeDrag
+    Shortcut {
+        sequence: "Ctrl+Z"
+        enabled: studio.canReplay
+        onActivated: history.replay(false)
+    }
+    Shortcut {
+        sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]
+        enabled: studio.canReplay
+        onActivated: history.replay(true)
+    }
+    function resetSelected() {
+        if (tab === "bar") BarConfig.setPosition("top")
+        else if (tab === "dock") DockConfig.setPosition("bottom")
+        else {
+            WidgetConfig.previewScale(widget, 1)
+            if (widget === "clock") WidgetConfig.setClockPosition("top-right")
+            else WidgetConfig.setStatsPosition("top-left")
+        }
+    }
     property string previewOutput: ""
     readonly property var previewScreen: Quickshell.screens.find(s => s.name === previewOutput)
         ?? BarConfig.placement.screen
@@ -32,7 +53,7 @@ Flickable {
     readonly property bool canArrange: (clockHere && WidgetConfig.clocksEnabled) || (statsHere && WidgetConfig.statsEnabled)
     readonly property var gridNavigation: CCGridNavigation {
         page: studio
-        groups: [outputs, visibility, tabs, arrange, widgetSelector, corners, gridOptions, steps,
+        groups: [outputs, visibility, edits, tabs, arrange, widgetSelector, corners, gridOptions, steps,
                  panelEdges, sections, modules, moduleActions, destinations, editors]
     }
 
@@ -71,7 +92,7 @@ Flickable {
         }
     }
     function cancelInteraction() {
-        if (!monitor.gesture) return false
+        if (!monitor.gesture && !monitor.edgeDrag) return false
         monitor.cancelGesture()
         return true
     }
@@ -135,7 +156,15 @@ Flickable {
             active: modelData.active === true
             enabled: modelData.available !== false
             keyboardFocused: studio.gridNavigation.isFocused(actions, index)
-            onClicked: actions.chosen(modelData)
+            onClicked: {
+                if (actions === edits && modelData.id !== "reset") {
+                    history.replay(modelData.id === "redo")
+                    return
+                }
+                history.begin()
+                actions.chosen(modelData)
+                history.finish()
+            }
         }
     }
 
@@ -166,8 +195,17 @@ Flickable {
             height: Math.max(114, Math.min(224 * FontConfig.scale, studio.height * 0.52))
             output: studio.previewScreen
             controller: studio.cc
+            watchingBar: studio.visible && !!studio.cc?.visible && studio.cc.activePage === studio
+                && y + height > studio.contentY && y < studio.contentY + studio.height
             selection: studio.tab === "widgets" ? studio.widget : studio.tab
             onPicked: part => studio.selectPart(part)
+            onDropped: (part, edge) => {
+                history.begin()
+                if (part === "bar") BarConfig.setPosition(edge)
+                else DockConfig.setPosition(edge)
+                history.finish()
+                studio.tab = part
+            }
         }
         Label {
             visible: !monitor.wide
@@ -195,6 +233,17 @@ Flickable {
             }
         }
 
+        Actions {
+            id: edits
+            maxColumns: 3
+            model: [
+                {id:"undo", label:I18n.t("Отменить", "Undo"), available:history.past.length > 0},
+                {id:"redo", label:I18n.t("Повторить", "Redo"), available:history.future.length > 0},
+                {id:"reset", label:I18n.t("Сбросить", "Reset item"),
+                    available:studio.tab === "widgets" ? studio.widgetHere : studio.tab === "bar" ? studio.barHere : studio.dockHere}
+            ]
+            onChosen: studio.resetSelected()
+        }
         Heading { text: I18n.t("Расстановка", "Arrange") }
         Actions {
             id: tabs

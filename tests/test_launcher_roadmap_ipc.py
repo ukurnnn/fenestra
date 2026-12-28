@@ -28,9 +28,10 @@ class LauncherRoadmapTest(unittest.TestCase):
                 mock.chmod(0o700)
             # Stand-in file search: the first result deliberately finishes after
             # the launcher has received another query. No actual home is scanned.
-            (bindir / "sh").write_text(
-                "#!/bin/sh\ncase \"$4\" in old-query) /bin/sleep .45; printf '/fixture/old result\\0';; "
-                "new-query) printf '/fixture/new result\\0';; *) exit 1;; esac\n")
+            (bindir / "python3").write_text(
+                "#!/bin/sh\ncase \"$4\" in old-query) /bin/sleep .45; echo '[\"/fixture/old result\"]';; "
+                "new-query) echo '[\"/fixture/new result\"]';; *) exit 1;; esac\n")
+            (bindir / "python3").chmod(0o700)
             # Start with a genuinely empty, watched application directory, not host .desktop files.
             (home / "data/applications").mkdir(parents=True)
             (home / "empty-share").mkdir()
@@ -46,7 +47,7 @@ class LauncherRoadmapTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertNotIn("LAUNCHER_CHECK_FAILED", result.stdout)
             self.assertNotIn("TypeError", result.stdout)
-            self.assertIn("LAUNCHER_CHECKS 23", result.stdout)
+            self.assertIn("LAUNCHER_CHECKS 26", result.stdout)
 
 
 if __name__ == "__main__":

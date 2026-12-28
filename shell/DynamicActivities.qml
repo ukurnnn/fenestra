@@ -9,6 +9,7 @@ Row {
     signal openPageRequested(string page)
     signal stopRecordingRequested()
     readonly property bool recordingShown: active && ScreenshotService.recording
+    readonly property bool microphoneShown: active && MicrophoneActivity.inUse
     readonly property bool updatesShown: active && !updatesModuleShown && UpdatesService.hasUpdates
                                         && !(operationShown && operationKind === "packages")
     readonly property int deviceCount: btWatch.item?.connectedCount ?? 0
@@ -33,7 +34,7 @@ Row {
     readonly property bool timerShown: active && countdown.status !== "idle"
     readonly property string timerText: countdown.formatted()
     readonly property bool railTimerVisible: active && BarConfig.vertical && timerShown
-    visible: recordingShown || updatesShown || dndShown || timerShown || devicesShown || operationShown
+    visible: recordingShown || microphoneShown || updatesShown || dndShown || timerShown || devicesShown || operationShown
     spacing: 4
 
     // A hidden countdown needs just one wakeup, at the deadline.
@@ -131,6 +132,8 @@ Row {
                 timerIpc.pause()
         } else if (kind === "recording" && root.recordingShown)
             root.stopRecordingRequested()
+        else if (kind === "microphone" && root.microphoneShown)
+            root.openPageRequested("audio")
         else if (kind === "devices" && root.devicesShown)
             root.openPageRequested("bluetooth")
         else if (kind === "operation" && root.operationShown)
@@ -153,6 +156,8 @@ Row {
         radius: 13
         color: hit.containsMouse ? Theme.chipFillHover : Theme.chipFill
         opacity: hit.pressed ? 0.8 : 1
+        Behavior on color { enabled: chip.visible && Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
+        BarHint { hovered: hit.containsMouse && !hit.pressed; label: chip.actionName }
         activeFocusOnTab: true
         border.color: activeFocus ? Theme.accent : "transparent"
         border.width: activeFocus ? 1 : 0
@@ -195,6 +200,13 @@ Row {
         }
     }
 
+    ActivityChip {
+        kind: "microphone"
+        visible: root.microphoneShown
+        label: "󰍬 " + I18n.t("Микрофон", "Mic")
+        actionName: I18n.t("Микрофон используется · настройки звука", "Microphone in use · audio settings")
+        ink: Theme.readableInk(Theme.green, Theme.chipFill)
+    }
     ActivityChip {
         kind: "recording"
         visible: root.recordingShown

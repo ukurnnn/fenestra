@@ -84,6 +84,7 @@ def runtime_file(path):
         return False
     return (path.suffix == ".json" and not path.name.endswith(".default.json")
             or path.name.endswith(".json.bak") or path.name.startswith("ui-style.json.bak-")
+            or path.name.startswith(".before-import-")
             or path.name in {"profiles", ".last-wallpaper-path"})
 
 

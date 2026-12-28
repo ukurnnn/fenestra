@@ -492,7 +492,9 @@ ShellRoot {
                     case "sysmon": sysPopup.toggleFromBar(); break
                     case "updates": controlCenter.openFrom(mainPanel.screen, "updates"); break
                     case "layout": CompositorService.nextLayout(); break
-                    case "network": networkPopup.toggleFromBar(); break
+                    case "network": if (alternate) controlCenter.openFrom(mainPanel.screen, "network")
+                                    else networkPopup.toggleFromBar(); break
+                    case "microphone": dynamicActivities.activate("microphone"); break
                     case "power": if (alternate) powerButton.cycleProfile()
                                   else powerMenu.toggleFromBar(); break
                     case "recording": ScreenshotService.stopRecording(); break
@@ -613,7 +615,8 @@ ShellRoot {
             // Do not conditionally set opposing anchors: both may briefly
             // bind during a side switch and stretch the explicit 40px body.
             y: attachedEdge === "bottom" ? parent.height - height - dropShift : dropShift
-            height: 40
+            height: dynamicActivities.visible ? 46 : 40
+            Behavior on height { enabled: dynamicBar.active && Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             width: hasContent ? dynamicCenterRow.implicitWidth
                                 + 2 * (edgePad + Math.max(dynamicLeftRow.implicitWidth,
                                                           dynamicRightRow.implicitWidth))
@@ -1027,6 +1030,7 @@ ShellRoot {
 
             NetworkModule {
                 id: netRow
+                onSettingsRequested: controlCenter.openFrom(mainPanel.screen, "network")
                 monitoring: networkPopup.visible || (mainPanel.visible && !BarConfig.isModuleHidden("network"))
                 visible: !BarConfig.compact
                 anchors.centerIn: parent
@@ -1414,6 +1418,32 @@ ShellRoot {
         readonly property var statsMapPlacement: statsPanel.mapPlacement
         readonly property rect clockWidgetRect: clockPanel.widgetRect
         readonly property rect statsWidgetRect: statsPanel.widgetRect
+        // Called only by mounted Studio markers. Use logical coordinates
+        // within the owning output and exclude the dock's reveal strip.
+        function panelBounds(part) {
+            if (part === "dock")
+                return Qt.rect(dock.restingX, dock.restingY, dock.dockW, dock.dockH)
+            const rail = sideRailLoader.item
+            const item = BarConfig.style === "islands" ? mainPanel.contentItem
+                : BarConfig.vertical ? (BarConfig.style === "dynamic" ? rail?.notchItem : rail?.backgroundItem)
+                : BarConfig.style === "dynamic" ? (mainPanel.horizontalOverflow ? overflowBackground : dynamicBar)
+                : monoBarBg
+            const shape = item?.width && item.height ? item : mainPanel.contentItem
+            const dx = BarConfig.effectivePosition === "right" ? (mainPanel.screen?.width ?? mainPanel.width) - mainPanel.width : 0
+            const dy = BarConfig.effectivePosition === "bottom" ? (mainPanel.screen?.height ?? mainPanel.height) - mainPanel.height : 0
+            return Qt.rect(dx + shape.x, dy + shape.y, shape.width, shape.height)
+        }
+        function studioBar() {
+            if (!mainPanel.visible) return null
+            const rail = sideRailLoader.item
+            if (BarConfig.vertical && !rail) return null
+            const viewport = BarConfig.vertical ? rail.blurClipItem
+                : mainPanel.horizontalOverflow ? overflowFlick : mainPanel.contentItem
+            const items = BarConfig.vertical ? rail.studioItems()
+                : Object.values(mainPanel.moduleItems).concat([dynamicActivities])
+            return { viewport, panel: mainPanel.contentItem,
+                items: items.filter(item => item.visible && item.width > 0 && item.height > 0) }
+        }
         readonly property rect clockWidgetSafeRect: clockPanel.safeRect
         readonly property rect statsWidgetSafeRect: statsPanel.safeRect
         readonly property rect clockWidgetAnchorSafeRect: clockPanel.anchorSafeRect
@@ -1446,6 +1476,13 @@ ShellRoot {
     Osd {
         id: osd
         screen: CompositorService.focusedScreen
+    }
+    Connections {
+        target: DesktopFeedback
+        function onReport(state, message) {
+            osd.showOsd({kind:state, icon:state === "error" ? "!" : state === "progress" ? "…" : "✓",
+                         label:message, muted:state === "error"})
+        }
     }
 
     Connections {

@@ -22,6 +22,7 @@ ShellRoot {
                 onClicked: ++clicks
                 width: 100; height: 60; text: "Test"
             }
+            MiniRing { id: ring; visible: false; value2: 0 }
             CCSwitch { id: toggle; width: 160; text: "Test" }
             CCSearchResult { id: row; width: 120; title: "Test"; detail: ""; selected: false }
         }
@@ -46,6 +47,13 @@ ShellRoot {
             if (step === 0) {
                 if (!a.item || !b.item || !Theme.materialMotion) return
                 check(a.opacity === 1 && b.opacity === 0 && !b.enabled, "initial pages")
+                ring.value = 0.4
+                ring.value2 = 0.7
+                check(ring.shownValue === 0.4 && ring.shownValue2 === 0.7, "hidden meters snap to samples")
+                ring.visible = true
+                ring.value = 0.9
+                ring.value2 = 0.2
+                check(ring.shownValue !== 0.9 && ring.shownValue2 !== 0.2, "visible meters animate")
                 check(!wave.active && wave.item === null, "ripple lazy until press")
                 tile.keyboardFocused = true
                 tile.activate()

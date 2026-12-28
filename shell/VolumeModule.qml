@@ -56,11 +56,18 @@ Item {
                 icon: root.sourceAudio?.muted ? "󰍭" : "󰍬"
                 text: root.sourceAudio ? Math.round(root.sourceAudio.volume * 100) + "%" : "—"
                 reserveText: "100%"
-                tone: !root.sourceAudio ? Theme.fgMuted : root.sourceAudio.muted ? Theme.red : Theme.green
+                tone: !root.sourceAudio ? Theme.fgMuted : root.sourceAudio.muted ? Theme.red
+                    : MicrophoneActivity.inUse ? Theme.green : Theme.fg
                 hovered: micArea.containsMouse || !!root.popup?.visible
                 pressed: micArea.pressed
             }
 
+            BarHint {
+                hovered: micArea.containsMouse && !micArea.pressed && !root.popup?.visible
+                label: !root.sourceAudio ? I18n.t("Нет устройства ввода", "No input device")
+                    : (MicrophoneActivity.inUse ? I18n.t("Микрофон используется", "Microphone in use") : I18n.t("Микрофон", "Microphone"))
+                    + I18n.t(" · правая кнопка — звук вкл/выкл", " · right-click to toggle mute")
+            }
             MouseArea {
                 id: micArea
                 anchors.fill: parent
@@ -81,7 +88,7 @@ Item {
                 }
 
                 onWheel: (wheel) => {
-                    if (!root.sourceAudio) return
+                    if (!root.sourceAudio || !wheel.angleDelta.y) { wheel.accepted = false; return }
                     const step = 0.05
                     if (wheel.angleDelta.y > 0) {
                         root.sourceAudio.volume = Math.min(1.0, root.sourceAudio.volume + step)
@@ -114,6 +121,11 @@ Item {
                 pressed: volArea.pressed
             }
 
+            BarHint {
+                hovered: volArea.containsMouse && !volArea.pressed && !root.popup?.visible
+                label: root.sinkAudio ? I18n.t("Громкость · колесо — уровень, правая кнопка — звук вкл/выкл", "Volume · scroll to adjust, right-click to toggle mute")
+                    : I18n.t("Нет устройства вывода", "No output device")
+            }
             MouseArea {
                 id: volArea
                 anchors.fill: parent
@@ -131,7 +143,7 @@ Item {
                 }
 
                 onWheel: (wheel) => {
-                    if (!root.sinkAudio) return
+                    if (!root.sinkAudio || !wheel.angleDelta.y) { wheel.accepted = false; return }
                     const step = 0.05
                     if (wheel.angleDelta.y > 0) {
                         root.sinkAudio.volume = Math.min(1.0, root.sinkAudio.volume + step)

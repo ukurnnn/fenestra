@@ -256,7 +256,9 @@ class InstallerTests(unittest.TestCase):
         (self.target / 'shell.qml').write_text('previous')
         (self.target / 'BarConfig.qml').touch()
         (self.target / 'profiles').mkdir()
+        (self.target / '.before-import-local').mkdir(mode=0o700)
         saved = {'profiles/work.json': b'{"version":1}\n', 'language.json': b'{"language":"ru"}\n',
+                 '.before-import-local/language.json': b'{"language":"en"}\n',
                  '.last-wallpaper-path': b'/example/wallpaper.png\n'}
         for name, data in saved.items():
             (self.target / name).write_bytes(data)
@@ -273,10 +275,15 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual((slots[0] / 'quickshell/shell.qml').read_text(), 'previous')
         for name, data in saved.items():
             self.assertEqual((self.target / name).read_bytes(), data, name)
+        self.assertEqual((self.target / '.before-import-local').stat().st_mode & 0o777, 0o700)
+        (self.target / 'language.json').write_bytes(b'{"language":"de"}\n')
         recovery = sp.run(['python3', '-B', str(self.repo / 'shell/tools/maintenance.py'),
                            'rollback', slots[0].name], env=self.env, capture_output=True, text=True)
         self.assertEqual(recovery.returncode, 0, recovery.stderr)
         self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+        for name, data in saved.items():
+            self.assertEqual((self.target / name).read_bytes(), data, name)
+        self.assertEqual((slots[0] / 'quickshell/language.json').read_bytes(), b'{"language":"de"}\n')
         self.assertEqual(wallpaper_state.read_bytes(), wallpaper_bytes)
 
     def test_terminal_update_replaces_stale_gui_recovery_state(self):
@@ -433,7 +440,9 @@ class InstallerTests(unittest.TestCase):
         (self.repo / 'shell/language.json').write_text('{"language":"en"}')
         (self.repo / 'shell/.last-wallpaper-path').write_text('local-only')
         (self.repo / 'shell/bar-config.json.bak').write_text('previous settings from source')
+        (self.repo / 'shell/.before-import-checkout').mkdir()
         self.install('--copy')
+        self.assertFalse((self.target / '.before-import-checkout').exists())
         self.assertFalse((self.target / 'bar-config.json.bak').exists())
         self.assertFalse((self.target / 'language.json').exists())
         self.assertFalse((self.target / '.last-wallpaper-path').exists())

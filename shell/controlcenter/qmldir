@@ -35,6 +35,7 @@ CCDiagnosticsPage 1.0 CCDiagnosticsPage.qml
 CCScreenEdgeIcon 1.0 CCScreenEdgeIcon.qml
 
 CCLayoutMonitor 1.0 CCLayoutMonitor.qml
+LayoutHistory 1.0 LayoutHistory.qml
 
 CCQuickToggle 1.0 CCQuickToggle.qml
 

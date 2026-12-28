@@ -51,7 +51,7 @@ class MatugenTests(unittest.TestCase):
                      {"name": "HDMI-A-1", "displaying": {"image": str(green)}}]}
         args = __import__("argparse").Namespace(output="DP-3", waypaper_only=False,
                                                  waypaper_config=self.config)
-        with patch.object(mat.shutil, "which", return_value="/usr/bin/awww"), patch.object(
+        with patch.object(
             mat.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, json.dumps(live), "")
         ):
             self.assertEqual(mat.resolve_wallpaper(args), (peach, "awww"))
@@ -66,6 +66,36 @@ class MatugenTests(unittest.TestCase):
                 mat.resolve_wallpaper(args)  # never silently revert to stale green
         args.waypaper_only = True
         self.assertEqual(mat.resolve_wallpaper(args), (green, "waypaper"))
+
+    def test_missing_awww_falls_back_to_swww_without_retries(self):
+        image = self.root / "wallpaper.png"
+        image.touch()
+        reply = subprocess.CompletedProcess([], 0, f"DP-3: 1920x1080, currently displaying: image: {image}", "")
+        with patch.object(mat.subprocess, "run", side_effect=[FileNotFoundError(), reply]) as run:
+            self.assertEqual(mat.query_live_wallpaper("DP-3"), (image.resolve(), "swww"))
+            self.assertEqual([call.args[0][0] for call in run.call_args_list], ["awww", "swww"])
+
+    def test_settings_probe_matches_cli_and_never_writes(self):
+        image = self.root / "current image.png"
+        image.write_bytes(b"sample")
+        args = ["--wallpaper", "--probe", "--mode", "light", "--config-dir", str(self.root),
+                "--output", "DP-3", "--waypaper-config", str(self.config)]
+        # Reordering the two flags exercises the regular CLI parser.
+        regular = mat.parse_args(["--probe", "--wallpaper", *args[2:]])
+        self.assertEqual(vars(mat.parse_args(args)), vars(regular))
+        palette = self.root / "matugen-colors.json"
+        palette.write_text("{}")
+        marker = self.root / ".last-wallpaper-source.json"
+        marker.write_text(json.dumps({"source": mat.wallpaper_identity(image, "awww", regular),
+                                      "palette_sha256": mat.palette_digest(palette)}))
+        with patch.object(sys, "argv", [str(SCRIPT), *args]), patch.object(
+            mat, "query_live_wallpaper", return_value=(image, "awww")
+        ) as query, patch.object(mat, "atomic_write") as write:
+            self.assertEqual(mat.main(), 0)
+            query.assert_called_once_with("DP-3")
+            image.write_bytes(b"new image")
+            self.assertEqual(mat.main(), 10)
+            write.assert_not_called()
 
     def test_legacy_query_parsing(self):
         text = ": DP-3: 1920x1080, scale: 1, currently displaying: image: /tmp/Обои с пробелами.png"

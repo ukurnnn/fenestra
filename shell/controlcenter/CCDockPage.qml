@@ -9,7 +9,7 @@ Flickable {
     property var cc: null
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: dockPage
-        groups: [[dockSwitch], [sizeCard], positionGrid, outputChooser.targets, outputChooser.options].concat(apps.navigationGroups)
+        groups: [[dockSwitch], [sizeCard], positionGrid, [zoomSwitch], zoomSettings, outputChooser.targets, outputChooser.options].concat(apps.navigationGroups)
     }
 
     anchors.fill: parent
@@ -142,6 +142,51 @@ Flickable {
             }
         }
 
+        CCSwitch {
+            id: zoomSwitch
+            width: parent.width
+            text: Theme.motionEnabled ? I18n.t("Увеличение при наведении", "Magnify on hover")
+                : I18n.t("Увеличение · анимации отключены", "Magnification · motion disabled")
+            checked: DockConfig.magnification
+            keyboardFocused: dockPage.gridNavigation.focused && dockPage.cc.contentFocusIndex === 6
+            onToggled: DockConfig.setZoom("magnification", checked)
+            function activate() { DockConfig.setZoom("magnification", !DockConfig.magnification) }
+        }
+        Repeater {
+            id: zoomSettings
+            model: DockConfig.magnification ? [
+                {key:"zoomPercent", label:I18n.t("Увеличение", "Magnification"), min:10, max:100, step:5},
+                {key:"zoomRadius", label:I18n.t("Радиус в ячейках", "Radius in cells"), min:2, max:5, step:1},
+                {key:"zoomSpeed", label:I18n.t("Скорость", "Speed"), min:50, max:200, step:10}
+            ] : []
+            delegate: RowLayout {
+                id: setting
+                required property var modelData
+                required property int index
+                width: dockCol.width
+                function adjustStep(direction) { DockConfig.setZoom(modelData.key, slider.value + direction * modelData.step) }
+                function activate() { adjustStep(slider.value >= slider.to ? (slider.from-slider.to)/slider.stepSize : 1) }
+                Text {
+                    Layout.preferredWidth: setting.width * 0.48
+                    text: setting.modelData.label + " · " + DockConfig[setting.modelData.key] + (setting.index === 1 ? "" : "%")
+                    wrapMode: Text.Wrap
+                    color: dockPage.gridNavigation.isFocused(zoomSettings, setting.index) ? Theme.accent : Theme.fg
+                    font.family: FontConfig.family
+                    font.pixelSize: Math.round(12 * FontConfig.scale)
+                }
+                CCSlider {
+                    id: slider
+                    Layout.fillWidth: true
+                    Accessible.name: setting.modelData.label
+                    from: setting.modelData.min
+                    to: setting.modelData.max
+                    stepSize: setting.modelData.step
+                    value: DockConfig[setting.modelData.key]
+                    onMoved: DockConfig.setZoom(setting.modelData.key, value)
+                    onStepped: nextValue => DockConfig.setZoom(setting.modelData.key, nextValue)
+                }
+            }
+        }
         CCOutputChooser {
             id: outputChooser
             width: parent.width
