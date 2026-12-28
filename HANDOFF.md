@@ -52,3 +52,22 @@ Interaction costs more CPU with magnification. Short runs include noise. Next, v
 ## Follow actual bar cells and scroll clipping in Layout Studio · 826e3ec36d77f3b80bc92dbedff0372a9d97e3d4
 
 Stage 2 follow-up from final inspection. Removed the last fixed-length section markers. Horizontal, vertical and overflow views now project each visible module, using the real parent transform and viewport. The map releases its transform watchers when it is offscreen. The panel test covers four edges, hidden modules and a genuinely scrolled 150% bar. All six layout map and inspector tests passed on a clean private 1280×720 output, including an output switch and 1.25 scale. The new projection test also passed at 1440×900. Real Ctrl+Z and Ctrl+Y via wtype restored the original corner and then the precise dragged rectangle. Next, exercise the tagged GUI with a snapshot created by its actual settings importer.
+
+## Exercise the tagged GUI updater with genuine pre-import snapshots · aef217e975d427f752a0577620958b565f71b255
+
+Stage 6. Added an opt-in historical upgrade test and documented it alongside the dock settings. The test passed against 4e260c3237b487a122edf0780c33109b04245b43, the final shell tree. In the archived v0.4.1 copy the original importer generated a fresh .before-import-* snapshot for bar, widget and dock settings. The actual old GUI took wtype confirmation, its detached apply worker had the archive hash, and the settings page reopened in the new shell. Both the new snapshot and the retained slot matched all three pre-import files byte-for-byte, and the current preferences retained the imported values. The test supplies local data to the installed revision checker and redirects Git to a private file-only mirror. No published version or remote master was changed.
+
+Other verification on 87ea028, before the final map-only adjustment. [GitHub Tests](https://github.com/ukurnnn/fenestra/actions/runs/52221850368) passed 247 regular cases with 193 skips and 156 overlay cases with 14 skips. Lint and [Glass fallback and motion](https://github.com/ukurnnn/fenestra/actions/runs/52221850412) passed. The previously intermittent Theme Studio Cancel sequence also passed at 1440×900 in isolation. Real GTK 3 and 4 parsed both CSS hooks and their originals survived rollback. The Chromium packer accepted its manifest offline. Checked all 15 Firefox color names with the installed browser schema and loaded the Alacritty TOML. Both browser activations remain manual. The keyboard grant, combined search, copy-path and revoke flow passed. Nested ordinary Niri displayed a passive error OSD over a fullscreen Qt client. Wayland keyboard leave and enter events confirmed focus returning after closing the launcher.
+
+The 48 style × palette × edge × text-scale cases passed. The 64 bar contrast samples had a 6.27 to 1 minimum for clock text. Private PipeWire default device switching, volume, mute and FFmpeg capture validation passed. A disconnected temporary D-Bus initially prevented default selection. A fresh private bus resolved it. Notification redaction passed. Actual Matugen preview and apply also passed with a temporary image and a fixture-only wallpaper daemon.
+
+Rechecked the performance sample after the last dock and microphone edits using the method above. Compare these readings against ff499ee. The subsequent Studio projection is mounted only while its page and map are visible.
+
+| Load | CPU % | PSS MiB | RSS MiB |
+| --- | ---: | ---: | ---: |
+| Software idle | 1.60 | 143.84 | 219.16 |
+| Software sweep | 6.57 | 135.95 | 208.56 |
+| RX 590 idle | 3.20 | 248.84 | 397.66 |
+| RX 590 sweep | 8.42 | 252.68 | 401.70 |
+
+Next, verify CI at the branch tip. A physical multi-output session, physical wireless devices and browser-profile activation remain outside the isolated checks. Keep release and merge manual.
