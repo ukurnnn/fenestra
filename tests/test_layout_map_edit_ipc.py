@@ -46,6 +46,9 @@ HOOK = """
                        frame:[p.previewScreen.width*p.qaRatio(),p.previewScreen.height*p.qaRatio()],
                        ratio:p.qaRatio(), snap:WidgetConfig.gridSnap, output:p.previewScreen.name,
                        outputs:Quickshell.screens.map(s => s.name)}
+            const pin = p.qaMarker("dock")
+            s.projected = [pin.x, pin.y, pin.width, pin.height].map(v => v / p.qaRatio())
+            s.dock = [dock.restingX, dock.restingY, dock.dockW, dock.dockH]
             for (const id of ["clock","stats"]) {
                 const m = p.qaMarker(id), r = m.bounds, place = m.placement
                 const h = m.children.find(c => c.objectName === "layoutMapResizeHandle")
@@ -93,9 +96,15 @@ class MapEditTests(unittest.TestCase):
         self.assertEqual(self.qa("pointer", action, *(str(round(v)) for v in point)), "true")
 
     def test_drag_panel_and_undo(self):
+        dock = self.file.with_name("dock-config.json")
+        dock.write_text(json.dumps({**json.loads(dock.read_text()), "enabled": True}))
         with self.live.shell_session():
             self.start()
-            w, h = self.state()["frame"]
+            state = self.state()
+            self.assertGreater(state["dock"][2], 0)
+            for projected, actual in zip(state["projected"], state["dock"]):
+                self.assertAlmostEqual(projected, actual, delta=.01)
+            w, h = state["frame"]
             self.mouse("down", [w/2, 3])
             self.mouse("move", [w-1, h/2])
             self.assertEqual(self.state()["barEdge"], "top")

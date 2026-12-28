@@ -42,6 +42,11 @@ PanelWindow {
         : Math.min(Math.max(0, height - topReserve - bottomReserve), dockRow.implicitHeight + root.dockPadding * 2)
     readonly property real verticalDockY: root.topReserve + Math.max(0, (root.height - root.topReserve - root.bottomReserve - root.dockH) / 2)
     readonly property real horizontalDockX: root.leftReserve + Math.max(0, (root.width - root.leftReserve - root.rightReserve - root.dockW) / 2)
+    // The Studio projects the revealed surface even during auto-hide.
+    readonly property real restingX: !vertical ? horizontalDockX : normalizedEdge === "left"
+        ? barOffset + stripHeight : width - barOffset - stripHeight - dockW
+    readonly property real restingY: vertical ? verticalDockY : topEdge
+        ? barOffset + stripHeight : height - barOffset - stripHeight - dockH
 
     anchors { top: true; bottom: true; left: true; right: true }
     property int stripHeight: 12
@@ -250,7 +255,6 @@ PanelWindow {
                         live: false
                         paintCursor: false
                         constraintSize: Qt.size(preview.width, preview.height)
-                        onCaptureSourceChanged: if (captureSource) captureFrame()
                     }
                 }
                 MouseArea {
@@ -319,20 +323,8 @@ PanelWindow {
 
     GlassSurface {
         id: dockSurface
-        x: {
-            if (root.vertical) {
-                let shift = root.hiddenDirection * (1-root.revealProgress) * (root.dockW + root.stripHeight + 4)
-                return root.normalizedEdge === "left" ? root.barOffset + root.stripHeight + shift : parent.width - root.barOffset - root.stripHeight - root.dockW + shift
-            }
-            return root.horizontalDockX
-        }
-        y: {
-            if (!root.vertical) {
-                let shift = root.hiddenDirection * (1-root.revealProgress) * (root.dockH + root.stripHeight + 4)
-                return root.topEdge ? root.barOffset + root.stripHeight + shift : parent.height - root.barOffset - root.stripHeight - root.dockH + shift
-            }
-            return root.verticalDockY
-        }
+        x: root.restingX + (root.vertical ? root.hiddenDirection * (1-root.revealProgress) * (root.dockW + root.stripHeight + 4) : 0)
+        y: root.restingY + (root.vertical ? 0 : root.hiddenDirection * (1-root.revealProgress) * (root.dockH + root.stripHeight + 4))
         width: root.dockW
         height: root.dockH
         radius: root.dockRadius
@@ -461,7 +453,10 @@ PanelWindow {
                     readonly property bool running: !!root.runningIds[normalizedId]
                     readonly property bool focusedApp: root.runningIds[normalizedId]?.some(w => w.is_focused) ?? false
                     readonly property real axis: (root.vertical ? y : x) + root.iconCellSize / 2
-                    readonly property real distance: root.tracking ? (axis - root.pointerAxis) / root.pitch : 0
+                    readonly property bool inViewport: !pinsView.crowded || (along >= 0
+                        && along <= (root.vertical ? pinsView.height : pinsView.width))
+                    readonly property bool followsPointer: inViewport && root.tracking
+                    readonly property real distance: followsPointer ? (axis - root.pointerAxis) / root.pitch : 0
                     readonly property real phase: Math.min(1, Math.abs(distance) / DockConfig.zoomRadius)
                     // Integrate the cosine kernel away from the pointer. The
                     // resulting displacement is odd and flat at the boundary.
@@ -474,16 +469,16 @@ PanelWindow {
                     readonly property real room: root.vertical ? Math.max(0, root.verticalDockY - root.topReserve)
                         : Math.max(0, root.horizontalDockX - root.leftReserve)
                     readonly property real available: room + clearance + root.dockPadding + dockSurface.cueGutter
-                    property real expansion: root.tracking ? Math.min(root.gain * weight, Math.max(0,
+                    property real expansion: followsPointer ? Math.min(root.gain * weight, Math.max(0,
                         (available * 2 + root.iconInset) / (root.iconCellSize - root.iconInset))) : 0
-                    property real push: root.tracking ? Math.sign(spread) * Math.min(Math.abs(spread),
+                    property real push: followsPointer ? Math.sign(spread) * Math.min(Math.abs(spread),
                         Math.max(0, available - root.gain * weight * root.iconCellSize / 2)) : 0
                     Behavior on expansion {
-                        enabled: root.zoomEnabled
+                        enabled: root.zoomEnabled && iconDelegate.inViewport
                         NumberAnimation { duration: root.zoomDuration; easing.type: Easing.OutCubic }
                     }
                     Behavior on push {
-                        enabled: root.zoomEnabled
+                        enabled: root.zoomEnabled && iconDelegate.inViewport
                         NumberAnimation { duration: root.zoomDuration; easing.type: Easing.OutCubic }
                     }
                     readonly property bool feedbackMotion: Theme.materialMotion && !root.dragging && root.revealed
@@ -533,7 +528,7 @@ PanelWindow {
                         // artwork on the same surface outside that clip.
                         parent: pinsView.crowded && root.zoomEnabled ? dockSurface : iconDelegate
                         readonly property bool lifted: parent === dockSurface
-                        visible: !lifted || (iconDelegate.along >= 0 && iconDelegate.along <= (root.vertical ? pinsView.height : pinsView.width))
+                        visible: !lifted || iconDelegate.inViewport
                         width: root.iconCellSize - root.iconInset
                         height: width
                         x: root.iconInset / 2 + (lifted ? pinsView.x + dockRow.x + iconDelegate.x - pinsView.contentX : 0)
@@ -602,6 +597,7 @@ PanelWindow {
                     }
 
                     Grid {
+                        id: indicators
                         readonly property int count: Math.min(3, root.runningIds[iconDelegate.normalizedId]?.length || 0)
                         readonly property real dot: Math.round(root.iconCellSize * 0.11)
                         columns: root.vertical ? 1 : 3
@@ -609,14 +605,16 @@ PanelWindow {
                         x: root.vertical ? (root.hiddenDirection > 0 ? parent.width - dot : 0) : (parent.width-width)/2
                         y: root.vertical ? (parent.height-height)/2 : (root.topEdge ? 0 : parent.height - dot)
                         Repeater {
-                            model: parent.count
+                            model: indicators.count
                             Rectangle {
                                 required property int index
-                                readonly property real length: iconDelegate.focusedApp && index === 0 ? parent.dot * 2 : parent.dot
-                                width: root.vertical ? parent.dot : length
-                                height: root.vertical ? length : parent.dot
-                                radius: parent.dot / 2
-                                color: iconDelegate.focusedApp ? Theme.accent : Theme.fg
+                                readonly property real size: indicators?.dot ?? 0
+                                readonly property bool focused: iconDelegate?.focusedApp ?? false
+                                readonly property real length: focused && index === 0 ? size * 2 : size
+                                width: root.vertical ? size : length
+                                height: root.vertical ? length : size
+                                radius: size / 2
+                                color: focused ? Theme.accent : Theme.fg
                             }
                         }
                     }

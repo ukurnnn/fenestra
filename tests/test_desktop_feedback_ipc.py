@@ -20,7 +20,7 @@ class FeedbackTests(unittest.TestCase):
         target: "testfeedback"
         function inputs(): string {
             const link = {source:{audio:{muted:false},isSink:false,isStream:false},
-                          target:{isSink:true,isStream:true},state:PwLinkState.Active}
+                          target:{isSink:false,isStream:true},state:PwLinkState.Active}
             const results = [MicrophoneActivity.live(link)]
             link.source.audio.muted = true
             results.push(MicrophoneActivity.live(link))

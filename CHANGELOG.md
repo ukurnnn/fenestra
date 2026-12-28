@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## 0.5.0 (in preparation)
 
 ### Added
+- Preview one-time and synchronized application palettes, keep private include backups and export Alacritty colors.
+- Drag panels to edges and use alignment guides, undo, redo and per-item reset in Layout Studio.
+- Search approved folders and optionally include clipboard results. Page through combined results and see matched characters.
+- Configure dock magnification, inspect running windows and open per-pin actions with a right-click. Reduced motion disables magnification.
+- Show active microphone capture, delayed bar hints and compact feedback for wireless actions.
 - Optional native Liquid Glass refraction for compatible Niri builds, with a fallback for other compositors. ([#53](https://github.com/ukurnnn/fenestra/pull/53), [#55](https://github.com/ukurnnn/fenestra/pull/55))
 
 ### Changed

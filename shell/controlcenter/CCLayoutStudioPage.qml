@@ -53,7 +53,7 @@ Flickable {
     readonly property bool canArrange: (clockHere && WidgetConfig.clocksEnabled) || (statsHere && WidgetConfig.statsEnabled)
     readonly property var gridNavigation: CCGridNavigation {
         page: studio
-        groups: [outputs, edits, visibility, tabs, arrange, widgetSelector, corners, gridOptions, steps,
+        groups: [outputs, visibility, edits, tabs, arrange, widgetSelector, corners, gridOptions, steps,
                  panelEdges, sections, modules, moduleActions, destinations, editors]
     }
 
@@ -205,17 +205,6 @@ Flickable {
                 studio.tab = part
             }
         }
-        Actions {
-            id: edits
-            maxColumns: 3
-            model: [
-                {id:"undo", label:I18n.t("Отменить", "Undo"), available:history.past.length > 0},
-                {id:"redo", label:I18n.t("Повторить", "Redo"), available:history.future.length > 0},
-                {id:"reset", label:I18n.t("Сбросить", "Reset item"),
-                    available:studio.tab === "widgets" ? studio.widgetHere : studio.tab === "bar" ? studio.barHere : studio.dockHere}
-            ]
-            onChosen: studio.resetSelected()
-        }
         Label {
             visible: !monitor.wide
             text: monitor.helpText
@@ -242,6 +231,17 @@ Flickable {
             }
         }
 
+        Actions {
+            id: edits
+            maxColumns: 3
+            model: [
+                {id:"undo", label:I18n.t("Отменить", "Undo"), available:history.past.length > 0},
+                {id:"redo", label:I18n.t("Повторить", "Redo"), available:history.future.length > 0},
+                {id:"reset", label:I18n.t("Сбросить", "Reset item"),
+                    available:studio.tab === "widgets" ? studio.widgetHere : studio.tab === "bar" ? studio.barHere : studio.dockHere}
+            ]
+            onChosen: studio.resetSelected()
+        }
         Heading { text: I18n.t("Расстановка", "Arrange") }
         Actions {
             id: tabs

@@ -27,10 +27,12 @@ PanelWindow {
     property bool opened: false
     visible: opened || reveal.progress > 0
     contentItem.enabled: opened
-    mask: Region { item: launcher.opened ? launcher.contentItem : null }
+    mask: Region { item: launcher.opened ? launcherSurface : null; radius: launcherSurface.radius }
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: launcher.opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // Dropping to OnDemand can send the next keystroke to the client
+    // underneath on Hyprland. The pointer mask stays local to the panel.
+    WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     NativePanelBackdrop {
         id: nativeBackdrop
@@ -786,7 +788,7 @@ PanelWindow {
                 const valid = t.startsWith("/+ /") && path !== "/" && !directories.includes(path) && directories.length < 16
                 displayItems = [{type:valid ? "grant" : "info", icon:"󰈞", path:path,
                     title:valid ? I18n.t("Enter — разрешить поиск в папке", "Enter to allow searching this folder") : I18n.t("Укажите абсолютный путь к новой папке", "Enter an absolute path to a new folder"),
-                    subtitle:valid ? path : "/+ /home/user/Documents"}]
+                    subtitle:valid ? path : "/+ " + Quickshell.env("HOME") + "/Documents"}]
                 resultsList.currentIndex = 0
                 return
             }
@@ -995,8 +997,6 @@ PanelWindow {
         }
     }
 
-    MouseArea { anchors.fill: parent; onClicked: launcher.opened = false }
-
     PopupReveal {
         id: reveal
         shown: launcher.opened
@@ -1012,10 +1012,12 @@ PanelWindow {
         // not 40px gutters, on a small display or with large interface text.
         readonly property real sideInset: parent.width >= 680 ? 40 : 12
         width: Math.max(1, Math.min(600 * Theme.popupWidthScale, parent.width - 2 * sideInset))
-        // Lay out the input and results at their final size before mapping.
-        // Animate a short translation, not a repeatedly collapsing ListView.
-        height: Math.max(1, Math.min(320 * Theme.popupWidthScale, parent.height - 20))
-        anchors.bottomMargin: 10
+        // Keep the search field stationary when delayed matches arrive.
+        readonly property real limit: Math.max(1, Math.min(320 * Theme.popupWidthScale, parent.height - 20))
+        readonly property int rowsShown: Math.min(6, Math.max(2, launcher.displayItems.length))
+        height: !launcher.searchText ? limit : Math.min(limit, Math.ceil(
+            (72 + rowsShown * 44) * FontConfig.scale))
+        anchors.bottomMargin: 10 + limit - height
         transform: Translate {
             y: (1 - reveal.spatialProgress) * Theme.motionIntensity * (Theme.materialActive ? 32 : 20)
         }
@@ -1148,7 +1150,7 @@ PanelWindow {
                         readonly property bool actionable: modelData.type !== "info"
                         readonly property bool selected: actionable && index === resultsList.currentIndex
                         Accessible.role: actionable ? Accessible.ListItem : Accessible.StaticText
-                        Accessible.name: resultTitle.text
+                        Accessible.name: resultTitle.titleText
                         Accessible.description: resultDetail.text
                         Accessible.selectable: actionable
                         Accessible.selected: selected
@@ -1330,6 +1332,7 @@ PanelWindow {
             if (catalogProc.running) catalogProc.running = false
             fileDelay.stop()
             if (fileProc.running) fileProc.running = false
+            if (checkDirectory.running) checkDirectory.running = false
             if (clipListProc.running) clipListProc.running = false
             clipboardItems = []
             clipsLoaded = false

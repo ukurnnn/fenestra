@@ -120,7 +120,7 @@ class ControlPageTests(unittest.TestCase):
     }
 """)
         with session.shell_session():
-            for route, n in [("widgets", 7), ("colors", 2), ("animations", 1), ("dock", 1)]:
+            for route, n in [("widgets", 7), ("colors", 2), ("animations", 1), ("dock", 2)]:
                 session.call("open", route, target="controlcenter")
                 display.until(lambda: session.call("check", route, target="legibility"),
                               lambda s: s == ",".join(["ok"] * n), route + " label bounds")

@@ -4,11 +4,14 @@ Settings → **Colors → App themes** detects supported targets on request, pre
 
 ## Supported adapters
 
+The page distinguishes discovered applications from leftover configuration directories. Choose **Apply once** for a single export or **Enable sync** to follow palette changes. Before the first include, Fenestra saves the original Kitty or GTK file in `$XDG_CONFIG_HOME/fenestra/theme-sync/backups/<adapter>/<digest>.bak`. These private copies survive rollback. Identical originals share a copy.
+
 | Target | Managed location under `$XDG_CONFIG_HOME` | Activation |
 | --- | --- | --- |
 | Kitty | `kitty/fenestra-colors.conf`, marked include in `kitty/kitty.conf` | Reload Kitty's config or reopen the terminal; colors only, not opacity/font/other settings. |
 | GTK 3 / GTK 4 | `gtk-3.0/fenestra-colors.css`, `gtk-4.0/fenestra-colors.css`, marked import in their respective `gtk.css` | Reopen app. Named colors only; themes with hard-coded colors or individual GTK CSS rules, including some libadwaita applications, may override these. Not a complete GTK theme. |
 | Neovim | `nvim/colors/fenestra.lua` | `:colorscheme fenestra`, optionally add `vim.cmd.colorscheme('fenestra')` to your own configuration. Reload the scheme after changes. |
+| Alacritty | `alacritty/fenestra.toml` | Add the displayed path to `general.import` in your own TOML configuration. Remove that entry if you disable the export. |
 | Chromium / Chrome / Brave | `fenestra/theme-sync/chromium/manifest.json` | Open `chrome://extensions`, enable Developer mode, choose Load unpacked and select the manifest's directory. Reload the theme after colors change. Browser or managed-policy differences may prevent unpacked themes. |
 | Firefox | `fenestra/theme-sync/firefox/manifest.json` | Open `about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and select `manifest.json`. Reload after palette changes; temporary addon is removed at browser restart. No unsigned permanent installation or profile tweaks. |
 

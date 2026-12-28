@@ -1418,6 +1418,21 @@ ShellRoot {
         readonly property var statsMapPlacement: statsPanel.mapPlacement
         readonly property rect clockWidgetRect: clockPanel.widgetRect
         readonly property rect statsWidgetRect: statsPanel.widgetRect
+        // Called only by mounted Studio markers. Use logical coordinates
+        // within the owning output and exclude the dock's reveal strip.
+        function panelBounds(part) {
+            if (part === "dock")
+                return Qt.rect(dock.restingX, dock.restingY, dock.dockW, dock.dockH)
+            const rail = sideRailLoader.item
+            const item = BarConfig.style === "islands" ? mainPanel.contentItem
+                : BarConfig.vertical ? (BarConfig.style === "dynamic" ? rail?.notchItem : rail?.backgroundItem)
+                : BarConfig.style === "dynamic" ? (mainPanel.horizontalOverflow ? overflowBackground : dynamicBar)
+                : monoBarBg
+            const shape = item?.width && item.height ? item : mainPanel.contentItem
+            const dx = BarConfig.effectivePosition === "right" ? mainPanel.screen.width - mainPanel.width : 0
+            const dy = BarConfig.effectivePosition === "bottom" ? mainPanel.screen.height - mainPanel.height : 0
+            return Qt.rect(dx + shape.x, dy + shape.y, shape.width, shape.height)
+        }
         readonly property rect clockWidgetSafeRect: clockPanel.safeRect
         readonly property rect statsWidgetSafeRect: statsPanel.safeRect
         readonly property rect clockWidgetAnchorSafeRect: clockPanel.anchorSafeRect

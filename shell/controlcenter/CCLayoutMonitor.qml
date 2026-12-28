@@ -218,22 +218,19 @@ Rectangle {
                 onCanceled: plan.cancelGesture()
             }
             required property string edge
-            property real thickness: 8
-            property real fraction: 0.9
-            property real inset: 0
+            readonly property var bounds: edge ? plan.controller?.panelBounds?.(part) : null
             readonly property bool vertical: edge === "left" || edge === "right"
-            width: Math.min(screenFrame.width, vertical ? thickness : Math.max(1, screenFrame.width * fraction))
-            height: Math.min(screenFrame.height, vertical ? Math.max(1, screenFrame.height * fraction) : thickness)
-            x: vertical ? (edge === "left" ? inset : screenFrame.width - inset - width) : (screenFrame.width - width) / 2
-            y: !vertical ? (edge === "top" ? inset : screenFrame.height - inset - height) : (screenFrame.height - height) / 2
-            visible: edge !== ""
+            width: (bounds?.width ?? 0) * plan.ratio
+            height: (bounds?.height ?? 0) * plan.ratio
+            readonly property real thickness: vertical ? width : height
+            x: (bounds?.x ?? 0) * plan.ratio
+            y: (bounds?.y ?? 0) * plan.ratio
+            visible: edge !== "" && width > 0 && height > 0
         }
         EdgeMark {
             id: bar
             part: "bar"; title: I18n.t("Панель", "Bar")
             edge: plan.barEdge
-            thickness: Math.max(4, BarConfig.panelThickness * plan.ratio)
-            fraction: BarConfig.style === "full" ? 1 : BarConfig.style === "dynamic" ? 0.68 : 0.96
             // The miniatures communicate grouping, not fictitious module icons.
             readonly property bool islands: BarConfig.style === "islands"
             color: islands ? "transparent" : Theme.tileFill(selected, false)
@@ -269,16 +266,18 @@ Rectangle {
             id: dock
             part: "dock"; title: I18n.t("Док", "Dock")
             edge: plan.dockEdge
-            thickness: Math.max(4, DockConfig.effectiveIconSize * plan.ratio)
-            fraction: 0.34
-            inset: (plan.barEdge === edge ? BarConfig.panelThickness * plan.ratio : 0) + 1
             Grid {
+                id: pinMarks
                 anchors.centerIn: parent
-                columns: dock.vertical ? 1 : 3
-                spacing: 2
+                readonly property real cell: DockConfig.effectiveIconSize * plan.ratio
+                readonly property real pitch: cell + Math.round(DockConfig.effectiveIconSize * .11) * plan.ratio
+                columns: dock.vertical ? 1 : Math.max(1, marks.count)
+                spacing: pitch - cell * .76
                 Repeater {
-                    model: 3
-                    Rectangle { width: Math.max(2, Math.min(5, dock.thickness - 3)); height: width; radius: 1; color: dock.ink }
+                    id: marks
+                    model: !dock.visible || !pinMarks.pitch ? 0 : Math.min(Math.max(1, DockConfig.resolvedPins.length),
+                        Math.floor((dock.vertical ? dock.height : dock.width) / pinMarks.pitch))
+                    Rectangle { width: pinMarks.cell * .76; height: width; radius: width / 4; color: dock.ink }
                 }
             }
         }
@@ -429,7 +428,8 @@ Rectangle {
                 : plan.selection === "stats" ? I18n.t("Мониторинг", "System monitor")
                 : plan.selection === "bar" ? I18n.t("Панель", "Bar") : I18n.t("Док", "Dock")
             readonly property var rectForSelection: plan.selection === "clock" && plan.clockHere ? plan.clockRect
-                : plan.selection === "stats" && plan.statsHere ? plan.statsRect : null
+                : plan.selection === "stats" && plan.statsHere ? plan.statsRect
+                : plan.selection === "dock" ? dock.bounds : plan.selection === "bar" ? bar.bounds : null
             text: name + (rectForSelection && plan.height >= 160 * FontConfig.scale
                 ? "\n" + Math.round(rectForSelection.width) + " × " + Math.round(rectForSelection.height)
                   + "\n← " + Math.round(rectForSelection.x) + "   → " + Math.round(plan.ow - rectForSelection.x - rectForSelection.width)

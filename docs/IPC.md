@@ -57,8 +57,12 @@ or search for `: layout studio` in the launcher. The desktop diagram follows the
 existing bar module order, dock edge and normalized widget positions. Toggle the dock,
 clock or monitor, or select a bar module to move it, reorder it or change its visibility.
 These controls use the same settings as the original editors and apply immediately.
-For pinning apps, changing the bar style or dragging and resizing the actual widgets,
-open the detailed Bar, Dock or Widgets editor from the same page.
+Drag a widget or its corner on the map. The guides and distances use logical pixels.
+Escape cancels an active drag. Drag a bar or dock marker toward any edge to move it.
+Undo with Ctrl+Z and redo with Ctrl+Shift+Z or Ctrl+Y. **Reset item** returns the selected
+widget to its default corner and scale or restores a panel's default edge.
+For pinning apps, changing the bar style or editing on the desktop, open the detailed
+Bar, Dock or Widgets editor from the same page.
 
 ## Workspace overview
 
