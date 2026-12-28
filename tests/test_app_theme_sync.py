@@ -41,13 +41,35 @@ class AppThemeSyncTests(unittest.TestCase):
     def test_list_preview_and_default_auto_are_read_only(self):
         before = sorted(self.root.rglob("*"))
         result = self.run_cli("list")
-        self.assertEqual({x["id"] for x in result["targets"]}, {"kitty", "gtk3", "gtk4", "neovim", "chromium", "firefox"})
+        self.assertEqual({x["id"] for x in result["targets"]}, {"kitty", "gtk3", "gtk4", "neovim", "chromium", "firefox", "alacritty"})
         self.assertTrue(all(not x["managed"] for x in result["targets"]))
         preview = self.run_cli("preview", "kitty", "--auto")
         self.assertEqual(len(preview["operations"]), 2)
         self.assertEqual(preview["palette"]["accent"], DEFAULT["accent"])
         self.assertEqual(self.run_cli("auto")["updated"], [])
         self.assertEqual(sorted(self.root.rglob("*")), before)
+
+    def test_backup_survives_rollback_and_never_clobbers(self):
+        conf = self.put("kitty/kitty.conf", b"font_size 14")
+        backup = Path(self.run_cli("preview", "kitty")["operations"][0]["path"])
+        self.assertFalse(backup.exists())
+        self.run_cli("apply", "kitty")
+        self.run_cli("rollback", "kitty")
+        self.assertEqual(backup.read_bytes(), conf.read_bytes())
+        self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
+        backup.write_bytes(b"edited")
+        self.assertIn("backup", self.run_cli("apply", "kitty", ok=False)["error"])
+        self.assertEqual(conf.read_bytes(), b"font_size 14")
+
+    def test_alacritty_export_and_xdg_detection(self):
+        app = self.home / "data/applications/Alacritty.desktop"
+        app.parent.mkdir(parents=True)
+        app.touch()
+        self.assertTrue(next(x["detected"] for x in self.run_cli("list")["targets"] if x["id"] == "alacritty"))
+        self.run_cli("apply", "alacritty")
+        self.assertIn(DEFAULT["bg"], (self.root / "alacritty/fenestra.toml").read_text())
+        self.assertEqual(self.run_cli("auto")["updated"], [])
+        self.run_cli("rollback", "alacritty")
 
     def test_kitty_exact_rollback_and_follow_changes(self):
         original = b"font_size 13\n# user's theme\nbackground #111111"
