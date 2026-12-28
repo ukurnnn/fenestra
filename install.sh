@@ -19,6 +19,17 @@ AUR_HELPER=""
 PRINT_DEPS=0
 CHECK_ONLY=0
 DO_UPDATE=0
+SNAPSHOT=""
+MODULES=""
+BACKEND=""
+KEYS=0
+INTEGRATION=0
+VERIFY=0
+ALLOW_GREETER=0
+ALLOW_KEYS=0
+ALLOW_INTEGRATION=0
+TOOLS="$SCRIPT_DIR/shell/tools"
+ORIGINAL_ARGS=("$@")
 PLAIN=0
 if [[ "${NO_COLOR+x}" || "${TERM:-dumb}" == dumb ]]; then PLAIN=1; fi
 
@@ -77,6 +88,14 @@ Options:
       --print-deps      Print dependency groups and exit
       --check           Read-only feature availability check (no installs)
       --update          Atomic copied-config update; keep settings and recovery copy
+      --rollback NAME   Exchange a recovery snapshot with the default installation
+      --verify-launch   Start qs and test IPC after install/update/rollback (opt-in)
+      --modules LIST    Comma-separated base,pipewire,bluetooth,network,wallpaper,matugen,apps,greeter
+      --keybinds        Generate a separate shortcuts file for manual review
+      --integration     Generate a separate compositor startup file for manual review
+      --compositor NAME Choose niri or hyprland for snippets when detection is ambiguous
+      --confirm-greeter | --confirm-keybinds | --confirm-integration
+                        Individual consent for batch use. --yes alone never grants these.
       --plain           Disable color and Unicode box drawing
 
 Examples:
@@ -93,21 +112,21 @@ Notes:
     On other distros, use --print-deps and install equivalents manually.
   - Use your existing Niri or Hyprland session. --deps never installs or switches compositors.
   - Clone the repo to a neutral directory, then use --link/--copy to install into the target config directory.
-  - --greeter modifies system configuration under /etc and /var/lib/greeter.
+  - --greeter writes the greeter and a Polkit rule under /etc. No services are switched.
   - --target changes the QML location only; settings still use XDG_CONFIG_HOME/quickshell.
   - For upgrades use --update (default target), not --copy, to retain existing settings.
 EOF
 }
 
-run() {
-  if [[ "$DRY_RUN" -eq 1 ]]; then
-    printf '%s[dry]%s %q' "$DIM" "$RESET" "$1"
-    shift || true
-    for arg in "$@"; do printf ' %q' "$arg"; done
-    printf '\n'
-    return 0
-  fi
-  "$@"
+# Resolve packages once. Review and execution use the same argv, never eval.
+COMMANDS=()
+NOTES=()
+schedule() {
+  local name="package_command_${#COMMANDS[@]}"
+  declare -ga "$name"
+  local -n command="$name"
+  command=("$@")
+  COMMANDS+=("$name")
 }
 
 confirm() {
@@ -137,8 +156,10 @@ DEPS_AUDIO=(
 )
 # Network
 DEPS_NETWORK=(
-  networkmanager bluez bluez-utils
+  networkmanager
 )
+DEPS_BLUETOOTH=(bluez bluez-utils)
+DEPS_WALLPAPER=("awww|swww")
 # Clipboard
 DEPS_CLIPBOARD=(
   wl-clipboard
@@ -202,7 +223,7 @@ starter_role_present() {
 
 print_deps() {
   local group
-  for group in CORE AUDIO NETWORK CLIPBOARD SCREENSHOT THEMING FONTS OPTIONAL GREETER; do
+  for group in CORE AUDIO NETWORK BLUETOOTH CLIPBOARD SCREENSHOT THEMING FONTS OPTIONAL GREETER; do
     local -n packages="DEPS_$group"
     printf '\n[%s] %s\n' "$group" "${packages[*]}"
   done
@@ -215,8 +236,8 @@ Alternatives are separated by |. GREETER is separate (--greeter); no login manag
 Python 3.10+ and Qt/Quickshell are needed for profiles, Studio, extensions and maintenance.
 Recording is silent; ffmpeg provides video previews and ffprobe validation.
 Matugen reads the existing awww/swww daemon or the selected wallpaper from Waypaper config.ini.
-Wallpaper picker: optional awww|swww (manual setup; existing daemon required to apply).
-No wallpaper manager or MPRIS CLI is installed or started: native media controls use D-Bus.
+Wallpaper picker: optional awww|swww (manual setup; --modules wallpaper installs the package only).
+--deps does not install a wallpaper manager or MPRIS CLI. Native media controls use D-Bus.
 The session lock requires a usable quickshell PAM service; greetd is only for the separate login screen.
 Bluetooth uses bluez (daemon) AND bluez-utils (bluetoothctl); the installer does not start the service or power on devices.
 Native sound controls need PipeWire audio nodes, not a particular external mixer. Existing PulseAudio is not replaced. Fresh Arch audio packages may enable their own user sockets.
@@ -339,6 +360,15 @@ while [[ $# -gt 0 ]]; do
     --target) [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || die "--target needs a path"; TARGET_DIR="$2"; shift 2 ;;
     --check) CHECK_ONLY=1; shift ;;
     --update) DO_UPDATE=1; shift ;;
+    --rollback) [[ $# -ge 2 && "$2" =~ ^fenestra-recovery-[A-Za-z0-9_-]+$ ]] || die 'Expected a recovery directory name'; SNAPSHOT="$2"; shift 2 ;;
+    --modules) [[ $# -ge 2 && "$2" =~ ^[a-z]+(,[a-z]+)*$ ]] || die '--modules needs a comma-separated list'; MODULES="$2"; shift 2 ;;
+    --compositor) [[ $# -ge 2 && "$2" =~ ^(niri|hyprland)$ ]] || die 'Expected niri or hyprland'; BACKEND="$2"; shift 2 ;;
+    --verify-launch) VERIFY=1; shift ;;
+    --keybinds) KEYS=1; shift ;;
+    --integration) INTEGRATION=1; shift ;;
+    --confirm-greeter) ALLOW_GREETER=1; shift ;;
+    --confirm-keybinds) ALLOW_KEYS=1; shift ;;
+    --confirm-integration) ALLOW_INTEGRATION=1; shift ;;
     --plain) PLAIN=1; plain_output; shift ;;
     --print-deps) PRINT_DEPS=1; shift ;;
     *) die "Unknown option: $1 (use --help)" ;;
@@ -350,26 +380,51 @@ if [[ "$PRINT_DEPS" -eq 1 ]]; then
   exit 0
 fi
 
-if [[ $((DO_LINK + DO_COPY + DO_UPDATE)) -gt 1 ]]; then
-  die "Choose only one of --link, --copy, --update"
+ACTION_COUNT=$((DO_LINK + DO_COPY + DO_UPDATE))
+if [[ -n "$SNAPSHOT" ]]; then ((++ACTION_COUNT)); fi
+if (( ACTION_COUNT > 1 )); then
+  die "Choose only one of --link, --copy, --update, --rollback"
 fi
 if [[ "$CHECK_ONLY" -eq 1 ]]; then
   banner; check_features; exit $?
 fi
 
-if [[ $((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE + DO_APPS)) -eq 0 ]]; then
+GROUPS_SELECTED=()
+if (( DO_DEPS )); then
+  GROUPS_SELECTED=(CORE AUDIO NETWORK BLUETOOTH CLIPBOARD SCREENSHOT THEMING FONTS OPTIONAL)
+fi
+IFS=, read -ra choices <<< "$MODULES"
+for choice in "${choices[@]}"; do
+  case "$choice" in
+    base) GROUPS_SELECTED+=(CORE FONTS) ;;
+    pipewire) GROUPS_SELECTED+=(AUDIO) ;;
+    bluetooth) GROUPS_SELECTED+=(BLUETOOTH) ;;
+    network) GROUPS_SELECTED+=(NETWORK) ;;
+    wallpaper) GROUPS_SELECTED+=(WALLPAPER) ;;
+    matugen) GROUPS_SELECTED+=(THEMING) ;;
+    apps) DO_APPS=1 ;;
+    greeter) DO_GREETER=1; GROUPS_SELECTED+=(GREETER) ;;
+    *) die "Unknown module: $choice" ;;
+  esac
+done
+if [[ ${#GROUPS_SELECTED[@]} -gt 0 ]]; then DO_DEPS=1; fi
+if (( VERIFY && ! (DO_COPY + DO_LINK + DO_UPDATE) )) && [[ -z "$SNAPSHOT" ]]; then die '--verify-launch needs an installation action'; fi
+if [[ $((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE + DO_APPS + KEYS + INTEGRATION)) -eq 0 && -z "$SNAPSHOT" ]]; then
   [[ -t 0 && "$ASSUME_YES" -eq 0 ]] || die "Select an explicit action (see --help)"
+  if [[ -t 1 && "$PLAIN" -eq 0 && "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" =~ [Uu][Tt][Ff]-?8 && ${COLUMNS:-80} -ge 60 && -f "$TOOLS/installer_tui.py" ]]; then
+    exec python3 -B "$TOOLS/installer_tui.py" "${ORIGINAL_ARGS[@]}"
+  fi
+  plain_output
+  PLAIN=1
   banner
   section 00 'Choose installation mode'
   printf '%s\n' '  [1] Install dependencies + copy (recommended for local config)'     '  [2] Install dependencies + link (developer checkout)'     '  [3] Update existing copy, preserve settings (stop Quickshell first)'     '  [4] Check system only' '  [5] Greeter (system-wide; separate confirmation)' '  [6] Optional desktop apps: terminal, file manager, image viewer' '  [0] Exit without changes'
   read -r -p '  Select [0]: ' selection || selection=0
   case "$selection" in
-    1) DO_DEPS=1; DO_COPY=1;; 2) DO_DEPS=1; DO_LINK=1;;
+    1|2) DO_DEPS=1; GROUPS_SELECTED=(CORE FONTS); if [[ "$selection" == 1 ]]; then DO_COPY=1; else DO_LINK=1; fi ;;
     3) DO_UPDATE=1;; 4) check_features; exit $?;; 5) DO_GREETER=1;; 6) DO_APPS=1;;
     0|'') exit 0;; *) die 'Invalid selection';;
   esac
-else
-  banner
 fi
 
 detect_aur_helper() {
@@ -394,7 +449,7 @@ pacman_install() {
   local cmd=(sudo pacman -S --needed)
   # --yes covers Fenestra prompts, not package replacements or conflict resolution.
   cmd+=("${pkgs[@]}")
-  run "${cmd[@]}"
+  schedule "${cmd[@]}"
 }
 
 aur_install() {
@@ -404,7 +459,7 @@ aur_install() {
   local cmd=("$helper" -S --needed)
   # --yes covers Fenestra prompts, not package replacements or conflict resolution.
   cmd+=("${pkgs[@]}")
-  run "${cmd[@]}"
+  schedule "${cmd[@]}"
 }
 
 resolve_group_arch() {
@@ -438,9 +493,7 @@ split_repo_aur_arch() {
   _repo=(); _aur=()
   local p
   for p in "$@"; do
-    if pacman -T "$p" >/dev/null 2>&1; then
-      continue
-    elif pacman -Si "$p" >/dev/null 2>&1; then
+    if pacman -Si "$p" >/dev/null 2>&1; then
       _repo+=("$p")
     else
       _aur+=("$p")
@@ -449,24 +502,22 @@ split_repo_aur_arch() {
 }
 
 install_deps_arch() {
-  info "Detected Arch Linux (pacman)."
-  info 'Fresh Arch audio packages may enable upstream user sockets; Fenestra itself does not start or enable services.'
-  info "Using pacman --needed (no -Sy/-Syu). If packages are not found, run: sudo pacman -Syu"
-
+  NOTES+=("Arch: only missing packages. Check the package manager's transaction before authorizing.")
+  NOTES+=("Package scripts may enable user sockets. No service switching, PAM edits or wallpaper changes.")
   local helper=""
   if [[ "$NO_AUR" -eq 0 ]]; then
     helper="$(detect_aur_helper || true)"
   fi
-  [[ -n "$helper" ]] && info "AUR helper: $helper" || warn "No AUR helper found (yay/paru). AUR-only packages may need manual install."
+  [[ -z "$helper" ]] || NOTES+=("AUR helper: $helper (third-party builds may request sudo)")
 
-  local groups=(DEPS_CORE DEPS_AUDIO DEPS_NETWORK DEPS_CLIPBOARD DEPS_SCREENSHOT DEPS_THEMING DEPS_FONTS DEPS_OPTIONAL)
+  local groups=("${GROUPS_SELECTED[@]/#/DEPS_}")
   local all_pkgs=()
   local g p
   for g in "${groups[@]}"; do
     local -n arr="$g"
     local resolved=()
     if [[ "$g" == DEPS_AUDIO ]] && pacman -T pulse-native-provider >/dev/null 2>&1 && ! pacman -T pipewire-pulse >/dev/null 2>&1; then
-      info 'Existing PulseAudio-compatible server kept. The Fenestra native mixer requires a PipeWire audio session; changing audio stacks is a separate choice.'
+      NOTES+=('Existing PulseAudio-compatible server kept. Switching audio servers is a separate choice.')
       resolved=(libpulse cava)
     elif [[ "$g" == DEPS_AUDIO ]] && pacman -T pipewire-session-manager >/dev/null 2>&1; then
       # Real package names are not exhaustive (e.g. custom policy managers).
@@ -475,7 +526,12 @@ install_deps_arch() {
     else
       mapfile -t resolved < <(resolve_group_arch "${arr[@]}")
     fi
-    all_pkgs+=("${resolved[@]}")
+    local present=() missing=()
+    for p in "${resolved[@]}"; do
+      if pacman -T "$p" >/dev/null 2>&1; then present+=("$p"); else missing+=("$p"); fi
+    done
+    NOTES+=("${WHY[${g#DEPS_}]} | present: ${present[*]:--} | missing: ${missing[*]:--}")
+    all_pkgs+=("${missing[@]}")
   done
 
   # de-dup
@@ -492,80 +548,74 @@ install_deps_arch() {
   fi
 
   if [[ ${#repo_pkgs[@]} -gt 0 ]]; then
-    info "Installing repo packages (${#repo_pkgs[@]}): ${repo_pkgs[*]}"
+    NOTES+=("Repository: ${#repo_pkgs[@]} package(s) via sudo pacman")
     pacman_install "${repo_pkgs[@]}" || die "Repository package installation failed; configuration left untouched."
   fi
 
   if [[ ${#aur_pkgs[@]} -gt 0 ]]; then
     if [[ -n "$helper" && "$NO_AUR" -eq 0 ]]; then
-      info "Installing AUR packages (${#aur_pkgs[@]}): ${aur_pkgs[*]}"
+      NOTES+=("AUR: ${#aur_pkgs[@]} package(s) via $helper")
       aur_install "$helper" "${aur_pkgs[@]}" || warn "AUR packages incomplete; check availability below."
     else
-      warn "AUR packages not installed automatically: ${aur_pkgs[*]}"
-      warn "Install them manually with an AUR helper, e.g.: yay -S ${aur_pkgs[*]}"
+      NOTES+=("Manual only, no AUR command scheduled: ${aur_pkgs[*]}")
     fi
   fi
-
-  if [[ "$DRY_RUN" -eq 0 ]]; then check_features || die "Core commands missing after dependency installation"; else info "Dry run: no packages were installed."; fi
 }
 
 install_starter_apps() {
   local missing=() pkg
   for pkg in "${STARTER_APPS[@]}"; do
     if starter_role_present "$pkg"; then
-      info "Existing app for $pkg role kept."
+      NOTES+=("Existing app for $pkg role kept.")
       if [[ "$pkg" == kitty ]] && command -v pacman >/dev/null 2>&1 && ! upgrade_launcher_present; then
         # Do not install a second terminal or assume an unknown terminal supports -e.
-        info "Pacman updates can use the existing terminal via xdg-terminal-exec."
+        NOTES+=("Pacman updates can use the existing terminal via xdg-terminal-exec.")
         missing+=(xdg-terminal-exec)
       fi
     else missing+=("$pkg"); fi
   done
-  if [[ ${#missing[@]} -eq 0 ]]; then ok 'All starter roles are already covered.'; return 0; fi
+  if [[ ${#missing[@]} -eq 0 ]]; then NOTES+=('All starter roles are already covered.'); return 0; fi
   if ! command -v pacman >/dev/null 2>&1; then
-    warn "Install equivalent starter apps manually for these roles: ${missing[*]}"; return 0
+    NOTES+=("Install equivalent starter apps manually for these roles: ${missing[*]}"); return 0
   fi
   for pkg in "${missing[@]}"; do
     pacman -Si "$pkg" >/dev/null 2>&1 || die "No repository candidate for $pkg. Check your Arch mirrors and full system update; nothing installed."
   done
-  info "Starter apps for missing roles only: ${missing[*]}"
+  NOTES+=("Starter apps for missing roles only (terminal, files, images): ${missing[*]}")
   pacman_install "${missing[@]}" || die 'Starter app installation failed.'
 }
 
-install_deps_generic() {
-  warn "Automatic dependency installation is not implemented for this system."
-  warn "Install dependencies manually. Summary:"
-  echo
-  print_deps
-  echo
-  if [[ "$DRY_RUN" -eq 0 ]]; then check_features || die "Install core requirements manually before installing the configuration."; fi
-}
+declare -A WHY=(
+  [CORE]='Quickshell, Qt and desktop helpers' [AUDIO]='PipeWire mixer, visualizer and headset metadata'
+  [FONTS]='Icons and emoji' [NETWORK]='NetworkManager connections' [BLUETOOTH]='BlueZ daemon and device controls'
+  [WALLPAPER]='Wallpaper picker backend, manual startup' [THEMING]='Matugen wallpaper palette'
+  [CLIPBOARD]='Clipboard history' [SCREENSHOT]='Capture, recording and previews'
+  [OPTIONAL]='Hardware, search, updates and image previews' [GREETER]='greetd login manager'
+)
 
 install_deps() {
   if command -v pacman >/dev/null 2>&1; then
     install_deps_arch
-  elif command -v apt-get >/dev/null 2>&1 || command -v dnf >/dev/null 2>&1 || command -v zypper >/dev/null 2>&1; then
-    install_deps_generic
   else
-    install_deps_generic
+    NOTES+=('No pacman. Install equivalents manually for the selected features.')
+    local group
+    for group in "${GROUPS_SELECTED[@]}"; do
+      local -n packages="DEPS_$group"
+      NOTES+=("${WHY[$group]}: ${packages[*]}")
+    done
   fi
 }
 
 backup_path() {
-  local p="$1"
-  local ts
-  ts="$(date +%Y%m%d-%H%M%S)"
-  local bak="${p}.bak.${ts}"
-  while [[ -e "$bak" || -L "$bak" ]]; do
-    bak="${bak}.$RANDOM"
-  done
+  local bak="$1.bak.$(stat -c '%i-%Z' -- "$1")"
+  while [[ -e "$bak" || -L "$bak" ]]; do bak="$bak.1"; done
   echo "$bak"
 }
 
 ensure_parent_dir() {
   local dir
   dir="$(dirname -- "$1")"
-  [[ -d "$dir" ]] || run mkdir -p "$dir"
+  [[ -d "$dir" ]] || mkdir -p -- "$dir"
 }
 
 target_path() {
@@ -585,14 +635,22 @@ target_path() {
 }
 
 prepare_replacement() {
-  local dst="$1" mode="$2"
-  BACKUP=""
+  local dst="$1" default
+  default="$(realpath -m -- "$(dirname -- "$DEFAULT_TARGET")")/quickshell"
+  if [[ -L "$dst" && "$dst" -ef "$SCRIPT_DIR/shell" && "$DO_LINK" -eq 1 ]]; then
+    NOTES+=("Already linked to this checkout")
+    return
+  fi
   if [[ -e "$dst" || -L "$dst" ]]; then
-    warn "Target exists: $dst (use --update to retain settings in a copied configuration)"
-    BACKUP="$(backup_path "$dst")"
-    if ! confirm "Backup to $BACKUP and replace with $mode?"; then
-      warn "Skipping $mode step."
-      return 1
+    if [[ "$dst" == "$default" && "$DO_COPY" -eq 1 && -f "$dst/shell.qml" && -f "$dst/BarConfig.qml" ]]; then
+      NOTES+=("Existing Fenestra installation: using --update to preserve settings.")
+      DO_COPY=0
+      DO_UPDATE=1
+    elif [[ "$dst" != "$default" && -L "$dst" ]]; then
+      BACKUP="$(backup_path "$dst")"
+      NOTES+=("Custom target: save link itself at $BACKUP. Linked files stay in place.")
+    else
+      die "Conflict: $dst is occupied. Inspect it first or choose a separate --target. No files replaced."
     fi
   fi
 }
@@ -600,15 +658,21 @@ prepare_replacement() {
 publish_stage() {
   local stage="$1" dst="$2" tmp="$3"
   if [[ -n "$BACKUP" ]]; then
-    if ! mv -- "$dst" "$BACKUP"; then rm -rf -- "$tmp"; die "Could not back up target"; fi
+    # Stage at the final backup name, then exchange. Neither entry is ever absent.
+    if [[ ! -L "$dst" || "$(backup_path "$dst")" != "$BACKUP" ]]; then
+      rm -rf -- "$tmp"; die 'Custom target changed after review'
+    fi
+    mv -T -n -- "$stage" "$BACKUP"
+    if [[ -e "$stage" || -L "$stage" ]]; then rm -rf -- "$tmp"; die "Backup name taken"; fi
+    rmdir -- "$tmp"
+    mv -T --exchange --no-copy -- "$dst" "$BACKUP" || die "Exchange failed. Both entries retained."
     ok "Backed up to $BACKUP"
+  else
+    if ! mv -T -n -- "$stage" "$dst" || [[ -e "$stage" || -L "$stage" ]]; then
+      rm -rf -- "$tmp"; die "Could not publish configuration without replacing files"
+    fi
+    rmdir -- "$tmp"
   fi
-  if ! mv -T -- "$stage" "$dst"; then
-    if [[ -n "$BACKUP" && ! -e "$dst" && ! -L "$dst" ]]; then mv -- "$BACKUP" "$dst" || warn "Restore manually: $BACKUP"; fi
-    rm -rf -- "$tmp"
-    die "Could not publish configuration"
-  fi
-  rmdir -- "$tmp"
 }
 
 link_config() {
@@ -616,13 +680,6 @@ link_config() {
   src="$(cd -- "$SCRIPT_DIR/shell" && pwd -P)"
   dst="$(target_path)" || exit 1
   if [[ -L "$dst" && "$src" -ef "$dst" ]]; then ok "Already linked to this checkout"; return; fi
-  prepare_replacement "$dst" symlink || return 0
-  if [[ "$DRY_RUN" -eq 1 ]]; then
-    ensure_parent_dir "$dst"
-    [[ -z "$BACKUP" ]] || run mv -- "$dst" "$BACKUP"
-    run ln -s -- "$src" "$dst"
-    info "Would link $dst -> $src"; return
-  fi
   ensure_parent_dir "$dst"
   tmp="$(mktemp -d -- "$(dirname -- "$dst")/.fenestra-stage.XXXXXX")"
   if ! ln -s -- "$src" "$tmp/quickshell"; then rmdir -- "$tmp"; die "Could not stage symlink"; fi
@@ -634,15 +691,6 @@ copy_config() {
   local src dst tmp
   src="$(cd -- "$SCRIPT_DIR/shell" && pwd -P)"
   dst="$(target_path)" || exit 1
-  [[ ! -L "$dst" || ! "$src" -ef "$dst" ]] || warn "Replacing the link itself, not the checkout it points to."
-  prepare_replacement "$dst" copy || return 0
-  if [[ "$DRY_RUN" -eq 1 ]]; then
-    ensure_parent_dir "$dst"
-    info "Would stage a fresh configuration without runtime settings."
-    [[ -z "$BACKUP" ]] || run mv -- "$dst" "$BACKUP"
-    info "Would copy config to $dst"; return
-  fi
-  command -v python3 >/dev/null 2>&1 || die 'Python 3 is required for copy'
   ensure_parent_dir "$dst"
   tmp="$(mktemp -d -- "$(dirname -- "$dst")/.fenestra-stage.XXXXXX")"
   # Reuse the maintenance backend so fresh copies and updates use precisely the
@@ -655,38 +703,35 @@ copy_config() {
 }
 
 install_greeter() {
-  local deploy="$SCRIPT_DIR/greeter/deploy.sh"
-  [[ -f "$deploy" ]] || die "Greeter deploy script not found: $deploy"
-
-  warn "This will install files into /etc/xdg/quickshell/greeter and /etc/polkit-1/rules.d (sudo)."
-  if [[ "$DRY_RUN" -eq 0 ]]; then
-    command -v greetd >/dev/null 2>&1 || die "Install greetd before --greeter (separate system dependency)."
-    getent passwd greeter >/dev/null && getent group greeter >/dev/null || die "Existing greeter user and group required; see greeter/deploy.sh."
-  fi
-  warn "Polkit rule allows login1 reboot/power-off actions for user 'greeter' (see greeter/50-greeter.rules)."
-  if ! confirm "Proceed with greeter installation?"; then
-    warn "Skipping greeter installation."
-    return 0
-  fi
-
-  if [[ "$DRY_RUN" -eq 1 ]]; then
-    info "[dry] would run: (cd '$SCRIPT_DIR/greeter' && bash ./deploy.sh --install)"
-    return 0
-  fi
-
-  ( cd -- "$SCRIPT_DIR/greeter" && bash ./deploy.sh --install )
-  ok "Greeter installed."
-  echo "  To enable greetd instead of your current display manager, follow the instructions printed above."
-  echo "  To uninstall: (cd '$SCRIPT_DIR/greeter' && bash ./deploy.sh --uninstall)"
+  command -v greetd >/dev/null 2>&1 || die 'Install greetd first or select --modules greeter.'
+  getent passwd greeter >/dev/null && getent group greeter >/dev/null || die 'Existing greeter user and group required.'
+  bash "$SCRIPT_DIR/greeter/deploy.sh" --install
 }
 
-update_config() {
-  [[ "$(realpath -ms -- "$TARGET_DIR")" == "$(realpath -ms -- "$DEFAULT_TARGET")" ]] || die '--update supports the default XDG config path; use maintenance.py for a separate XDG_CONFIG_HOME.'
-  command -v python3 >/dev/null 2>&1 || die 'Python 3 is required for update'
-  [[ -f "$TARGET_DIR/shell.qml" && -f "$TARGET_DIR/BarConfig.qml" ]] || die 'No existing Fenestra config found; use --copy or --link.'
-  confirm 'Quickshell stopped? Exchange configuration, keep settings and create recovery copy?' || { warn 'Skipped update'; return; }
-  run python3 -B "$SCRIPT_DIR/shell/tools/maintenance.py" update
-  if [[ "$DRY_RUN" -eq 0 ]]; then ok 'Updated. Keep the printed recovery directory name for rollback.'; fi
+consent() {
+  local label="$1" approved="$2" answer
+  if (( approved )); then return; fi
+  if (( ASSUME_YES )); then die "Separate consent required: --confirm-$label"; fi
+  read -r -p "Authorize $label as shown? [y/N] " answer || answer=""
+  [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]] || die "Cancelled. No changes made."
+}
+
+render_plan() {
+  printf 'Fenestra Installer 2.0 | dry-run\n'
+  if (( ${#NOTES[@]} )); then printf '%s\n' "${NOTES[@]}"; fi
+  local name arg
+  for name in "${COMMANDS[@]}"; do
+    local -n cmd="$name"
+    printf '[dry]'
+    for arg in "${cmd[@]}"; do printf ' %q' "$arg"; done
+    printf '\n'
+  done
+  if (( DO_GREETER )); then
+    echo "Greeter: separate consent, sudo, greetd and greeter user/group required."
+    bash "$SCRIPT_DIR/greeter/deploy.sh" --plan || return 1
+  fi
+  if (( ! DO_GREETER && ! ${#COMMANDS[@]} )); then echo 'Permissions: user only. No package commands or sudo.'; fi
+  python3 -B "$TOOLS/installer.py" plan "$TARGET_DIR" "${FILE_ARGS[@]}"
 }
 
 post_install_notes() {
@@ -707,15 +752,75 @@ EOF
 }
 
 main() {
-  local stage=0 total=$((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE + DO_APPS))
-  if [[ "$DRY_RUN" -eq 1 ]]; then warn 'DRY RUN - no changes'; fi
-  if [[ "$DO_DEPS" -eq 1 ]]; then section "$((++stage))/$total" 'Dependencies'; install_deps; fi
-  if [[ "$DO_APPS" -eq 1 ]]; then section "$((++stage))/$total" 'Optional desktop apps'; install_starter_apps; fi
-  if [[ "$DO_LINK" -eq 1 ]]; then section "$((++stage))/$total" 'Link shell'; link_config; fi
-  if [[ "$DO_COPY" -eq 1 ]]; then section "$((++stage))/$total" 'Copy shell'; copy_config; fi
-  if [[ "$DO_UPDATE" -eq 1 ]]; then section "$((++stage))/$total" 'Update with recovery'; update_config; fi
-  if [[ "$DO_GREETER" -eq 1 ]]; then section "$((++stage))/$total" 'Optional greeter'; install_greeter; fi
-  if [[ "$DRY_RUN" -eq 1 ]]; then info 'Preview complete. No changes were made.'; else post_install_notes; fi
+  local stage=0 total report name digest action=none
+  local -a FILE_ARGS=() maintenance=()
+  BACKUP=""
+  command -v python3 >/dev/null || die 'Install Python 3.10+ first. No changes made.'
+  [[ "$TARGET_DIR" != *[[:cntrl:]]* ]] || die 'Invalid control character in target'
+  TARGET_DIR="$(target_path)"
+  if (( DO_LINK || DO_COPY )); then prepare_replacement "$TARGET_DIR"; fi
+  if (( DO_LINK )); then action=link; fi
+  if (( DO_COPY )); then action=copy; fi
+  if (( VERIFY )); then FILE_ARGS+=(--launch); maintenance+=(--verify-launch); fi
+  if (( DO_UPDATE )); then
+    action=update
+    SNAPSHOT="$(python3 -B "$TOOLS/installer.py" slot "$TARGET_DIR")"
+    maintenance+=(--expected-snapshot "$SNAPSHOT" update)
+  elif [[ -n "$SNAPSHOT" ]]; then
+    action=rollback
+    maintenance+=(rollback "$SNAPSHOT")
+  fi
+  FILE_ARGS+=(--action "$action" --snapshot "$SNAPSHOT")
+  if [[ -n "$BACKEND" ]]; then FILE_ARGS+=(--backend "$BACKEND"); fi
+  if (( KEYS )); then FILE_ARGS+=(--keys); fi
+  if (( INTEGRATION )); then FILE_ARGS+=(--integration); fi
+  if (( DO_DEPS )); then install_deps; fi
+  if (( DO_APPS )); then install_starter_apps; fi
+  if [[ "$action" != none ]]; then
+    for name in qs git; do
+      command -v "$name" >/dev/null || NOTES+=("Missing: $name. Check --modules base before starting.")
+    done
+  fi
+
+  report="$(render_plan)" || { printf '%s\n' "$report"; die 'Preflight failed. No changes made.'; }
+  if [[ -z "${FENESTRA_REVIEW_SHA:-}" || "$DRY_RUN" -eq 1 ]]; then
+    printf '%s\n' "$report"
+  else
+    digest="$(printf '%s\n' "$report" | python3 -B -c 'import sys, hashlib; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
+    [[ "$digest" == "$FENESTRA_REVIEW_SHA" ]] || die "Plan changed after review. Preview again."
+  fi
+  if (( DRY_RUN )); then return; fi
+  if (( DO_GREETER )); then consent greeter "$ALLOW_GREETER"; fi
+  if (( KEYS )); then consent keybinds "$ALLOW_KEYS"; fi
+  if (( INTEGRATION )); then consent integration "$ALLOW_INTEGRATION"; fi
+  if [[ -t 0 || -n "$SNAPSHOT" || -n "$BACKUP" || ${#COMMANDS[@]} -gt 0 ]]; then
+    confirm 'Apply reviewed plan (Quickshell stopped for exchange)?' || die 'Cancelled. No changes made.'
+  fi
+
+  total=$((${#COMMANDS[@]} + ACTION_COUNT + DO_GREETER + KEYS + INTEGRATION))
+  for name in "${COMMANDS[@]}"; do
+    local -n command="$name"
+    section "$((++stage))/$total" "Packages via ${command[0]}"
+    "${command[@]}" || die 'Package installation failed. Configuration left untouched.'
+  done
+  if [[ " ${GROUPS_SELECTED[*]} " == *' CORE '* ]]; then
+    check_features || die 'Core commands missing. No configuration installed.'
+  fi
+  if (( DO_LINK )); then section "$((++stage))/$total" 'Link shell'; link_config; fi
+  if (( DO_COPY )); then section "$((++stage))/$total" 'Copy shell'; copy_config; fi
+  if [[ -n "$SNAPSHOT" ]]; then
+    section "$((++stage))/$total" "$action | $SNAPSHOT"
+    python3 -B "$TOOLS/maintenance.py" "${maintenance[@]}"
+    ok "Undo with ./install.sh --rollback $SNAPSHOT"
+  elif (( VERIFY )); then
+    python3 -B "$TOOLS/maintenance.py" launch
+  fi
+  if (( KEYS )); then section "$((++stage))/$total" 'Keybind snippet'; fi
+  if (( INTEGRATION )); then section "$((++stage))/$total" 'Compositor snippet'; fi
+  python3 -B "$TOOLS/installer.py" add "$TARGET_DIR" "${FILE_ARGS[@]}"
+  if (( DO_GREETER )); then section "$((++stage))/$total" 'System greeter'; install_greeter; fi
+  ok "Completed: $action | $stage steps. Check with ./fenestra doctor."
+  if (( ACTION_COUNT && ! VERIFY )); then post_install_notes; fi
 }
 
-main "$@"
+main
