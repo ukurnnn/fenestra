@@ -1429,9 +1429,20 @@ ShellRoot {
                 : BarConfig.style === "dynamic" ? (mainPanel.horizontalOverflow ? overflowBackground : dynamicBar)
                 : monoBarBg
             const shape = item?.width && item.height ? item : mainPanel.contentItem
-            const dx = BarConfig.effectivePosition === "right" ? mainPanel.screen.width - mainPanel.width : 0
-            const dy = BarConfig.effectivePosition === "bottom" ? mainPanel.screen.height - mainPanel.height : 0
+            const dx = BarConfig.effectivePosition === "right" ? (mainPanel.screen?.width ?? mainPanel.width) - mainPanel.width : 0
+            const dy = BarConfig.effectivePosition === "bottom" ? (mainPanel.screen?.height ?? mainPanel.height) - mainPanel.height : 0
             return Qt.rect(dx + shape.x, dy + shape.y, shape.width, shape.height)
+        }
+        function studioBar() {
+            if (!mainPanel.visible) return null
+            const rail = sideRailLoader.item
+            if (BarConfig.vertical && !rail) return null
+            const viewport = BarConfig.vertical ? rail.blurClipItem
+                : mainPanel.horizontalOverflow ? overflowFlick : mainPanel.contentItem
+            const items = BarConfig.vertical ? rail.studioItems()
+                : Object.values(mainPanel.moduleItems).concat([dynamicActivities])
+            return { viewport, panel: mainPanel.contentItem,
+                items: items.filter(item => item.visible && item.width > 0 && item.height > 0) }
         }
         readonly property rect clockWidgetSafeRect: clockPanel.safeRect
         readonly property rect statsWidgetSafeRect: statsPanel.safeRect

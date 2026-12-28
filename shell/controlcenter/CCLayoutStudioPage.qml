@@ -195,6 +195,8 @@ Flickable {
             height: Math.max(114, Math.min(224 * FontConfig.scale, studio.height * 0.52))
             output: studio.previewScreen
             controller: studio.cc
+            watchingBar: studio.visible && !!studio.cc?.visible && studio.cc.activePage === studio
+                && y + height > studio.contentY && y < studio.contentY + studio.height
             selection: studio.tab === "widgets" ? studio.widget : studio.tab
             onPicked: part => studio.selectPart(part)
             onDropped: (part, edge) => {

@@ -28,6 +28,22 @@ HOOK = """
             WidgetConfig.setClockShowSeconds(false)
         }
         function output(name:string): void { controlCenter.activePage.selectOutput(name) }
+        function moduleGeometry(id:string): string {
+            const page = controlCenter.activePage, marker = page.qaMarker("bar")
+            const original = BarConfig.vertical ? sideRailLoader.item?.itemFor(id) : mainPanel.moduleItems[id]
+            function find(item) {
+                if (item.modelData === original) return item
+                for (const child of item.children) {
+                    const match = find(child)
+                    if (match) return match
+                }
+                return null
+            }
+            const tile = original && find(marker)
+            if (!tile) return "[]"
+            const rect = tile.mapToItem(marker.parent, 0, 0, tile.width, tile.height)
+            return JSON.stringify([rect.x, rect.y, rect.width, rect.height].map(v => v / page.qaRatio()))
+        }
         function snap(enabled:bool): void {
             WidgetConfig.setGridSize(32)
             WidgetConfig.setGridSnap(enabled)
@@ -94,6 +110,38 @@ class MapEditTests(unittest.TestCase):
 
     def mouse(self, action, point):
         self.assertEqual(self.qa("pointer", action, *(str(round(v)) for v in point)), "true")
+
+    def test_project_live_bar_cells_and_scroll(self):
+        def matches(edge, module):
+            def projected():
+                state = self.live.state()
+                cell = state["modules"].get(module)
+                if state["edge"] != edge or not cell:
+                    return False
+                if edge == "right":
+                    cell[0] += state["screen"][0] - state["panel"][0]
+                elif edge == "bottom":
+                    cell[1] += state["screen"][1] - state["panel"][1]
+                actual = json.loads(self.qa("moduleGeometry", module))
+                return len(actual) == 4 and all(abs(x-y) < 1 for x,y in zip(actual, cell))
+            display.until(projected, bool, f"projected {module} on {edge}")
+
+        with self.live.shell_session():
+            self.start()
+            for edge in ("right", "bottom", "left", "top"):
+                self.live.call("configure", edge, "1")
+                matches(edge, "clock")
+            self.live.call("hideModule", "volume", "true")
+            display.until(lambda: self.qa("moduleGeometry", "volume"), lambda v: v == "[]", "hidden module")
+            self.live.call("hideModule", "volume", "false")
+            self.live.call("configure", "top", "1.5")
+            self.live.call("crowded")
+            display.until(self.live.state, lambda s: s["overflow"] and s["maxScroll"] > 1, "overflow")
+            matches("top", "volume")
+            self.live.call("arrow", "1")
+            display.until(self.live.state, lambda s: s["scroll"] > 0, "bar scrolled")
+            matches("top", "volume")
+        self.assertNotRegex(self.live.log.read_text(), "TypeError|ReferenceError|Binding loop")
 
     def test_drag_panel_and_undo(self):
         dock = self.file.with_name("dock-config.json")

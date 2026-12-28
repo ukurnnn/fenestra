@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import ".."
 
 // A plan, not a wallpaper thumbnail. Every widget rectangle comes directly
@@ -8,6 +9,7 @@ Rectangle {
     id: plan
     required property var output
     required property var controller
+    property bool watchingBar: false
     required property string selection
     signal picked(string part)
     signal dropped(string part, string edge)
@@ -222,7 +224,6 @@ Rectangle {
             readonly property bool vertical: edge === "left" || edge === "right"
             width: (bounds?.width ?? 0) * plan.ratio
             height: (bounds?.height ?? 0) * plan.ratio
-            readonly property real thickness: vertical ? width : height
             x: (bounds?.x ?? 0) * plan.ratio
             y: (bounds?.y ?? 0) * plan.ratio
             visible: edge !== "" && width > 0 && height > 0
@@ -231,33 +232,52 @@ Rectangle {
             id: bar
             part: "bar"; title: I18n.t("Панель", "Bar")
             edge: plan.barEdge
-            // The miniatures communicate grouping, not fictitious module icons.
             readonly property bool islands: BarConfig.style === "islands"
             color: islands ? "transparent" : Theme.tileFill(selected, false)
             border.width: islands ? 0 : (selected ? 2 : 1)
-            Repeater {
-                model: ["left", "center", "right"]
-                Rectangle {
-                    required property int index
-                    required property string modelData
-                    readonly property int n: BarConfig.visualOrder(modelData).length
-                    readonly property real length: bar.vertical ? bar.height : bar.width
-                    readonly property real span: Math.min(length * 0.3, (n + 0.4) * Math.max(3, bar.thickness * 1.12))
-                    readonly property real along: index === 0 ? 1 : index === 2 ? length - span - 1 : (length - span) / 2
-                    visible: n > 0
-                    x: bar.vertical ? 0 : along; y: bar.vertical ? along : 0
-                    width: bar.vertical ? bar.width : span; height: bar.vertical ? span : bar.height
-                    radius: Math.min(4, width / 2, height / 2)
-                    color: bar.islands ? Theme.tileFill(bar.selected, false) : "transparent"
-                    border.width: bar.islands ? 1 : 0
-                    border.color: bar.selected ? Theme.accent : plan.secondaryInk
+            clip: true
+            // Watch only the visible map. The same clipping and scroll offset
+            // as on the panel apply to all modules, including transient ones.
+            readonly property var live: visible && plan.watchingBar ? plan.controller.studioBar() : null
+            Item {
+                id: viewport
+                readonly property Item source: bar.live?.viewport ?? null
+                x: !source || !bar.live ? 0 : (source.x + (bar.edge === "right" ? plan.ow - bar.live.panel.width : 0)) * plan.ratio - bar.x
+                y: !source || !bar.live ? 0 : (source.y + (bar.edge === "bottom" ? plan.oh - bar.live.panel.height : 0)) * plan.ratio - bar.y
+                width: (source?.width ?? 0) * plan.ratio
+                height: (source?.height ?? 0) * plan.ratio
+                clip: true
+                Repeater {
+                    model: bar.live?.items ?? []
                     Rectangle {
-                        anchors.centerIn: parent
-                        width: bar.vertical ? 2 : parent.width * 0.67
-                        height: bar.vertical ? parent.height * 0.67 : 2
-                        radius: 1
-                        color: bar.selected ? Theme.accent : plan.secondaryInk
-                        opacity: 0.7
+                        id: moduleMark
+                        required property Item modelData
+                        TransformWatcher {
+                            id: mapped
+                            a: viewport.source
+                            b: moduleMark.modelData
+                        }
+                        function project(_transform) {
+                            if (!modelData || !viewport.source) return Qt.rect(0,0,0,0)
+                            return modelData.mapToItem(viewport.source, 0, 0, modelData.width, modelData.height)
+                        }
+                        readonly property rect area: project(mapped.transform)
+                        x: area.x * plan.ratio
+                        y: area.y * plan.ratio
+                        width: area.width * plan.ratio
+                        height: area.height * plan.ratio
+                        radius: Math.min(4, width / 2, height / 2)
+                        color: bar.islands ? Theme.tileFill(bar.selected, false) : "transparent"
+                        border.width: bar.islands ? 1 : 0
+                        border.color: bar.selected ? Theme.accent : plan.secondaryInk
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: bar.vertical ? 2 : parent.width * 0.67
+                            height: bar.vertical ? parent.height * 0.67 : 2
+                            radius: 1
+                            color: bar.selected ? Theme.accent : plan.secondaryInk
+                            opacity: 0.7
+                        }
                     }
                 }
             }

@@ -45,6 +45,11 @@ Item {
     property alias backgroundItem: railBackground
     property alias blurClipItem: scroller
 
+    function studioItems() {
+        return topGroup.modules.concat(centerGroup.modules, endGroup.modules)
+            .map(id => itemFor(id)).filter(item => !!item)
+    }
+
     function itemFor(id) {
         for (const group of [topGroup, centerGroup, endGroup]) {
             const item = group.itemFor(id)
