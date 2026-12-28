@@ -17,3 +17,7 @@ Stage 3. Local folder grants and revocation via /, opt-in clipboard, bounded nam
 ## Magnify dock artwork continuously over stable input cells · 4d6ba4ba600dc816c56cb4659d17ca2bc3c35491
 
 Stage 4. Cosine falloff, integrated displacement, fixed cell hitboxes and edge origins. Added persisted strength/radius/speed, reduced motion gating, running counts, right-click menu and a single-frame exact-toplevel preview with list fallback. Tests passed: dock, overflow drag/wheel, picker, and 4-edge zoom/midpoint/reduced-motion/menu. 72 rendered frames captured with QtTest on Sway. No live compatible toplevel capture confirmed. Next: desktop activities, feedback and keyboard behavior.
+
+## Surface active capture, wireless results and contextual bar hints · 973491b4f9caddbf3e4f1f86052e8d88c4f6b829
+
+Stage 5. Passive delayed hints, network shortcut and rail volume wheel, activity-driven notch height, PipeWire input link filtering, OSD for network/Bluetooth and delayed busy status. 15 checks passed across network, sound/OSD, popup policy, island, keyboard, notch and feedback. Keyboard tests required a wtype seat. Island fixture now seeds shipped order rather than inheriting ignored files. Device state synthetic, no physical pairing/recording. Next: verify old updater, glass and process metrics.
