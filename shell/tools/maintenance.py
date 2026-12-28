@@ -145,13 +145,14 @@ def preserve_runtime(previous, dest):
     dest.chmod(dest.stat().st_mode & previous.stat().st_mode & 0o777)
 
 
+def excluded(directory, names):
+    # Shared with the installer manifest. Provenance is generated, never copied.
+    return [name for name in names if name in {"__pycache__", ".settings.lock"} or name.startswith(".before-import-")
+            or (Path(directory) == SOURCE and (name == ".fenestra-revision" or runtime_file(Path(name))))]
+
+
 def stage(dest, previous=None):
-    def ignore(directory, names):
-        return [name for name in names if name in {"__pycache__", ".settings.lock"} or name.startswith(".before-import-")
-                # Provenance is generated from a validated source stamp, not
-                # copied from a possibly stale link or other special file.
-                or (Path(directory) == SOURCE and (name == ".fenestra-revision" or runtime_file(Path(name))))]
-    shutil.copytree(SOURCE, dest, ignore=ignore)
+    shutil.copytree(SOURCE, dest, ignore=excluded)
     subprocess.run([sys.executable, "-B", SOURCE / "tools/shell_updates.py",
                     "--stamp-copy", dest], check=True)
     if previous:
@@ -163,7 +164,19 @@ def exchange(target, backup):
     subprocess.run(["mv", "--exchange", "--no-copy", "-T", "--", backup, target], check=True)
 
 
-def update(target):
+def next_snapshot(target):
+    """Reserve nothing during preview. mkdir below fails closed if the slot is taken."""
+    entry = target.lstat()
+    prefix = f"fenestra-recovery-{entry.st_ino:x}-{entry.st_ctime_ns:x}"
+    name = prefix
+    i = 0
+    while os.path.lexists(target.parent / name):
+        i += 1
+        name = f"{prefix}-{i}"
+    return name
+
+
+def update(target, snapshot=None):
     if target.resolve() == SOURCE:
         raise ValueError("Use a separate checkout as the update source")
     if target.resolve().is_relative_to(SOURCE) or SOURCE.is_relative_to(target.resolve()):
@@ -171,7 +184,11 @@ def update(target):
     if not (target / "shell.qml").is_file() or not (target / "BarConfig.qml").is_file():
         raise ValueError("Expected an existing Fenestra installation")
     old = target.lstat()  # preserve the identity of a link itself, not its destination
-    slot = Path(tempfile.mkdtemp(prefix="fenestra-recovery-", dir=target.parent))
+    name = next_snapshot(target)
+    if snapshot is not None and name != snapshot:
+        raise ValueError("Target changed since review. Preview again.")
+    slot = target.parent / name
+    slot.mkdir(mode=0o700)
     backup = slot / "quickshell"
     # Record the original directory-entry identity *before* the stage can look like
     # a complete install. If killed at either side of exchange, recovery can tell
@@ -179,18 +196,22 @@ def update(target):
     preparing = slot / ".preparing"
     preparing.write_text(f"{old.st_dev}:{old.st_ino}\n", encoding="ascii")
     stage(backup, target)
+    if not os.path.samestat(old, target.lstat()):
+        raise ValueError("Target changed during staging")
     exchange(target, backup)
     preparing.unlink()
     return slot.name
 
 
-def rollback(target, name):
+def inspect_snapshot(target, name):
     if not name.startswith("fenestra-recovery-") or Path(name).name != name:
         raise ValueError("Expected a recovery directory name")
     slot = target.parent / name
+    if slot.is_symlink() or not slot.is_dir() or slot.stat().st_uid != os.getuid():
+        raise ValueError("Expected an owned recovery directory, not a link")
     backup = slot / "quickshell"
     preparing = slot / ".preparing"
-    if preparing.exists():
+    if os.path.lexists(preparing):
         # Crash before exchange: backup may be fully staged, but it is NOT the old
         # shell. Crash after exchange: the original entry now resides at backup.
         try:
@@ -208,10 +229,48 @@ def rollback(target, name):
     restored = target.parent / os.readlink(backup) if backup.is_symlink() else backup
     if not (restored / "shell.qml").is_file():
         raise ValueError("Missing recovery copy")
+    return restored
+
+
+def rollback(target, name):
+    inspect_snapshot(target, name)
+    slot = target.parent / name
     # The old install is verified. From here on either side of a second atomic
     # exchange can be valid, just like a completed snapshot (legacy copies too).
-    preparing.unlink(missing_ok=True)
-    exchange(target, backup)
+    (slot / ".preparing").unlink(missing_ok=True)
+    exchange(target, slot / "quickshell")
+
+
+def stopped_shell(target):
+    from in_shell_update import Shell, UpdateError
+    shell = Shell(target)
+    try:
+        busy = shell.instances() or shell.instances(target / "LockScreen.qml")
+    except UpdateError as exc:
+        raise ValueError("Cannot verify Quickshell instance list") from exc
+    if busy:
+        raise ValueError("Quickshell or LockScreen is running. Stop it yourself before continuing.")
+    return shell
+
+
+def launch(target):
+    """Explicit launch only. On failure terminate only our own child, never a session by name."""
+    from in_shell_update import UpdateError
+    shell = stopped_shell(target)
+    child = subprocess.Popen(["qs", "-p", str(target), "-n"], env=shell.env,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        shell.wait_ready(child)
+    except (UpdateError, OSError, ValueError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        child.terminate()
+        try:
+            child.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait()
+        raise ValueError("Quickshell launch or IPC check failed") from exc
+    print("Quickshell started. IPC responded twice.")
 
 
 def doctor(target, as_json=False):
@@ -254,9 +313,11 @@ def main():
     commands.add_parser("compositor", help="print the selected session backend without contacting it")
     commands.add_parser("doctor").add_argument("--json", action="store_true",
         help="machine-readable, privacy-limited local health report")
-    for action in ("safe", "update"):
+    for action in ("safe", "update", "launch"):
         commands.add_parser(action)
     commands.add_parser("rollback").add_argument("snapshot")
+    parser.add_argument("--expected-snapshot")
+    parser.add_argument("--verify-launch", action="store_true")
     args = parser.parse_args()
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     target = base / "quickshell"
@@ -267,6 +328,8 @@ def main():
         return doctor(target, as_json=args.json)
     if args.action == "safe":
         return safe()
+    if args.action == "launch":
+        return launch(target)
     # Use the same non-following, nonblocking lock as the in-shell updater.
     # Queuing a terminal update behind a GUI update can otherwise undo the
     # newly installed revision using the now-stale checkout.
@@ -279,8 +342,10 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise ValueError("Another Fenestra update is running; retry after it finishes") from None
+        if args.verify_launch:
+            stopped_shell(target)
         if args.action == "update":
-            name = update(target)
+            name = update(target, args.expected_snapshot)
             print(name)
             # Terminal repair may have replaced a copy left in recovery-needed
             # by an earlier GUI operation. It is not a GUI launch verification,
@@ -295,7 +360,14 @@ def main():
                     record.pop("recovery")
         else:
             rollback(target, args.snapshot)
+            name = args.snapshot
             record = {"phase": "idle"}
+        if args.verify_launch:
+            try:
+                launch(target)
+            except (OSError, ValueError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+                rollback(target, name)
+                raise ValueError(f"{exc}. Previous configuration restored. Recovery: {name}") from exc
         try:
             write_record(status_path(), record)
         except OSError:
@@ -306,5 +378,5 @@ def main():
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(str(error)) from error

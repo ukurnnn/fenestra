@@ -306,8 +306,13 @@ class Shell:
     def start(self):
         if not self.instances():
             self.run("-p", str(self.target), "-d", "-n", timeout=8)
+        self.wait_ready()
+
+    def wait_ready(self, child=None):
         deadline = time.monotonic() + 12
         while time.monotonic() < deadline:
+            if child is not None and child.poll() is not None:
+                raise UpdateError("Quickshell exited before IPC became ready")
             try:
                 if len(self.instances()) == 1 and self.run("ipc", "-p", str(self.target), "call", "controlcenter", "isOpen", timeout=2).stdout.strip() in ("true", "false"):
                     # Confirm the process stays responsive after initial configuration load.
