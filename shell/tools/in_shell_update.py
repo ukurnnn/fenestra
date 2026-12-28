@@ -18,7 +18,7 @@ import tempfile
 import time
 import tarfile
 
-from maintenance import SettingsConflict, exchange, preserve_runtime, rollback
+from maintenance import CHECK_SETTINGS, SettingsConflict, exchange, preserve_runtime, rollback
 from shell_updates import read_revision as marker, REVISION
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -28,6 +28,7 @@ OPERATION = re.compile(r"[0-9]{10,18}")
 BUSY = {"fetching", "staging", "stopping", "starting", "restoring"}
 PHASES = BUSY | {"done", "failed", "rolled-back", "rollback-done", "recovery-needed", "interrupted", "idle"}
 MAX_ARCHIVE = 64 * 1024 * 1024
+LEGACY_041 = "34ac7080b6a07977a6caa22e909494273655114e"
 
 
 class UpdateError(Exception):
@@ -82,6 +83,8 @@ def clean_record(value):
     if isinstance(recovery, dict):
         recovery = {"name": valid(SLOT, recovery.get("name")), "from": valid(REVISION, recovery.get("from")), "to": valid(REVISION, recovery.get("to"))}
         if all(recovery.values()):
+            if value["recovery"].get("importsRestored") is True:
+                recovery["importsRestored"] = True
             rec["recovery"] = recovery
     return rec
 
@@ -133,6 +136,44 @@ def recovery_valid(target, rec):
     return not slot.is_symlink() and not old.is_symlink() and marker(old) == recovery.get("from")
 
 
+def needs_imports(target, rec):
+    recovery = rec.get("recovery", {})
+    return (rec.get("phase") == "done" and recovery.get("from") == LEGACY_041
+            and not recovery.get("importsRestored") and recovery_valid(target, rec))
+
+
+def recover_imports(target, path):
+    """Complete an old GUI worker's exchange under the updater lock.
+
+    The 0.4.1 worker copies ordinary settings but leaves pre-import snapshots
+    in the rollback slot. Never restore their contents as live settings.
+    """
+    rec = read_record(path)
+    if not needs_imports(target, rec):
+        return
+    previous = target.parent / rec["recovery"]["name"] / "quickshell"
+    for snapshot in previous.glob(".before-import-*"):
+        dest = target / snapshot.name
+        if os.path.lexists(dest) or snapshot.is_symlink() or not snapshot.is_dir():
+            continue
+        with tempfile.TemporaryDirectory(dir=target, prefix=".restore-") as staging:
+            staged = Path(staging) / snapshot.name
+            staged.mkdir(mode=0o700)
+            for entry in snapshot.iterdir():
+                if entry.name not in CHECK_SETTINGS or not stat.S_ISREG(entry.lstat().st_mode):
+                    continue
+                with os.fdopen(os.open(entry, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as src:
+                    if not stat.S_ISREG(os.fstat(src.fileno()).st_mode):
+                        continue
+                    with (staged / entry.name).open("xb") as out:
+                        os.fchmod(out.fileno(), 0o600)
+                        shutil.copyfileobj(src, out)
+            if not os.path.lexists(dest):
+                staged.rename(dest)
+    rec["recovery"]["importsRestored"] = True
+    write_record(path, rec)
+
+
 def status(target, path, source=SOURCE):
     rec = read_record(path)
     busy = lock_busy(target)
@@ -140,6 +181,7 @@ def status(target, path, source=SOURCE):
         rec["phase"] = "interrupted"
     reason = capability(target, source)
     return dict(rec, available=not reason, reason=reason, busy=busy, revision=marker(target) if not reason else "",
+                importRecovery=not reason and not busy and needs_imports(target, rec),
                 rollbackAvailable=not reason and not busy and recovery_valid(target, rec))
 
 
@@ -412,13 +454,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("status")
+    sub.add_parser("recover-imports")
     a = sub.add_parser("apply"); a.add_argument("operation"); a.add_argument("expected"); a.add_argument("requested")
     r = sub.add_parser("rollback"); r.add_argument("operation"); r.add_argument("expected")
     args = parser.parse_args()
     target, path = target_dir(), status_path()
     if args.action == "status":
         print(json.dumps(status(target, path))); return
-    if not OPERATION.fullmatch(args.operation) or not REVISION.fullmatch(args.expected) or (args.action == "apply" and not REVISION.fullmatch(args.requested)):
+    if args.action != "recover-imports" and (not OPERATION.fullmatch(args.operation) or not REVISION.fullmatch(args.expected)
+                                            or (args.action == "apply" and not REVISION.fullmatch(args.requested))):
         return 2
     reason = capability(target)
     if reason:
@@ -434,6 +478,9 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return 4
+        if args.action == "recover-imports":
+            recover_imports(target, path)
+            return 0
         record = read_record(path)
         record.update(operation=args.operation, phase="staging", error="")
         write_record(path, record)

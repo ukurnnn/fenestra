@@ -133,6 +133,33 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(up.marker(self.target), self.old)
         self.assertEqual(os.readlink(self.target / "profiles/later.json"), "../../dotfiles/later")
 
+    def test_legacy_recovery_is_scoped_and_does_not_replace_or_resurrect(self):
+        self.require_exchange()
+        _, state = self.run_update()
+        old = self.target.parent / state["recovery"]["name"] / "quickshell"
+        snapshot = old / ".before-import-123"
+        snapshot.mkdir()
+        (snapshot / "bar-config.json").write_bytes(b"snapshot")
+        (snapshot / "dock-config.json").symlink_to(self.target / "bar-config.json")
+        (snapshot / "unknown").touch()
+        (old / ".before-import-link").symlink_to(snapshot)
+        (old / ".before-import-existing").mkdir()
+        (self.target / ".before-import-existing").mkdir()
+        sentinel = self.target / ".before-import-existing" / "keep"
+        sentinel.touch()
+        self.assertFalse(up.needs_imports(self.target, state))
+        with patch.object(up, "LEGACY_041", self.old):
+            self.assertTrue(up.needs_imports(self.target, state))
+            up.recover_imports(self.target, self.state)
+            restored = self.target / snapshot.name
+            self.assertEqual(list(restored.iterdir()), [restored / "bar-config.json"])
+            self.assertEqual((restored / "bar-config.json").read_bytes(), b"snapshot")
+            self.assertFalse((self.target / ".before-import-link").exists())
+            self.assertTrue(sentinel.exists())
+            shutil.rmtree(restored)
+            up.recover_imports(self.target, self.state)
+            self.assertFalse(restored.exists())
+
     def test_settings_link_to_unmigrated_local_file_keeps_original_install(self):
         (self.target / "custom-settings").write_text("only copy")
         link = self.target / "language.json"
