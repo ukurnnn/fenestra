@@ -2,10 +2,32 @@
 
 Base origin/master e9e3c22f96ddbd620a2d37371f0f3a80850b9916. Separate worktree. No installs on the host, session changes, push, merge or release.
 
-1. Reuse the maintenance lock, settings migration, recovery protocol and Quickshell readiness probe.
-2. Share a reviewable package and file plan between the existing Bash CLI and a bilingual terminal wizard. Keep privileged actions and integration snippets opt-in.
-3. Expose read-only diagnostics through `fenestra doctor`.
-4. Exercise isolated installs, legacy upgrades, failure and cancellation paths. Capture the wizard and document the commands.
+## Delivered
+
+| Commit | Scope |
+| --- | --- |
+| `7b8ddc8` | Reuse maintenance staging, updater lock, recovery slots and IPC readiness. Pin the reviewed snapshot. |
+| `e6dc075` | Greeter plan, occupied-path checks, root-owned deployment and no Polkit restart. |
+| `f71f847` | Read-only `./fenestra doctor [--json]` with bounded checks and repair suggestions. |
+| `1efa97e` | Bash module and file planner, exclusive snippets, repeat-copy migration and explicit permissions. |
+| `f60d17e` | Native RU/EN terminal wizard, Pacman transaction preview and reviewed plan digest. |
+| `b49ba73` | Isolated PTY and CLI coverage, real v0.4.1 archive, failure paths and rollback. |
+| `1ecd96d` | Track the detached child through launch and exit. On this host Quickshell 0.3.2 with `-d` retained its instance lock after IPC quit. |
+| `069c7e1` | Check locks, running instances and Greeter prerequisites. Fix plain-mode progress and ShellCheck warnings. |
+| `640f442` | Russian keyboard shortcuts and stale plan rejection. |
+| `7aa6c4b` | README, diagnostics guide and three real Kitty captures in `docs/screenshots/installer-*.png`. |
+
+## Verification
+
+71 distinct isolated Python tests passed across `test_installer`, `test_maintenance`, `test_diagnostics`, `test_in_shell_update` and `test_shell_updates`. The initial 70-case run had two failures. The old stamp fixture lacked the planner modules and the occupied-link dry-run now reports a conflict. Both tests passed on targeted reruns. Added a 71st test for changing release contents after review. The full project suite was not run.
+
+The v0.4.1 test extracted `git archive 34ac7080b6a07977a6caa22e909494273655114e shell` from local history. It verified settings migration, preservation of a custom file in recovery, repeat copy and rollback. It skips in shallow clones without that commit. Exchange tests require GNU mv with both exchange flags. Other cases cover termination before and after exchange, failed publication, malformed JSON, missing tools, linked settings, package alternatives, per-action consent, keyboard cancellation and both session selectors. ShellCheck 0.11.0 at CI warning level, Bash syntax and `git diff --check` passed.
+
+Two additional `test_in_shell_update_ipc.RealUpdaterTests` passed on a private headless Sway output with a separate D-Bus, runtime and HOME. Verified real restart, manual rollback and recovery after invalid QML. Also exercised the complete terminal `--update --verify-launch` and `--rollback --verify-launch` commands on a minimal Quickshell IPC fixture. Both answered IPC and retained the language override. The Kitty screenshots use simulated Niri and package/service states. Niri and Hyprland selectors and snippets were tested with fixtures.
+
+## Operational boundaries
+
+No real sudo, package installation, login manager deployment, authentication, system service changes or hardware session tests. Package manager hooks and AUR builds can extend their transaction. Review those prompts separately. Recovery exchanges cover the shell tree only. Snippets require manual merging. Launch verification is optional and leaves a successful launch running. Use the checkout's `./fenestra doctor` after reverting to a version that predates the command. Do not remove the original checkout of a linked installation.
 
 # Greeter + Lock Screen 2.0 · codex/greeter-lock-2
 
