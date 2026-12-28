@@ -63,3 +63,42 @@ The native v2 profile always samples the live framebuffer. The xray control
 in the nested fixture uses a separate layer rule and the compositor's
 background texture. The [QA guide](../../docs/LIQUID_GLASS_QA.md) describes
 how to distinguish them in the captured frames.
+
+### Clear native-glass gradient precision (candidate)
+
+Setting `noise 0` disables the original shader's explicit hash noise.
+Clear non-xray native glass nevertheless passes through a series of RGBA8
+downsample/upsample targets. Repeated quantization on a smooth dark gradient
+can leave visible steps, particularly on a 10-bit output. The precision
+candidate uses RGBA16F for these intermediate targets only (native liquid
+glass, blur enabled, zero noise), verifying framebuffer completeness at
+allocation and falling back to the original format if unsupported. The
+capture buffer, blur pass count, radius, offset, refraction and explicit
+noise behavior do not change; xray and ordinary blur keep their old path.
+A geometry/precision change recreates the relevant cached pyramid.
+
+This costs another 4 bytes per pixel across the pyramid, approximately
+10.5 MiB for a 1920 × 1080 lens with three passes (less for smaller panels),
+and increases intermediate read/write bandwidth. It does not add a blur
+pass or require another shader sample.
+
+To reproduce the offscreen gradient comparison after applying the pinned
+patches (requires Python + NumPy, C compiler, EGL and GLES development
+libraries; no login/session changes):
+
+```sh
+python3 tests/native_glass_precision_probe.py /path/to/niri/src/render_helpers/shaders
+```
+
+Measured on Radeon RX 590 GME / radeonsi with the pinned kernels,
+three passes and offset 0.1: on the synthetic 10-bit gradient, distinct
+red-channel values increased from 36 to 141, and the per-channel
+second-difference RMS decreased from 0.998/1.086/1.484 to
+0.498/0.540/0.743 LSB. Constant zero-noise input remained identical
+throughout both output paths; noise=0.02 deliberately introduced
+nonzero variation. Toggling GL_DITHER made no difference on this GPU.
+These measurements isolate a quantization artifact but do not establish
+that every reported visual texture or display artifact has this cause.
+The test exercises the real blur shaders and buffer formats, not the
+compositor's activation, allocation fallback, or a physical display.
+Stage and validate the candidate before considering promotion.

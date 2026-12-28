@@ -345,7 +345,87 @@
              refraction_a: config.refraction_a,
 --- a/src/render_helpers/framebuffer_effect.rs
 +++ b/src/render_helpers/framebuffer_effect.rs
-@@ -136,6 +136,7 @@
+@@ -11,7 +11,7 @@
+ use smithay::backend::renderer::{Frame as _, FrameContext, Offscreen, Texture as _};
+ use smithay::gpu_span_location;
+ use smithay::utils::user_data::UserDataMap;
+-use smithay::utils::{Buffer, Logical, Physical, Rectangle, Scale, Transform};
++use smithay::utils::{Buffer, Logical, Physical, Rectangle, Scale, Size, Transform};
+
+ use crate::backend::tty::{TtyFrame, TtyRenderer, TtyRendererError};
+ use crate::render_helpers::background_effect::RenderParams;
+@@ -47,9 +47,70 @@
+ struct Inner {
+     framebuffer: Option<GlesTexture>,
+     blur: Option<Blur>,
++    precise_blur_requested: bool,
+     intermediate: Option<GlesTexture>,
+     /// Reusable storage for subregion-filtered damage rects.
+     subregion_damage: Vec<Rectangle<i32, Physical>>,
++}
++
++// Repeated writes to the original RGBA8 blur pyramid discard sub-LSB
++// detail on every pass, even when the postprocess noise uniform is zero.
++// Keep this optimization scoped to clear, directly sampled native glass.
++fn precise_blur_requested(liquid_glass: bool, noise: f32, blur: bool) -> bool {
++    liquid_glass && noise == 0. && blur
++}
++
++#[cfg(test)]
++#[test]
++fn precise_blur_is_only_for_clear_native_glass() {
++    assert!(precise_blur_requested(true, 0., true));
++    assert!(!precise_blur_requested(true, 0.02, true));
++    assert!(!precise_blur_requested(false, 0., true));
++    assert!(!precise_blur_requested(true, 0., false));
++}
++
++// Smithay may allocate a half-float texture on a GLES implementation
++// that cannot render to it. Verify the actual framebuffer attachment
++// before using this format, then fall back to the original RGBA8 path.
++fn create_blur_texture(
++    renderer: &mut GlesRenderer,
++    format: Fourcc,
++    size: Size<i32, Buffer>,
++    precise: bool,
++) -> Result<GlesTexture, GlesError> {
++    if precise {
++        let candidate: Result<GlesTexture, GlesError> =
++            renderer.create_buffer(Fourcc::Abgr16161616f, size);
++        if let Ok(texture) = candidate {
++            let renderable = renderer.with_context(|gl| unsafe {
++                let mut previous = 0i32;
++                gl.GetIntegerv(ffi::DRAW_FRAMEBUFFER_BINDING, &mut previous);
++                let mut fbo = 0;
++                gl.GenFramebuffers(1, &mut fbo);
++                if fbo == 0 {
++                    return false;
++                }
++                gl.BindFramebuffer(ffi::DRAW_FRAMEBUFFER, fbo);
++                gl.FramebufferTexture2D(
++                    ffi::DRAW_FRAMEBUFFER,
++                    ffi::COLOR_ATTACHMENT0,
++                    ffi::TEXTURE_2D,
++                    texture.tex_id(),
++                    0,
++                );
++                let complete =
++                    gl.CheckFramebufferStatus(ffi::DRAW_FRAMEBUFFER) == ffi::FRAMEBUFFER_COMPLETE;
++                gl.BindFramebuffer(ffi::DRAW_FRAMEBUFFER, previous as u32);
++                gl.DeleteFramebuffers(1, &mut fbo);
++                complete && gl.GetError() == ffi::NO_ERROR
++            });
++            if matches!(renderable, Ok(true)) {
++                return Ok(texture);
++            }
++        }
++    }
++
++    renderer.create_buffer(format, size)
+ }
+
+ impl FramebufferEffect {
+@@ -136,6 +197,7 @@
 
          if let Some(lg) = &self.liquid_glass {
              uniforms.extend([
@@ -353,7 +433,7 @@
                  Uniform::new("lg_refraction_strength", lg.refraction_strength as f32),
                  Uniform::new("lg_power_factor", lg.power_factor as f32),
                  Uniform::new("lg_refraction_a", lg.refraction_a as f32),
-@@ -165,6 +166,7 @@
+@@ -165,6 +227,7 @@
              ]);
          } else {
              uniforms.extend([
@@ -361,6 +441,39 @@
                  Uniform::new("lg_refraction_strength", 0.0f32),
                  Uniform::new("lg_power_factor", 0.0f32),
                  Uniform::new("lg_refraction_a", 0.0f32),
+@@ -301,12 +364,22 @@
+                 inner.framebuffer.insert(texture)
+             };
+
+-            // Prepare blur textures.
++            // Prepare blur textures. A preference change drops the old
++            // pyramid, so ordinary blur never reuses a glass-only FP16 cache.
++            let precise = precise_blur_requested(
++                self.liquid_glass.is_some(),
++                self.noise,
++                self.blur_options.is_some(),
++            );
++            if inner.precise_blur_requested != precise {
++                inner.blur = Blur::new(guard.as_mut());
++                inner.precise_blur_requested = precise;
++            }
+             let mut blur = Option::zip(inner.blur.as_mut(), self.blur_options);
+             if let Some((b, options)) = &mut blur {
+                 let renderer = guard.as_mut();
+                 if let Err(err) = b.prepare_textures(
+-                    |fourcc, size| renderer.create_buffer(fourcc, size),
++                    |fourcc, size| create_blur_texture(renderer, fourcc, size, precise),
+                     framebuffer,
+                     *options,
+                 ) {
+@@ -520,6 +593,7 @@
+         Inner {
+             framebuffer: None,
+             blur: Blur::new(renderer),
++            precise_blur_requested: false,
+             intermediate: None,
+             subregion_damage: Vec::new(),
+         }
 --- a/src/render_helpers/xray.rs
 +++ b/src/render_helpers/xray.rs
 @@ -282,6 +282,7 @@
