@@ -1,4 +1,7 @@
 singleton Theme 1.0 Theme.qml
+singleton DesktopFeedback 1.0 DesktopFeedback.qml
+singleton MicrophoneActivity 1.0 MicrophoneActivity.qml
+BarHint 1.0 BarHint.qml
 singleton I18n 1.0 I18n.qml
 singleton ConfigGuard 1.0 ConfigGuard.qml
 singleton Dependencies 1.0 Dependencies.qml

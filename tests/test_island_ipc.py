@@ -19,6 +19,9 @@ class DynamicIslandIpcTests(unittest.TestCase):
             home = Path(tmp)
             config = home / ".config"
             shell = shutil.copytree(SHELL, config / "quickshell")
+            # layoutMatches checks the shipped right-hand order. A developer
+            # checkout may contain ignored configuration from a prior run.
+            (shell / "bar-config.json").write_bytes((shell / "bar-config.default.json").read_bytes())
             main = shell / "shell.qml"
             source = main.read_text()
             # Inject only into this disposable test copy. Production handles real

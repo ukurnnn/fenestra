@@ -897,6 +897,8 @@ PanelWindow {
         root.netPendingAction = ""
         root.netPendingSsid = ""
         if (exitCode === 0) {
+            DesktopFeedback.report("success", kind === "forget" ? I18n.t("Профиль удалён", "Network forgotten")
+                : kind === "disconnect" ? I18n.t("Сеть отключена", "Network disconnected") : I18n.t("Сеть подключена", "Network connected"))
             if (root.wifiDialogOpen) {
                 root.wifiDialogOpen = false
                 root.wifiDialogPassword = ""
@@ -910,6 +912,7 @@ PanelWindow {
             return
         }
         var msg = root.netErrorText(raw, kind)
+        DesktopFeedback.report("error", msg)
         if (fromDialog && root.wifiDialogOpen) {
             root.wifiDialogBusy = false
             root.wifiDialogError = msg

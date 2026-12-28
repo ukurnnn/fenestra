@@ -261,6 +261,8 @@ BarPopupWindow {
                                               : I18n.t("Не удалось отключиться.", "Could not disconnect.")
                 if (targetAp) Quickshell.execDetached(["nm-connection-editor"])
             }
+            DesktopFeedback.report(code || status ? "error" : "success", code || status ? root.actionError :
+                targetAp ? I18n.t("Сеть подключена", "Network connected") : I18n.t("Сеть отключена", "Network disconnected"))
             root.refresh()
         }
     }
@@ -269,6 +271,7 @@ BarPopupWindow {
         id: wifiToggleProc
         onExited: (code, status) => {
             if (code !== 0 || status !== 0) root.actionError = I18n.t("Не удалось переключить Wi-Fi.", "Could not switch Wi-Fi.")
+            DesktopFeedback.report(code || status ? "error" : "success", code || status ? root.actionError : I18n.t("Режим Wi-Fi изменён", "Wi-Fi switched"))
             root.refresh()
         }
     }

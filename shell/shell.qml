@@ -492,7 +492,9 @@ ShellRoot {
                     case "sysmon": sysPopup.toggleFromBar(); break
                     case "updates": controlCenter.openFrom(mainPanel.screen, "updates"); break
                     case "layout": CompositorService.nextLayout(); break
-                    case "network": networkPopup.toggleFromBar(); break
+                    case "network": if (alternate) controlCenter.openFrom(mainPanel.screen, "network")
+                                    else networkPopup.toggleFromBar(); break
+                    case "microphone": dynamicActivities.activate("microphone"); break
                     case "power": if (alternate) powerButton.cycleProfile()
                                   else powerMenu.toggleFromBar(); break
                     case "recording": ScreenshotService.stopRecording(); break
@@ -613,7 +615,8 @@ ShellRoot {
             // Do not conditionally set opposing anchors: both may briefly
             // bind during a side switch and stretch the explicit 40px body.
             y: attachedEdge === "bottom" ? parent.height - height - dropShift : dropShift
-            height: 40
+            height: dynamicActivities.visible ? 46 : 40
+            Behavior on height { enabled: dynamicBar.active && Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutCubic } }
             width: hasContent ? dynamicCenterRow.implicitWidth
                                 + 2 * (edgePad + Math.max(dynamicLeftRow.implicitWidth,
                                                           dynamicRightRow.implicitWidth))
@@ -1027,6 +1030,7 @@ ShellRoot {
 
             NetworkModule {
                 id: netRow
+                onSettingsRequested: controlCenter.openFrom(mainPanel.screen, "network")
                 monitoring: networkPopup.visible || (mainPanel.visible && !BarConfig.isModuleHidden("network"))
                 visible: !BarConfig.compact
                 anchors.centerIn: parent
@@ -1446,6 +1450,13 @@ ShellRoot {
     Osd {
         id: osd
         screen: CompositorService.focusedScreen
+    }
+    Connections {
+        target: DesktopFeedback
+        function onReport(state, message) {
+            osd.showOsd({kind:state, icon:state === "error" ? "!" : state === "progress" ? "…" : "✓",
+                         label:message, muted:state === "error"})
+        }
     }
 
     Connections {
