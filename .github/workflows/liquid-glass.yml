@@ -343,3 +343,33 @@ jobs:
             /tmp/fenestra-native-compositor.log
             /tmp/fenestra-native-version.json
           if-no-files-found: warn
+      # Only explicitly requested optics jobs that passed all previous steps
+      # export the candidate, never ordinary shell QA or native-build-only CI.
+      - name: Stage tested native candidate for isolated GPU comparison
+        if: >-
+          success() && ((github.event_name == 'workflow_dispatch' && inputs.native_optics)
+          || (github.event_name == 'pull_request' && github.event.pull_request.draft
+              && contains(github.event.pull_request.labels.*.name, 'liquid-glass-optics-ci')))
+        env:
+          CANDIDATE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          fixture_home=$(getent passwd tester | cut -d: -f6)
+          runuser -u tester -- bash integrations/niri/export-native-candidate.sh \
+            "$fixture_home/.local/lib/fenestra-niri/niri-candidate" \
+            /tmp/fenestra-native-candidate-export "$CANDIDATE_HEAD" "$GITHUB_SHA"
+      - name: Preserve tested native candidate executable and manifest
+        if: >-
+          success() && ((github.event_name == 'workflow_dispatch' && inputs.native_optics)
+          || (github.event_name == 'pull_request' && github.event.pull_request.draft
+              && contains(github.event.pull_request.labels.*.name, 'liquid-glass-optics-ci')))
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-glass-native-candidate
+          path: |
+            /tmp/fenestra-native-candidate-export/niri-candidate
+            /tmp/fenestra-native-candidate-export/SHA256SUMS
+            /tmp/fenestra-native-candidate-export/VERSION
+            /tmp/fenestra-native-candidate-export/SOURCE
+            /tmp/fenestra-native-candidate-export/LINKAGE
+          if-no-files-found: error
+          retention-days: 7
