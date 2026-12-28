@@ -1,3 +1,12 @@
+# Fenestra Installer 2.0 · codex/installer-2.0
+
+Base origin/master e9e3c22f96ddbd620a2d37371f0f3a80850b9916. Separate worktree. No installs on the host, session changes, push, merge or release.
+
+1. Reuse the maintenance lock, settings migration, recovery protocol and Quickshell readiness probe.
+2. Share a reviewable package and file plan between the existing Bash CLI and a bilingual terminal wizard. Keep privileged actions and integration snippets opt-in.
+3. Expose read-only diagnostics through `fenestra doctor`.
+4. Exercise isolated installs, legacy upgrades, failure and cancellation paths. Capture the wizard and document the commands.
+
 # Greeter + Lock Screen 2.0 · codex/greeter-lock-2
 
 Based on origin/master 375c9154fbce5bbc0d5c9e6d3e9e82bcc8ef4eae. Worktree only. No installation, live session changes, merge or release.
