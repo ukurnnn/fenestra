@@ -48,3 +48,7 @@ Quickshell process on Sway headless 1440×900 at 60 Hz. Material, seven 48 px pi
 | GPU sweep | 7.14 → 8.14 | 255.75 → 239.54 | 403.71 → 387.67 |
 
 Interaction costs more CPU with magnification. Short runs include noise. Next, verify branch CI and capture the final permission and focus flow. Manual follow-up covers browser activation, physical peripherals and a physical multi-display session. No merge or release.
+
+## Follow actual bar cells and scroll clipping in Layout Studio · 826e3ec36d77f3b80bc92dbedff0372a9d97e3d4
+
+Stage 2 follow-up from final inspection. Removed the last fixed-length section markers. Horizontal, vertical and overflow views now project each visible module, using the real parent transform and viewport. The map releases its transform watchers when it is offscreen. The panel test covers four edges, hidden modules and a genuinely scrolled 150% bar. All six layout map and inspector tests passed on a clean private 1280×720 output, including an output switch and 1.25 scale. The new projection test also passed at 1440×900. Real Ctrl+Z and Ctrl+Y via wtype restored the original corner and then the precise dragged rectangle. Next, exercise the tagged GUI with a snapshot created by its actual settings importer.
