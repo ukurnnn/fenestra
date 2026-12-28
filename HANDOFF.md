@@ -21,3 +21,7 @@ Stage 4. Cosine falloff, integrated displacement, fixed cell hitboxes and edge o
 ## Surface active capture, wireless results and contextual bar hints · 973491b4f9caddbf3e4f1f86052e8d88c4f6b829
 
 Stage 5. Passive delayed hints, network shortcut and rail volume wheel, activity-driven notch height, PipeWire input link filtering, OSD for network/Bluetooth and delayed busy status. 15 checks passed across network, sound/OSD, popup policy, island, keyboard, notch and feedback. Keyboard tests required a wtype seat. Island fixture now seeds shipped order rather than inheriting ignored files. Device state synthetic, no physical pairing/recording. Next: verify old updater, glass and process metrics.
+
+## Recover pre-import snapshots left behind by the v0.4.1 updater · 9a153e2909e9ca4f07847b9351dd3fd56bfcac30
+
+Stage 6 in progress. One-time recovery gated by old revision, current marker, validated rollback slot and idle updater. 38 updater/settings/maintenance tests passed, including synthetic follow-up recovery. Pending: exercise actual v0.4.1 GUI, CI, rendering and measurements.
