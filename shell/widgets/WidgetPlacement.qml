@@ -78,8 +78,11 @@ QtObject {
     }
     function endDrag() {
         if (!dragging) return
-        if (moved && outputWidth > 0 && outputHeight > 0 && (x !== origin.x || y !== origin.y))
+        if (moved && outputWidth > 0 && outputHeight > 0 && (x !== origin.x || y !== origin.y)) {
+            WidgetConfig.placementStarting()
             WidgetConfig.setCustomPosition(kind, x / outputWidth, y / outputHeight)
+            WidgetConfig.placementFinished()
+        }
         cancelDrag()
     }
     function cancelDrag() { dragging = false; moved = false }
@@ -121,6 +124,7 @@ QtObject {
     function endResize() {
         if (!resizing) return
         if (resizePreview !== requestedScale) {
+            WidgetConfig.placementStarting()
             if (freeResize && outputWidth > 0 && outputHeight > 0) {
                 // Commit scale and origin in one write; a cancelled gesture
                 // leaves both in-memory preferences and the disk untouched.
@@ -129,6 +133,7 @@ QtObject {
                 WidgetConfig.setCustomPosition(kind, nx, ny)
             } else if (clock) WidgetConfig.setClockScale(resizePreview)
             else WidgetConfig.setStatsScale(resizePreview)
+            WidgetConfig.placementFinished()
         }
         resizing = false
     }

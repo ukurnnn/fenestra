@@ -10,6 +10,16 @@ Rectangle {
     required property var controller
     required property string selection
     signal picked(string part)
+    signal dropped(string part, string edge)
+    property var edgeDrag: null
+    property string dropEdge: ""
+    function moveEdge(from, x, y) {
+        if (!edgeDrag) return
+        const p = from.mapToItem(screenFrame, x, y)
+        if (!dropEdge && Math.hypot(p.x - edgeDrag.x, p.y - edgeDrag.y) < 3) return
+        const distances = [p.x, p.y, screenFrame.width - p.x, screenFrame.height - p.y]
+        dropEdge = ["left", "top", "right", "bottom"][distances.indexOf(Math.min(...distances))]
+    }
     readonly property int ow: Math.max(1, output?.width ?? 1)
     readonly property int oh: Math.max(1, output?.height ?? 1)
     readonly property string barEdge: BarConfig.edgeOn(output)
@@ -83,6 +93,8 @@ Rectangle {
         else g.widget.endDrag()
     }
     function cancelGesture() {
+        edgeDrag = null
+        dropEdge = ""
         const g = gesture
         gesture = null
         if (!g?.widget) return
@@ -111,7 +123,7 @@ Rectangle {
     }
     Shortcut {
         sequence: "Escape"
-        enabled: plan.gesture !== null
+        enabled: plan.gesture !== null || plan.edgeDrag !== null
         context: Qt.WindowShortcut
         onActivated: plan.cancelGesture()
     }
@@ -184,6 +196,27 @@ Rectangle {
 
         component EdgeMark: Mark {
             id: edgeMark
+            hotspot: false
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -2
+                preventStealing: true
+                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                onPressed: e => {
+                    plan.cancelGesture()
+                    plan.edgeDrag = mapToItem(screenFrame, e.x, e.y)
+                }
+                onPositionChanged: e => plan.moveEdge(this, e.x, e.y)
+                onReleased: e => {
+                    if (!plan.edgeDrag) return
+                    plan.moveEdge(this, e.x, e.y)
+                    const target = plan.dropEdge
+                    plan.cancelGesture()
+                    if (target) plan.dropped(edgeMark.part, target)
+                    else plan.picked(edgeMark.part)
+                }
+                onCanceled: plan.cancelGesture()
+            }
             required property string edge
             property real thickness: 8
             property real fraction: 0.9
@@ -247,6 +280,29 @@ Rectangle {
                     model: 3
                     Rectangle { width: Math.max(2, Math.min(5, dock.thickness - 3)); height: width; radius: 1; color: dock.ink }
                 }
+            }
+        }
+        Rectangle {
+            visible: !!plan.dropEdge
+            readonly property bool vertical: ["left", "right"].includes(plan.dropEdge)
+            width: vertical ? 4 : parent.width
+            height: vertical ? parent.height : 4
+            x: plan.dropEdge === "right" ? parent.width - width : 0
+            y: plan.dropEdge === "bottom" ? parent.height - height : 0
+            color: Theme.accent
+            z: 5
+        }
+        Repeater {
+            model: plan.gesture && plan.pastThreshold ? 4 : 0
+            Rectangle {
+                required property int index
+                readonly property var box: plan.selection === "clock" ? plan.clockRect : plan.statsRect
+                width: index < 2 ? 1 : screenFrame.width
+                height: index < 2 ? screenFrame.height : 1
+                x: index < 2 ? (box.x + index * box.width) * plan.ratio : 0
+                y: index < 2 ? 0 : (box.y + (index - 2) * box.height) * plan.ratio
+                color: Theme.accent
+                opacity: 0.8
             }
         }
         component WidgetMark: Mark {
@@ -376,7 +432,8 @@ Rectangle {
                 : plan.selection === "stats" && plan.statsHere ? plan.statsRect : null
             text: name + (rectForSelection && plan.height >= 160 * FontConfig.scale
                 ? "\n" + Math.round(rectForSelection.width) + " × " + Math.round(rectForSelection.height)
-                  + "   ·   x " + Math.round(rectForSelection.x) + ", y " + Math.round(rectForSelection.y) : "")
+                  + "\n← " + Math.round(rectForSelection.x) + "   → " + Math.round(plan.ow - rectForSelection.x - rectForSelection.width)
+                  + "   ↑ " + Math.round(rectForSelection.y) + "   ↓ " + Math.round(plan.oh - rectForSelection.y - rectForSelection.height) : "")
             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
             color: plan.ink
         }

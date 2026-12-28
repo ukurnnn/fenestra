@@ -42,7 +42,8 @@ HOOK = """
                        ready:controlCenter.activeLoader?.reveal === 1
                              && p.height === controlCenter.pageAreaHeight,
                        pageHeight:p.height, targetHeight:controlCenter.pageAreaHeight,
-                       selected:p.widget, scroll:p.contentY,
+                       selected:p.widget, scroll:p.contentY, barEdge:BarConfig.effectivePosition,
+                       frame:[p.previewScreen.width*p.qaRatio(),p.previewScreen.height*p.qaRatio()],
                        ratio:p.qaRatio(), snap:WidgetConfig.gridSnap, output:p.previewScreen.name,
                        outputs:Quickshell.screens.map(s => s.name)}
             for (const id of ["clock","stats"]) {
@@ -91,6 +92,18 @@ class MapEditTests(unittest.TestCase):
     def mouse(self, action, point):
         self.assertEqual(self.qa("pointer", action, *(str(round(v)) for v in point)), "true")
 
+    def test_drag_panel_and_undo(self):
+        with self.live.shell_session():
+            self.start()
+            w, h = self.state()["frame"]
+            self.mouse("down", [w/2, 3])
+            self.mouse("move", [w-1, h/2])
+            self.assertEqual(self.state()["barEdge"], "top")
+            self.mouse("up", [w-1, h/2])
+            self.wait(lambda d: d["barEdge"] == "right", "drop on right edge")
+            self.assertEqual(self.live.call("activateTile", "edit", "undo", target="testlayoutinspector"), "true")
+            self.wait(lambda d: d["barEdge"] == "top", "restore original edge")
+
     def test_drag_snap_preview_commit_and_screen_edge(self):
         with self.live.shell_session():
             self.start()
@@ -123,6 +136,10 @@ class MapEditTests(unittest.TestCase):
             self.mouse("move", [0,0]); self.mouse("up", [0,0])
             self.wait(lambda d: d["stats"]["rect"][:2]==[0,0], "no reserved edges")
             display.until(lambda: json.loads(self.file.read_bytes()), lambda j: [j["statsX"],j["statsY"]]==[0,0], "saved edge")
+            for action, anchor, point in [("undo", "custom", held["stats"]["rect"][:2]),
+                                           ("redo", "custom", [0, 0]), ("reset", "top-left", s["stats"]["rect"][:2])]:
+                self.assertEqual(self.live.call("activateTile", "edit", action, target="testlayoutinspector"), "true")
+                self.wait(lambda d: d["stats"]["anchor"] == anchor and d["stats"]["rect"][:2] == point, action)
 
     @unittest.skipUnless(os.getenv("SWAYSOCK") and shutil.which("swaymsg"), "needs disposable Sway output management")
     def test_change_output_and_fractional_scale_during_drag(self):
