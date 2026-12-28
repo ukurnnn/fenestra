@@ -66,25 +66,62 @@ class DisplaySharing(unittest.TestCase):
             config.write_text("\n".join(displays.render("niri", rows)))
             subprocess.run(["niri", "validate", "-c", config], check=True, capture_output=True, env={"HOME": tmp})
 
+    def stage(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        home = Path(temp.name)
+        (home / "shared").mkdir(mode=0o755)
+        # Emulate only the parent ownership boundary in the test copy.
+        helper = (TOOLS / "greeter-palette.py").read_text().replace(
+            "root_uid=0", "root_uid=os.geteuid()+1").replace("info.st_uid != root_uid", "info.st_uid != os.geteuid()")
+        (home / "palette.py").write_text(helper)
+        for source in (TOOLS / "greeter_displays.py", TOOLS.parents[1] / "greeter/launch.sh"):
+            (home / source.name).write_text(source.read_text().replace("/var/lib/fenestra-greeter-displays", str(home)))
+        shutil.copyfile(TOOLS / "hypr_ipc.py", home / "hypr_ipc.py")
+        return home
+
+    def test_published_mode_reaches_temporary_host_configs(self):
+        home = self.stage()
+        for name in ("python3", "mktemp", "rm", "bash", "cat"):
+            (home / name).symlink_to(shutil.which(name))
+        def stub(name, script):
+            path = home / name
+            path.write_text("#!/bin/sh\n" + script + "\n")
+            path.chmod(0o700)
+
+        env = dict(HOME=str(home), TMPDIR=str(home), PATH=str(home), XDG_CURRENT_DESKTOP="niri",
+                   NIRI_SOCKET=str(home / "mock.sock"), GREETD_SOCK=str(home / "unavailable"))
+        raw = {"DP-7": dict(current_mode=0, modes=[dict(width=1920, height=1080, refresh_rate=164998)],
+                            logical=dict(scale=1.25, transform="90"), serial="private")}
+        stub("niri", f"""if [ "$*" = "msg -j outputs" ]; then
+            echo '{json.dumps(raw)}'
+        else
+            cat "$2"
+        fi""")
+        stub("Hyprland", 'cat "$2"')
+        stub("hyprctl", "exit 1")
+        stub("qs", "exit 1")
+        subprocess.run(["python3", "-I", "-B", "-S", home / "palette.py", "publish-displays", "--require"],
+                       env=env, check=True)
+        self.assertEqual(json.loads((home / "shared/outputs.json").read_text()), [monitor()])
+        for host in ("niri", "hyprland"):
+            config = subprocess.check_output(["bash", home / "launch.sh"], text=True,
+                                             env=dict(env, GREETER_COMPOSITOR=host))
+            self.assertIn(next(displays.render(host, [monitor()])), config)
+            self.assertNotIn("private", config)
+        self.assertFalse(list(home.glob("*.kdl")) + list(home.glob("*.lua")))
+
     def test_login_read_does_not_follow_links_or_import_user_config(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            home = Path(tmp)
-            share = home / "shared"
-            share.mkdir()
-            path = share / displays.FILE
-            path.write_text(json.dumps([monitor()]))
-            # Emulate only the parent ownership boundary in the test copy.
-            helper = (TOOLS / "greeter-palette.py").read_text().replace(
-                "root_uid=0", "root_uid=os.geteuid()+1").replace("info.st_uid != root_uid", "info.st_uid != os.geteuid()")
-            (home / "palette.py").write_text(helper)
-            (home / "greeter_displays.py").write_text((TOOLS / "greeter_displays.py").read_text().replace(
-                "/var/lib/fenestra-greeter-displays", tmp))
-            def read():
-                return subprocess.check_output(["python3", "-I", "-B", "-S", home / "palette.py", "outputs", "niri"],
-                                               env={"HOME": tmp}, text=True)
-            self.assertIn("164.998", read())
-            path.chmod(0o666)
-            self.assertEqual(read(), "")
-            path.rename(home / "outside")
-            path.symlink_to(home / "outside")
-            self.assertEqual(read(), "")
+        home = self.stage()
+        path = home / "shared" / displays.FILE
+        path.write_text(json.dumps([monitor()]))
+
+        def read():
+            return subprocess.check_output(["python3", "-I", "-B", "-S", home / "palette.py", "outputs", "niri"],
+                                           env={"HOME": str(home)}, text=True)
+        self.assertIn("164.998", read())
+        path.chmod(0o666)
+        self.assertEqual(read(), "")
+        path.rename(home / "outside")
+        path.symlink_to(home / "outside")
+        self.assertEqual(read(), "")
