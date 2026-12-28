@@ -222,13 +222,18 @@ class InstallerTests(unittest.TestCase):
         for action in ('--copy', '--link', '--update'):
             with self.subTest(action=action):
                 # Linking over an existing directory is now a blocking conflict.
-                output = self.install(action, '--dry-run', '--yes', '--plain', succeeds=action != '--link')
+                can_swap = '--exchange' in sp.check_output(['mv', '--help'], text=True)
+                output = self.install(action, '--dry-run', '--yes', '--plain', succeeds=can_swap and action != '--link')
                 if action == '--link':
                     self.assertIn('Conflict', output)
+                elif not can_swap:
+                    self.assertIn('Atomic exchange requires', output)
                 self.assertEqual(sorted(self.home.rglob('*')), expected)
                 self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
 
     def test_copy_and_link_back_up_only_the_entry_not_its_referent(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest('GNU mv with atomic exchange unavailable')
         previous = self.base / 'separate checkout'
         previous.mkdir()
         file = previous / 'untouched'

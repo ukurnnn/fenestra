@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 import maintenance as maint
-from in_shell_update import lock_path, status_path, target_dir, SLOT
+from in_shell_update import lock_busy, lock_path, status_path, target_dir, SLOT
 from shell_updates import installed
 from health import services
 
@@ -56,7 +56,7 @@ def additions(args, write=False):
             command.parent.mkdir(parents=True, exist_ok=True)
             command.symlink_to(source)
         else:
-            print(f"CLI: {command} -> {source} (add ~/.local/bin to PATH if needed)")
+            print(f"CLI: {command} -> {source}")
     for path, content in snippets(args.backend, args.keys, args.integration):
         if os.path.lexists(path):
             if path.is_symlink() or not path.is_file() or path.stat().st_size != len(content.encode()) or path.read_bytes() != content.encode():
@@ -98,17 +98,20 @@ def manifest():
 
 def plan(args):
     target = args.target
-    print(f"Session: {args.backend} | " + "  ".join(f"{key}={value}" for key, value in services().items()))
+    status = services()
+    print(f"Session: {args.backend} | " + "  ".join(f"{key}={value}" for key, value in status.items()))
     if args.action != "none":
         print(f"Config: {args.action}  {target}")
     if args.action in ("update", "rollback"):
+        if lock_path(target).is_symlink() or lock_busy(target):
+            raise ValueError("Another Fenestra update is running or the update lock is unsafe")
         helptext = subprocess.check_output(["mv", "--help"], text=True)
         if "--exchange" not in helptext or "--no-copy" not in helptext:
             raise ValueError("Atomic exchange requires GNU mv with --exchange --no-copy")
         if not (target / "shell.qml").is_file() or not (target / "BarConfig.qml").is_file():
             raise ValueError("No existing Fenestra config found. Use --copy or --link.")
-        if target.resolve() == SOURCE and args.action == "update":
-            raise ValueError("Already linked to this checkout. Update the linked checkout with Git.")
+        if args.action == "update" and (target.resolve().is_relative_to(SOURCE) or SOURCE.is_relative_to(target.resolve())):
+            raise ValueError("Use a separate source. Update a linked checkout with Git.")
         if args.action == "rollback":
             if not SLOT.fullmatch(args.snapshot):
                 raise ValueError("Expected a recovery directory name")
@@ -118,6 +121,8 @@ def plan(args):
         print(f"Exchange: {target} <-> {target.parent / args.snapshot / 'quickshell'}")
         print(f"Lock: {lock_path(target)}\nStatus: {status_path()}")
         print(f"Undo: ./install.sh --rollback {args.snapshot}")
+        if status["qs"] == "running" or args.launch:
+            print("Instance check: qs list for the target and LockScreen before exchange")
         print("Stop Quickshell before applying. Both trees are retained, including local edits.")
         if args.action == "update":
             for entry in sorted(target.iterdir()):

@@ -124,8 +124,8 @@ NOTES=()
 schedule() {
   local name="package_command_${#COMMANDS[@]}"
   declare -ga "$name"
-  local -n command="$name"
-  command=("$@")
+  local -n queued_argv="$name"
+  queued_argv=("$@")
   COMMANDS+=("$name")
 }
 
@@ -412,7 +412,7 @@ if [[ ${#GROUPS_SELECTED[@]} -gt 0 ]]; then DO_DEPS=1; fi
 if (( VERIFY && ! (DO_COPY + DO_LINK + DO_UPDATE) )) && [[ -z "$SNAPSHOT" ]]; then die '--verify-launch needs an installation action'; fi
 if [[ $((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE + DO_APPS + KEYS + INTEGRATION)) -eq 0 && -z "$SNAPSHOT" ]]; then
   [[ -t 0 && "$ASSUME_YES" -eq 0 ]] || die "Select an explicit action (see --help)"
-  if [[ -t 1 && "$PLAIN" -eq 0 && "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" =~ [Uu][Tt][Ff]-?8 && ${COLUMNS:-80} -ge 60 && -f "$TOOLS/installer_tui.py" ]]; then
+  if [[ -t 1 && "$PLAIN" -eq 0 && "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" =~ [Uu][Tt][Ff]-?8 && ${COLUMNS:-80} =~ ^[0-9]+$ && ${COLUMNS:-80} -ge 60 ]]; then
     exec python3 -B "$TOOLS/installer_tui.py" "${ORIGINAL_ARGS[@]}"
   fi
   plain_output
@@ -426,6 +426,7 @@ if [[ $((DO_DEPS + DO_LINK + DO_COPY + DO_GREETER + DO_UPDATE + DO_APPS + KEYS +
     3) DO_UPDATE=1;; 4) check_features; exit $?;; 5) DO_GREETER=1;; 6) DO_APPS=1;;
     0|'') exit 0;; *) die 'Invalid selection';;
   esac
+  ACTION_COUNT=$((DO_COPY + DO_LINK + DO_UPDATE))
 fi
 
 detect_aur_helper() {
@@ -611,7 +612,8 @@ install_deps() {
 }
 
 backup_path() {
-  local bak="$1.bak.$(stat -c '%i-%Z' -- "$1")"
+  local bak
+  bak="$1.bak.$(stat -c '%i-%Z' -- "$1")"
   while [[ -e "$bak" || -L "$bak" ]]; do bak="$bak.1"; done
   echo "$bak"
 }
@@ -706,10 +708,9 @@ copy_config() {
   ok "Copied config to $dst"
 }
 
-install_greeter() {
+greeter_prerequisites() {
   command -v greetd >/dev/null 2>&1 || die 'Install greetd first or select --modules greeter.'
   getent passwd greeter >/dev/null && getent group greeter >/dev/null || die 'Existing greeter user and group required.'
-  bash "$SCRIPT_DIR/greeter/deploy.sh" --install
 }
 
 consent() {
@@ -725,13 +726,14 @@ render_plan() {
   if (( ${#NOTES[@]} )); then printf '%s\n' "${NOTES[@]}"; fi
   local name arg
   for name in "${COMMANDS[@]}"; do
-    local -n cmd="$name"
+    local -n preview_argv="$name"
     printf '[dry]'
-    for arg in "${cmd[@]}"; do printf ' %q' "$arg"; done
+    for arg in "${preview_argv[@]}"; do printf ' %q' "$arg"; done
     printf '\n'
   done
   if (( DO_GREETER )); then
     echo "Greeter: separate consent, sudo, greetd and greeter user/group required."
+    if ! command -v greetd >/dev/null; then echo 'Missing: greetd. Use --modules greeter to request the package.'; fi
     bash "$SCRIPT_DIR/greeter/deploy.sh" --plan || return 1
   fi
   if (( ! DO_GREETER && ! ${#COMMANDS[@]} )); then echo 'Permissions: user only. No package commands or sudo.'; fi
@@ -763,7 +765,7 @@ main() {
   [[ "$TARGET_DIR" != *[[:cntrl:]]* ]] || die 'Invalid control character in target'
   TARGET_DIR="$(target_path)"
   if (( DO_LINK || DO_COPY )); then prepare_replacement "$TARGET_DIR"; fi
-  if (( DO_LINK )); then action=link; fi
+  if (( DO_LINK )); then action="link"; fi
   if (( DO_COPY )); then action=copy; fi
   if (( VERIFY )); then FILE_ARGS+=(--launch); maintenance+=(--verify-launch); fi
   if (( DO_UPDATE )); then
@@ -803,10 +805,12 @@ main() {
 
   total=$((${#COMMANDS[@]} + ACTION_COUNT + DO_GREETER + KEYS + INTEGRATION))
   for name in "${COMMANDS[@]}"; do
-    local -n command="$name"
-    section "$((++stage))/$total" "Packages via ${command[0]}"
-    "${command[@]}" || die 'Package installation failed. Configuration left untouched.'
+    local -n apply_argv="$name"
+    section "$((++stage))/$total" "Packages via ${apply_argv[0]}"
+    "${apply_argv[@]}" || die 'Package installation failed. Configuration left untouched.'
   done
+  if (( DO_GREETER )); then greeter_prerequisites; fi
+  if (( VERIFY )); then command -v qs >/dev/null || die 'Missing qs. No configuration installed.'; fi
   if [[ " ${GROUPS_SELECTED[*]} " == *' CORE '* ]]; then
     check_features core || die 'Core commands missing. No configuration installed.'
   fi
@@ -822,7 +826,10 @@ main() {
   if (( KEYS )); then section "$((++stage))/$total" 'Keybind snippet'; fi
   if (( INTEGRATION )); then section "$((++stage))/$total" 'Compositor snippet'; fi
   python3 -B "$TOOLS/installer.py" add "$TARGET_DIR" "${FILE_ARGS[@]}"
-  if (( DO_GREETER )); then section "$((++stage))/$total" 'System greeter'; install_greeter; fi
+  if (( DO_GREETER )); then
+    section "$((++stage))/$total" 'System greeter'
+    bash "$SCRIPT_DIR/greeter/deploy.sh" --install
+  fi
   if [[ -n "${FENESTRA_TUI_LANG:-}" ]]; then
     printf '\n  ━━━  F E N E S T R A   2.0  ━━━\n'
     if [[ "$FENESTRA_TUI_LANG" == ru ]]; then

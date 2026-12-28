@@ -333,7 +333,10 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise ValueError("Another Fenestra update is running; retry after it finishes") from None
-        if args.verify_launch:
+        # A same-user process can belong to another display or a different
+        # config. Only query the exact target, and only on apply, never in doctor.
+        from health import services
+        if args.verify_launch or services()["qs"] == "running":
             stopped_shell(target)
         if args.action == "update":
             name = update(target, args.expected_snapshot)
