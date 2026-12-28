@@ -13,3 +13,7 @@ Stage 2. Bounded delta history, per-item geometry reset, bar/dock edge drag, dis
 ## Scope launcher search to explicit grants and rank combined results · b11f4e3d1061774fbc26b215c5811e2a9b21866b
 
 Stage 3. Local folder grants and revocation via /, opt-in clipboard, bounded name search, combined actions, escaped highlights, non-contiguous matching, paging and secondary actions. 8 tests passed (launcher files, catalog, roadmap incl. 26 QML assertions, freshness). No continuous file index. Queries may be partial at traversal budget. Next: dock geometry and window controls.
+
+## Magnify dock artwork continuously over stable input cells · 4d6ba4ba600dc816c56cb4659d17ca2bc3c35491
+
+Stage 4. Cosine falloff, integrated displacement, fixed cell hitboxes and edge origins. Added persisted strength/radius/speed, reduced motion gating, running counts, right-click menu and a single-frame exact-toplevel preview with list fallback. Tests passed: dock, overflow drag/wheel, picker, and 4-edge zoom/midpoint/reduced-motion/menu. 72 rendered frames captured with QtTest on Sway. No live compatible toplevel capture confirmed. Next: desktop activities, feedback and keyboard behavior.
