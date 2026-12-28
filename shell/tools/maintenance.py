@@ -257,18 +257,9 @@ def launch(target):
     """Explicit launch only. On failure terminate only our own child, never a session by name."""
     from in_shell_update import UpdateError
     shell = stopped_shell(target)
-    child = subprocess.Popen(["qs", "-p", str(target), "-n"], env=shell.env,
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, start_new_session=True)
     try:
-        shell.wait_ready(child)
+        shell.start(require_new=True)
     except (UpdateError, OSError, ValueError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
-        child.terminate()
-        try:
-            child.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            child.kill()
-            child.wait()
         raise ValueError("Quickshell launch or IPC check failed") from exc
     print("Quickshell started. IPC responded twice.")
 

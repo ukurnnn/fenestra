@@ -267,6 +267,7 @@ def extract_snapshot(repo, revision, archive, dest):
 class Shell:
     def __init__(self, target):
         self.target = target
+        self.child = None
         self.env = {k:v for k,v in os.environ.items() if k not in {"QS_CONFIG_NAME", "QS_CONFIG_PATH", "QS_MANIFEST"}}
 
     def run(self, *args, timeout=5):
@@ -298,15 +299,33 @@ class Shell:
         self.run("kill", "-i", instance)
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
-            if not self.instances():
+            if self.child is not None:
+                self.child.poll()
+            if not self.instances() and (self.child is None or self.child.poll() is not None):
                 return
             time.sleep(.15)
         raise UpdateError("stop")
 
-    def start(self):
-        if not self.instances():
-            self.run("-p", str(self.target), "-d", "-n", timeout=8)
-        self.wait_ready()
+    def start(self, *, require_new=False):
+        if self.instances():
+            if require_new:
+                raise UpdateError("already-running")
+            return self.wait_ready()
+        # A detached session without qs -d keeps the actual child identifiable
+        # during startup. Some daemon builds retain the IPC lock after quit.
+        self.child = subprocess.Popen(["qs", "-p", str(self.target), "-n"], env=self.env,
+                                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                      stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            self.wait_ready(self.child)
+        except (UpdateError, OSError, ValueError, subprocess.SubprocessError, KeyboardInterrupt):
+            self.child.terminate()
+            try:
+                self.child.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.child.kill()
+                self.child.wait()
+            raise
 
     def wait_ready(self, child=None):
         deadline = time.monotonic() + 12
@@ -314,10 +333,13 @@ class Shell:
             if child is not None and child.poll() is not None:
                 raise UpdateError("Quickshell exited before IPC became ready")
             try:
-                if len(self.instances()) == 1 and self.run("ipc", "-p", str(self.target), "call", "controlcenter", "isOpen", timeout=2).stdout.strip() in ("true", "false"):
+                rows = self.instances()
+                if len(rows) == 1 and child is not None and rows[0].get("pid", child.pid) != child.pid:
+                    raise UpdateError("instances")
+                if len(rows) == 1 and self.run("ipc", "-p", str(self.target), "call", "controlcenter", "isOpen", timeout=2).stdout.strip() in ("true", "false"):
                     # Confirm the process stays responsive after initial configuration load.
                     time.sleep(.5)
-                    if self.run("ipc", "-p", str(self.target), "call", "controlcenter", "isOpen", timeout=2).stdout.strip() in ("true", "false"):
+                    if (child is None or child.poll() is None) and self.run("ipc", "-p", str(self.target), "call", "controlcenter", "isOpen", timeout=2).stdout.strip() in ("true", "false"):
                         return
             except (OSError, subprocess.SubprocessError, ValueError):
                 pass
