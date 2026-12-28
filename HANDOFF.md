@@ -8,11 +8,17 @@ Shared static backdrop, brand and seat keyboard observer. Greeter keeps its own 
 
 Five isolated tests passed including rejection, cancellation, visible and secret challenges, session argv and both launcher branches. Baseline on a private 1600×900 headless Sway output with Qt software rendering, from qs spawn to the first non-null Wayland buffer commit, seven fresh profiles after one warm-up per entry. Greeter 186.0 ms median, LockScreen 281.6 ms. These timings exclude compositor startup, shell preflight and authentication.
 
-## 2. Display inheritance and hotplug
+## 2. Display inheritance and hotplug · 1f3c669
 
 Separate --sync-displays opt-in. The desktop publishes active compositor modes at startup and after output geometry changes. Use --refresh-displays for a refresh-only change. Reading and writing reuse the palette owner, size, link and atomic replacement checks. Temporary KDL and Lua only request a mode, scale and transform on named outputs. No output-off or position directives. A single input panel moves between screens and discards responses on transfer.
 
 Five display tests passed, including 164998 mHz, all transforms via niri validate, unplug, malformed snapshots and file trust. Eleven existing palette tests passed including isolated IPC. Login still completed the mock challenge flow. Disabling the first of two headless outputs revealed a visibility loop on a passive panel. Binding to its model screen fixed the warning and the form stayed available on the remaining output. Hardware refresh negotiation is untested.
+
+## 3. Secure lock input and resume
+
+The existing WlSessionLock and LockAuth retain exclusive control. Each field holds only its own text, masks immediately and clears on focus loss or submit. Input requires compositor confirmation. The login1 PrepareForSleep observer expires submitted attempts and resets focus on resume. The keyboard indicator and Ctrl+Space use the current compositor, without synthesizing input. Added the display publisher to the shell module manifest.
+
+All seven targeted lock checks passed, including six visual fixtures. A strengthened headless Sway test also passed with a keyboard event counter behind the secure surface, a deliberately delayed successful PAM result across simulated sleep, a partial response discarded on wake and a fresh successful retry. Fixture policy only. The real Niri 26.04 and Hyprland 0.57.2 nested hosts each confirmed secure lock, EN to RU in Greeter and RU to EN in LockScreen. Hyprland accepted the generated Lua output rule with no config errors. No machine suspend was requested.
 
 ---
 
