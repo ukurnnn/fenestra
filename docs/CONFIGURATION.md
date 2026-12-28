@@ -77,6 +77,12 @@ The updater fetches the exact confirmed master commit using Git (no credentials 
 For a copied installation, prefer the built-in update above. If you cannot open the shell, update your separate master checkout without discarding local work, stop the installed Quickshell instance and run `./install.sh --update` from that checkout. Keep the printed recovery directory. For a linked installation, update the linked checkout and restart Quickshell instead.
 
 
+The first built-in update from the tagged v0.4.1 also recovers settings snapshots
+left in the old installation's `.before-import-*` directories. Once the old worker
+releases its lock, the new shell copies recognized regular settings files into
+missing snapshot directories. It leaves the active preferences and rollback copy
+in place. Existing snapshot directories and symlinks are skipped.
+
 ## `dock-config.json`
 
 Stored at `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/dock-config.json` (defaults: `dock-config.default.json`).
@@ -86,10 +92,20 @@ Stored at `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/dock-config.json` (defau
 | `configVersion` | number | Config schema version (current: `1`). |
 | `enabled` | boolean | Whether the dock feature is enabled. |
 | `iconSize` | number | Icon size in pixels, clamped to `24`–`56` (default `36`). |
+| `magnification` | boolean | Enlarge icons on hover when motion is enabled (default `true`). |
+| `zoomPercent` | number | Maximum extra icon size in percent before motion profile scaling, `10`–`100` (default `70`). |
+| `zoomRadius` | number | Distance in dock cells at which enlargement falls to zero, `2`–`5` (default `3`). |
+| `zoomSpeed` | number | Transition speed in percent, `50`–`200` (default `100`). |
 | `position` | string | Dock edge: `bottom`, `left`, `right`, or `top` (default `bottom`). |
 | `pinnedApps` | array | Pinned application ids (`.desktop` names). |
 
 Missing or invalid `position` values fall back to `bottom`; older configs without the field keep working. If the pinned icons do not fit, scroll over the dock to reach them. The dock respects the bar’s reserved edge and keeps the configured icon size; drag a visible icon to reorder it.
+
+Tune these options under **Settings → Desktop → Dock**. Click a running pin to
+cycle through its windows or middle-click it for a new instance. Right-click
+to choose a window, launch again or unpin. Hovering a window row can show a
+single frame if the compositor exposes a unique matching window. The list
+remains usable without screen capture.
 
 ## `font-config.json`
 

@@ -43,3 +43,25 @@ The same 48 checks also passed on headless Sway/pixman at compositor scale 1.5
 (1920×1080 physical, 1280×720 logical), independently of the 100%/150% shell
 font settings. On a fractional output `grim -s 1` resamples the final row/column;
 the test compares notch pixels to reference pixels on the **same edge**.
+
+## First upgrade from v0.4.1
+
+Use the isolated environment described above with a temporary headless Sway
+session, a private D-Bus and a non-root account. Keep the display clear of
+other windows. This test sends real keystrokes via `wtype`. It needs Git
+history containing the tagged revision `34ac708`, Quickshell, Python 3 and
+GNU `mv` with `--exchange` and `--no-copy`.
+
+```sh
+FENESTRA_TEST_IPC=1 FENESTRA_TEST_LEGACY_GUI=1 \
+  python3 -B -m unittest discover -s tests -p test_legacy_update_ipc.py -v
+```
+
+Set `FENESTRA_TEST_LEGACY_FRAMES` to an empty temporary directory for optional
+`grim` captures of the confirmation and the restarted shell. The candidate is
+the committed HEAD. The test archives the old version, imports settings with
+its own importer, opens its updates page and confirms installation. Git uses a
+local mirror, and the read-only version checker receives a local API fixture.
+The test verifies the SHA-256 of the worker invoked for `apply`, the installed
+revision, the reopened page, the imported settings and the exact pre-import
+bytes in both the current and recovery directories.
