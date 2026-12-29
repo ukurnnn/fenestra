@@ -24,7 +24,7 @@ class SettingsPageContractTests(unittest.TestCase):
         declared = members((SHELL / "ControlCenter.qml").read_text(), 4)
         desktop = (SHELL / "shell.qml").read_text()
         instance = desktop.split("    ControlCenter {\n", 1)[1].split("\n    Osd {", 1)[0]
-        declared |= members(instance, 8) | {"visible"}  # inherited PanelWindow property
+        declared |= members(instance, 8) | {"visible", "screen"}  # inherited PanelWindow properties
         missing = []
         for path in sorted((SHELL / "controlcenter").rglob("*.qml")):
             refs = set(re.findall(r"\bcc\??\.(\w+)", path.read_text()))

@@ -1,12 +1,19 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import ".."
 
 Flickable {
     id: pageBar
     property var cc: null
+    readonly property var bar: MonitorLayouts.settings(displayPicker.output ?? BarConfig.placement.screen, "bar")
+    function edit(key, value) {
+        if (displayPicker.local) MonitorLayouts.patch(displayPicker.output, "bar", {[key]:value})
+        else if (key === "style") BarConfig.setStyle(value)
+        else if (key === "compact") BarConfig.setCompact(value)
+        else if (key === "position") BarConfig.setPosition(value)
+        else if (key === "workspaceStyle") BarConfig.setWorkspaceStyle(value)
+    }
     function cancelInteraction() {
         if (!modulesBoard.armed) return false
         modulesBoard.cancel()
@@ -14,8 +21,10 @@ Flickable {
     }
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageBar
-        groups: [styleGrid, [compactSwitch], positionGrid, workspaceGrid, outputChooser.targets, outputChooser.options]
-            .concat(modulesBoard.navigationGroups, [actionsGrid])
+        groups: (displayPicker.local ? [displayPicker, [barSwitch]] : [])
+            .concat([styleGrid, [compactSwitch], positionGrid, workspaceGrid],
+                displayPicker.local ? [] : [outputChooser.targets, outputChooser.options],
+                modulesBoard.navigationGroups, [actionsGrid])
     }
                             anchors.fill: parent
                             clip: true
@@ -29,6 +38,21 @@ Flickable {
                                 spacing: 12
                                 bottomPadding: 16
 
+                                CCLayoutDisplayPicker {
+                                    id: displayPicker
+                                    controller: pageBar.cc
+                                    navigation: pageBar.gridNavigation
+                                }
+                                CCSwitch {
+                                    id: barSwitch
+                                    width: parent.width
+                                    visible: displayPicker.local
+                                    text: I18n.t("Показывать панель", "Show bar")
+                                    checked: pageBar.bar.enabled
+                                    keyboardFocused: pageBar.gridNavigation.focused
+                                        && pageBar.gridNavigation.itemAt(pageBar.cc.contentFocusIndex) === barSwitch
+                                    onToggled: pageBar.edit("enabled", checked)
+                                }
                                 Text {
                                     text: I18n.t("Стиль бара", "Bar style")
                                     color: Theme.fg
@@ -64,13 +88,13 @@ Flickable {
                                             Layout.preferredHeight: styleGrid.tileHeight
                                             width: styleGrid.tileWidth
                                             height: styleGrid.tileHeight
-                                            keyboardFocused: pageBar.cc.navZone === "content" && pageBar.cc.currentPage === "bar" && pageBar.cc.contentFocusIndex === index
-                                            active: BarConfig.style === modelData.id
+                                            keyboardFocused: pageBar.gridNavigation.isFocused(styleGrid, index)
+                                            active: pageBar.bar.style === modelData.id
                                             inlineContent: true
                                             icon: modelData.icon
                                             text: modelData.label
                                             subtext: modelData.note || ""
-                                            onClicked: BarConfig.setStyle(modelData.id)
+                                            onClicked: pageBar.edit("style", modelData.id)
                                         }
                                     }
                                 }
@@ -78,7 +102,7 @@ Flickable {
                                 Text {
                                     width: parent.width
                                     wrapMode: Text.Wrap
-                                    text: I18n.t("Текущий режим: ", "Current mode: ") + (BarConfig.style === "full" ? I18n.t("монолитный на всю ширину (от края до края)", "full width (edge to edge)") : (BarConfig.style === "monolithic" ? I18n.t("монолитный (плавающий)", "unified (floating)") : (BarConfig.style === "dynamic" ? I18n.t("Dynamic Island (по центру, растёт в обе стороны)", "Dynamic Island (expands from center)") : I18n.t("островки", "islands"))))
+                                    text: I18n.t("Текущий режим: ", "Current mode: ") + (pageBar.bar.style === "full" ? I18n.t("монолитный на всю ширину (от края до края)", "full width (edge to edge)") : (pageBar.bar.style === "monolithic" ? I18n.t("монолитный (плавающий)", "unified (floating)") : (pageBar.bar.style === "dynamic" ? I18n.t("Dynamic Island (по центру, растёт в обе стороны)", "Dynamic Island (expands from center)") : I18n.t("островки", "islands"))))
                                     color: Theme.fgMuted
                                     font.family: FontConfig.family
                                     font.pixelSize: Math.round((11) * FontConfig.scale)}
@@ -91,10 +115,10 @@ Flickable {
                                     width: parent.width
                                     text: I18n.t("Мини-статистика — звук, нагрузка, Wi-Fi",
                                                  "Compact stats — sound, load, Wi-Fi")
-                                    checked: BarConfig.compact
-                                    keyboardFocused: pageBar.cc?.navZone === "content"
-                                        && pageBar.cc.contentFocusIndex === styleGrid.count
-                                    onToggled: BarConfig.setCompact(checked)
+                                    checked: pageBar.bar.compact
+                                    keyboardFocused: pageBar.gridNavigation.focused
+                                        && pageBar.gridNavigation.itemAt(pageBar.cc.contentFocusIndex) === compactSwitch
+                                    onToggled: pageBar.edit("compact", checked)
                                 }
 
                                 Text {
@@ -129,9 +153,9 @@ Flickable {
                                             sizeScale: FontConfig.scale
                                         }
                                         text: modelData.label
-                                        active: BarConfig.effectivePosition === modelData.id
+                                        active: pageBar.bar.position === modelData.id
                                         keyboardFocused: pageBar.gridNavigation.isFocused(positionGrid, index)
-                                        onClicked: BarConfig.setPosition(modelData.id)
+                                        onClicked: pageBar.edit("position", modelData.id)
                                     }
                                 }
 
@@ -164,14 +188,15 @@ Flickable {
                                         height: workspaceGrid.tileHeight
                                         iconDelegate: WorkspaceStyleSample { variant: workspaceTile.modelData.id }
                                         text: modelData.label
-                                        active: BarConfig.workspaceStyle === modelData.id
+                                        active: pageBar.bar.workspaceStyle === modelData.id
                                         keyboardFocused: pageBar.gridNavigation.isFocused(workspaceGrid, index)
-                                        onClicked: BarConfig.setWorkspaceStyle(modelData.id)
+                                        onClicked: pageBar.edit("workspaceStyle", modelData.id)
                                     }
                                 }
 
                                 CCOutputChooser {
                                     id: outputChooser
+                                    visible: !displayPicker.local
                                     width: parent.width
                                     config: BarConfig
                                     navigation: pageBar.gridNavigation
@@ -179,6 +204,7 @@ Flickable {
 
                                 CCBarModuleEditor {
                                     id: modulesBoard
+                                    output: displayPicker.local ? displayPicker.output : null
                                     width: parent.width
                                     viewport: pageBar
                                     navigation: pageBar.gridNavigation
@@ -209,7 +235,11 @@ Flickable {
                                             icon: "󰑓"
                                             text: I18n.t("Сбросить", "Reset")
                                             subtext: I18n.t("порядок и видимость", "order and visibility")
-                                            onClicked: BarConfig.resetModuleLayout()
+                                            onClicked: {
+                                                if (displayPicker.local) MonitorLayouts.patch(displayPicker.output, "bar",
+                                                    {moduleOrder:BarConfig.defaultModuleOrder, hiddenModules:[]})
+                                                else BarConfig.resetModuleLayout()
+                                            }
                                         }
                                     }
                                 }

@@ -1,17 +1,29 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
-import Quickshell
 import ".."
 
 Flickable {
     id: pageWidgets
     property var cc: null
+    readonly property var grid: WidgetConfig.gridOn(displayPicker.output)
+    readonly property bool editing: WidgetConfig.editOn(displayPicker.output)
+    readonly property var clock: MonitorLayouts.settings(displayPicker.output, "clock")
+    readonly property var stats: MonitorLayouts.settings(displayPicker.output, "stats")
+    function toggle(which) {
+        const seconds = which === "seconds"
+        const part = which === "stats" ? "stats" : "clock"
+        const current = seconds ? clock.showSeconds : part === "clock" ? clock.enabled : stats.enabled
+        if (displayPicker.local)
+            MonitorLayouts.patch(displayPicker.output, part, seconds ? {showSeconds:!current} : {enabled:!current})
+        else if (seconds) WidgetConfig.setClockShowSeconds(!current)
+        else if (part === "clock") WidgetConfig.setClocksEnabled(!current)
+        else WidgetConfig.setStatsEnabled(!current)
+    }
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageWidgets
-        groups: [visibilityGrid, clockStyleGrid, clockSize.actions,
-                 statsModeGrid, statsSize.actions, orientationGrid, editGrid, gridSwitches, spacingGrid]
+        groups: (displayPicker.local ? [displayPicker] : []).concat([visibilityGrid, clockStyleGrid, clockSize.actions,
+                 statsModeGrid, statsSize.actions, orientationGrid, editGrid, gridSwitches, spacingGrid])
     }
 
     anchors.fill: parent
@@ -26,8 +38,8 @@ Flickable {
 
 
     function togglePlacement() {
-        const entering = !WidgetConfig.editMode
-        WidgetConfig.setEditMode(entering)
+        const entering = !pageWidgets.editing
+        WidgetConfig.setEditMode(entering, displayPicker.output)
         // The Control Center covers the draggable panels; remove it from the
         // input path. On return, "Done" only leaves edit mode.
         if (entering && pageWidgets.cc) pageWidgets.cc.visible = false
@@ -55,13 +67,14 @@ Flickable {
         id: sizeRow
         required property string label
         required property string which
-        readonly property real preferred: which === "clock" ? WidgetConfig.clockScale : WidgetConfig.statsScale
+        readonly property real preferred: which === "clock" ? pageWidgets.clock.scale : pageWidgets.stats.scale
         readonly property var actions: [smaller, larger, resetSize]
         width: parent.width
         spacing: 4
         function commit(n) {
             const value = Math.round(n * 100) / 100
-            if (which === "clock") WidgetConfig.setClockScale(value)
+            if (displayPicker.local) MonitorLayouts.patch(displayPicker.output, which, {scale:value})
+            else if (which === "clock") WidgetConfig.setClockScale(value)
             else WidgetConfig.setStatsScale(value)
         }
         Text {
@@ -94,10 +107,16 @@ Flickable {
                 Accessible.name: sizeRow.label
                 onStepped: nextValue => sizeRow.commit(nextValue)
                 onMoved: {
-                    if (pressed) WidgetConfig.previewScale(sizeRow.which, Math.round(value * 100) / 100)
-                    else sizeRow.commit(value)
+                    if (!pressed) sizeRow.commit(value)
+                    else if (!displayPicker.local && editOutput === displayPicker.output)
+                        WidgetConfig.previewScale(sizeRow.which, Math.round(value * 100) / 100)
                 }
-                onPressedChanged: if (!pressed) sizeRow.commit(value)
+                // A scale gesture belongs to the display on which it began.
+                property var editOutput: null
+                onPressedChanged: {
+                    if (pressed) editOutput = displayPicker.output
+                    else if (editOutput && editOutput === displayPicker.output) sizeRow.commit(value)
+                }
             }
             CCTile {
                 id: larger
@@ -131,6 +150,11 @@ Flickable {
         spacing: 12
         bottomPadding: 16
 
+        CCLayoutDisplayPicker {
+            id: displayPicker
+            controller: pageWidgets.cc
+            navigation: pageWidgets.gridNavigation
+        }
         Text {
             width: parent.width
             wrapMode: Text.Wrap
@@ -175,16 +199,12 @@ Flickable {
                     keyboardFocused: pageWidgets.isFocused(visibilityGrid, index)
                     inlineContent: true
                     iconPixelSize: 16
-                    active: modelData === "seconds" ? WidgetConfig.clockShowSeconds
-                          : modelData === "clocks" ? WidgetConfig.clocksEnabled
-                          : WidgetConfig.statsEnabled
+                    active: modelData === "seconds" ? pageWidgets.clock.showSeconds
+                          : modelData === "clocks" ? pageWidgets.clock.enabled
+                          : pageWidgets.stats.enabled
                     icon: modelData === "seconds" ? "󰔛" : (modelData === "clocks" ? "󰥔" : "󰄨")
                     text: modelData === "seconds" ? I18n.t("Секунды", "Seconds") : (modelData === "clocks" ? I18n.t("Часы", "Clock") : I18n.t("Статистика", "Statistics"))
-                    onClicked: {
-                        if (modelData === "seconds") WidgetConfig.setClockShowSeconds(!WidgetConfig.clockShowSeconds)
-                        else if (modelData === "clocks") WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
-                        else WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
-                    }
+                    onClicked: pageWidgets.toggle(modelData)
                 }
             }
         }
@@ -215,10 +235,13 @@ Flickable {
                     keyboardFocused: pageWidgets.isFocused(clockStyleGrid, index)
                     inlineContent: true
                     iconPixelSize: 16
-                    active: WidgetConfig.clockStyle === modelData
+                    active: pageWidgets.clock.style === modelData
                     icon: modelData === "analog" ? "󱑂" : (modelData === "minimal" ? "󰦪" : "󰺗")
                     text: modelData === "analog" ? I18n.t("Круглые", "Round") : (modelData === "minimal" ? I18n.t("Минимальные", "Minimal") : I18n.t("Обычные", "Standard"))
-                    onClicked: WidgetConfig.setClockStyle(modelData)
+                    onClicked: {
+                        if (displayPicker.local) MonitorLayouts.patch(displayPicker.output, "clock", {style:modelData})
+                        else WidgetConfig.setClockStyle(modelData)
+                    }
                 }
             }
         }
@@ -265,10 +288,13 @@ Flickable {
                     keyboardFocused: pageWidgets.isFocused(statsModeGrid, index)
                     inlineContent: true
                     iconPixelSize: 16
-                    active: WidgetConfig.statsMode === modelData
+                    active: pageWidgets.stats.mode === modelData
                     icon: modelData === "graph" ? "󰄪" : (modelData === "minimal" ? "󰦪" : "󰞯")
                     text: modelData === "graph" ? I18n.t("График", "Graph") : (modelData === "minimal" ? I18n.t("Минимальные", "Minimal") : I18n.t("Кольца", "Rings"))
-                    onClicked: WidgetConfig.setStatsMode(modelData)
+                    onClicked: {
+                        if (displayPicker.local) MonitorLayouts.patch(displayPicker.output, "stats", {mode:modelData})
+                        else WidgetConfig.setStatsMode(modelData)
+                    }
                 }
             }
         }
@@ -305,10 +331,13 @@ Flickable {
                     keyboardFocused: pageWidgets.isFocused(orientationGrid, index)
                     inlineContent: true
                     iconPixelSize: 16
-                    active: WidgetConfig.statsOrientation === modelData
+                    active: pageWidgets.stats.orientation === modelData
                     icon: modelData === "row" ? "󰡎" : "󰡏"
                     text: modelData === "row" ? I18n.t("Строка", "Row") : I18n.t("Колонка", "Column")
-                    onClicked: WidgetConfig.setStatsOrientation(modelData)
+                    onClicked: {
+                        if (displayPicker.local) MonitorLayouts.patch(displayPicker.output, "stats", {orientation:modelData})
+                        else WidgetConfig.setStatsOrientation(modelData)
+                    }
                 }
             }
         }
@@ -316,7 +345,7 @@ Flickable {
         Rectangle { width: parent.width; height: 1; color: Theme.chipFill }
         SectionTitle { text: I18n.t("Расстановка виджетов", "Arrange widgets") }
         Hint {
-            text: WidgetConfig.editMode
+            text: pageWidgets.editing
                 ? I18n.t("Перемещение включено. Нажмите «Готово», чтобы закрепить виджеты.",
                          "Placement is active. Select Done to lock the widgets.")
                 : I18n.t("Откройте редактирование на рабочем столе. Вернитесь сюда и нажмите «Готово».",
@@ -337,9 +366,9 @@ Flickable {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: Math.max(44, Math.round(39 * FontConfig.scale))
-                text: WidgetConfig.editMode ? I18n.t("Готово", "Done") : I18n.t("Расставить", "Arrange")
-                active: WidgetConfig.editMode
-                Accessible.name: WidgetConfig.editMode ? I18n.t("Завершить расстановку виджетов", "Finish arranging widgets")
+                text: pageWidgets.editing ? I18n.t("Готово", "Done") : I18n.t("Расставить", "Arrange")
+                active: pageWidgets.editing
+                Accessible.name: pageWidgets.editing ? I18n.t("Завершить расстановку виджетов", "Finish arranging widgets")
                     : I18n.t("Закрыть центр и расставить виджеты", "Close the center and arrange widgets")
                 keyboardFocused: pageWidgets.isFocused(editGrid, 0)
                 onClicked: pageWidgets.togglePlacement()
@@ -352,7 +381,12 @@ Flickable {
                 Layout.preferredHeight: Math.max(44, Math.round(39 * FontConfig.scale))
                 text: I18n.t("Сбросить положение", "Reset positions")
                 keyboardFocused: pageWidgets.isFocused(editGrid, 1)
-                onClicked: WidgetConfig.resetPositions()
+                onClicked: {
+                    if (displayPicker.local) {
+                        MonitorLayouts.patch(displayPicker.output, "clock", {position:"top-right", x:0.8, y:0.06})
+                        MonitorLayouts.patch(displayPicker.output, "stats", {position:"top-left", x:0.03, y:0.06})
+                    } else WidgetConfig.resetPositions()
+                }
             }
         }
 
@@ -380,14 +414,14 @@ Flickable {
                 Layout.preferredWidth: Math.floor(gridSwitches.tileWidth)
                 Layout.preferredHeight: implicitHeight
                 text: modelData === "visible" ? I18n.t("Показать сетку", "Show grid") : I18n.t("Привязка к сетке", "Snap to grid")
-                checked: modelData === "visible" ? WidgetConfig.gridVisible : WidgetConfig.gridSnap
+                checked: modelData === "visible" ? pageWidgets.grid.visible : pageWidgets.grid.snap
                 Accessible.name: text
                 Accessible.checkable: true
                 Accessible.checked: checked
                 keyboardFocused: pageWidgets.isFocused(gridSwitches, index)
                 onToggled: {
-                    if (modelData === "visible") WidgetConfig.setGridVisible(checked)
-                    else WidgetConfig.setGridSnap(checked)
+                    if (modelData === "visible") WidgetConfig.setGridVisible(checked, displayPicker.output)
+                    else WidgetConfig.setGridSnap(checked, displayPicker.output)
                 }
                 function activate() { gridSwitch.click() }
             }
@@ -416,13 +450,13 @@ Flickable {
                     Layout.preferredWidth: Math.floor(spacingGrid.tileWidth)
                     Layout.preferredHeight: spacingGrid.tileHeight
                     text: String(modelData)
-                    active: WidgetConfig.gridSize === modelData
+                    active: pageWidgets.grid.size === modelData
                     Accessible.role: Accessible.RadioButton
                     Accessible.checkable: true
                     Accessible.checked: active
                     Accessible.name: I18n.t("Шаг сетки: ", "Grid spacing: ") + modelData + I18n.t(" пкс", " px")
                     keyboardFocused: pageWidgets.isFocused(spacingGrid, index)
-                    onClicked: WidgetConfig.setGridSize(modelData)
+                    onClicked: WidgetConfig.setGridSize(modelData, displayPicker.output)
                 }
             }
         }

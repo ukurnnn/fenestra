@@ -8,7 +8,8 @@ Flickable {
     id: studio
     property var cc: null
     LayoutHistory { id: history }
-    readonly property bool canReplay: !!cc && cc.visible && cc.activePage === studio && !monitor.gesture && !monitor.edgeDrag
+    readonly property bool canReplay: !!cc && cc.visible && cc.activePage === studio
+        && !monitor.gesture && !monitor.edgeDrag && !desktop.origin
     Shortcut {
         sequence: "Ctrl+Z"
         enabled: studio.canReplay
@@ -20,7 +21,12 @@ Flickable {
         onActivated: history.replay(true)
     }
     function resetSelected() {
-        if (tab === "bar") BarConfig.setPosition("top")
+        if (perScreen) {
+            const defaults = {clock:"top-right", stats:"top-left", dock:"bottom", bar:"top", island:"top", extensions:"auto"}
+            const changes = {position:defaults[part]}
+            if (tab === "widgets") changes.scale = 1
+            edit(changes)
+        } else if (tab === "bar") BarConfig.setPosition("top")
         else if (tab === "dock") DockConfig.setPosition("bottom")
         else {
             WidgetConfig.previewScale(widget, 1)
@@ -28,33 +34,57 @@ Flickable {
             else WidgetConfig.setStatsPosition("top-left")
         }
     }
-    property string previewOutput: ""
-    readonly property var previewScreen: Quickshell.screens.find(s => s.name === previewOutput)
-        ?? BarConfig.placement.screen
+    readonly property bool perScreen: outputs.local
+    readonly property var previewScreen: perScreen ? (cc?.layoutScreen ?? cc?.screen ?? MonitorLayouts.primary)
+        : BarConfig.placement.screen
+    onPerScreenChanged: if (!perScreen && (tab === "island" || tab === "extensions")) tab = "widgets"
+    readonly property bool watchingMap: visible && !!cc?.visible && cc.activePage === studio
+        && desktop.y + desktop.height > contentY && desktop.y < contentY + height
+    readonly property var grid: WidgetConfig.gridOn(previewScreen)
+    readonly property bool editing: WidgetConfig.editOn(previewScreen)
+    readonly property var others: Quickshell.screens.filter(s => s !== previewScreen)
+    readonly property string part: tab === "widgets" ? widget : tab
+    readonly property var settings: MonitorLayouts.settings(previewScreen, part)
+    readonly property var bar: MonitorLayouts.settings(previewScreen, "bar")
+    readonly property var vertical: bar.position === "left" || bar.position === "right"
+    function edit(changes) {
+        if (previewScreen) MonitorLayouts.patch(previewScreen, part, changes)
+    }
+    function place(part, from, to, changes) {
+        if (!from || !to) return
+        if (from === to) MonitorLayouts.patch(to, part, changes)
+        else MonitorLayouts.move(part, from, to, changes)
+        selectOutput(to.name)
+        selectPart(part, false)
+    }
     // Selection only; the owners remain the sole source of persisted settings.
     property string tab: "widgets"
     property string widget: "clock"
     property string section: "left"
     property string module: "workspaces"
     readonly property var sectionIds: ["left", "center", "right"]
-    readonly property var sectionModules: BarConfig.moduleOrder[section] ?? []
+    readonly property var sectionModules: bar.moduleOrder?.[section] ?? []
     readonly property string currentModule: sectionModules.includes(module) ? module : (sectionModules[0] ?? "")
     readonly property int moduleIndex: sectionModules.indexOf(currentModule)
-    readonly property bool barHere: BarConfig.placement.onScreen(previewScreen)
-    readonly property bool dockHere: DockConfig.placement.onScreen(previewScreen)
-    readonly property bool clockHere: sameOutput(previewScreen, cc?.clockWidgetScreen)
-    readonly property bool statsHere: sameOutput(previewScreen, cc?.statsWidgetScreen)
+    readonly property bool barHere: perScreen || BarConfig.placement.onScreen(previewScreen)
+    readonly property bool dockHere: perScreen || DockConfig.placement.onScreen(previewScreen)
+    readonly property bool clockHere: perScreen || sameOutput(previewScreen, cc?.clockWidgetScreen)
+    readonly property bool statsHere: perScreen || sameOutput(previewScreen, cc?.statsWidgetScreen)
     readonly property bool widgetHere: widget === "clock" ? clockHere : statsHere
     readonly property string widgetName: widget === "clock" ? I18n.t("Часы", "Clock") : I18n.t("Мониторинг", "System monitor")
-    readonly property var widgetRect: widget === "clock" ? cc?.clockWidgetRect : cc?.statsWidgetRect
+    readonly property var widgetRect: perScreen ? cc?.boundsOn(previewScreen, widget)
+        : widget === "clock" ? cc?.clockWidgetRect : cc?.statsWidgetRect
     readonly property var widgetScreen: widget === "clock" ? cc?.clockWidgetScreen : cc?.statsWidgetScreen
-    readonly property string widgetPosition: widget === "clock" ? WidgetConfig.clockPosition : WidgetConfig.statsPosition
-    readonly property bool widgetEnabled: widget === "clock" ? WidgetConfig.clocksEnabled : WidgetConfig.statsEnabled
-    readonly property bool canArrange: (clockHere && WidgetConfig.clocksEnabled) || (statsHere && WidgetConfig.statsEnabled)
+    readonly property var widgetSettings: MonitorLayouts.settings(previewScreen, widget)
+    readonly property string widgetPosition: widgetSettings.position
+    readonly property bool widgetEnabled: widgetSettings.enabled
+    readonly property bool canArrange: (clockHere && MonitorLayouts.settings(previewScreen, "clock").enabled)
+        || (statsHere && MonitorLayouts.settings(previewScreen, "stats").enabled)
     readonly property var gridNavigation: CCGridNavigation {
         page: studio
         groups: [outputs, visibility, edits, tabs, arrange, widgetSelector, corners, gridOptions, steps,
-                 panelEdges, sections, modules, moduleActions, destinations, editors]
+                 panelEdges, appearance, options, sizes, sections, modules, moduleActions, destinations,
+                 moves, copies, profiles, targets, editors]
     }
 
     anchors.fill: parent
@@ -92,11 +122,13 @@ Flickable {
         }
     }
     function cancelInteraction() {
+        if (desktop.origin) { desktop.cancelGesture(); return true }
         if (!monitor.gesture && !monitor.edgeDrag) return false
         monitor.cancelGesture()
         return true
     }
-    function selectPart(part) {
+    function selectPart(part, scroll = true) {
+        if (!part) return
         if (part === "clock" || part === "stats") {
             widget = part
             tab = "widgets"
@@ -104,14 +136,48 @@ Flickable {
         }
         tab = part
         // The panel and dock still open their detailed inspectors.
-        Qt.callLater(() => { contentY = Math.max(0, Math.min(tabs.y - 6, contentHeight - height)) })
+        if (scroll) Qt.callLater(() => { contentY = Math.max(0, Math.min(tabs.y - 6, contentHeight - height)) })
     }
     function selectOutput(name) {
-        previewOutput = name
+        const output = Quickshell.screens.find(s => s.name === name)
+        if (!output) return
+        if (cc) cc.layoutOutputId = MonitorLayouts.idFor(output)
         if (!widgetHere) {
             if (clockHere) widget = "clock"
             else if (statsHere) widget = "stats"
         }
+    }
+
+    function partName(kind) {
+        switch (kind) {
+        case "clock": return I18n.t("Часы", "Clock")
+        case "stats": return I18n.t("Мониторинг", "System monitor")
+        case "bar": return I18n.t("Панель", "Bar")
+        case "dock": return I18n.t("Док", "Dock")
+        case "extensions": return I18n.t("Расширения", "Extensions")
+        case "island": return "Dynamic Island"
+        default: return I18n.t("Виджеты", "Widgets")
+        }
+    }
+    function sectionLabel(s) { return BarConfig.sectionLabel(s, vertical) }
+    function moduleHidden(id) { return bar.hiddenModules?.includes(id) ?? false }
+    function editModule(action, destination) {
+        const id = currentModule
+        if (!id) return
+        module = id
+        if (!perScreen) {
+            if (action === "show") BarConfig.setModuleHidden(id, !moduleHidden(id))
+            else if (destination) BarConfig.moveModuleToSection(id, destination)
+            else BarConfig.moveModule(id, action === "previous" ? -1 : 1)
+        } else if (action === "show") {
+            const list = bar.hiddenModules ?? []
+            edit({hiddenModules: moduleHidden(id) ? list.filter(m => m !== id) : list.concat(id)})
+        } else {
+            const slot = destination ? bar.moduleOrder[destination].length : moduleIndex + (action === "previous" ? -1 : 2)
+            const order = BarConfig.reordered(bar.moduleOrder, id, destination || section, slot)
+            if (order) edit({moduleOrder:order})
+        }
+        if (destination) section = destination
     }
 
     component Label: Text {
@@ -176,26 +242,46 @@ Flickable {
 
         Heading {
             topPadding: 0
-            text: monitor.wide ? I18n.t("Карта рабочего стола", "Desktop map")
+            text: studio.perScreen ? I18n.t("Карта рабочего стола", "Desktop map") + " · " + studio.where(studio.previewScreen)
+                : monitor.wide ? I18n.t("Карта рабочего стола", "Desktop map")
                 : I18n.t("Карта: ", "Map: ") + studio.where(studio.previewScreen)
                     + "  ·  " + monitor.ow + " × " + monitor.oh
-                    + (monitor.gridPreview ? " · " + I18n.t("сетка ", "grid ") + WidgetConfig.gridSize : "")
+                    + (monitor.gridPreview ? " · " + I18n.t("сетка ", "grid ") + studio.grid.size : "")
         }
-        Actions {
+        CCLayoutDisplayPicker {
             id: outputs
-            model: Quickshell.screens.length > 1 ? Quickshell.screens.map(s => ({
-                id: s.name, label: s.name, active: studio.sameOutput(s, studio.previewScreen)
-            })) : []
-            onChosen: e => studio.selectOutput(e.id)
+            controller: studio.cc
+            navigation: studio.gridNavigation
+        }
+        CCLayoutDesktop {
+            id: desktop
+            visible: studio.perScreen
+            width: parent.width
+            height: Math.max(130, Math.min(290 * FontConfig.scale, studio.height * 0.51))
+            output: studio.previewScreen
+            controller: studio.cc
+            watchingBar: studio.watchingMap
+            selection: studio.part
+            onPicked: (screen, part) => {
+                if (!screen) return
+                studio.selectOutput(screen.name)
+                studio.selectPart(part)
+            }
+            onDropped: (part, source, destination, changes) => {
+                history.begin()
+                studio.place(part, source, destination, changes)
+                history.finish()
+            }
         }
         CCLayoutMonitor {
             id: monitor
+            visible: !studio.perScreen
             width: parent.width
             // Prioritize the draggable map without making the scrollable inspector huge.
             height: Math.max(114, Math.min(224 * FontConfig.scale, studio.height * 0.52))
             output: studio.previewScreen
             controller: studio.cc
-            watchingBar: studio.visible && !!studio.cc?.visible && studio.cc.activePage === studio
+            watchingBar: visible && studio.visible && !!studio.cc?.visible && studio.cc.activePage === studio
                 && y + height > studio.contentY && y < studio.contentY + studio.height
             selection: studio.tab === "widgets" ? studio.widget : studio.tab
             onPicked: part => studio.selectPart(part)
@@ -208,14 +294,20 @@ Flickable {
             }
         }
         Label {
-            visible: !monitor.wide
-            text: monitor.helpText
+            visible: studio.perScreen || !monitor.wide
+            text: !studio.perScreen ? monitor.helpText
+                : I18n.t("Перетащите элемент на другой экран или к краю. За угол виджета можно изменить размер. Esc отменяет перенос.",
+                         "Drag an item to another display or edge. Drag a widget corner to resize it. Esc cancels.")
         }
         Heading { text: I18n.t("Видимость", "Visibility") }
         Actions {
             id: visibility
             rowHeight: 50
-            model: [
+            maxColumns: studio.perScreen ? 3 : 4
+            model: studio.perScreen ? ["bar", "dock", "island", "clock", "stats", "extensions"].map(id => {
+                const shown = MonitorLayouts.settings(studio.previewScreen, id).enabled
+                return {id, label:studio.partName(id), active:shown, detail:studio.onOff(shown)}
+            }) : [
                 {id: "dock", label: I18n.t("Док", "Dock"), active: DockConfig.effectiveEnabled,
                  available: studio.dockHere, detail: studio.dockHere ? studio.onOff(DockConfig.effectiveEnabled) : DockConfig.placement.name},
                 {id: "clock", label: I18n.t("Часы", "Clock"), active: WidgetConfig.clocksEnabled,
@@ -226,7 +318,8 @@ Flickable {
                  available: studio.barHere, detail: studio.barHere ? studio.onOff(BarConfig.effectiveEnabled) : BarConfig.placement.name}
             ]
             onChosen: e => {
-                if (e.id === "dock") DockConfig.setEnabled(!DockConfig.effectiveEnabled)
+                if (studio.perScreen) MonitorLayouts.patch(studio.previewScreen, e.id, {enabled:!e.active})
+                else if (e.id === "dock") DockConfig.setEnabled(!DockConfig.effectiveEnabled)
                 else if (e.id === "bar") BarConfig.setEnabled(!BarConfig.effectiveEnabled)
                 else if (e.id === "clock") WidgetConfig.setClocksEnabled(!WidgetConfig.clocksEnabled)
                 else WidgetConfig.setStatsEnabled(!WidgetConfig.statsEnabled)
@@ -248,28 +341,26 @@ Flickable {
         Actions {
             id: tabs
             maxColumns: 3
-            model: [{id:"widgets", label:I18n.t("Виджеты", "Widgets")},
-                    {id:"bar", label:I18n.t("Панель", "Bar")},
-                    {id:"dock", label:I18n.t("Док", "Dock")}]
-                .map(e => ({id:e.id, label:e.label, active:studio.tab === e.id}))
+            model: (studio.perScreen ? ["widgets", "bar", "dock", "island", "extensions"] : ["widgets", "bar", "dock"])
+                .map(id => ({id, label:studio.partName(id), active:studio.tab === id}))
             onChosen: e => studio.tab = e.id
         }
 
         Actions {
             id: arrange
-            model: studio.tab === "widgets" ? [{id:"edit", active: WidgetConfig.editMode,
-                available: WidgetConfig.editMode || studio.canArrange,
-                label: WidgetConfig.editMode ? I18n.t("Завершить расстановку", "Finish editing")
+            model: studio.tab === "widgets" ? [{id:"edit", active: studio.editing,
+                available: studio.editing || studio.canArrange,
+                label: studio.editing ? I18n.t("Завершить расстановку", "Finish editing")
                     : I18n.t("Расставить на рабочем столе", "Arrange on desktop")}] : []
             onChosen: {
-                const starting = !WidgetConfig.editMode
-                WidgetConfig.setEditMode(starting)
+                const starting = !studio.editing
+                WidgetConfig.setEditMode(starting, studio.previewScreen)
                 if (starting) studio.cc.visible = false
             }
         }
         Label {
             visible: studio.tab === "widgets"
-            text: WidgetConfig.editMode
+            text: studio.editing
                 ? I18n.t("Расстановка включена. Перетащи часы или мониторинг на рабочем столе. Здесь можно её завершить.",
                          "Editing is on. Drag the clock or system monitor on the desktop, then finish here.")
                 : I18n.t("Перетащите виджет на карте или откройте расстановку на рабочем столе.",
@@ -301,7 +392,8 @@ Flickable {
                 id:p, label:studio.cornerName(p), active:p === studio.widgetPosition
             })) : []
             onChosen: e => {
-                if (studio.widget === "clock") WidgetConfig.setClockPosition(e.id)
+                if (studio.perScreen) studio.edit({position:e.id})
+                else if (studio.widget === "clock") WidgetConfig.setClockPosition(e.id)
                 else WidgetConfig.setStatsPosition(e.id)
             }
         }
@@ -320,12 +412,12 @@ Flickable {
             maxColumns: 2
             minTileWidth: Math.round(122 * FontConfig.scale)
             model: studio.tab === "widgets" ? [
-                {id:"show", label:I18n.t("Показывать сетку", "Show edit grid"), detail:studio.onOff(WidgetConfig.gridVisible), active:WidgetConfig.gridVisible},
-                {id:"snap", label:I18n.t("Привязка к сетке", "Snap to grid"), detail:studio.onOff(WidgetConfig.gridSnap), active:WidgetConfig.gridSnap}
+                {id:"show", label:I18n.t("Показывать сетку", "Show edit grid"), detail:studio.onOff(studio.grid.visible), active:studio.grid.visible},
+                {id:"snap", label:I18n.t("Привязка к сетке", "Snap to grid"), detail:studio.onOff(studio.grid.snap), active:studio.grid.snap}
             ] : []
             onChosen: e => {
-                if (e.id === "show") WidgetConfig.setGridVisible(!WidgetConfig.gridVisible)
-                else WidgetConfig.setGridSnap(!WidgetConfig.gridSnap)
+                if (e.id === "show") WidgetConfig.setGridVisible(!studio.grid.visible, studio.previewScreen)
+                else WidgetConfig.setGridSnap(!studio.grid.snap, studio.previewScreen)
             }
         }
         Label {
@@ -337,32 +429,87 @@ Flickable {
             rowHeight: 36
             minTileWidth: Math.round(46 * FontConfig.scale)
             maxColumns: 5
-            model: studio.tab === "widgets" ? WidgetConfig.gridSizes.map(size => ({id:size, label:String(size), active:size === WidgetConfig.gridSize})) : []
-            onChosen: e => WidgetConfig.setGridSize(e.id)
+            model: studio.tab === "widgets" ? WidgetConfig.gridSizes.map(size => ({id:size, label:String(size), active:size === studio.grid.size})) : []
+            onChosen: e => WidgetConfig.setGridSize(e.id, studio.previewScreen)
         }
 
         Heading {
             visible: studio.tab !== "widgets"
-            text: (studio.tab === "bar" ? I18n.t("Край панели", "Bar edge") : I18n.t("Край дока", "Dock edge"))
+            text: studio.perScreen ? studio.partName(studio.part) + " · " + studio.where(studio.previewScreen)
+                : (studio.tab === "bar" ? I18n.t("Край панели", "Bar edge") : I18n.t("Край дока", "Dock edge"))
                 + " · " + (studio.tab === "bar" ? BarConfig.placement.name : DockConfig.placement.name)
         }
         Actions {
             id: panelEdges
-            model: studio.tab !== "widgets" ? BarConfig.positions.map(p => ({id:p.id, label:p.label,
-                active:p.id === (studio.tab === "bar" ? BarConfig.effectivePosition : DockConfig.effectivePosition),
+            model: studio.tab === "extensions" ? [{id:"auto", label:I18n.t("Авто", "Auto")}]
+                .concat(BarConfig.positions.filter(p => p.id === "left" || p.id === "right"))
+                .map(p => ({id:p.id, label:p.label, active:p.id === studio.settings.position}))
+                : studio.tab !== "widgets" ? BarConfig.positions.map(p => ({id:p.id, label:p.label,
+                active:p.id === studio.settings.position,
                 available:studio.tab === "bar" ? studio.barHere : studio.dockHere})) : []
             onChosen: e => {
-                if (studio.tab === "bar") BarConfig.setPosition(e.id)
+                if (studio.perScreen) studio.edit({position:e.id})
+                else if (studio.tab === "bar") BarConfig.setPosition(e.id)
                 else DockConfig.setPosition(e.id)
             }
+        }
+
+        Actions {
+            id: appearance
+            model: {
+                if (!studio.perScreen) return []
+                const label = {
+                    islands:I18n.t("Островки", "Islands"), dynamic:"Dynamic Island",
+                    monolithic:I18n.t("Монолитный", "Unified"), full:I18n.t("На всю ширину", "Full width"),
+                    digital:I18n.t("Цифровые", "Digital"), analog:I18n.t("Аналоговые", "Analog"),
+                    minimal:I18n.t("Минимализм", "Minimal"), graph:I18n.t("Графики", "Graphs"), rings:I18n.t("Кольца", "Rings")
+                }
+                const choices = studio.part === "bar" ? ["islands","dynamic","monolithic","full"]
+                    : studio.part === "clock" ? WidgetConfig.clockStyles
+                    : studio.part === "stats" ? WidgetConfig.statsModes : []
+                return choices.map(id => ({id, label:label[id], active:id === (studio.settings.mode ?? studio.settings.style)}))
+            }
+            onChosen: e => studio.edit(studio.part === "stats" ? {mode:e.id} : {style:e.id})
+        }
+        Actions {
+            id: options
+            model: {
+                if (!studio.perScreen) return []
+                const s = studio.settings
+                switch (studio.part) {
+                case "clock": return [{id:"showSeconds", label:I18n.t("Секунды", "Seconds"), active:s.showSeconds}]
+                case "stats": return [{id:"row", label:I18n.t("В ряд", "Row"), active:s.orientation === "row"},
+                                     {id:"column", label:I18n.t("Столбцом", "Column"), active:s.orientation === "column"}]
+                case "dock": return [{id:"magnification", label:I18n.t("Увеличение", "Magnification"), active:s.magnification}]
+                case "bar":
+                case "island": {
+                    const options = [{id:"compact", label:I18n.t("Компактный", "Compact"), active:s.compact}]
+                    if (studio.part === "bar" && !studio.vertical)
+                        options.push({id:"showSeconds", label:I18n.t("Секунды", "Seconds"), active:s.showSeconds})
+                    return options
+                }
+                default: return []
+                }
+            }
+            onChosen: e => studio.edit(studio.part === "stats" ? {orientation:e.id} : {[e.id]:!e.active})
+        }
+        Actions {
+            id: sizes
+            minTileWidth: Math.round(64 * FontConfig.scale)
+            maxColumns: 5
+            model: !studio.perScreen ? [] : studio.part === "dock"
+                ? [24,32,40,48,56].map(id => ({id, label:id + " px", active:studio.settings.iconSize === id}))
+                : studio.tab === "widgets" ? [0.7,0.85,1,1.25,1.5].map(id =>
+                    ({id, label:Math.round(id * 100) + "%", active:studio.settings.scale === id})) : []
+            onChosen: e => studio.edit(studio.part === "dock" ? {iconSize:e.id} : {scale:e.id})
         }
 
         Heading { visible: studio.tab === "bar"; text: I18n.t("Секции панели", "Bar sections") }
         Actions {
             id: sections
             maxColumns: 3
-            model: studio.tab === "bar" ? studio.sectionIds.map(s => ({id:s, label: BarConfig.sectionLabel(s)
-                + " · " + (BarConfig.moduleOrder[s]?.length ?? 0), active:studio.section === s})) : []
+            model: studio.tab === "bar" ? studio.sectionIds.map(s => ({id:s, label: studio.sectionLabel(s)
+                + " · " + (studio.bar.moduleOrder[s]?.length ?? 0), active:studio.section === s})) : []
             onChosen: e => studio.section = e.id
         }
         Label {
@@ -376,7 +523,7 @@ Flickable {
             maxColumns: 3
             model: studio.tab === "bar" ? studio.sectionModules.map((m,i) => ({id:m,
                 label:(i+1) + " · " + (BarConfig.moduleMeta[m]?.name ?? m),
-                detail:BarConfig.isModuleHidden(m) ? I18n.t("Скрыт", "Hidden") : "",
+                detail:studio.moduleHidden(m) ? I18n.t("Скрыт", "Hidden") : "",
                 active:m === studio.currentModule})) : []
             onChosen: e => studio.module = e.id
         }
@@ -390,14 +537,9 @@ Flickable {
             model: studio.tab === "bar" && studio.currentModule ? [
                 {id:"previous", label:I18n.t("Раньше", "Earlier"), available:studio.moduleIndex > 0},
                 {id:"next", label:I18n.t("Позже", "Later"), available:studio.moduleIndex < studio.sectionModules.length - 1},
-                {id:"show", label:BarConfig.isModuleHidden(studio.currentModule) ? I18n.t("Показать", "Show") : I18n.t("Скрыть", "Hide")}
+                {id:"show", label:studio.moduleHidden(studio.currentModule) ? I18n.t("Показать", "Show") : I18n.t("Скрыть", "Hide")}
             ] : []
-            onChosen: e => {
-                const m = studio.currentModule
-                studio.module = m
-                if (e.id === "show") BarConfig.setModuleHidden(m, !BarConfig.isModuleHidden(m))
-                else BarConfig.moveModule(m, e.id === "previous" ? -1 : 1)
-            }
+            onChosen: e => studio.editModule(e.id, null)
         }
         Label {
             visible: studio.tab === "bar" && !!studio.currentModule
@@ -407,13 +549,54 @@ Flickable {
             id: destinations
             maxColumns: 2
             model: studio.tab === "bar" && studio.currentModule ? studio.sectionIds.filter(s => s !== studio.section)
-                .map(s => ({id:s, label:BarConfig.sectionLabel(s)})) : []
+                .map(s => ({id:s, label:studio.sectionLabel(s)})) : []
+            onChosen: e => studio.editModule("move", e.id)
+        }
+
+        Heading {
+            visible: moves.count > 0
+            text: I18n.t("Переместить на другой экран", "Move to another display") + " · " + studio.partName(studio.part)
+        }
+        Actions {
+            id: moves
+            model: studio.settings.enabled ? studio.others.map(s => ({id:s, label:s.name})) : []
+            onChosen: e => studio.place(studio.part, studio.previewScreen, e.id, {})
+        }
+        Heading {
+            visible: copies.count > 0
+            text: I18n.t("Скопировать всю раскладку с ", "Copy the entire layout from ") + studio.where(studio.previewScreen)
+        }
+        Actions {
+            id: copies
+            model: studio.others.map(s => ({id:s, label:s.name}))
+            onChosen: e => MonitorLayouts.copy(studio.previewScreen, e.id)
+        }
+        Actions {
+            id: profiles
+            minTileWidth: Math.round(184 * FontConfig.scale)
+            model: !studio.perScreen ? [{id:"custom", label:I18n.t("Настроить профиль экрана", "Customize display profile")}]
+                : MonitorLayouts.profiles[MonitorLayouts.idFor(studio.previewScreen)] ?
+                    [{id:"reset", label:I18n.t("Сбросить профиль экрана", "Reset display profile")}] : []
             onChosen: e => {
-                const m = studio.currentModule
-                BarConfig.moveModuleToSection(m, e.id)
-                studio.section = e.id
-                studio.module = m
+                if (e.id === "reset") MonitorLayouts.reset(studio.previewScreen)
+                else {
+                    // Materialize the selected item's defaults so the detailed
+                    // inspectors and desktop gestures share the same scope.
+                    studio.edit({})
+                    studio.contentY = 0
+                }
             }
+        }
+        Heading {
+            visible: targets.count > 0
+            text: I18n.t("Экран уведомлений и команд клавиатуры", "Display for notifications and keyboard commands")
+        }
+        Actions {
+            id: targets
+            model: !studio.perScreen && !MonitorLayouts.targetId ? [] : [{id:null,
+                label:I18n.t("По фокусу", "Follow focus"), active:!MonitorLayouts.targetId}]
+                .concat(Quickshell.screens.map(s => ({id:s, label:s.name, active:MonitorLayouts.idFor(s) === MonitorLayouts.targetId})))
+            onChosen: e => MonitorLayouts.selectTarget(e.id)
         }
 
         Heading { text: I18n.t("Перейти к отдельным настройкам", "Open detailed settings") }

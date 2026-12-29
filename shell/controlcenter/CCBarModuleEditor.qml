@@ -9,6 +9,19 @@ Column {
     id: editor
     required property Flickable viewport
     required property CCGridNavigation navigation
+    property var output: null
+    readonly property var bar: output ? MonitorLayouts.settings(output, "bar") : BarConfig
+    readonly property var order: bar.moduleOrder
+    readonly property string edge: output ? bar.position : BarConfig.effectivePosition
+    readonly property bool vertical: edge === "left" || edge === "right"
+    function sectionLabel(s) { return BarConfig.sectionLabel(s, vertical) }
+    function toggleModule(id) {
+        const hidden = bar.hiddenModules
+        if (!output) BarConfig.setModuleHidden(id, !hidden.includes(id))
+        else MonitorLayouts.patch(output, "bar", {
+            hiddenModules:hidden.includes(id) ? hidden.filter(m => m !== id) : hidden.concat(id)
+        })
+    }
     readonly property var lanes: [startLane, middleLane, endLane]
     readonly property var navigationGroups: [startLane, middleLane, endLane, editActions, sectionActions]
     readonly property int tileHeight: Math.max(38, Math.ceil(33 * FontConfig.scale))
@@ -31,12 +44,16 @@ Column {
     objectName: "barModuleEditor"
 
     function reverseSection(section) {
-        return section === "right" && !BarConfig.vertical
+        return section === "right" && !vertical
     }
     function moveTo(id, lane, visualSlot) {
         if (!lane) return false
         const slot = reverseSection(lane.section) ? lane.count - visualSlot : visualSlot
-        return BarConfig.moveModuleAt(id, lane.section, slot)
+        if (!output) return BarConfig.moveModuleAt(id, lane.section, slot)
+        const next = BarConfig.reordered(order, id, lane.section, slot)
+        if (!next) return false
+        MonitorLayouts.patch(output, "bar", {moduleOrder:next})
+        return true
     }
     function cancel() {
         armed = ""; dragged = ""; targetLane = null; targetSlot = -1
@@ -90,11 +107,9 @@ Column {
         // scene position; a width reflow or actual order change still cancels.
         function onHeightChanged() { if (editor.dragged) editor.updateTarget() }
     }
-    Connections {
-        target: BarConfig
-        function onModuleOrderChanged() { editor.cancel() }
-        function onEffectivePositionChanged() { editor.cancel() }
-    }
+    onOrderChanged: cancel()
+    onEdgeChanged: cancel()
+    onOutputChanged: cancel()
     Timer {
         interval: 20
         repeat: true
@@ -162,7 +177,7 @@ Column {
         id: lane
         required property string section
         readonly property var ids: {
-            const items = (BarConfig.moduleOrder[section] || []).slice()
+            const items = (editor.order[section] || []).slice()
             return editor.reverseSection(section) ? items.reverse() : items
         }
         readonly property int count: ids.length
@@ -191,7 +206,7 @@ Column {
         Label {
             id: laneTitle
             x: 8; y: 6; width: lane.width - 16
-            text: BarConfig.sectionLabel(lane.section)
+            text: editor.sectionLabel(lane.section)
             font.bold: true
             color: Theme.fgMuted
         }
@@ -211,7 +226,7 @@ Column {
                 required property int index
                 readonly property bool chosen: editor.selected === modelData
                 readonly property bool focusedByNav: editor.navigation.isFocused(lane, index)
-                readonly property bool concealed: BarConfig.isModuleHidden(modelData)
+                readonly property bool concealed: editor.bar.hiddenModules.includes(modelData)
                 readonly property var meta: BarConfig.moduleMeta[modelData]
                 readonly property color ink: Theme.tileInk(chosen, pad.containsMouse, false, color)
                 // The grip is a visual affordance, not a separate hit target.
@@ -330,10 +345,10 @@ Column {
         model: [
             {key: "prev", label: I18n.t("Раньше", "Earlier"), allowed: editor.selectionIndex > 0},
             {key: "next", label: I18n.t("Позже", "Later"), allowed: !!editor.selectionLane && editor.selectionIndex < editor.selectionLane.count - 1},
-            {key: "visibility", label: BarConfig.isModuleHidden(editor.selected) ? I18n.t("Показать", "Show") : I18n.t("Скрыть", "Hide"), allowed: !!editor.selectionLane}
+            {key: "visibility", label: editor.bar.hiddenModules.includes(editor.selected) ? I18n.t("Показать", "Show") : I18n.t("Скрыть", "Hide"), allowed: !!editor.selectionLane}
         ]
         onChoose: key => {
-            if (key === "visibility") BarConfig.setModuleHidden(editor.selected, !BarConfig.isModuleHidden(editor.selected))
+            if (key === "visibility") editor.toggleModule(editor.selected)
             else editor.moveTo(editor.selected, editor.selectionLane, editor.selectionIndex + (key === "prev" ? -1 : 2))
         }
     }
@@ -341,7 +356,7 @@ Column {
         id: sectionActions
         model: editor.lanes.map(lane => ({
             key: lane.section,
-            label: I18n.t("В секцию: ", "To: ") + BarConfig.sectionLabel(lane.section),
+            label: I18n.t("В секцию: ", "To: ") + editor.sectionLabel(lane.section),
             allowed: !!editor.selectionLane && editor.selectionLane !== lane
         }))
         onChoose: key => {

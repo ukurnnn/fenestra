@@ -9,16 +9,24 @@ Rectangle {
     id: plan
     required property var output
     required property var controller
+    property var desktopMap: null
+    readonly property bool current: !desktopMap || desktopMap.output === output
+    readonly property var transfer: desktopMap?.preview?.target === output ? desktopMap.preview : null
+    readonly property string highlightedEdge: transfer?.box ? "" : transfer?.changes.position ?? dropEdge
     property bool watchingBar: false
     required property string selection
     signal picked(string part)
     signal dropped(string part, string edge)
     property var edgeDrag: null
     property string dropEdge: ""
-    function moveEdge(from, x, y) {
+    function moveEdge(part, from, x, y) {
         if (!edgeDrag) return
         const p = from.mapToItem(screenFrame, x, y)
-        if (!dropEdge && Math.hypot(p.x - edgeDrag.x, p.y - edgeDrag.y) < 3) return
+        if (!dropEdge && !desktopMap?.preview && Math.hypot(p.x - edgeDrag.x, p.y - edgeDrag.y) < 3) return
+        if (desktopMap) {
+            desktopMap.track(part, from.mapToItem(desktopMap, x, y), null)
+            return
+        }
         const distances = [p.x, p.y, screenFrame.width - p.x, screenFrame.height - p.y]
         dropEdge = ["left", "top", "right", "bottom"][distances.indexOf(Math.min(...distances))]
     }
@@ -26,11 +34,18 @@ Rectangle {
     readonly property int oh: Math.max(1, output?.height ?? 1)
     readonly property string barEdge: BarConfig.edgeOn(output)
     readonly property string dockEdge: DockConfig.edgeOn(output)
-    readonly property var clockRect: controller?.clockWidgetRect ?? Qt.rect(0, 0, 0, 0)
-    readonly property var statsRect: controller?.statsWidgetRect ?? Qt.rect(0, 0, 0, 0)
+    function boundsFor(part) {
+        return desktopMap ? controller?.boundsOn(output, part)
+            : part === "clock" ? controller?.clockWidgetRect
+            : part === "stats" ? controller?.statsWidgetRect : controller?.panelBounds?.(part)
+    }
+    readonly property var clockRect: boundsFor("clock") ?? Qt.rect(0, 0, 0, 0)
+    readonly property var statsRect: boundsFor("stats") ?? Qt.rect(0, 0, 0, 0)
     function same(a, b) { return !!a && !!b && a.name === b.name }
-    readonly property bool clockHere: same(output, controller?.clockWidgetScreen) && WidgetConfig.clocksEnabled
-    readonly property bool statsHere: same(output, controller?.statsWidgetScreen) && WidgetConfig.statsEnabled
+    readonly property bool clockHere: desktopMap ? MonitorLayouts.settings(output, "clock").enabled
+        : same(output, controller?.clockWidgetScreen) && WidgetConfig.clocksEnabled
+    readonly property bool statsHere: desktopMap ? MonitorLayouts.settings(output, "stats").enabled
+        : same(output, controller?.statsWidgetScreen) && WidgetConfig.statsEnabled
     // Manual placement uses all logical output pixels, even behind the
     // bar or dock. Corner presets can still reserve space in the real panels;
     // their resulting rectangles are projected directly by the markers.
@@ -39,15 +54,16 @@ Rectangle {
     implicitHeight: Math.round(160 * FontConfig.scale)
     color: Theme.glassPanelStrong
     border.color: Theme.glassBorderStrong
-    radius: Theme.tileRadius
+    radius: desktopMap ? 0 : Theme.tileRadius
     clip: true
-    readonly property bool gridPreview: (clockHere || statsHere) && WidgetConfig.gridVisible
+    readonly property var grid: WidgetConfig.gridOn(output)
+    readonly property bool gridPreview: visible && (desktopMap || clockHere || statsHere) && grid.visible
     readonly property color ink: controller?.labelInk ?? Theme.fg
     readonly property color secondaryInk: controller?.detailInk ?? Theme.fg
-    readonly property bool wide: width >= 426 * FontConfig.scale && height >= 120 * FontConfig.scale
+    readonly property bool wide: !desktopMap && width >= 426 * FontConfig.scale && height >= 120 * FontConfig.scale
     readonly property real pad: Math.min(12 * FontConfig.scale, width / 10)
     readonly property real viewportWidth: Math.max(1, (wide ? width * 0.67 : width) - 2 * pad)
-    readonly property real ratio: Math.max(0, Math.min(viewportWidth / ow, (height - 2 * pad) / oh))
+    readonly property real ratio: desktopMap?.ratio ?? Math.max(0, Math.min(viewportWidth / ow, (height - 2 * pad) / oh))
 
     readonly property string helpText: !clockHere && !statsHere
         ? I18n.t("На этом экране нет виджетов. Выбери другой монитор или включи виджет ниже.",
@@ -57,6 +73,7 @@ Rectangle {
     property var gesture: null
     property bool pastThreshold: false
     function owner(part) {
+        if (desktopMap) return controller?.placementOn(output, part)
         return part === "clock" ? controller?.clockMapPlacement : controller?.statsMapPlacement
     }
     function start(part, corner, from, mx, my) {
@@ -67,7 +84,10 @@ Rectangle {
             || !(part === "clock" ? clockHere : statsHere)) return false
         const pt = from.mapToItem(screenFrame, mx, my)
         pastThreshold = false
-        gesture = {part:part, widget:widget, corner:corner, press:pt}
+        if (desktopMap) desktopMap.begin(plan)
+        gesture = {part, widget, corner, press:pt,
+                   grabX:(pt.x / ratio - widget.x) / Math.max(1, widget.surfaceWidth),
+                   grabY:(pt.y / ratio - widget.y) / Math.max(1, widget.surfaceHeight)}
         if (corner) widget.beginResize(corner, pt.x / ratio, pt.y / ratio)
         else widget.beginDrag(pt.x / ratio, pt.y / ratio)
         return true
@@ -83,18 +103,22 @@ Rectangle {
         if (!pastThreshold && Math.max(Math.abs(pt.x-g.press.x), Math.abs(pt.y-g.press.y)) < 3) return
         pastThreshold = true
         if (g.corner) g.widget.moveResize(pt.x / ratio, pt.y / ratio)
-        else g.widget.moveDrag(pt.x / ratio, pt.y / ratio)
+        else if (!desktopMap || !desktopMap.track(g.part, from.mapToItem(desktopMap, mx, my), g))
+            g.widget.moveDrag(pt.x / ratio, pt.y / ratio)
     }
     function end(from, mx, my) {
         move(from, mx, my)
         const g = gesture
         if (!g) return
         if (!pastThreshold) { cancelGesture(); return }
+        if (desktopMap?.preview) { desktopMap.finish(); return }
+        if (desktopMap) desktopMap.clear(plan)
         gesture = null
         if (g.corner) g.widget.endResize()
         else g.widget.endDrag()
     }
     function cancelGesture() {
+        if (desktopMap) desktopMap.clear(plan)
         edgeDrag = null
         dropEdge = ""
         const g = gesture
@@ -136,9 +160,29 @@ Rectangle {
         width: plan.ow * plan.ratio
         height: plan.oh * plan.ratio
         color: Theme.chipFill
-        border.color: plan.secondaryInk
+        border.color: plan.desktopMap && (plan.current || plan.transfer) ? Theme.accent : plan.secondaryInk
+        border.width: plan.desktopMap && plan.current ? 2 : 1
         radius: 3
         clip: true
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: !!plan.desktopMap
+            onClicked: plan.picked("")
+        }
+        Text {
+            visible: !!plan.desktopMap && parent.height > 32
+            anchors.centerIn: parent
+            width: parent.width * 0.88
+            text: plan.output?.name ?? ""
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            font.family: FontConfig.family
+            font.bold: plan.current
+            font.pixelSize: Math.min(14 * FontConfig.scale, Math.max(10, parent.height * 0.1))
+            color: plan.current ? plan.ink : plan.secondaryInk
+        }
 
         Item {
             id: lattice
@@ -149,7 +193,7 @@ Rectangle {
             height: plan.gridBounds.height * plan.ratio
             clip: true
             // At thumbnail sizes show every nth line, keeping the real origin.
-            readonly property real step: Math.max(1, WidgetConfig.gridSize * plan.ratio)
+            readonly property real step: Math.max(1, plan.grid.size * plan.ratio)
             readonly property real interval: step * Math.max(1, Math.ceil(5 / step))
             Repeater {
                 model: lattice.visible ? Math.min(150, Math.ceil(lattice.width / lattice.interval) + 1) : 0
@@ -206,12 +250,14 @@ Rectangle {
                 cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                 onPressed: e => {
                     plan.cancelGesture()
+                    if (plan.desktopMap) plan.desktopMap.begin(plan)
                     plan.edgeDrag = mapToItem(screenFrame, e.x, e.y)
                 }
-                onPositionChanged: e => plan.moveEdge(this, e.x, e.y)
+                onPositionChanged: e => plan.moveEdge(edgeMark.part, this, e.x, e.y)
                 onReleased: e => {
                     if (!plan.edgeDrag) return
-                    plan.moveEdge(this, e.x, e.y)
+                    plan.moveEdge(edgeMark.part, this, e.x, e.y)
+                    if (plan.desktopMap?.preview) { plan.desktopMap.finish(); return }
                     const target = plan.dropEdge
                     plan.cancelGesture()
                     if (target) plan.dropped(edgeMark.part, target)
@@ -220,7 +266,8 @@ Rectangle {
                 onCanceled: plan.cancelGesture()
             }
             required property string edge
-            readonly property var bounds: edge ? plan.controller?.panelBounds?.(part) : null
+            property string boundsPart: part
+            readonly property var bounds: edge ? plan.boundsFor(boundsPart) : null
             readonly property bool vertical: edge === "left" || edge === "right"
             width: (bounds?.width ?? 0) * plan.ratio
             height: (bounds?.height ?? 0) * plan.ratio
@@ -232,13 +279,14 @@ Rectangle {
             id: bar
             part: "bar"; title: I18n.t("Панель", "Bar")
             edge: plan.barEdge
-            readonly property bool islands: BarConfig.style === "islands"
+            readonly property bool islands: (plan.desktopMap ? MonitorLayouts.settings(plan.output, "bar").style : BarConfig.style) === "islands"
             color: islands ? "transparent" : Theme.tileFill(selected, false)
             border.width: islands ? 0 : (selected ? 2 : 1)
             clip: true
             // Watch only the visible map. The same clipping and scroll offset
             // as on the panel apply to all modules, including transient ones.
-            readonly property var live: visible && plan.watchingBar ? plan.controller.studioBar() : null
+            readonly property var live: !visible || !plan.watchingBar ? null
+                : plan.desktopMap ? plan.controller?.studioBarOn(plan.output) : plan.controller.studioBar()
             Item {
                 id: viewport
                 readonly property Item source: bar.live?.viewport ?? null
@@ -289,33 +337,62 @@ Rectangle {
             Grid {
                 id: pinMarks
                 anchors.centerIn: parent
-                readonly property real cell: DockConfig.effectiveIconSize * plan.ratio
-                readonly property real pitch: cell + Math.round(DockConfig.effectiveIconSize * .11) * plan.ratio
+                readonly property real iconSize: plan.desktopMap ? MonitorLayouts.settings(plan.output, "dock").iconSize : DockConfig.effectiveIconSize
+                readonly property real cell: iconSize * plan.ratio
+                readonly property real pitch: cell + Math.round(iconSize * .11) * plan.ratio
                 columns: dock.vertical ? 1 : Math.max(1, marks.count)
                 spacing: pitch - cell * .76
                 Repeater {
                     id: marks
-                    model: !dock.visible || !pinMarks.pitch ? 0 : Math.min(Math.max(1, DockConfig.resolvedPins.length),
+                    model: !dock.visible || !pinMarks.pitch ? 0 : Math.min(Math.max(1, DockConfig.resolvedPinsOn(plan.output).length),
                         Math.floor((dock.vertical ? dock.height : dock.width) / pinMarks.pitch))
                     Rectangle { width: pinMarks.cell * .76; height: width; radius: width / 4; color: dock.ink }
                 }
             }
         }
+        EdgeMark {
+            part: "island"; title: "Dynamic Island"
+            readonly property var config: plan.desktopMap ? MonitorLayouts.settings(plan.output, part) : null
+            edge: config?.enabled ? config.position : ""
+            radius: Math.min(width, height) / 2
+            color: Theme.accent
+        }
+        EdgeMark {
+            part: "extensions"; title: I18n.t("Расширения", "Extensions")
+            edge: plan.desktopMap ? "left" : ""
+        }
+        EdgeMark {
+            part: "extensions"; title: I18n.t("Расширения", "Extensions")
+            boundsPart: "extensionsRight"
+            edge: plan.desktopMap ? "right" : ""
+        }
         Rectangle {
-            visible: !!plan.dropEdge
-            readonly property bool vertical: ["left", "right"].includes(plan.dropEdge)
+            visible: !!plan.highlightedEdge
+            readonly property bool vertical: ["left", "right"].includes(plan.highlightedEdge)
             width: vertical ? 4 : parent.width
             height: vertical ? parent.height : 4
-            x: plan.dropEdge === "right" ? parent.width - width : 0
-            y: plan.dropEdge === "bottom" ? parent.height - height : 0
+            x: plan.highlightedEdge === "right" ? parent.width - width : 0
+            y: plan.highlightedEdge === "bottom" ? parent.height - height : 0
             color: Theme.accent
             z: 5
         }
+        Rectangle {
+            readonly property var box: plan.transfer?.box
+            visible: !!box
+            x: (box?.x ?? 0) * plan.ratio
+            y: (box?.y ?? 0) * plan.ratio
+            width: (box?.width ?? 0) * plan.ratio
+            height: (box?.height ?? 0) * plan.ratio
+            color: Theme.tileFill(true, false)
+            border.color: Theme.accent
+            z: 5
+        }
         Repeater {
-            model: plan.gesture && plan.pastThreshold ? 4 : 0
+            model: plan.transfer?.box || (plan.gesture && plan.pastThreshold && !plan.desktopMap?.preview) ? 4 : 0
             Rectangle {
                 required property int index
-                readonly property var box: plan.selection === "clock" ? plan.clockRect : plan.statsRect
+                readonly property var box: plan.transfer?.box ?? (plan.selection === "clock" ? plan.clockRect : plan.statsRect)
+                z: 6
                 width: index < 2 ? 1 : screenFrame.width
                 height: index < 2 ? screenFrame.height : 1
                 x: index < 2 ? (box.x + index * box.width) * plan.ratio : 0
@@ -391,6 +468,7 @@ Rectangle {
             part: "stats"; title: I18n.t("Мониторинг", "System monitor")
             bounds: plan.statsRect; visible: plan.statsHere && width > 0 && height > 0
             Row {
+                id: statsBars
                 anchors.centerIn: parent
                 visible: stats.width >= 12 && stats.height >= 8
                 height: Math.max(4, Math.min(12, stats.height - 4))
@@ -399,9 +477,9 @@ Rectangle {
                     model: [0.42, 0.72, 0.55, 1]
                     Rectangle {
                         required property real modelData
-                        anchors.bottom: parent.bottom
+                        anchors.bottom: statsBars.bottom
                         width: Math.max(1, Math.min(3, stats.width / 12))
-                        height: Math.max(1, parent.height * modelData)
+                        height: Math.max(1, statsBars.height * modelData)
                         color: stats.ink; radius: 1
                     }
                 }
@@ -437,7 +515,7 @@ Rectangle {
         Text {
             width: parent.width; wrapMode: Text.Wrap
             text: plan.ow + " × " + plan.oh
-                + (plan.gridPreview ? " · " + I18n.t("сетка ", "grid ") + WidgetConfig.gridSize : "")
+                + (plan.gridPreview ? " · " + I18n.t("сетка ", "grid ") + plan.grid.size : "")
             font.family: FontConfig.family; font.pixelSize: Math.round(11 * FontConfig.scale)
             color: plan.secondaryInk
         }
