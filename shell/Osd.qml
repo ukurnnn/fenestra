@@ -11,7 +11,7 @@ PanelWindow {
     color: "transparent"
     // Keep the layer mapped until the final faded frame. A new event can
     // reverse an in-flight exit without remapping a transparent surface.
-    visible: showing || reveal.progress > 0
+    visible: (showing || reveal.progress > 0) && !!presentedOn && Quickshell.screens.includes(presentedOn)
     exclusiveZone: 0
     mask: Region {} // Feedback only; never intercept a click through the pill.
     WlrLayershell.layer: WlrLayer.Overlay
@@ -54,8 +54,23 @@ PanelWindow {
     property real maxValue: 100
     property bool muted: false
 
-    function showOsd(opts) {
+    property var presentedOn: null
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (root.showing && !Quickshell.screens.includes(root.presentedOn)) {
+                root.showing = false
+                hideTimer.stop()
+            }
+        }
+    }
+
+    function showOsd(opts, output) {
         if (!opts) return
+        const source = output && Quickshell.screens.includes(output) ? output : MonitorLayouts.target
+        if (!source) return
+        presentedOn = source
+        if (screen !== source) screen = source
         root.kind = opts.kind || ""
         root.icon = opts.icon || ""
         root.label = opts.label || ""

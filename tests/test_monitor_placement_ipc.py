@@ -15,7 +15,7 @@ import tempfile
 import time
 import unittest
 
-from qml_fixture import niri_fixture
+from qml_fixture import niri_fixture, with_desktop_probes
 
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 A, B = "HEADLESS-1", "HEADLESS-2"
@@ -38,36 +38,19 @@ def popup_marker_count(raw):
     return sum(hit.start() % 3 == 0 for hit in POPUP_MARK_PATTERN.finditer(pixels))
 
 HOOK = """
-    function qaChooser(item) {
-        if (!item) return null
-        if (item.objectName === "monitorPlacementChooser") return item
-        for (const child of item.children ?? []) {
-            const match = qaChooser(child)
-            if (match) return match
-        }
-        return null
-    }
     IpcHandler {
         target: "monitorqa"
+        // Exercise the legacy connector format independently of the new
+        // per-screen controls tested in test_multimonitor_ipc.py.
         function press(which: string, value: string): bool {
-            const page = controlCenter.activePage, chooser = rootShell.qaChooser(page)
-            if (!chooser) return false
-            // Settings pages can insert/reorder controls independently of
-            // this fixture. Identify the edge grid by its stable model ids,
-            // not by its ordinal in the keyboard-navigation groups.
-            const edges = ["top", "bottom", "left", "right"]
-            const grid = which === "target" ? chooser.targets : which === "option" ? chooser.options
-                : page.gridNavigation.groups.find(group => group?.model?.length === edges.length
-                    && edges.every(edge => group.model.some(row => row?.id === edge)))
-            if (!grid) return false
-            for (let i=0; i<grid.count; ++i) {
-                const t = grid.itemAt(i)
-                if (t && (which === "edge" ? t.modelData?.id : t.modelData) === value) {
-                    t.clicked()
-                    return true
-                }
-            }
-            return false
+            const owner = controlCenter.currentPage === "dock" ? DockConfig : BarConfig
+            const placement = owner.placement
+            if (which === "target") placement.choose(value)
+            else if (which === "edge") owner.setPosition(value)
+            else if (value === "local") placement.personalize(!placement.profile)
+            else if (value === "visible") owner.setEnabled(!placement.shown)
+            else return false
+            return true
         }
         function dockSize(n: int): void { DockConfig.setIconSize(n) }
         function openFromDock(): void { dock.launcherRequested() }
@@ -83,6 +66,7 @@ HOOK = """
         function focusOn(name: string): void { NiriService.allWorkspaces = [{id:1,idx:1,is_active:true,is_focused:true,output:name}] }
         function reveal(): void { dock.revealed = true; dock.cancelHide() }
         function state(): string {
+            if (!mainPanel || !dock) return ""
             const screens = Quickshell.screens.map(s => [s.name, s.width, s.height, s.devicePixelRatio])
             return JSON.stringify({ screens, bar: [mainPanel.screen?.name ?? "", BarConfig.effectivePosition,
                 mainPanel.visible, mainPanel.width, mainPanel.height],
@@ -102,6 +86,8 @@ DOCK_PIX = '    Rectangle { z: 10000; anchors.centerIn: dockSurface; width: 14; 
 
 def inject(path, marker, extra):
     text = path.read_text()
+    if path.name == "shell.qml" and marker.strip() == "id: rootShell":
+        text = with_desktop_probes(text)
     assert text.count(marker) == 1, marker
     path.write_text(text.replace(marker, marker + "\n" + extra + "\n"))
 
@@ -126,9 +112,12 @@ def stop(p):
         p.wait()
 
 
-@unittest.skipUnless(os.getenv("FENESTRA_TEST_IPC") == "1"
-                     and all(shutil.which(x) for x in ("sway", "swaymsg", "qs", "grim", "dbus-daemon")),
-                     "requires isolated layer-shell integration tools")
+HAS_MONITOR_FIXTURE = os.getenv("FENESTRA_TEST_IPC") == "1" and all(
+    shutil.which(tool) for tool in ("sway", "swaymsg", "qs", "grim", "dbus-daemon")
+)
+
+
+@unittest.skipUnless(HAS_MONITOR_FIXTURE, "requires isolated layer-shell integration tools")
 class MonitorPlacementTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -150,7 +139,7 @@ class MonitorPlacementTest(unittest.TestCase):
         stubs = home / "bin"
         stubs.mkdir()
         for name in ("niri", "curl", "wpctl", "pactl", "playerctl", "bluetoothctl", "nmcli",
-                     "checkupdates", "pacman", "cliphist", "powerprofilesctl"):
+                     "checkupdates", "pacman", "cliphist", "powerprofilesctl", "cava", "swww", "awww", "hyprctl"):
             (stubs / name).symlink_to("/bin/false")
         self.env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(config),
                         XDG_STATE_HOME=str(home / "state"), XDG_CACHE_HOME=str(home / "cache"),

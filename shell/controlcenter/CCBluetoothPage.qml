@@ -104,7 +104,7 @@ ColumnLayout {
                     active: btPage.powered
                     enabled: btPage.available && !btPage.busy
                     keyboardFocused: btPage.gridNavigation.focused && btPage.cc.contentFocusIndex === 0
-                    onClicked: BluetoothService.togglePower()
+                    onClicked: BluetoothService.togglePower(btPage.cc?.screen)
                 }
                 CCAction {
                     id: scanButton
@@ -172,8 +172,8 @@ ColumnLayout {
             Accessible.onPressAction: deviceRow.activate()
             function activate() {
                 if (!enabled) return
-                if (connected) BluetoothService.disconnect(modelData.mac)
-                else BluetoothService.connect(modelData.mac)
+                if (connected) BluetoothService.disconnect(modelData.mac, btPage.cc?.screen)
+                else BluetoothService.connect(modelData.mac, btPage.cc?.screen)
             }
 
             RowLayout {

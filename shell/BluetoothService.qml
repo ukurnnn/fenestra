@@ -45,8 +45,9 @@ Item {
     function refresh() { if (!detectProc.running) detectProc.running = true }
     function refreshDevices() { if (available && powered) refresh() }
 
-    function togglePower() {
+    function togglePower(output) {
         if (!available || busy) return
+        setProc.output = output ?? null
         busy = true
         if (powered && scanning) {
             scanning = false
@@ -70,8 +71,9 @@ Item {
         if (scanning) stopScan()
         else startScan()
     }
-    function connect(mac) {
+    function connect(mac, output) {
         if (!available || busy || !validMac(mac)) return
+        setProc.output = output ?? null
         busy = true
         var paired = false
         for (let i = 0; i < devices.length; i++) {
@@ -85,8 +87,9 @@ Item {
         }
         setProc.running = true
     }
-    function disconnect(mac) {
+    function disconnect(mac, output) {
         if (!available || busy || !validMac(mac)) return
+        setProc.output = output ?? null
         busy = true
         setProc.command = ["bluetoothctl", "disconnect", mac]
         setProc.running = true
@@ -143,18 +146,19 @@ Item {
 
     Process {
         id: setProc
+        property var output: null
         command: ["true"]; running: false
         onExited: (code, status) => {
             root.busy = false
-            if (code || status) DesktopFeedback.report("error", I18n.t("Ошибка Bluetooth", "Bluetooth action failed"))
-            else DesktopFeedback.report("success", I18n.t("Настройки Bluetooth обновлены", "Bluetooth settings updated"))
+            if (code || status) DesktopFeedback.report("error", I18n.t("Ошибка Bluetooth", "Bluetooth action failed"), setProc.output)
+            else DesktopFeedback.report("success", I18n.t("Настройки Bluetooth обновлены", "Bluetooth settings updated"), setProc.output)
             root.refresh()
         }
     }
     Timer {
         running: root.busy
         interval: 650
-        onTriggered: DesktopFeedback.report("progress", I18n.t("Ожидание Bluetooth…", "Waiting for Bluetooth…"))
+        onTriggered: DesktopFeedback.report("progress", I18n.t("Ожидание Bluetooth…", "Waiting for Bluetooth…"), setProc.output)
     }
 
     Component.onCompleted: refresh()

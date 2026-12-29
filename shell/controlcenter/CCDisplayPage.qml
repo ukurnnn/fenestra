@@ -7,6 +7,14 @@ import ".."
 Flickable {
     id: pageDisplay
     property var cc: null
+    function setBrightness(value) {
+        // Pin feedback before setPercent synchronously publishes the new value.
+        if (cc?.osd) cc.osd.showOsd({
+            kind:"brightness", icon:"󰃟", value,
+            label:I18n.t("Яркость: ", "Brightness: ") + value + "%"
+        }, cc.screen)
+        BrightnessService.setPercent(value)
+    }
     readonly property CCGridNavigation gridNavigation: CCGridNavigation {
         page: pageDisplay
         groups: BrightnessService.available ? [stepGrid] : []
@@ -100,16 +108,14 @@ Flickable {
                                                 enabled: BrightnessService.available
                                                 function updateFromX(x) {
                                                     var p = Math.round(Math.max(0, Math.min(1, x / width)) * 100)
-                                                    BrightnessService.setPercent(p)
-                                                    if (pageDisplay.cc.osd) pageDisplay.cc.osd.showOsd({ kind: "brightness", icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + p + "%", value: p })
+                                                    pageDisplay.setBrightness(p)
                                                 }
                                                 onPressed: (mouse) => updateFromX(mouse.x)
                                                 onPositionChanged: (mouse) => { if (pressed) updateFromX(mouse.x) }
                                                 onWheel: (wheel) => {
                                                     var step = wheel.angleDelta.y > 0 ? 5 : -5
                                                     var p = Math.max(0, Math.min(100, BrightnessService.percent + step))
-                                                    BrightnessService.setPercent(p)
-                                                    if (pageDisplay.cc.osd) pageDisplay.cc.osd.showOsd({ kind: "brightness", icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + p + "%", value: p })
+                                                    pageDisplay.setBrightness(p)
                                                 }
                                             }
                                         }
@@ -142,8 +148,7 @@ Flickable {
                                                     text: modelData + "%"
                                                     active: BrightnessService.percent === modelData
                                                     onClicked: {
-                                                        BrightnessService.setPercent(modelData)
-                                                        if (pageDisplay.cc.osd) pageDisplay.cc.osd.showOsd({ kind: "brightness", icon: "󰃟", label: I18n.t("Яркость: ", "Brightness: ") + modelData + "%", value: modelData })
+                                                        pageDisplay.setBrightness(modelData)
                                                     }
                                                 }
                                             }

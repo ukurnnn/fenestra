@@ -1,8 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 
-Row {
+Grid {
     id: root
+    property int stackWidth: 0
+    property bool compact: false
+    readonly property bool stacked: stackWidth > 0
+    columns: stacked ? 1 : children.length
+    horizontalItemAlignment: Grid.AlignHCenter
+    readonly property var icons: ({microphone:"󰍬", recording:"", updates:"󰚰", devices:"󰂯", operation:"󰑓", dnd:"󰂛"})
     required property bool active
     required property bool updatesModuleShown
     signal openPageRequested(string page)
@@ -51,7 +57,8 @@ Row {
         required property string actionName
         required property color ink
         readonly property bool recordMark: kind === "recording"
-        width: Math.max(34, chipContent.implicitWidth + 16)
+        readonly property bool symbolOnly: root.compact && kind !== "timer"
+        width: root.stacked ? root.stackWidth : symbolOnly ? 34 : Math.max(34, chipContent.implicitWidth + 16)
         height: 26
         radius: 13
         color: hit.containsMouse ? Theme.chipFillHover : Theme.chipFill
@@ -83,10 +90,16 @@ Row {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: chip.label
+                visible: !chip.symbolOnly || !chip.recordMark
+                text: chip.symbolOnly ? root.icons[chip.kind] : root.stacked && chip.kind === "timer"
+                    ? root.timerText : chip.label
+                width: root.stacked ? chip.width - 4 : implicitWidth
+                horizontalAlignment: Text.AlignHCenter
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 8
                 color: chip.ink
                 font.family: FontConfig.family
-                font.pixelSize: Math.min(17, Math.round(11 * FontConfig.scale))
+                font.pixelSize: Math.min(17, Math.round((chip.symbolOnly ? 15 : 11) * FontConfig.scale))
                 font.bold: true
             }
         }

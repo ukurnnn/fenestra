@@ -4,10 +4,12 @@ import Quickshell.Services.Pipewire
 
 Item {
     id: root
+    readonly property var hostPanel: root.QsWindow.window
     implicitWidth: contentRow.implicitWidth
     implicitHeight: contentRow.implicitHeight
 
     property var popup: null
+    readonly property bool popupHere: !!popup?.visible && popup.screen === root.hostPanel?.screen
     property var osd: null
 
     property var sink: Pipewire.defaultAudioSink
@@ -21,7 +23,7 @@ Item {
         var muted = root.sinkAudio.muted
         var vol = Math.round(root.sinkAudio.volume * 100)
         var icon = muted ? "󰝟" : (vol < 30 ? "󰕿" : (vol < 70 ? "󰖀" : "󰕾"))
-        root.osd.showOsd({ kind: "volume", icon: icon, label: muted ? (I18n.t("Звук: ", "Sound: ") + vol + I18n.t("% (выкл)", "% (muted)")) : (I18n.t("Громкость: ", "Volume: ") + vol + "%"), value: vol, muted: muted })
+        root.osd.showOsd({ kind: "volume", icon: icon, label: muted ? (I18n.t("Звук: ", "Sound: ") + vol + I18n.t("% (выкл)", "% (muted)")) : (I18n.t("Громкость: ", "Volume: ") + vol + "%"), value: vol, muted: muted }, root.hostPanel?.screen)
     }
 
     function showSourceOsd(mutedOverride) {
@@ -29,13 +31,10 @@ Item {
         var muted = (mutedOverride !== undefined) ? mutedOverride : root.sourceAudio.muted
         var vol = Math.round(root.sourceAudio.volume * 100)
         var icon = muted ? "󰍭" : "󰍬"
-        root.osd.showOsd({ kind: "microphone", icon: icon, label: muted ? (I18n.t("Микрофон: выкл", "Mic muted")) : (I18n.t("Микрофон: ", "Microphone: ") + vol + "%"), value: vol, muted: muted })
+        root.osd.showOsd({ kind: "microphone", icon: icon, label: muted ? (I18n.t("Микрофон: выкл", "Mic muted")) : (I18n.t("Микрофон: ", "Microphone: ") + vol + "%"), value: vol, muted: muted }, root.hostPanel?.screen)
     }
 
-    PwObjectTracker {
-        objects: [root.sink, root.source]
-    }
-
+    // ControlCenter tracks the default source and sink once for all bars.
     Row {
         id: contentRow
         anchors.centerIn: parent
@@ -48,7 +47,7 @@ Item {
             Accessible.role: Accessible.Button
             Accessible.name: I18n.t("Микрофон", "Microphone")
             Accessible.description: micChip.text
-            Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar()
+            Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar(root.hostPanel?.screen)
 
             BarStatusChip {
                 id: micChip
@@ -58,12 +57,12 @@ Item {
                 reserveText: "100%"
                 tone: !root.sourceAudio ? Theme.fgMuted : root.sourceAudio.muted ? Theme.red
                     : MicrophoneActivity.inUse ? Theme.green : Theme.fg
-                hovered: micArea.containsMouse || !!root.popup?.visible
+                hovered: micArea.containsMouse || root.popupHere
                 pressed: micArea.pressed
             }
 
             BarHint {
-                hovered: micArea.containsMouse && !micArea.pressed && !root.popup?.visible
+                hovered: micArea.containsMouse && !micArea.pressed && !root.popupHere
                 label: !root.sourceAudio ? I18n.t("Нет устройства ввода", "No input device")
                     : (MicrophoneActivity.inUse ? I18n.t("Микрофон используется", "Microphone in use") : I18n.t("Микрофон", "Microphone"))
                     + I18n.t(" · правая кнопка — звук вкл/выкл", " · right-click to toggle mute")
@@ -84,7 +83,7 @@ Item {
                         }
                         return
                     }
-                    if (root.popup) root.popup.toggleFromBar()
+                    if (root.popup) root.popup.toggleFromBar(root.hostPanel?.screen)
                 }
 
                 onWheel: (wheel) => {
@@ -107,7 +106,7 @@ Item {
             Accessible.role: Accessible.Button
             Accessible.name: I18n.t("Громкость", "Volume")
             Accessible.description: volChip.text
-            Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar()
+            Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar(root.hostPanel?.screen)
 
             BarStatusChip {
                 id: volChip
@@ -117,12 +116,12 @@ Item {
                 text: root.sinkAudio ? Math.round(root.sinkAudio.volume * 100) + "%" : "—"
                 reserveText: "100%"
                 tone: !root.sinkAudio ? Theme.fgMuted : root.sinkAudio.muted ? Theme.red : Theme.accent
-                hovered: volArea.containsMouse || !!root.popup?.visible
+                hovered: volArea.containsMouse || root.popupHere
                 pressed: volArea.pressed
             }
 
             BarHint {
-                hovered: volArea.containsMouse && !volArea.pressed && !root.popup?.visible
+                hovered: volArea.containsMouse && !volArea.pressed && !root.popupHere
                 label: root.sinkAudio ? I18n.t("Громкость · колесо — уровень, правая кнопка — звук вкл/выкл", "Volume · scroll to adjust, right-click to toggle mute")
                     : I18n.t("Нет устройства вывода", "No output device")
             }
@@ -139,7 +138,7 @@ Item {
                         root.showSinkOsd()
                         return
                     }
-                    if (root.popup) root.popup.toggleFromBar()
+                    if (root.popup) root.popup.toggleFromBar(root.hostPanel?.screen)
                 }
 
                 onWheel: (wheel) => {

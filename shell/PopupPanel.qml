@@ -56,9 +56,32 @@ PanelWindow {
         initialHandoff.restart()
         activationTimeout.restart()
     }
+    // Keep the source identity across a native hide/show during migration.
+    // The record survives destruction of its QObject, so a reconnect with the
+    // same name cannot reclaim the old popup.
+    property var invocation: null
+    readonly property string invokedOutput: visible ? (invocation?.name ?? "") : ""
+
+    // Pin the actual output before mapping. A live binding to focusedScreen
+    // would move the popup to another output when this one vanishes.
+    function openOn(output) {
+        const chosen = output ?? MonitorLayouts.target
+        if (!chosen || !Quickshell.screens.includes(chosen)) return
+        invocation = { output: chosen, name: chosen.name }
+        if (screen !== chosen) screen = chosen
+        showPanel()
+    }
+    function closeIfOriginGone() {
+        // Unmap now; an exit animation on a fallback output would appear on the wrong screen.
+        if (invocation && !Quickshell.screens.includes(invocation.output)) visible = false
+    }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { panel.closeIfOriginGone() }
+    }
     function togglePanel() {
         if (visible && !closing) dismiss()
-        else showPanel()
+        else openOn(MonitorLayouts.target)
     }
     // Quickshell's contentItem lives *under* the native QQuickRootItem.
     // On a fresh layer with no input field, the compositor can leave focus
@@ -77,7 +100,11 @@ PanelWindow {
             activationTimeout.stop()
             initialHandoff.stop()
             focusLost.stop()
-        } else Qt.callLater(ensureInitialFocus)
+        } else {
+            if (!invocation && screen) invocation = { output: screen, name: screen.name }
+            else closeIfOriginGone()
+            Qt.callLater(ensureInitialFocus)
+        }
     }
     onClosingChanged: if (!closing && visible) Qt.callLater(ensureInitialFocus)
     Connections {

@@ -32,6 +32,7 @@ BarPopupWindow {
     property bool statusKnown: false
     property bool trafficReady: false
     property string actionError: ""
+    property var actionOutput: null
     readonly property string connectingTo: actionProc.running && actionProc.targetAp ? actionProc.targetAp.ssid : ""
     readonly property bool connected: connType === "ethernet" || connType === "wifi"
     readonly property var nearby: wifiNetworks.filter(n => !(n.inUse && connType === "wifi" &&
@@ -58,6 +59,7 @@ BarPopupWindow {
     function disconnectDevice(dev) {
         if (!dev || actionProc.running || wifiToggleProc.running) return
         actionError = ""
+        actionOutput = screen
         actionProc.targetAp = null
         actionProc.command = ["nmcli", "device", "disconnect", dev]
         actionProc.running = true
@@ -67,6 +69,7 @@ BarPopupWindow {
         if (n.inUse) { disconnectDevice(n.device); return }
         if (!canConnect(n)) { Quickshell.execDetached(["nm-connection-editor"]); return }
         actionError = ""
+        actionOutput = screen
         actionProc.targetAp = n
         // Positional (B)SSID targets this AP for activation. The similarly named
         // "bssid" option would permanently pin a newly created profile to one AP.
@@ -76,6 +79,7 @@ BarPopupWindow {
     function toggleRadio() {
         if (!radioKnown || actionProc.running || wifiToggleProc.running) return
         actionError = ""
+        actionOutput = screen
         wifiToggleProc.command = ["nmcli", "radio", "wifi", wifiEnabled ? "off" : "on"]
         wifiToggleProc.running = true
     }
@@ -262,7 +266,7 @@ BarPopupWindow {
                 if (targetAp) Quickshell.execDetached(["nm-connection-editor"])
             }
             DesktopFeedback.report(code || status ? "error" : "success", code || status ? root.actionError :
-                targetAp ? I18n.t("Сеть подключена", "Network connected") : I18n.t("Сеть отключена", "Network disconnected"))
+                targetAp ? I18n.t("Сеть подключена", "Network connected") : I18n.t("Сеть отключена", "Network disconnected"), root.actionOutput)
             root.refresh()
         }
     }
@@ -271,7 +275,7 @@ BarPopupWindow {
         id: wifiToggleProc
         onExited: (code, status) => {
             if (code !== 0 || status !== 0) root.actionError = I18n.t("Не удалось переключить Wi-Fi.", "Could not switch Wi-Fi.")
-            DesktopFeedback.report(code || status ? "error" : "success", code || status ? root.actionError : I18n.t("Режим Wi-Fi изменён", "Wi-Fi switched"))
+            DesktopFeedback.report(code || status ? "error" : "success", code || status ? root.actionError : I18n.t("Режим Wi-Fi изменён", "Wi-Fi switched"), root.actionOutput)
             root.refresh()
         }
     }

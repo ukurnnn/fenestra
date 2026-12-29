@@ -6,7 +6,10 @@ Item {
     implicitWidth: canvas.width
     implicitHeight: canvas.height
 
-    readonly property bool subscribed: visible && active && toolAvailable
+    // Keep the cell's width while it scrolls out of view. Only the reader
+    // and painting follow its intersection with the horizontal overflow row.
+    property Flickable viewport: null
+    readonly property bool subscribed: visible && active && toolAvailable && CavaService.inViewport(root, viewport)
     Component.onCompleted: CavaService.attach(root)
     Component.onDestruction: CavaService.detach(root)
 

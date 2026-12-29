@@ -99,3 +99,4 @@ singleton BarMediaService 1.0 BarMediaService.qml
 singleton CavaService 1.0 CavaService.qml
 singleton IslandService 1.0 IslandService.qml
 singleton DisplayClocks 1.0 DisplayClocks.qml
+IslandPanel 1.0 IslandPanel.qml

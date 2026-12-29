@@ -31,9 +31,9 @@ PanelWindow {
         Region { item: root.visible && Theme.glassEnabled && Theme.glassBlur && !nativeBackdrop.layerRequested ? stackSheet : null; radius: stackSheet.radius }
     }
 
-    readonly property string edge: BarConfig.edgeOn(screen)
-    readonly property int xInset: edge === "left" || edge === "right" ? BarConfig.panelThickness : 0
-    readonly property int yInset: edge === "top" || edge === "bottom" ? BarConfig.panelThickness : 0
+    readonly property string edge: MonitorLayouts.edge(screen, "bar")
+    readonly property int xInset: edge === "left" || edge === "right" ? MonitorLayouts.inset(screen) : 0
+    readonly property int yInset: edge === "top" || edge === "bottom" ? MonitorLayouts.inset(screen) : 0
     implicitWidth: Math.min(386 * Theme.popupWidthScale, Math.max(1, (screen?.width ?? 390) - xInset - 16))
     implicitHeight: Math.min(popupColumn.implicitHeight + 16, 520 * Theme.popupWidthScale, Math.max(1, (screen?.height ?? 600) - yInset - 16))
 

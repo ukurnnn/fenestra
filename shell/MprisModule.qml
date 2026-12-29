@@ -4,10 +4,16 @@ import Quickshell
 
 Item {
     id: root
+    readonly property var hostPanel: root.QsWindow.window
     implicitWidth: contentRow.implicitWidth + 8
     implicitHeight: 40
 
-    readonly property bool subscribed: visible
+    // Keep metadata and geometry up to date even outside the viewport.
+    // Only the shared position timer and this view's animations can sleep.
+    property bool monitoring: visible
+    property Flickable viewport: null
+    readonly property bool subscribed: monitoring && visible && BarMediaService.inViewport(root, viewport)
+    readonly property bool motion: subscribed && Theme.motionEnabled
     Component.onCompleted: BarMediaService.attach(root)
     Component.onDestruction: BarMediaService.detach(root)
 
@@ -48,7 +54,7 @@ Item {
             clip: true
             border.color: (coverArea.containsMouse && root.player) ? Theme.accent : Theme.chipFillHover
             border.width: 1
-            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
+            Behavior on border.color { enabled: root.motion; ColorAnimation { duration: Theme.motionFeedback } }
 
             Image {
                 anchors.fill: parent
@@ -73,7 +79,7 @@ Item {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.popup.toggleFromBar(root.QsWindow.window?.screen)
+                onClicked: root.popup.toggleFromBar(root.hostPanel?.screen)
             }
         }
 
@@ -101,7 +107,7 @@ Item {
                     font.bold: root.hasTrack
                     elide: Text.ElideRight
                     maximumLineCount: 1
-                    Behavior on color { enabled: root.visible && Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
+                    Behavior on color { enabled: root.motion; ColorAnimation { duration: Theme.motionFeedback } }
                 }
 
                 Row {
@@ -142,7 +148,7 @@ Item {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.popup.toggleFromBar(root.QsWindow.window?.screen)
+                onClicked: root.popup.toggleFromBar(root.hostPanel?.screen)
                 onWheel: (wheel) => {
                     if (!root.player) return
                     if (wheel.angleDelta.y > 0) { if (root.player.canGoNext !== false) root.player.next() }
@@ -156,7 +162,7 @@ Item {
             width: 24; height: 24; radius: 12
             color: playArea.containsMouse ? Theme.chipFillHover : "transparent"
             opacity: root.player ? 1 : 0.35
-            Behavior on color { enabled: root.visible && Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
+            Behavior on color { enabled: root.motion; ColorAnimation { duration: Theme.motionFeedback } }
             Text {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: root.playing ? 0 : 1
@@ -164,7 +170,7 @@ Item {
                 color: playArea.containsMouse ? Theme.accent : Theme.fg
                 font.family: FontConfig.family
                 font.pixelSize: Math.round((14) * FontConfig.scale)
-                Behavior on color { enabled: root.visible && Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
+                Behavior on color { enabled: root.motion; ColorAnimation { duration: Theme.motionFeedback } }
             }
             MouseArea {
                 id: playArea
@@ -199,8 +205,8 @@ Item {
             height: parent.height
             radius: 1.5
             color: root.playing ? Theme.accent : Theme.overlay
-            Behavior on width { enabled: root.visible && Theme.motionEnabled; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutQuad } }
-            Behavior on color { enabled: root.visible && Theme.motionEnabled; ColorAnimation { duration: Theme.motionEnter } }
+            Behavior on width { enabled: root.motion; NumberAnimation { duration: Theme.motionLayout; easing.type: Easing.OutQuad } }
+            Behavior on color { enabled: root.motion; ColorAnimation { duration: Theme.motionEnter } }
         }
     }
 }

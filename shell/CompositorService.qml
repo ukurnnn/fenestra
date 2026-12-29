@@ -65,10 +65,26 @@ Item {
     readonly property var logoutCommand: compositorId === "niri" ? ["niri", "msg", "action", "quit", "-s"]
             : compositorId === "hyprland" ? HyprlandService.command("logout", null) : []
     signal layoutSwitched()
-    Connections { target: root.backend; function onLayoutSwitched() { root.layoutSwitched() } }
+    // A keyboard-layout change is acknowledged by the compositor later.
+    // Only the next acknowledgement can consume the initiating output.
+    property var layoutOrigin: null
+    Timer { id: layoutTimeout; interval: 1500; onTriggered: root.layoutOrigin = null }
+    Connections {
+        target: root.backend
+        function onLayoutSwitched() {
+            root.layoutSwitched()
+            root.layoutOrigin = null
+            layoutTimeout.stop()
+        }
+    }
 
     function workspaceOccupied(id) { return windows.some(w => w.workspace_id === id) }
-    function nextLayout() { if (backend) backend.nextLayout() }
+    function nextLayout(output) {
+        if (!backend) return
+        layoutOrigin = output ?? null
+        layoutTimeout.restart()
+        backend.nextLayout()
+    }
     function focusWorkspaceById(id) { if (backend) backend.focusWorkspaceById(id) }
     function focusWindowCommand(id) {
         if (!Overview.lookup(windows, id)) return []

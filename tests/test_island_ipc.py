@@ -8,6 +8,8 @@ import tempfile
 import time
 import unittest
 
+from qml_fixture import with_desktop_probes
+
 
 SHELL = Path(__file__).resolve().parents[1] / "shell"
 
@@ -23,7 +25,7 @@ class DynamicIslandIpcTests(unittest.TestCase):
             # checkout may contain ignored configuration from a prior run.
             (shell / "bar-config.json").write_bytes((shell / "bar-config.default.json").read_bytes())
             main = shell / "shell.qml"
-            source = main.read_text()
+            source = with_desktop_probes(main.read_text())
             # Inject only into this disposable test copy. Production handles real
             # events; the test doesn't start a recorder or invoke a package manager.
             hook = """

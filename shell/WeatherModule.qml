@@ -3,6 +3,7 @@ import Quickshell
 
 Item {
     id: root
+    readonly property var hostPanel: root.QsWindow.window
     implicitWidth: weatherRow.implicitWidth
     // Include the real enlarged glyph metrics and the two-pixel optical
     // alignment offset. A fixed 24px item can under-report its contents
@@ -69,7 +70,7 @@ Item {
         cursorShape: root.popup ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
             if (root.popup) {
-                if (typeof root.popup.toggleFromBar === "function") root.popup.toggleFromBar(root.QsWindow.window?.screen)
+                if (typeof root.popup.toggleFromBar === "function") root.popup.toggleFromBar(root.hostPanel?.screen)
                 else root.popup.togglePanel()
             }
         }

@@ -3,10 +3,12 @@ import Quickshell
 
 Item {
     id: root
+    readonly property var hostPanel: root.QsWindow.window
     implicitWidth: contentRow.implicitWidth
     implicitHeight: contentRow.implicitHeight
 
     property var popup: null
+    readonly property bool popupHere: !!popup?.visible && popup.screen === root.hostPanel?.screen
     signal settingsRequested()
     property bool monitoring: true
 
@@ -37,7 +39,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: I18n.t("Сеть", "Network")
     Accessible.description: contentRow.text
-    Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar(root.QsWindow.window?.screen)
+    Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar(root.hostPanel?.screen)
 
     BarStatusChip {
         id: contentRow
@@ -46,12 +48,12 @@ Item {
         text: root.connType === "none" ? I18n.offline : root.connType === "ethernet" ? "Ethernet"
             : root.ssid !== "" ? root.ssid : "Wi-Fi"
         tone: root.stateColor
-        hovered: mouseArea.containsMouse || !!root.popup?.visible
+        hovered: mouseArea.containsMouse || root.popupHere
         pressed: mouseArea.pressed
     }
 
     BarHint {
-        hovered: mouseArea.containsMouse && !mouseArea.pressed && !root.popup?.visible
+        hovered: mouseArea.containsMouse && !mouseArea.pressed && !root.popupHere
         label: I18n.t("Сеть · правая кнопка — настройки", "Network · right-click for settings")
     }
     MouseArea {
@@ -62,7 +64,7 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: e => {
             if (e.button === Qt.RightButton) root.settingsRequested()
-            else if (root.popup) root.popup.toggleFromBar(root.QsWindow.window?.screen)
+            else if (root.popup) root.popup.toggleFromBar(root.hostPanel?.screen)
         }
     }
 }
