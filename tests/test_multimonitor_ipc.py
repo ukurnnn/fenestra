@@ -105,6 +105,11 @@ PROBE = """
         }
         function changeRail(): void { MonitorLayouts.patch(rootShell.second, "bar", {position:"left"}) }
         function target(): void { MonitorLayouts.selectTarget(rootShell.second) }
+        function simulateMisplacedBar(): string {
+            const bar = rootShell.desktopFor(rootShell.second).panel
+            bar.screen = rootShell.first
+            return bar.screen?.name ?? ""
+        }
         function state(): string {
             const windows = {}, values = {}, cc = controlCenter, sys = sysPopup.item
             for (const d of desktops.instances) {
@@ -553,13 +558,20 @@ class MultiMonitorTest(unittest.TestCase):
             f.run_sway("output", B, "scale 1.25 position -864 -220")
             s = wait(self.state, lambda s: s["windows"][B]["scale"] == 1.25
                      and s["windows"][B]["width"] == 864 and s["windows"][B]["height"] == 1536
-                     and s["windows"][B]["panels"]["island"][1] > 1400, "resize and fractional scale")
+                     and s["windows"][B]["panelScreen"] == B
+                     and s["windows"][B]["panels"]["island"][1] > 1400, "resize and fractional scale on the original output")
             self.assertEqual(s["values"], initial["values"])
             self.assertEqual(s["windows"][B]["panelScreen"], B)
             for part in ("stats", "clock", "island", "bar", "dock"):
                 x, y, w, h = s["windows"][B]["panels"][part]
                 self.assertTrue(min(x, y) >= 0 and min(w, h) > 0 and x+w <= 864 and y+h <= 1536,
                                 (part, x, y, w, h))
+            # Exercise the recovery on newer Qt too: simulate a native screen
+            # reassignment without changing the model or the saved profile.
+            self.assertEqual(self.call("simulateMisplacedBar"), A)
+            restored = wait(self.state, lambda s: s["windows"][B]["panelScreen"] == B,
+                            "restore a misplaced surface to its own output")
+            self.assertEqual(restored["values"], initial["values"])
             self.assertEqual(saved, self.layout.read_bytes())
             self.assertEqual(set(requests), {"Outputs"})
             self.assertGreaterEqual(len(requests), 2)

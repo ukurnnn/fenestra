@@ -230,6 +230,34 @@ ShellRoot {
         readonly property alias launcherDock: dock
         readonly property alias clockWidget: clockPanel
         readonly property alias statsWidget: statsPanel
+
+        // Qt 6.8/Quickshell 0.3.0 can temporarily move a mapped QWindow to
+        // the primary screen when its output is reconfigured. The model's
+        // identity has not changed, so the original QML screen binding is
+        // not necessarily evaluated again. Reassert that identity after
+        // the compositor's configure, rather than letting it route input
+        // or calculate geometry from an unrelated monitor.
+        readonly property var ownedSurfaces: [mainPanel, dock, islandPanel,
+                                               clockPanel, statsPanel, extensionWidgetPanel]
+        readonly property bool outputConnected: !!output && Quickshell.screens.includes(output)
+        readonly property var misplacedSurfaces: !outputConnected ? [] : ownedSurfaces.filter(win =>
+            win.visible && win.screen?.name !== output.name)
+        property int affinityAttempts: 0
+        onMisplacedSurfacesChanged: if (!misplacedSurfaces.length) affinityAttempts = 0
+        onOutputChanged: affinityAttempts = 0
+        Timer {
+            interval: 50
+            repeat: true
+            running: desktop.misplacedSurfaces.length > 0 && desktop.affinityAttempts < 4
+            onTriggered: {
+                if (!desktop.outputConnected) return
+                desktop.affinityAttempts++
+                for (const win of desktop.misplacedSurfaces) {
+                    if (win.visible && win.screen?.name !== desktop.output.name)
+                        win.screen = Qt.binding(() => desktop.output)
+                }
+            }
+        }
         function trigger(part) {
             if (!mainPanel.visible) return null
             if (mainPanel.vertical) return sideRailLoader.item?.itemFor(part === "weather" ? "clock" : part) ?? null
