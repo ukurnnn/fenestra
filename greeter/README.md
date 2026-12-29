@@ -7,23 +7,102 @@ QML or enable a second display manager automatically.
 
 ## Deploy the greeter
 
-Preview the destinations first. Installation requires an unused greeter directory
-and rule path. For upgrades, review and back up your existing deployment separately.
-Only remove a previous Fenestra deployment with `./greeter/deploy.sh --uninstall`
-after checking the listed files and arranging a working secondary login.
+Use a trusted checkout as your desktop user. Keep a working TTY or your
+previous display manager available until you have tested a new login. With
+`greetd` and the `greeter` account and group already installed, run
 
 ```sh
 ./install.sh --greeter --dry-run
 ./install.sh --greeter
 ```
 
-This copies the current `launch.sh`, `shell.qml`, `sessions.py`, palette reader, shared visual components and the existing
-greeter polkit rule. It leaves the compositor, wallpaper and other greeter state
-in place. Shell-only updates do not replace the system-wide greeter; use the
-command above when updating it. The installer does not restart greetd or your
-current login session; the new UI opens next time greetd launches the greeter.
-Do not restart `greetd` from inside your active session to preview a change.
-Keep your previous display manager or a working TTY available for recovery.
+The preview reports **install**, **migrate**, **update** or **already current**.
+It lists the destinations and SHA-256 of each file. The rule grants the
+`greeter` account login1 reboot and power-off privileges, including with
+multiple active sessions. Review it carefully on shared systems. Dry-run
+never invokes sudo. If the desktop account cannot search `rules.d`, the plan
+shows a required privileged check. The installer checks the expected rule
+or its absence before applying any part of the plan and again at deployment.
+
+### What can be upgraded
+
+* A clean install requires both destinations to be absent.
+* For older deployments the **whole** set of file names and SHA-256 hashes
+  must match a known Fenestra layout. These include the 0.1–0.5 release
+  layouts and Greeter 2.0. The directory and files must uniformly belong
+  to `greeter:greeter` or `root:root`. The directory and launcher use 0755,
+  other files 0644. The matching Polkit rule must be `root:root` 0644.
+* New deployments are root-owned. The installer checks
+  `/etc/xdg/quickshell/greeter/.fenestra-manifest.json` against all managed
+  files and `/etc/polkit-1/rules.d/50-greeter.rules`. A repeat with identical
+  contents verifies both paths and creates no backup.
+* Unknown files, edited code, partial installs, links and unsafe parent
+  directories block replacement and removal. Preserve local changes outside
+  the managed tree and compare with a trusted release before retrying.
+  Never delete a conflicting rule or change owners just to pass the check.
+  Legacy in-tree wallpaper files also block migration. The supported
+  location for personal images is `/var/lib/greeter/`.
+
+The desktop process reads the reviewed bytes before sudo. The privileged
+worker checks the destinations under a lock, stages both resources inside
+the private `/etc/xdg/quickshell/.fenestra-greeter/` directory and publishes
+each with a Linux atomic rename. Both destinations must share a filesystem
+with support for `renameat2` exchange. There is a short interval between the
+two renames. A handled failure reverses the completed moves, with the old
+files and owners intact. A journal allows recovery after a process dies.
+A successful change prints the backup name. Retain the checkout and backups.
+
+The installer leaves PAM, display managers, the compositor, wallpaper,
+palette and session state alone. The new screen appears the next time greetd
+launches it. Do not restart greetd from your active session to preview a change.
+Upgrading the desktop alone leaves the system Greeter in place.
+
+## Recover from a TTY
+
+1. Press **Ctrl+Alt+F3**, log in with your normal account and change to the
+   trusted checkout. Inspect the backups, newest first. Privileged commands
+   request sudo themselves.
+
+   ```sh
+   cd "$HOME/src/fenestra"    # adjust to your checkout
+   ./greeter/deploy.sh --history
+   ```
+
+2. If the listing reports an interrupted transaction, first run
+
+   ```sh
+   ./greeter/deploy.sh --recover
+   ./install.sh --greeter --dry-run
+   ```
+
+   Recovery checks the identities and contents on both sides of each move.
+   It can be repeated after another interruption. If validation fails, leave
+   the live paths, backups and `pending` intact for manual inspection. Do not
+   force a restore over unexpected files.
+
+3. To undo a **completed** deployment, use its actual backup name from
+   `--history` in place of the example. This checks the current pair against
+   that deployment, restores its predecessor and saves a new backup. Undo
+   newer changes first. Undoing the first install removes both resources.
+   Ensure you have another login method before doing so.
+
+   ```sh
+   ./greeter/deploy.sh --rollback backup-0123456789abcdef
+   ./install.sh --greeter --dry-run
+   ```
+
+4. If login still fails, inspect `journalctl -u greetd -b` and
+   `/var/lib/greeter/quickshell.log`. If you manually switched managers,
+   restore your previous one from the TTY. For example, on a system where
+   **SDDM was previously enabled** and is still installed, use
+   `sudo systemctl disable greetd` and `sudo systemctl enable sddm`, then
+   reboot when all sessions can safely end. Substitute your actual previous
+   manager. No installer step changes these services.
+
+For deliberate removal, arrange another login method first, then run
+`./greeter/deploy.sh --uninstall`. It validates and backs up the same pair.
+The desktop's `./install.sh --rollback fenestra-recovery-…` operates on the
+user configuration only.
 
 ## Appearance and session options
 

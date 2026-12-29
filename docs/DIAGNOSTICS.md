@@ -18,6 +18,8 @@ The report describes the installation under `$XDG_CONFIG_HOME/quickshell` (`~/.c
 
 Safe mode explicitly disables Fenestra extension loading, automation rules and the shell update check. For the temporary Classic launch and atomic install rollback, see [update and rollback](FENESTRA-2.md#update-and-rollback). Rollback preserves the original text of a relative installation link. If an update process stops before exchanging the two trees, a new but incomplete stage is rejected as a recovery copy; if it stops just after exchange, the actual former installation can still be restored. This handles process interruptions, not storage failures or loss of the original linked checkout.
 
+For a system login problem, see [Greeter recovery from a TTY](../greeter/README.md#recover-from-a-tty). From your trusted checkout, `./greeter/deploy.sh --history` lists completed backups and flags interrupted publication. Use `--recover` for a pending transaction or `--rollback NAME` for a completed deployment. Both operations cover the Greeter directory and its Polkit rule.
+
 ## Desktop dependencies
 
 Run `./install.sh --print-deps` for the Arch package groups. `./install.sh --check` checks what the current session can find without starting services or refreshing package databases. The shell needs `qs` on PATH for its internal IPC and startup commands, plus Python 3.10+ and Git for maintenance. Optional tools are not all requirements, and not every computer has Bluetooth, microphone or DDC hardware.

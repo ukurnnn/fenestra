@@ -119,7 +119,7 @@ Enable the dock under **Settings → Dock** or **Layout Studio**. Move the point
 
 ## 📦 Install
 
-**Fenestra Installer 2.0** runs in a UTF-8 terminal with Bash and Python 3.10+. Start as your desktop user in **Niri or Hyprland**. The wizard detects the current session from its environment. Keep the checkout outside your Quickshell configuration directory.
+**Fenestra Installer 2.1** runs in a UTF-8 terminal with Bash and Python 3.10+. Start as your desktop user in **Niri or Hyprland**. The wizard detects the current session from its environment. Keep the checkout outside your Quickshell configuration directory.
 
 ```bash
 git clone https://github.com/ukurnnn/fenestra.git "$HOME/src/fenestra"
@@ -139,7 +139,7 @@ Use **↑ ↓** to move, **Space** to toggle, **Enter** to continue and **←** 
 ![Optional modules and example service states](docs/screenshots/installer-modules.png)
 ![Review of a copy and two missing packages](docs/screenshots/installer-plan.png)
 
-These are real terminal captures with fixture package and session data.
+These Installer 2.0 terminal captures use fixture package and session data.
 
 </details>
 
@@ -160,6 +160,8 @@ Both compositors use the same `shell/` and settings in `${XDG_CONFIG_HOME:-$HOME
 On Arch the preview shows installed providers, missing packages and Pacman's local transaction, including dependencies. Inspect the final package-manager prompt, especially for replacements, package hooks and AUR builds. An AUR helper may resolve further dependencies or request privileges. Use `--no-aur` to skip it. On other distributions install the listed equivalents manually.
 
 **Separate consent** is required for the system Greeter, keybindings and compositor startup. For batch runs, pair each requested action with its own `--confirm-greeter`, `--confirm-keybinds` or `--confirm-integration`. `--yes` alone cannot grant these permissions. The installer writes optional KDL or Lua snippets under `$XDG_CONFIG_HOME/fenestra/integrations/`. Check your existing shortcuts and startup entries before merging them by hand. It leaves compositor configs, services, wallpaper and PAM alone.
+
+The review includes SHA-256 digests of the installer, selected shell release or recovery files, snippet inputs and Greeter payload. The installer verifies the inputs again after confirmation and checks staged copies before publication. If the checkout changes, preview the new plan. Settings and profiles are preserved separately. A linked installation continues to follow subsequent checkout edits.
 
 ### Update and recover
 
@@ -303,11 +305,12 @@ The optional Fenestra greeter is a separate login screen. Keep your existing dis
 
 ```bash
 ./install.sh --modules greeter --dry-run  # include the greetd package
-./install.sh --greeter                   # deploy with greetd and its account already present
-cd greeter && ./deploy.sh --uninstall
+./install.sh --greeter --dry-run         # inspect both system paths without sudo
+./install.sh --greeter                   # install, migrate or update an existing Greeter
+./greeter/deploy.sh --history            # list backups and interrupted work
 ```
 
-It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the `greeter` user reboot and power off (review `*-multiple-sessions` on multi-user systems). It does **not** enable `greetd`; the script prints enable and rollback steps. See the [greeter guide](greeter/README.md) for separate upgrades, appearance, keyboard layout and recovery.
+The installer checks the contents and owners of `/etc/xdg/quickshell/greeter/` and its Polkit rule before replacing either. The rule lets `greeter` reboot and power off even with multiple active sessions. Unknown files and links block migration. Each change backs up both destinations and leaves display managers alone. See the [Greeter guide](greeter/README.md) and [TTY recovery steps](greeter/README.md#recover-from-a-tty) before switching managers.
 
 ## 🩺 Troubleshooting
 
@@ -334,7 +337,7 @@ backup="$config.before-uninstall.$(date +%Y%m%d-%H%M%S)"
 [[ ! -e "$backup" && ! -L "$backup" ]] && mv -T -- "$config" "$backup"
 ```
 
-This preserves your state and cache. If you also installed the optional greeter, run `./greeter/deploy.sh --uninstall` from the checkout and follow its instructions for your display manager.
+This preserves your state and cache. If you also installed the optional greeter, arrange another login method before running `./greeter/deploy.sh --uninstall` from the checkout.
 
 ## 🤝 Contributing
 
