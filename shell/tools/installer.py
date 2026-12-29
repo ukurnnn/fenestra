@@ -1,10 +1,11 @@
 """Read-only file plan and exclusive, user-owned additions for install.sh."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
-import runpy
 import shlex
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,24 +16,53 @@ from shell_updates import installed
 from health import services
 
 SOURCE = maint.SOURCE
+NIRI_START = 'spawn-at-startup "qs"\n'
 
 
-def snippets(backend, keys, integration):
-    if not (keys or integration):
-        return
-    if backend == "unknown":
+def snippet_source(args):
+    """Keep the exact reviewed bytes for rendering, including unselected lines."""
+    if args.backend == "unknown":
         raise ValueError("Choose --compositor niri or hyprland to generate snippets")
     directory = target_dir().parent / "fenestra" / "integrations"
     if directory.parent.is_symlink() or directory.is_symlink():
         raise ValueError("Refusing a linked integration directory")
+    digest = hashlib.sha256(json.dumps([str(directory), args.backend, args.keys, args.integration]).encode())
+    path = None
+    data = b""
+    if args.backend == "hyprland":
+        path = SOURCE.parent / "integrations/hyprland/fenestra.lua"
+    else:
+        if args.integration:
+            digest.update(hashlib.sha256(NIRI_START.encode()).digest())
+        if args.keys:
+            path = SOURCE / "tools/niri-binds.py"
+    if path:
+        if not stat.S_ISREG(path.lstat().st_mode) or path.resolve(strict=True) != path:
+            raise ValueError(f"Unsupported snippet source: {path}")
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError(f"Unsupported snippet source: {path}")
+            data = stream.read()
+        digest.update(hashlib.sha256(data).digest())
+    if args.operation == "plan":
+        print("Snippets SHA256:", digest.hexdigest())
+    elif digest.hexdigest() != args.expected_snippets:
+        raise ValueError("Snippet source changed after review. Preview again.")
+    return directory, data
+
+
+def snippets(backend, keys, integration, directory, source):
     if backend == "niri":
         if keys:
-            yield directory / "niri-keys.kdl", runpy.run_path(str(SOURCE / "tools/niri-binds.py"))["render"]()
+            # Execute only the bytes just hashed. Reopening the path could load
+            # an unreviewed generator between verification and publication.
+            module = {"__name__": "niri_binds"}
+            exec(compile(source, "niri-binds.py", "exec"), module)
+            yield directory / "niri-keys.kdl", module["render"]()
         if integration:
-            yield directory / "niri-start.kdl", 'spawn-at-startup "qs"\n'
+            yield directory / "niri-start.kdl", NIRI_START
     else:
-        example = SOURCE.parent / "integrations/hyprland/fenestra.lua"
-        lua = example.read_text(encoding="utf-8").splitlines()
+        lua = source.decode("utf-8").splitlines()
         if keys:
             yield directory / "hyprland-keys.lua", "".join(line + "\n" for line in lua if line.startswith("hl.bind("))
         if integration:
@@ -46,6 +76,9 @@ def additions(args, write=False):
         if args.keys or args.integration or args.launch or args.action in ("update", "rollback"):
             raise ValueError("Use the default XDG config path for this operation")
         return
+    entries = []
+    if args.keys or args.integration:
+        entries = list(snippets(args.backend, args.keys, args.integration, *snippet_source(args)))
     if args.action in ("copy", "link", "update"):
         command = Path.home() / ".local/bin/fenestra"
         source = args.target / "tools/fenestra"
@@ -57,7 +90,7 @@ def additions(args, write=False):
             command.symlink_to(source)
         else:
             print(f"CLI: {command} -> {source}")
-    for path, content in snippets(args.backend, args.keys, args.integration):
+    for path, content in entries:
         if os.path.lexists(path):
             if path.is_symlink() or not path.is_file() or path.stat().st_size != len(content.encode()) or path.read_bytes() != content.encode():
                 raise ValueError(f"Conflict: refusing to replace {path}")
@@ -74,28 +107,29 @@ def additions(args, write=False):
             print(content.rstrip())
 
 
-def manifest():
-    """Walk only the checkout. Never read arbitrary user files to compute a plan."""
-    files = []
-    for root, dirs, names in os.walk(SOURCE):
-        ignore = maint.excluded(root, dirs + names)
-        dirs[:] = [d for d in dirs if d not in ignore]
-        if any((Path(root) / d).is_symlink() for d in dirs):
-            raise ValueError(f"Refusing a linked release directory under {root}")
-        for name in set(names) - set(ignore):
-            file = Path(root) / name
-            if not file.is_file() or file.is_symlink():
-                raise ValueError(f"Unsupported release file: {file}")
-            files.append(str(file.relative_to(SOURCE)))
-    revision, dirty = installed(SOURCE)
-    if revision and not dirty:
-        files.append(".fenestra-revision")
-    digest = hashlib.sha256()
-    for name in sorted(files):
-        if name != ".fenestra-revision":
-            digest.update((SOURCE / name).read_bytes())
-    print("Source:", revision if revision and not dirty else "unversioned", digest.hexdigest()[:16])
-    return sorted(files)
+def release(args):
+    if args.action == "rollback":
+        if not SLOT.fullmatch(args.snapshot):
+            raise ValueError("Expected a recovery directory name")
+        digest = maint.recovery_digest(args.target, args.snapshot)
+    elif args.action in ("copy", "update", "link"):
+        revision, dirty = installed(SOURCE)
+        stamp = revision if not dirty else ""
+        if args.action == "link":
+            digest, files = maint.release_manifest(SOURCE, existing=True)
+        else:
+            digest, files = maint.release_manifest(SOURCE, revision=stamp)
+        if args.operation == "plan":
+            print("Source:", stamp or "unversioned")
+            print(f"Manifest: {len(files)} release files under {args.target}")
+            for name in files:
+                print("  +", shlex.quote(name))
+    else:
+        return
+    if args.operation == "plan":
+        print("Release SHA256:", digest)
+    elif digest != args.expected_release:
+        raise ValueError("Release changed after review. Preview again.")
 
 
 def plan(args):
@@ -114,11 +148,7 @@ def plan(args):
             raise ValueError("No existing Fenestra config found. Use --copy or --link.")
         if args.action == "update" and (target.resolve().is_relative_to(SOURCE) or SOURCE.is_relative_to(target.resolve())):
             raise ValueError("Use a separate source. Update a linked checkout with Git.")
-        if args.action == "rollback":
-            if not SLOT.fullmatch(args.snapshot):
-                raise ValueError("Expected a recovery directory name")
-            maint.inspect_snapshot(target, args.snapshot)
-        elif maint.next_snapshot(target) != args.snapshot:
+        if args.action == "update" and maint.next_snapshot(target) != args.snapshot:
             raise ValueError("Configuration changed. Preview again.")
         print(f"Exchange: {target} <-> {target.parent / args.snapshot / 'quickshell'}")
         print(f"Lock: {lock_path(target)}\nStatus: {status_path()}")
@@ -142,19 +172,17 @@ def plan(args):
     if args.launch:
         print("Launch: qs -p", shlex.quote(str(target)), "-n | check IPC twice, leave running on success")
     additions(args)
-    if args.action in ("copy", "update"):
-        files = manifest()
-        print(f"Manifest: {len(files)} release files under {target}")
-        for name in files:
-            print("  +", shlex.quote(name))
+    release(args)
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=("plan", "add", "slot"))
+    parser.add_argument("operation", choices=("plan", "verify", "add", "slot"))
     parser.add_argument("target", type=Path)
     parser.add_argument("--action", default="none")
     parser.add_argument("--snapshot")
+    parser.add_argument("--expected-release")
+    parser.add_argument("--expected-snippets")
     parser.add_argument("--backend", choices=("niri", "hyprland", "unknown"))
     for flag in ("keys", "integration", "launch"):
         parser.add_argument("--" + flag, action="store_true")
@@ -164,6 +192,10 @@ def main():
         print(maint.next_snapshot(args.target))
     elif args.operation == "plan":
         plan(args)
+    elif args.operation == "verify":
+        release(args)
+        if args.keys or args.integration:
+            snippet_source(args)
     else:
         additions(args, write=True)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 CONFIG_NAME="quickshell"
 DEFAULT_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/$CONFIG_NAME"
 TARGET_DIR="$DEFAULT_TARGET"
@@ -78,7 +78,7 @@ Options:
       --apps            Optional starter apps for missing roles (terminal, files, images)
   -l, --link            Symlink this repo to the target config dir
   -c, --copy            Copy this repo to the target config dir
-  -g, --greeter         Install the greetd greeter (requires sudo)
+  -g, --greeter         Install or upgrade a verified Fenestra greeter (sudo)
   -a, --all             Install deps and link config (legacy shortcut)
   -y, --yes             Skip Fenestra prompts; package-manager confirmations stay on
   -n, --dry-run         Show actions without making changes
@@ -701,7 +701,7 @@ copy_config() {
   tmp="$(mktemp -d -- "$(dirname -- "$dst")/.fenestra-stage.XXXXXX")"
   # Reuse the maintenance backend so fresh copies and updates use precisely the
   # same file exclusion/redaction and revision-stamping rules.
-  if ! python3 -B -c 'import sys; sys.path.insert(0, sys.argv[1]); from maintenance import stage; from pathlib import Path; stage(Path(sys.argv[2]))' "$src/tools" "$tmp/quickshell"; then
+  if ! python3 -B -c 'import sys; sys.path.insert(0, sys.argv[1]); from maintenance import stage; from pathlib import Path; stage(Path(sys.argv[2]), expected_release=sys.argv[3])' "$src/tools" "$tmp/quickshell" "$release_sha"; then
     rm -rf -- "$tmp"; die "Could not stage fresh config; original target untouched"
   fi
   publish_stage "$tmp/quickshell" "$dst" "$tmp"
@@ -721,8 +721,56 @@ consent() {
   [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]] || die "Cancelled. No changes made."
 }
 
+# Pin the planner and apply code even for a Greeter-only or snippets-only run.
+installer_hash() {
+  python3 -I -B -S - "$SCRIPT_DIR" "$DO_GREETER" <<'PYTHON'
+import hashlib, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+digest = hashlib.sha256()
+for directory in (root / "shell", root / "shell/tools"):
+    if directory.is_symlink() or not directory.is_dir():
+        sys.exit(f"Unsafe installer directory: {directory}")
+paths = [root / "install.sh", *sorted((root / "shell/tools").glob("*.py"))]
+if sys.argv[2] == "1":
+    paths.extend([root / "greeter/deploy.sh", root / "greeter/deployment.py"])
+for path in paths:
+    if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
+        sys.exit(f"Unsafe installer source: {path}")
+    digest.update(str(path.relative_to(root)).encode() + b"\0" + hashlib.sha256(path.read_bytes()).digest())
+print(digest.hexdigest())
+PYTHON
+}
+
+plan_hash() {
+  local prefix="$1 SHA256: " line value=""
+  while IFS= read -r line; do
+    if [[ "$line" == "$prefix"* ]]; then
+      [[ -z "$value" ]] || die 'Ambiguous plan digest'
+      value="${line#"$prefix"}"
+    fi
+  done <<< "$report"
+  [[ "$value" =~ ^[a-f0-9]{64}$ ]] || die "Missing $1 plan digest"
+  printf '%s' "$value"
+}
+
+verify_installer() {
+  [[ "$(installer_hash)" == "$installer_sha" ]] || die 'Installer changed after review. Preview again.'
+}
+
+verify_sources() {
+  verify_installer
+  [[ "$(target_path)" == "$TARGET_DIR" ]] || die 'Target path changed after review. Preview again.'
+  python3 -B "$TOOLS/installer.py" verify "$TARGET_DIR" "${FILE_ARGS[@]}"
+  if (( DO_GREETER )); then
+    bash "$SCRIPT_DIR/greeter/deploy.sh" --verify --expected-sha "$greeter_sha" >/dev/null || die 'Greeter plan changed. Preview again.'
+  fi
+}
+
 render_plan() {
-  printf 'Fenestra Installer 2.0 | dry-run\n'
+  printf 'Fenestra Installer 2.1 | dry-run\n'
+  local engine
+  engine="$(installer_hash)" || return 1
+  echo "Installer SHA256: $engine"
   if (( ${#NOTES[@]} )); then printf '%s\n' "${NOTES[@]}"; fi
   local name arg
   for name in "${COMMANDS[@]}"; do
@@ -758,7 +806,7 @@ EOF
 }
 
 main() {
-  local stage=0 total report name digest action=none
+  local stage=0 total report name digest action=none installer_sha greeter_sha release_sha
   local -a FILE_ARGS=() maintenance=()
   BACKUP=""
   command -v python3 >/dev/null || die 'Install Python 3.10+ first. No changes made.'
@@ -796,6 +844,18 @@ main() {
     [[ "$digest" == "$FENESTRA_REVIEW_SHA" ]] || die "Plan changed after review. Preview again."
   fi
   if (( DRY_RUN )); then return; fi
+  installer_sha="$(plan_hash Installer)"
+  if (( DO_GREETER )); then greeter_sha="$(plan_hash Greeter)"; fi
+  if [[ "$action" != none ]]; then
+    release_sha="$(plan_hash Release)"
+    FILE_ARGS+=(--expected-release "$release_sha")
+    maintenance=(--expected-release "$release_sha" "${maintenance[@]}")
+  fi
+  if (( KEYS || INTEGRATION )); then
+    local snippets_sha
+    snippets_sha="$(plan_hash Snippets)"
+    FILE_ARGS+=(--expected-snippets "$snippets_sha")
+  fi
   if (( DO_GREETER )); then consent greeter "$ALLOW_GREETER"; fi
   if (( KEYS )); then consent keybinds "$ALLOW_KEYS"; fi
   if (( INTEGRATION )); then consent integration "$ALLOW_INTEGRATION"; fi
@@ -803,12 +863,14 @@ main() {
     confirm 'Apply reviewed plan (Quickshell stopped for exchange)?' || die 'Cancelled. No changes made.'
   fi
 
+  verify_sources
   total=$((${#COMMANDS[@]} + ACTION_COUNT + DO_GREETER + KEYS + INTEGRATION))
   for name in "${COMMANDS[@]}"; do
     local -n apply_argv="$name"
     section "$((++stage))/$total" "Packages via ${apply_argv[0]}"
     "${apply_argv[@]}" || die 'Package installation failed. Configuration left untouched.'
   done
+  if (( ${#COMMANDS[@]} )); then verify_sources; fi
   if (( DO_GREETER )); then greeter_prerequisites; fi
   if (( VERIFY )); then command -v qs >/dev/null || die 'Missing qs. No configuration installed.'; fi
   if [[ " ${GROUPS_SELECTED[*]} " == *' CORE '* ]]; then
@@ -825,13 +887,15 @@ main() {
   fi
   if (( KEYS )); then section "$((++stage))/$total" 'Keybind snippet'; fi
   if (( INTEGRATION )); then section "$((++stage))/$total" 'Compositor snippet'; fi
+  verify_installer
   python3 -B "$TOOLS/installer.py" add "$TARGET_DIR" "${FILE_ARGS[@]}"
   if (( DO_GREETER )); then
     section "$((++stage))/$total" 'System greeter'
-    bash "$SCRIPT_DIR/greeter/deploy.sh" --install
+    verify_installer
+    bash "$SCRIPT_DIR/greeter/deploy.sh" --install --expected-sha "$greeter_sha"
   fi
   if [[ -n "${FENESTRA_TUI_LANG:-}" ]]; then
-    printf '\n  ━━━  F E N E S T R A   2.0  ━━━\n'
+    printf '\n  ━━━  F E N E S T R A   2.1  ━━━\n'
     if [[ "$FENESTRA_TUI_LANG" == ru ]]; then
       ok "Готово  ·  $action  ·  Шагов выполнено: $stage"
       if (( VERIFY )); then ok 'Оболочка запущена. IPC отвечает.'; fi

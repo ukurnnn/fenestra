@@ -1,4 +1,4 @@
-"""Fenestra Installer 2.0. Native UTF-8 terminal view over the Bash planner."""
+"""Fenestra Installer 2.1. Native UTF-8 terminal view over the Bash planner."""
 from contextlib import contextmanager
 import hashlib
 import math
@@ -141,7 +141,7 @@ class Wizard:
         w, h = self.width, self.height
         right = self.backend.upper() + "   /   " + t("RU", "EN")
         brand = "▞▚  F E N E S T R A"
-        sub = "  /  INSTALLER  2.0" if w >= 65 else "   2.0"
+        sub = "  /  INSTALLER  2.1" if w >= 65 else "   2.1"
         head = paint(brand, MINT, bold=True) + paint(sub, MUTED)
         head += paint(right.rjust(w - len(brand + sub)), ICE, bold=True)
         step = (w - 4) // 5
@@ -287,6 +287,12 @@ class Wizard:
                 yield t("  Файлов в поставке: ", "  Release files: ") + short.split()[0], MUTED
             elif line.startswith(("CLI:", "Link:", "Exchange:", "Snippet:")):
                 yield "  " + short, MUTED
+            elif line.startswith("Greeter action:"):
+                ru = short.replace("migrate ", "миграция ").replace("install", "установка").replace("update", "обновление")
+                ru = ru.replace("already current (verify only)", "уже установлен, только проверка")
+                yield "  Greeter · " + t(ru, short), PEACH
+            elif line.startswith("Polkit path restricted"):
+                yield t("  Проверка правила Polkit через sudo до записи.", "  Verify restricted Polkit rule via sudo before writing."), PEACH
             elif line.startswith("Undo:"):
                 yield "  " + short, MINT
             elif line.startswith("Launch:"):

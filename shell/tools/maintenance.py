@@ -1,9 +1,11 @@
 """Diagnose, preview in isolation or exchange a Fenestra installation on Linux."""
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import stat
 import subprocess
@@ -145,16 +147,80 @@ def preserve_runtime(previous, dest):
     dest.chmod(dest.stat().st_mode & previous.stat().st_mode & 0o777)
 
 
+def runtime_entries(directory, names, root):
+    top = Path(directory) == root
+    return [name for name in names if name in {"__pycache__", ".settings.lock"} or name.startswith(".before-import-")
+            or (top and runtime_file(Path(name)))]
+
+
 def excluded(directory, names):
     # Shared with the installer manifest. Provenance is generated, never copied.
-    return [name for name in names if name in {"__pycache__", ".settings.lock"} or name.startswith(".before-import-")
-            or (Path(directory) == SOURCE and (name == ".fenestra-revision" or runtime_file(Path(name))))]
+    ignore = runtime_entries(directory, names, SOURCE)
+    if Path(directory) == SOURCE:
+        ignore.append(".fenestra-revision")
+    return ignore
 
 
-def stage(dest, previous=None):
-    shutil.copytree(SOURCE, dest, ignore=excluded)
-    subprocess.run([sys.executable, "-B", SOURCE / "tools/shell_updates.py",
-                    "--stamp-copy", dest], check=True)
+def release_manifest(root, *, revision=None, existing=False):
+    """Hash release paths, modes and individual contents, excluding private runtime data.
+
+    A copy predicts the generated revision stamp. Links and recovery trees
+    use the actual stamp. Staging is checked in full before runtime migration.
+    """
+    records = []
+
+    def failed(error):
+        raise error
+
+    root_mode = root.lstat().st_mode
+    if not stat.S_ISDIR(root_mode):
+        raise ValueError(f"Expected an unlinked release directory: {root}")
+    records.append((".", stat.S_IMODE(root_mode), None))
+    for parent, dirs, names, fd in os.fwalk(root, onerror=failed):
+        ignore = set()
+        if revision is not None:
+            ignore = set(excluded(parent, dirs + names))
+        elif existing:
+            ignore = set(runtime_entries(parent, dirs + names, root))
+        dirs[:] = [name for name in dirs if name not in ignore]
+        for name in dirs + names:
+            if name in ignore:
+                continue
+            relative = str((Path(parent) / name).relative_to(root))
+            mode = os.stat(name, dir_fd=fd, follow_symlinks=False).st_mode
+            if stat.S_ISDIR(mode):
+                records.append((relative, stat.S_IMODE(mode), None))
+                continue
+            if not stat.S_ISREG(mode):
+                raise ValueError(f"Unsupported release file: {relative}")
+            flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+            with os.fdopen(os.open(name, flags, dir_fd=fd), "rb") as stream:
+                mode = os.fstat(stream.fileno()).st_mode
+                if not stat.S_ISREG(mode):
+                    raise ValueError(f"Unsupported release file: {relative}")
+                digest = hashlib.sha256()
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            records.append((relative, stat.S_IMODE(mode), digest.hexdigest()))
+    if revision:
+        records.append((".fenestra-revision", 0o600, hashlib.sha256((revision + "\n").encode()).hexdigest()))
+    records.sort()
+    digest = hashlib.sha256(json.dumps(records, separators=(",", ":")).encode()).hexdigest()
+    return digest, [name for name, _, content in records if content is not None]
+
+
+def stage(dest, previous=None, expected_release=None):
+    # Load the checkout's stamping helper before copying. Do not execute a
+    # replacement installed in its place while the payload was being staged.
+    helper = SOURCE / "tools/shell_updates.py"
+    if not stat.S_ISREG(helper.lstat().st_mode) or helper.resolve(strict=True) != helper:
+        raise ValueError("Unsafe release stamping helper")
+    stamp_copy = runpy.run_path(str(helper))["stamp_copy"]
+    # Never dereference a release link substituted during a reviewed copy.
+    shutil.copytree(SOURCE, dest, ignore=excluded, symlinks=expected_release is not None)
+    stamp_copy(SOURCE, dest)
+    if expected_release is not None and release_manifest(dest)[0] != expected_release:
+        raise ValueError("Staged release changed after review. Preview again.")
     if previous:
         preserve_runtime(previous, dest)
 
@@ -176,7 +242,7 @@ def next_snapshot(target):
     return name
 
 
-def update(target, snapshot=None):
+def update(target, snapshot=None, expected_release=None):
     if target.resolve() == SOURCE:
         raise ValueError("Use a separate checkout as the update source")
     if target.resolve().is_relative_to(SOURCE) or SOURCE.is_relative_to(target.resolve()):
@@ -195,7 +261,7 @@ def update(target, snapshot=None):
     # a staged upgrade from the actual old installation. No path or settings inside.
     preparing = slot / ".preparing"
     preparing.write_text(f"{old.st_dev}:{old.st_ino}\n", encoding="ascii")
-    stage(backup, target)
+    stage(backup, target, expected_release)
     if not os.path.samestat(old, target.lstat()):
         raise ValueError("Target changed during staging")
     exchange(target, backup)
@@ -232,8 +298,19 @@ def inspect_snapshot(target, name):
     return restored
 
 
-def rollback(target, name):
-    inspect_snapshot(target, name)
+def recovery_digest(target, name):
+    restored = inspect_snapshot(target, name)
+    backup = target.parent / name / "quickshell"
+    link = os.readlink(backup) if backup.is_symlink() else None
+    digest, _ = release_manifest(restored, existing=True)
+    return hashlib.sha256(json.dumps([link, digest]).encode()).hexdigest()
+
+
+def rollback(target, name, expected_release=None):
+    if expected_release is None:
+        inspect_snapshot(target, name)
+    elif recovery_digest(target, name) != expected_release:
+        raise ValueError("Recovery copy changed after review. Preview again.")
     slot = target.parent / name
     # The old install is verified. From here on either side of a second atomic
     # exchange can be valid, just like a completed snapshot (legacy copies too).
@@ -308,6 +385,7 @@ def main():
         commands.add_parser(action)
     commands.add_parser("rollback").add_argument("snapshot")
     parser.add_argument("--expected-snapshot")
+    parser.add_argument("--expected-release")
     parser.add_argument("--verify-launch", action="store_true")
     args = parser.parse_args()
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -339,7 +417,7 @@ def main():
         if args.verify_launch or services()["qs"] == "running":
             stopped_shell(target)
         if args.action == "update":
-            name = update(target, args.expected_snapshot)
+            name = update(target, args.expected_snapshot, args.expected_release)
             print(name)
             # Terminal repair may have replaced a copy left in recovery-needed
             # by an earlier GUI operation. It is not a GUI launch verification,
@@ -353,7 +431,7 @@ def main():
                 if not recovery_valid(target, record):
                     record.pop("recovery")
         else:
-            rollback(target, args.snapshot)
+            rollback(target, args.snapshot, args.expected_release)
             name = args.snapshot
             record = {"phase": "idle"}
         if args.verify_launch:

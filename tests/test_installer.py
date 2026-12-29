@@ -558,9 +558,69 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual((self.target / 'ui-style.json').read_text(), '{"broken":}')
         self.assertFalse(list(self.target.parent.glob('fenestra-recovery-*')))
 
+    def private_greeter(self):
+        src = self.repo / 'greeter'
+        shutil.copytree(ROOT / 'greeter', src, symlinks=True)
+        etc = self.base / 'etc'
+        etc.mkdir()
+        # Substitute constants in the private checkout only. Production accepts
+        # neither an environment override for /etc nor a sudo test mode.
+        worker = src / 'deployment.py'
+        text = worker.read_text()
+        self.assertIn('ETC = Path("/etc")', text)
+        self.assertIn('ROOT = (0, 0)', text)
+        worker.write_text(text.replace('ETC = Path("/etc")', f'ETC = Path({str(etc)!r})')
+                          .replace('ROOT = (0, 0)', 'ROOT = (os.getuid(), os.getgid())'))
+        return etc
+
+    def test_reviewed_entry_point_migrates_greeter_and_existing_copy(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest("GNU mv with atomic exchange unavailable")
+        etc = self.private_greeter()
+        src = self.repo / 'greeter'
+        dst = etc / 'xdg/quickshell/greeter'
+        dst.mkdir(parents=True)
+        dst.chmod(0o755)
+        rule = etc / 'polkit-1/rules.d/50-greeter.rules'
+        rule.parent.mkdir(parents=True)
+        for path in src.iterdir():
+            if path.name in ('README.md', 'deploy.sh', 'deployment.py', '__pycache__'):
+                continue
+            live = rule if path.name == rule.name else dst / path.name
+            live.write_bytes(path.read_bytes())
+            live.chmod(0o755 if path.name == 'launch.sh' else 0o644)
+        self.target.mkdir(parents=True)
+        (self.target / 'shell.qml').write_text('previous')
+        (self.target / 'BarConfig.qml').touch()
+        (self.target / 'language.json').write_text('{"language":"ru"}')
+        self.stub('greetd', 'exit 97')
+        self.stub('getent', '[ "$2" = greeter ]')
+        self.stub('sudo', """
+[ "$1" = -- ] && [ "$2" = /usr/bin/python3 ] && [ "$3" = -I ] || exit 97
+echo worker >> "$HOME/sudo.log"
+shift 2
+exec python3 "$@"
+""")
+        args = ('--greeter', '--copy', '--yes', '--plain', '--confirm-greeter')
+        preview = self.install(*args, '--dry-run')
+        self.assertIn('Greeter action: migrate Greeter 2.0 (root:root)', preview)
+        self.assertIn('using --update', preview)
+        self.assertFalse((self.home / 'sudo.log').exists())
+        self.assertFalse((dst / '.fenestra-manifest.json').exists())
+        self.env['FENESTRA_REVIEW_SHA'] = hashlib.sha256(preview.encode()).hexdigest()
+        output = self.install(*args)
+        self.assertEqual((self.home / 'sudo.log').read_text().splitlines(), ['worker'])
+        self.assertIn('./greeter/deploy.sh --rollback backup-', output)
+        manifest = json.loads((dst / '.fenestra-manifest.json').read_text())
+        self.assertEqual(manifest['files'][rule.name], hashlib.sha256(rule.read_bytes()).hexdigest())
+        self.assertEqual((self.target / 'language.json').read_text(), '{"language":"ru"}')
+        previous, = self.target.parent.glob('fenestra-recovery-*/quickshell/shell.qml')
+        self.assertEqual(previous.read_text(), 'previous')
+        self.assertEqual((self.target / 'shell.qml').read_bytes(), (self.repo / 'shell/shell.qml').read_bytes())
+
     def test_separate_permissions_and_exclusive_integration_snippets(self):
         shutil.copytree(ROOT / 'integrations', self.repo / 'integrations')
-        shutil.copytree(ROOT / 'greeter', self.repo / 'greeter')
+        self.private_greeter()
         directory = self.target.parent / 'fenestra/integrations'
         for flag in ('--keybinds', '--integration', '--greeter'):
             out = self.install('--copy', '--compositor', 'niri', flag, '--yes', succeeds=False)
