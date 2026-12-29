@@ -1,16 +1,19 @@
 """Black-box install.sh tests. All writes, tools, services and config are isolated."""
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import pty
 import re
+import select
 import shlex
 import shutil
 import struct
 import subprocess as sp
 import tempfile
 import termios
+import time
 import unittest
 from pathlib import Path
 
@@ -33,6 +36,9 @@ class InstallerTests(unittest.TestCase):
         self.repo.mkdir()
         shutil.copy2(ROOT / 'install.sh', self.repo)
         shutil.copytree(ROOT / 'shell', self.repo / 'shell', ignore=shutil.ignore_patterns('__pycache__'))
+        # A local fixture must not observe another display's user processes.
+        with (self.repo / 'shell/tools/health.py').open('a') as health:
+            health.write('\nPROC = Path.home() / "empty-proc"\nPACMAN_DB = PROC\n')
         # Only allowlisted local utilities: no real package manager, network, sudo,
         # user credentials, compositor, system D-Bus or Quickshell entry point.
         for name in ('bash', 'sh', 'env', 'dirname', 'basename', 'realpath', 'readlink',
@@ -165,7 +171,7 @@ class InstallerTests(unittest.TestCase):
         self.assertNotIn('/private/', out)
 
     def test_unused_clis_and_greeter_are_not_dependencies_of_desktop_install(self):
-        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) exit 0;; *) exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si|-Sp) exit 0;; *) exit 97;; esac')
         out = self.install('--deps', '--dry-run', '--no-aur')
         cmd, = [shlex.split(line.split('[dry]', 1)[1]) for line in out.splitlines() if '[dry]' in line]
         self.assertTrue({'qt6-5compat', 'playerctl', 'waypaper', 'greetd', 'awww', 'swww', 'matuwall'}.isdisjoint(cmd))
@@ -174,7 +180,7 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('[GREETER] greetd', self.install('--print-deps'))
 
     def test_existing_terminal_gets_a_selector_not_another_emulator(self):
-        self.stub('pacman', 'case "$1" in -Si) exit 0;; *) exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -Si|-Sp) exit 0;; *) exit 97;; esac')
         for name in ('ghostty', 'thunar', 'swayimg'):
             self.stub(name, 'echo launched >> "$CALL_LOG"; exit 97')
         out = self.install('--apps', '--dry-run')
@@ -192,7 +198,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(list(self.home.iterdir()), [])
 
     def test_healthy_repo_queries_keep_real_aur_only_tools_separate(self):
-        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) [ "$2" != headsetcontrol ];; *) exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si) [ "$2" != headsetcontrol ];; -Sp) exit 0;; *) exit 97;; esac')
         self.stub('yay', 'echo bad >> "$CALL_LOG"; exit 97')
         out = self.install('--deps', '--dry-run', '--yes')
         commands = [shlex.split(line.split('[dry]', 1)[1]) for line in out.splitlines() if '[dry]' in line]
@@ -216,11 +222,19 @@ class InstallerTests(unittest.TestCase):
         expected = sorted(self.home.rglob('*'))
         for action in ('--copy', '--link', '--update'):
             with self.subTest(action=action):
-                self.install(action, '--dry-run', '--yes', '--plain')
+                # Linking over an existing directory is now a blocking conflict.
+                can_swap = '--exchange' in sp.check_output(['mv', '--help'], text=True)
+                output = self.install(action, '--dry-run', '--yes', '--plain', succeeds=can_swap and action != '--link')
+                if action == '--link':
+                    self.assertIn('Conflict', output)
+                elif not can_swap:
+                    self.assertIn('Atomic exchange requires', output)
                 self.assertEqual(sorted(self.home.rglob('*')), expected)
                 self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
 
     def test_copy_and_link_back_up_only_the_entry_not_its_referent(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest('GNU mv with atomic exchange unavailable')
         previous = self.base / 'separate checkout'
         previous.mkdir()
         file = previous / 'untouched'
@@ -477,18 +491,225 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(list(self.target.parent.iterdir()), [self.target])
 
     def test_failed_publication_restores_previous_target(self):
+        self.install('--copy')
+        (self.target / 'shell.qml').write_text('previous')
+        self.stub('mv', 'if [ "$1" = --exchange ]; then exit 42; fi\nexec ' + shlex.quote(shutil.which('mv')) + ' "$@"')
+        self.install('--update', '--yes', succeeds=False)
+        self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+        if '--exchange' in sp.check_output(['mv', '--help'], text=True):
+            slot, = self.target.parent.glob('fenestra-recovery-*')
+            self.assertTrue((slot / '.preparing').exists())
+            self.assertIn('Incomplete staging', self.install('--rollback', slot.name, '--yes', succeeds=False))
+
+    def test_release_041_reinstall_and_rollback(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest('GNU mv with atomic exchange unavailable')
+        release = '34ac7080b6a07977a6caa22e909494273655114e'
+        if sp.run(['git', 'cat-file', '-e', release], cwd=ROOT, env=self.env, capture_output=True).returncode:
+            self.skipTest('v0.4.1 absent from shallow clone')
+        archive = sp.check_output(['git', 'archive', release, 'shell'], cwd=ROOT, env=self.env)
+        self.target.parent.mkdir(parents=True)
+        sp.run([shutil.which('tar'), '-xf', '-'], cwd=self.target.parent, input=archive, env=self.env, check=True)
+        (self.target.parent / 'shell').rename(self.target)
+        self.assertEqual((self.target / '.fenestra-revision').read_text().strip(), release)
+        old = (self.target / 'shell.qml').read_bytes()
+        (self.target / 'language.json').write_text('{"language":"ru"}')
+        (self.target / 'custom.qml').write_text('private')
+        preview = self.install('--update', '--dry-run')
+        slot = re.search(r'--rollback (fenestra-recovery-[\w-]+)', preview)[1]
+        self.assertIn('Recovery only: custom.qml', preview)
+        self.assertFalse((self.target.parent / slot).exists())
+        self.install('--update', '--yes')
+        self.assertNotEqual(old, (self.target / 'shell.qml').read_bytes())
+        self.assertEqual((self.target / 'language.json').read_text(), '{"language":"ru"}')
+        self.assertEqual((self.target.parent / slot / 'quickshell/custom.qml').read_text(), 'private')
+        self.install('--copy', '--yes')
+        self.assertEqual((self.target / 'language.json').read_text(), '{"language":"ru"}')
+        self.install('--rollback', slot, '--yes')
+        self.assertEqual((self.target / 'shell.qml').read_bytes(), old)
+        self.assertEqual((self.target / 'custom.qml').read_text(), 'private')
+
+    def test_failed_launch_restores_previous_tree_without_killing_a_session(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest('GNU mv with atomic exchange unavailable')
+        self.install('--copy')
+        (self.target / 'shell.qml').write_text('previous')
+        self.stub('qs', 'case "$1" in list) echo "[]";; -p) exit 2;; *) echo bad >> "$CALL_LOG"; exit 97;; esac')
+        result = self.install('--update', '--verify-launch', '--yes', succeeds=False)
+        self.assertIn('Previous configuration restored', result)
+        self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+        self.stub('qs', 'case "$1" in list) echo \'[{"id":"live"}]\';; *) echo bad >> "$CALL_LOG"; exit 97;; esac')
+        self.assertIn('is running', self.install('--update', '--verify-launch', '--yes', succeeds=False))
+        self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
+
+    def test_conflicts_and_corruption_stop_before_any_installation(self):
+        self.target.mkdir(parents=True)
+        (self.target / 'other.qml').write_text('theirs')
+        self.assertIn('Conflict', self.install('--link', '--yes', succeeds=False))
+        self.assertIn('Conflict', self.install('--copy', '--yes', succeeds=False))
+        self.assertEqual((self.target / 'other.qml').read_text(), 'theirs')
+        (self.target / 'shell.qml').write_text('previous')
+        (self.target / 'BarConfig.qml').touch()
+        (self.target / 'ui-style.json').write_text('{"broken":}')
+        self.stub('pacman', 'case "$1" in -T) exit 1;; -Si|-Sp) exit 0;; *) echo bad >> "$CALL_LOG";; esac')
+        out = self.install('--modules', 'network', '--update', '--yes', succeeds=False)
+        if '--exchange' in sp.check_output(['mv', '--help'], text=True):
+            self.assertIn('Invalid JSON', out)
+        self.assertEqual((self.target / 'ui-style.json').read_text(), '{"broken":}')
+        self.assertFalse(list(self.target.parent.glob('fenestra-recovery-*')))
+
+    def private_greeter(self):
+        src = self.repo / 'greeter'
+        shutil.copytree(ROOT / 'greeter', src, symlinks=True)
+        etc = self.base / 'etc'
+        etc.mkdir()
+        # Substitute constants in the private checkout only. Production accepts
+        # neither an environment override for /etc nor a sudo test mode.
+        worker = src / 'deployment.py'
+        text = worker.read_text()
+        self.assertIn('ETC = Path("/etc")', text)
+        self.assertIn('ROOT = (0, 0)', text)
+        worker.write_text(text.replace('ETC = Path("/etc")', f'ETC = Path({str(etc)!r})')
+                          .replace('ROOT = (0, 0)', 'ROOT = (os.getuid(), os.getgid())'))
+        return etc
+
+    def test_reviewed_entry_point_migrates_greeter_and_existing_copy(self):
+        if '--exchange' not in sp.check_output(['mv', '--help'], text=True):
+            self.skipTest("GNU mv with atomic exchange unavailable")
+        etc = self.private_greeter()
+        src = self.repo / 'greeter'
+        dst = etc / 'xdg/quickshell/greeter'
+        dst.mkdir(parents=True)
+        dst.chmod(0o755)
+        rule = etc / 'polkit-1/rules.d/50-greeter.rules'
+        rule.parent.mkdir(parents=True)
+        for path in src.iterdir():
+            if path.name in ('README.md', 'deploy.sh', 'deployment.py', '__pycache__'):
+                continue
+            live = rule if path.name == rule.name else dst / path.name
+            live.write_bytes(path.read_bytes())
+            live.chmod(0o755 if path.name == 'launch.sh' else 0o644)
         self.target.mkdir(parents=True)
         (self.target / 'shell.qml').write_text('previous')
-        # Fail only the final publish, not the backup or compensating restore.
-        self.stub('mv', 'if [ "$1" = -T ]; then exit 42; fi\nexec ' + shlex.quote(shutil.which('mv')) + ' "$@"')
-        self.install('--copy', '--yes', succeeds=False)
-        self.assertEqual((self.target / 'shell.qml').read_text(), 'previous')
-        self.assertEqual(list(self.target.parent.iterdir()), [self.target])
+        (self.target / 'BarConfig.qml').touch()
+        (self.target / 'language.json').write_text('{"language":"ru"}')
+        self.stub('greetd', 'exit 97')
+        self.stub('getent', '[ "$2" = greeter ]')
+        self.stub('sudo', """
+[ "$1" = -- ] && [ "$2" = /usr/bin/python3 ] && [ "$3" = -I ] || exit 97
+echo worker >> "$HOME/sudo.log"
+shift 2
+exec python3 "$@"
+""")
+        args = ('--greeter', '--copy', '--yes', '--plain', '--confirm-greeter')
+        preview = self.install(*args, '--dry-run')
+        self.assertIn('Greeter action: migrate Greeter 2.0 (root:root)', preview)
+        self.assertIn('using --update', preview)
+        self.assertFalse((self.home / 'sudo.log').exists())
+        self.assertFalse((dst / '.fenestra-manifest.json').exists())
+        self.env['FENESTRA_REVIEW_SHA'] = hashlib.sha256(preview.encode()).hexdigest()
+        output = self.install(*args)
+        self.assertEqual((self.home / 'sudo.log').read_text().splitlines(), ['worker'])
+        self.assertIn('./greeter/deploy.sh --rollback backup-', output)
+        manifest = json.loads((dst / '.fenestra-manifest.json').read_text())
+        self.assertEqual(manifest['files'][rule.name], hashlib.sha256(rule.read_bytes()).hexdigest())
+        self.assertEqual((self.target / 'language.json').read_text(), '{"language":"ru"}')
+        previous, = self.target.parent.glob('fenestra-recovery-*/quickshell/shell.qml')
+        self.assertEqual(previous.read_text(), 'previous')
+        self.assertEqual((self.target / 'shell.qml').read_bytes(), (self.repo / 'shell/shell.qml').read_bytes())
+
+    def test_separate_permissions_and_exclusive_integration_snippets(self):
+        shutil.copytree(ROOT / 'integrations', self.repo / 'integrations')
+        self.private_greeter()
+        directory = self.target.parent / 'fenestra/integrations'
+        for flag in ('--keybinds', '--integration', '--greeter'):
+            out = self.install('--copy', '--compositor', 'niri', flag, '--yes', succeeds=False)
+            self.assertTrue('Separate consent' in out or 'Conflict:' in out, out)
+            self.assertEqual(list(self.home.iterdir()), [])
+        for backend, ext, key, startup in (('niri', 'kdl', 'Mod+Space', 'spawn-at-startup'),
+                                           ('hyprland', 'lua', 'SUPER + SPACE', 'hyprland.start')):
+            opts = ('--compositor', backend, '--keybinds', '--integration', '--yes',
+                    '--confirm-keybinds', '--confirm-integration')
+            self.install(*opts, '--dry-run')
+            keys = directory / f'{backend}-keys.{ext}'
+            self.assertFalse(keys.exists())
+            self.install(*opts)
+            self.assertIn(key, keys.read_text())
+            self.assertNotIn(startup, keys.read_text())
+            self.assertIn(startup, (directory / f'{backend}-start.{ext}').read_text())
+            keys.write_text('custom')
+            self.assertIn('Conflict', self.install(*opts, succeeds=False))
+            self.assertEqual(keys.read_text(), 'custom')
+        self.assertFalse(self.target.exists())
+
+    def test_only_selected_missing_packages_and_no_transaction_on_conflict(self):
+        self.stub('pacman', 'case "$1" in -T) [ "$2" = bluez ];; -Si) exit 0;; -Sp) echo "bluez-utils 1.0";; *) echo bad >> "$CALL_LOG";; esac')
+        out = self.install('--modules', 'bluetooth', '--dry-run')
+        self.assertIn('bluez-utils 1.0', out)
+        self.assertIn('present: bluez | missing: bluez-utils', out)
+        self.assertEqual([s for s in out.splitlines() if s.startswith('[dry]')],
+                         ['[dry] sudo pacman -S --needed bluez-utils'])
+        self.stub('pacman', 'case "$1" in -T|-Sp) exit 1;; -Si) exit 0;; *) echo bad >> "$CALL_LOG";; esac')
+        self.assertIn('Cannot preview', self.install('--copy', '--modules', 'network', '--yes', succeeds=False))
+        self.assertFalse(self.target.exists())
+        self.install('--modules', 'everything', succeeds=False)
+        (self.bin / 'qs').unlink()
+        self.assertIn('Missing: qs', self.install('--copy', '--dry-run'))
+
+    def test_wizard_round_trip_and_review_cancellation(self):
+        self.stub('pacman', 'case "$1" in -T) exit 0;; *) echo bad >> "$CALL_LOG";; esac')
+        for decision in (b'q', b'a'):
+            master, slave = pty.openpty()
+            self.addCleanup(os.close, master)
+            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 30, 104, 0, 0))
+            env = dict(self.env, LC_ALL='C.UTF-8', TERM='xterm-256color', NIRI_SOCKET='/fixture/niri')
+            proc = sp.Popen([str(self.repo / 'install.sh')], env=env, cwd=self.repo,
+                            stdin=slave, stdout=slave, stderr=slave)
+            os.close(slave)
+            try:
+                # EN -> RU, copy, back from modules, copy, modules, integrations, review.
+                os.write(master, b'\x1b[A\r\r\x1b[D\r\r\r' + ('вй' if decision == b'q' else 'вф').encode())
+                data = bytearray()
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline:
+                    if select.select([master], [], [], .25)[0]:
+                        try:
+                            chunk = os.read(master, 16384)
+                        except OSError as exc:
+                            if exc.errno == errno.EIO:
+                                break
+                            raise
+                        if not chunk:
+                            break
+                        data.extend(chunk)
+                self.assertEqual(proc.wait(timeout=2), 0, data[-700:])
+                output = data.decode()
+                self.assertIn('План изменений', output)
+                self.assertIn('Manifest:', output)
+                self.assertIn('\x1b[?25h', output)
+                self.assertEqual(self.target.is_dir(), decision == b'a')
+                self.assertFalse(self.log.exists())
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+        command = self.home / '.local/bin/fenestra'
+        self.assertTrue(command.is_symlink())
+        result = sp.run([command, 'doctor', '--json'], env=self.env, text=True, capture_output=True)
+        self.assertEqual(json.loads(result.stdout)['install'], 'directory')
+
+    def test_changed_release_after_review_cannot_apply(self):
+        opts = ('--copy', '--plain', '--yes')
+        preview = self.install(*opts, '--dry-run')
+        self.env['FENESTRA_REVIEW_SHA'] = hashlib.sha256(preview.encode()).hexdigest()
+        (self.repo / 'shell/shell.qml').write_text('changed')
+        self.assertIn('Plan changed', self.install(*opts, succeeds=False))
+        self.assertEqual(list(self.home.iterdir()), [])
 
     def test_dry_run_dependency_resolution_never_installs_or_replaces_installed_alternative(self):
         # Only metadata queries are allowed. The installed alternative should be
         # recognized before its repository equivalent is considered for install.
-        self.stub('pacman', 'case "$1" in -T) [ "$2" = quickshell-git ];; -Si) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -T) [ "$2" = quickshell-git ];; -Si|-Sp) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
         output = self.install('--deps', '--dry-run', '--yes', '--no-aur')
         planned = [shlex.split(line.split('[dry]', 1)[1]) for line in output.splitlines() if '[dry]' in line]
         package_command, = [cmd for cmd in planned if 'pacman' in cmd and '-S' in cmd]
@@ -505,7 +726,7 @@ class InstallerTests(unittest.TestCase):
     def test_preserve_existing_pulse_server_and_pipewire_session_manager(self):
         for installed in ('pulse-native-provider', 'pipewire-session-manager'):
             with self.subTest(installed=installed):
-                self.stub('pacman', f'case "$1" in -T) [ "$2" = {installed} ] || [ "$2" = power-profiles-daemon ];; -Si) exit 0;; *) exit 97;; esac')
+                self.stub('pacman', f'case "$1" in -T) [ "$2" = {installed} ] || [ "$2" = power-profiles-daemon ];; -Si|-Sp) exit 0;; *) exit 97;; esac')
                 out = self.install('--all', '--dry-run', '--yes', '--no-aur')
                 args, = [shlex.split(s.split('[dry]', 1)[1]) for s in out.splitlines()
                          if '[dry]' in s and 'pacman -S' in s]
@@ -518,7 +739,7 @@ class InstallerTests(unittest.TestCase):
                     self.assertIn('Existing PulseAudio-compatible server kept', out)
 
     def test_starter_apps_plan_respects_other_apps_and_desktop_handlers(self):
-        self.stub('pacman', 'case "$1" in -Si) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
+        self.stub('pacman', 'case "$1" in -Si|-Sp) exit 0;; *) printf "%s" "$*" >> "$CALL_LOG"; exit 97;; esac')
         self.stub('imv', 'echo renameutils >> "$CALL_LOG"; exit 97')  # ambiguous: interactive move, not always an image viewer
         out = self.install('--apps', '--dry-run')
         self.assertIn('sudo pacman -S --needed kitty thunar swayimg', out)
