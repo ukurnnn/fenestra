@@ -45,7 +45,7 @@ class MprisFreshnessTests(unittest.TestCase):
         shell = display.BarEdgesTests("runTest")
         self.addCleanup(shell.doCleanups)
         shell.setUp()
-        view = Path(shell.shell).parent / "MprisModule.qml"
+        view = Path(shell.shell).parent / "BarMediaService.qml"
         # Replace only the MPRIS event source in a private copy. Production
         # signal subscriptions, selection, bar state and grace timers stay live.
         source = view.read_text().replace("Mpris.players ? Mpris.players.values : []", "qaRoster.values")

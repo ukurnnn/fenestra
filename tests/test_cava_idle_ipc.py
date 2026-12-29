@@ -56,13 +56,12 @@ HOOK = """
     }
 """
 COUNTERS = """
-    property int qaTicks: 0
     property int qaPaints: 0
-    property int qaFrames: 0
     property string qaRed: ""
     function qaCava() {
-        return {ticks:qaTicks, paints:qaPaints, frames:qaFrames, reader:cavaProc.running,
-                tool:toolAvailable, active:active, pid:cavaProc.processId, red:qaRed, target:bars[0], levels:Array.from(smoothed), peaks:Array.from(peaks)}
+        return {ticks:CavaService.qaTicks, paints:qaPaints, frames:CavaService.qaFrames, reader:CavaService.qaReader.running,
+                tool:toolAvailable, active:active, pid:CavaService.qaReader.processId, red:qaRed,
+                target:CavaService.bars[0], levels:Array.from(CavaService.smoothed), peaks:Array.from(CavaService.peaks)}
     }
 """
 
@@ -87,14 +86,20 @@ class CavaIdleTests(unittest.TestCase):
         cava.write_text(CAVA)
         cava.chmod(0o755)
         display.inject(Path(shell.shell), "    id: rootShell\n", HOOK)
-        component = config / "CavaModule.qml"
-        # Run identical instrumentation on baseline or candidate. Keep even
-        # the previous implementation's temporary cava config inside this test.
+        view = config / "CavaModule.qml"
+        display.inject(view, "    id: root\n", COUNTERS)
+        display.inject(view, "        onPaint: {", "\n            root.qaPaints++; root.qaRed = Theme.red.toString()")
+        component = config / "CavaService.qml"
+        # Count producer ticks separately from paints on the subscribed view.
         body = component.read_text().replace("/tmp/qs-cava", str(home / "test-cava-config"))
         component.write_text(body)
-        for marker, hook in (("    id: root\n", COUNTERS),
+        service_counters = """
+    property int qaTicks: 0
+    property int qaFrames: 0
+    readonly property var qaReader: cavaProc
+"""
+        for marker, hook in (("    id: root\n", service_counters),
                              ("        onTriggered: {", "\n            root.qaTicks++"),
-                             ("        onPaint: {", "\n            root.qaPaints++; root.qaRed = Theme.red.toString()"),
                              ("            onRead: line => {", "\n                root.qaFrames++")):
             display.inject(component, marker, hook)
 

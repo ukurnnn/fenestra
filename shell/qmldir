@@ -91,3 +91,9 @@ BarPopupWindow 1.0 BarPopupWindow.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
 GreeterDisplaySync 1.0 GreeterDisplaySync.qml
 GreeterPaletteSync 1.0 GreeterPaletteSync.qml
+BarService 1.0 BarService.qml
+singleton BarNetworkService 1.0 BarNetworkService.qml
+singleton WeatherService 1.0 WeatherService.qml
+singleton BarMediaService 1.0 BarMediaService.qml
+singleton CavaService 1.0 CavaService.qml
+singleton IslandService 1.0 IslandService.qml
