@@ -98,24 +98,18 @@ Flickable {
                 keyboardFocused: pageWidgets.isFocused(sizeRow.actions, 0)
                 onClicked: sizeRow.commit(sizeRow.preferred - 0.05)
             }
-            CCSlider {
+            CCOutputSlider {
                 id: widgetScale
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 from: 0.7; to: 1.8; stepSize: 0.05
-                value: sizeRow.preferred
+                output: displayPicker.output
+                configuredValue: sizeRow.preferred
+                commitOnRelease: true
                 Accessible.name: sizeRow.label
-                onStepped: nextValue => sizeRow.commit(nextValue)
-                onMoved: {
-                    if (!pressed) sizeRow.commit(value)
-                    else if (!displayPicker.local && editOutput === displayPicker.output)
-                        WidgetConfig.previewScale(sizeRow.which, Math.round(value * 100) / 100)
-                }
-                // A scale gesture belongs to the display on which it began.
-                property var editOutput: null
-                onPressedChanged: {
-                    if (pressed) editOutput = displayPicker.output
-                    else if (editOutput && editOutput === displayPicker.output) sizeRow.commit(value)
+                onEdited: nextValue => sizeRow.commit(nextValue)
+                onPreviewed: nextValue => {
+                    if (!displayPicker.local) WidgetConfig.previewScale(sizeRow.which, Math.round(nextValue * 100) / 100)
                 }
             }
             CCTile {

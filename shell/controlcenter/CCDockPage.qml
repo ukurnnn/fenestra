@@ -91,7 +91,7 @@ Flickable {
                     font.family: FontConfig.family
                     font.pixelSize: Math.round((11) * FontConfig.scale)}
 
-                CCSlider {
+                CCOutputSlider {
                     id: sizeSlider
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.max(0, parent.width - 80 * FontConfig.scale)
@@ -99,12 +99,10 @@ Flickable {
                     from: 24
                     to: 56
                     stepSize: 2
-                    value: dockPage.dock.iconSize
-                    onStepped: nextValue => dockPage.edit("iconSize", nextValue)
-                    property var editOutput: null
-                    onMoved: if (!pressed || editOutput === displayPicker.output) dockPage.edit("iconSize", value)
+                    output: displayPicker.output
+                    configuredValue: dockPage.dock.iconSize
+                    onEdited: nextValue => dockPage.edit("iconSize", nextValue)
                     onPressedChanged: {
-                        if (pressed) editOutput = displayPicker.output
                         if (pressed && dockPage.cc) {
                             dockPage.cc.selectPage("dock")
                             dockPage.cc.contentFocusIndex = displayPicker.count + 1
@@ -196,18 +194,16 @@ Flickable {
                     font.family: FontConfig.family
                     font.pixelSize: Math.round(12 * FontConfig.scale)
                 }
-                CCSlider {
+                CCOutputSlider {
                     id: slider
                     Layout.fillWidth: true
                     Accessible.name: setting.modelData.label
                     from: setting.modelData.min
                     to: setting.modelData.max
                     stepSize: setting.modelData.step
-                    value: dockPage.dock[setting.modelData.key]
-                    property var editOutput: null
-                    onPressedChanged: if (pressed) editOutput = displayPicker.output
-                    onMoved: if (!pressed || editOutput === displayPicker.output) dockPage.edit(setting.modelData.key, value)
-                    onStepped: nextValue => dockPage.edit(setting.modelData.key, nextValue)
+                    output: displayPicker.output
+                    configuredValue: dockPage.dock[setting.modelData.key]
+                    onEdited: nextValue => dockPage.edit(setting.modelData.key, nextValue)
                 }
             }
         }
