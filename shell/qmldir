@@ -10,6 +10,7 @@ singleton CompositorService 1.0 CompositorService.qml
 singleton HyprlandService 1.0 HyprlandService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton ScreenshotService 1.0 ScreenshotService.qml
+singleton MonitorLayouts 1.0 MonitorLayouts.qml
 PanelPlacement 1.0 PanelPlacement.qml
 singleton BarConfig 1.0 BarConfig.qml
 singleton BrightnessService 1.0 BrightnessService.qml
@@ -97,3 +98,4 @@ singleton WeatherService 1.0 WeatherService.qml
 singleton BarMediaService 1.0 BarMediaService.qml
 singleton CavaService 1.0 CavaService.qml
 singleton IslandService 1.0 IslandService.qml
+singleton DisplayClocks 1.0 DisplayClocks.qml

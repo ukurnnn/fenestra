@@ -17,6 +17,7 @@ FILES = THEME_FILES + [
     "widget-config.json",
     "dock-config.json",
     "bar-config.json",
+    "monitor-layouts.json",
     "notification-config.json",
     "screenshot-config.json",
     "profile-rules.json",
@@ -69,7 +70,93 @@ def number(v, lo, hi):
     return max(lo, min(hi, v))
 
 
+def monitor_layouts(obj):
+    """Match MonitorProfiles.js without filling in absent per-output overrides."""
+    if type(obj.get("version")) is not int or obj["version"] != 1 or not isinstance(obj.get("profiles"), dict):
+        raise ValueError("Invalid monitor layout")
+
+    def valid_id(key):
+        return isinstance(key, str) and re.fullmatch(r"(edid|port):[^\x00-\x20\x7f]{1,512}", key)
+
+    profiles = {}
+    edges = ("left", "right", "top", "bottom")
+    corners = ("top-left", "top-right", "bottom-left", "bottom-right", "custom")
+    choices = {
+        "bar": dict(position=edges, style=("islands", "dynamic", "full", "monolithic"),
+                    workspaceStyle=("pills", "beads", "tabs")),
+        "dock": dict(position=edges),
+        "island": dict(position=edges),
+        "clock": dict(position=corners, style=("digital", "analog", "minimal")),
+        "stats": dict(position=corners, mode=("rings", "graph", "minimal"), orientation=("row", "column")),
+        "extensions": dict(position=("auto", "left", "right")),
+        "grid": dict(size=(16, 24, 32, 48, 64)),
+    }
+    flags = {"bar": ("compact", "showSeconds"), "dock": ("magnification",), "island": ("compact",),
+             "clock": ("showSeconds",), "grid": ("visible", "snap")}
+    for key, raw in obj["profiles"].items():
+        if not valid_id(key) or not isinstance(raw, dict):
+            continue
+        profile = {}
+        for part, enums in choices.items():
+            src = raw.get(part)
+            if not isinstance(src, dict):
+                continue
+            item = {k: src[k] for k, values in enums.items() if src.get(k) in values}
+            for k in flags.get(part, ()) + (() if part == "grid" else ("enabled",)):
+                if isinstance(src.get(k), bool):
+                    item[k] = src[k]
+            if part in ("clock", "stats"):
+                for k, lo, hi in (("x", 0, 1), ("y", 0, 1), ("scale", 0.7, 1.8)):
+                    value = number(src.get(k), lo, hi)
+                    if value is not None:
+                        item[k] = value
+            elif part == "dock":
+                for k, low, high in (("iconSize", 24, 56), ("zoomPercent", 10, 100),
+                                     ("zoomRadius", 2, 5), ("zoomSpeed", 50, 200)):
+                    if type(src.get(k)) is int:
+                        item[k] = max(low, min(high, src[k]))
+                if isinstance(src.get("pinnedApps"), list):
+                    pins = []
+                    for entry in src["pinnedApps"]:
+                        pin = entry.strip().lower() if isinstance(entry, str) else ""
+                        if not pin or len(pin) > 255 or re.search(r"[\x00-\x1f\x7f/]", pin):
+                            continue
+                        if not pin.endswith(".desktop"):
+                            pin += ".desktop"
+                        if pin not in pins:
+                            pins.append(pin)
+                        if len(pins) >= 128:
+                            break
+                    item["pinnedApps"] = pins
+            elif part == "bar":
+                hidden = src.get("hiddenModules")
+                if isinstance(hidden, list):
+                    item["hiddenModules"] = [m for m in MODULES if m in hidden]
+                order = src.get("moduleOrder")
+                sections = ("left", "center", "right")
+                if isinstance(order, dict) and all(isinstance(order.get(k), list) for k in sections):
+                    seen = set()
+                    item["moduleOrder"] = {}
+                    for section in sections:
+                        group = []
+                        for module in order[section]:
+                            if module in MODULES and module not in seen:
+                                group.append(module)
+                                seen.add(module)
+                        item["moduleOrder"][section] = group
+            if item:
+                profile[part] = item
+        if profile:
+            profiles[key] = profile
+        if len(profiles) >= 64:
+            break
+    target = obj.get("targetId")
+    return dict(version=1, profiles=profiles, targetId=target if valid_id(target) else "")
+
+
 def sanitize(name, obj, defaults):
+    if name == "monitor-layouts.json":
+        return monitor_layouts(obj)
     base = copy.deepcopy(defaults) if isinstance(defaults, dict) else {}
     out = base
     if name == "automation.json":
@@ -438,7 +525,10 @@ def cmd_import(backup, config_dir, repo_dir, theme_only=False):
         obj = files[name]
         if not isinstance(obj, dict):
             sys.exit(4)
-        prepared[name] = sanitize(name, obj, load_defaults(repo_dir, name))
+        try:
+            prepared[name] = sanitize(name, obj, load_defaults(repo_dir, name))
+        except (ValueError, OverflowError):
+            sys.exit(4)
     write_settings(config_dir, prepared)
 
 

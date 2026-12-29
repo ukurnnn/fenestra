@@ -25,6 +25,7 @@ weather.json
 ui-style.json
 ui-style.json.bak-*
 *.json.bak
+monitor-layouts.json
 widget-config.json
 font-config.json
 dock-config.json

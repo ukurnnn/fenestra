@@ -9,6 +9,54 @@ import "CompositorSnapshot.js" as Snapshot
 Item {
     id: root
 
+    // wl_output may omit serials and round fractional scales. Ask for the
+    // read-only snapshot on stream connection and topology changes only.
+    property var outputInfo: ({})
+    readonly property string topology: JSON.stringify(Quickshell.screens.map(s =>
+        [s.name, s.x, s.y, s.width, s.height, s.orientation, s.devicePixelRatio]))
+    onTopologyChanged: if (streamConnected) queryOutputs.restart()
+    onStreamConnectedChanged: {
+        if (streamConnected) queryOutputs.restart()
+        else {
+            queryOutputs.stop()
+            outputsTimeout.stop()
+            outputs.connected = false
+            outputInfo = {}
+        }
+    }
+    Timer {
+        id: queryOutputs
+        interval: 80
+        onTriggered: {
+            if (!root.socketPath || !root.streamConnected) return
+            outputs.connected = false
+            outputs.connected = true
+            outputsTimeout.restart()
+        }
+    }
+    Timer { id: outputsTimeout; interval: 1500; onTriggered: outputs.connected = false }
+    Socket {
+        id: outputs
+        path: root.socketPath
+        onConnectedChanged: if (connected) {
+            write('"Outputs"\n')
+            flush()
+        }
+        parser: SplitParser { onRead: line => {
+            outputsTimeout.stop()
+            outputs.connected = false
+            try {
+                const data = JSON.parse(line).Ok?.Outputs
+                if (!data || !root.streamConnected) return
+                const next = {}
+                for (const [name, info] of Object.entries(data)) {
+                    if (info?.logical) next[name] = {model:info.model, serial:info.serial, scale:info.logical.scale}
+                }
+                if (!Snapshot.same(root.outputInfo, next)) root.outputInfo = next
+            } catch (_) {} // Quickshell's output information remains usable.
+        } }
+    }
+
     property var allWorkspaces: []
     readonly property var focusedScreen: {
         const screens = Quickshell.screens
