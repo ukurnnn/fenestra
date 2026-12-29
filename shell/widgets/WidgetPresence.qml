@@ -9,7 +9,7 @@ QtObject {
     id: root
     required property var host
     required property bool shown
-    readonly property bool animate: Theme.motionEnabled && !WidgetConfig.editMode
+    readonly property bool animate: Theme.motionEnabled && !host.editing
     property bool completed: false
     property real progress: 0
     readonly property real spatialScale: Theme.materialMotion && animate

@@ -12,10 +12,8 @@ Item {
     property color accentColor: Theme.accent
     readonly property bool centered: Theme.materialActive || Theme.glassEnabled
 
-    SystemClock {
-        id: clock
-        precision: root.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
-    }
+    readonly property SystemClock clock: showSeconds ? DisplayClocks.seconds : DisplayClocks.minutes
+    readonly property date now: clock.date
 
     Column {
         id: stack
@@ -29,7 +27,7 @@ Item {
 
             Text {
                 id: timeText
-                text: I18n.time(clock.date)
+                text: I18n.time(root.now)
                 color: Theme.readableInk(Theme.materialActive ? root.accentColor : Theme.fg, root.readingFill)
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(54 * FontConfig.scale)
@@ -43,7 +41,7 @@ Item {
                 anchors.leftMargin: 3 * FontConfig.scale
                 anchors.baseline: timeText.baseline
                 visible: root.showSeconds
-                text: ":" + I18n.pad2(clock.date.getSeconds())
+                text: ":" + I18n.pad2(root.now.getSeconds())
                 color: Theme.readableInk(root.accentColor, root.readingFill)
                 font.family: FontConfig.family
                 font.pixelSize: Math.round(20 * FontConfig.scale)
@@ -55,7 +53,7 @@ Item {
         Text {
             width: stack.width
             horizontalAlignment: root.centered ? Text.AlignHCenter : Text.AlignLeft
-            text: I18n.dateFull(clock.date)
+            text: I18n.dateFull(root.now)
             color: Theme.readableInk(Theme.fgMuted, root.readingFill)
             font.family: FontConfig.family
             font.pixelSize: Math.round(14 * FontConfig.scale)

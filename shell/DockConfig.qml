@@ -34,11 +34,31 @@ Scope {
     readonly property string effectivePosition: placement.edge
     readonly property int effectiveIconSize: placement.size
     function edgeOn(screen) {
-        return effectiveEnabled && !presentation.suppressed && placement.onScreen(screen) ? effectivePosition : ""
+        return MonitorLayouts.edge(screen, "dock")
     }
     property var pinnedApps: []
     property var resolvedPins: []
     property var availableApps: []
+    // All docks share the compositor and application indexes. Only the list
+    // of desktop IDs and their order belong to the individual output.
+    readonly property var runningIds: {
+        const ids = Object.create(null)
+        for (const win of CompositorService.windows) {
+            if (!win.app_id) continue
+            const key = canonicalPin(win.app_id)
+            if (!ids[key]) ids[key] = []
+            ids[key].push(win)
+        }
+        return ids
+    }
+    readonly property var catalog: {
+        const index = Object.create(null)
+        for (const app of availableApps) {
+            const key = canonicalPin(app.id)
+            if (!index[key]) index[key] = app
+        }
+        return index
+    }
 
     readonly property string repoDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, ""))
     readonly property string configHome: {
@@ -61,10 +81,21 @@ Scope {
         return key
     }
 
-    function isPinned(id) {
+    function localPins(output) {
+        return !!output && (MonitorLayouts.custom || MonitorLayouts.screens.length > 1)
+    }
+    function pinIdsOn(output) {
+        return localPins(output) ? MonitorLayouts.settings(output, "dock").pinnedApps : root.pinnedApps
+    }
+    function resolvePins(ids) {
+        if (ids === root.pinnedApps) return root.resolvedPins
+        return ids.map(id => root.catalog[canonicalPin(id)]).filter(app => !!app)
+    }
+    function resolvedPinsOn(output) { return resolvePins(pinIdsOn(output)) }
+    function isPinned(id, output) {
         var key = canonicalPin(id)
         if (key === "") return false
-        var pins = root.pinnedApps || []
+        var pins = pinIdsOn(output)
         for (let i = 0; i < pins.length; i++) {
             if (canonicalPin(pins[i]) === key) return true
         }
@@ -218,10 +249,23 @@ Scope {
         save()
     }
 
-    function togglePin(id) {
+    function commitPins(output, pins, enable) {
+        if (output && !MonitorLayouts.idFor(output)) return
+        if (localPins(output)) {
+            const changes = {pinnedApps:pins}
+            if (enable) changes.enabled = true
+            MonitorLayouts.patch(output, "dock", changes)
+            return
+        }
+        if (enable && !placement.setLocal("enabled", true)) root.enabled = true
+        root.pinnedApps = pins
+        save()
+    }
+
+    function togglePin(id, output) {
         var key = root.canonicalPin(id)
         if (key === "") return
-        var oldPins = root.pinnedApps || []
+        var oldPins = pinIdsOn(output)
         var pins = []
         var found = false
         for (let i = 0; i < oldPins.length; i++) {
@@ -229,17 +273,13 @@ Scope {
             if (existing === key) { found = true; continue }
             if (existing !== "" && pins.indexOf(existing) === -1) pins.push(existing)
         }
-        if (!found) {
-            pins.push(key)
-            if (!placement.setLocal("enabled", true)) root.enabled = true
-        }
-        root.pinnedApps = pins
-        save()
+        if (!found) pins.push(key)
+        commitPins(output, pins, !found)
     }
 
-    function movePinnedApp(from, to) {
-        var oldPins = root.pinnedApps || []
-        var resolved = root.resolvedPins || []
+    function movePinnedApp(from, to, output) {
+        var oldPins = pinIdsOn(output)
+        var resolved = resolvePins(oldPins)
         var resolvedKeys = []
         for (let r = 0; r < resolved.length; r++)
             resolvedKeys.push(root.canonicalPin(resolved[r].id))
@@ -255,7 +295,6 @@ Scope {
         var pins = oldPins.slice()
         var moved = pins.splice(positions[from], 1)[0]
         pins.splice(positions[to], 0, moved)
-        root.pinnedApps = pins
-        save()
+        commitPins(output, pins, false)
     }
 }

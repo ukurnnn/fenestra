@@ -26,7 +26,14 @@ Item {
     readonly property var gridSizes: [16, 24, 32, 48, 64]
 
     // Edit mode is transient; geometry is persisted in normalized screen coordinates.
-    property bool editMode: false
+    property var editOutputs: []
+    readonly property bool editMode: editOutputs.length > 0
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            root.editOutputs = root.editOutputs.filter(output => output && Quickshell.screens.includes(output))
+        }
+    }
     signal placementStarting()
     signal placementFinished()
     property bool saveFailed: false
@@ -73,15 +80,35 @@ Item {
     function setStatsPosition(v) {
         if (root.positions.indexOf(v) !== -1) { root.statsPosition = v; save() }
     }
-    function setEditMode(v) { root.editMode = v === true }
-    function setGridVisible(v) {
-        if (typeof v === "boolean" && root.gridVisible !== v) { root.gridVisible = v; save() }
+    function editOn(output) { return output ? editOutputs.includes(output) : editMode }
+    function setEditMode(v, output) {
+        // The global IPC still controls every connected output. A Studio
+        // toggle raises only the selected desktop, never a neighbour.
+        if (!output) editOutputs = v ? Quickshell.screens.slice() : []
+        else if (v && !editOn(output)) editOutputs = editOutputs.concat([output])
+        else if (!v) editOutputs = editOutputs.filter(o => o !== output)
     }
-    function setGridSnap(v) {
-        if (typeof v === "boolean" && root.gridSnap !== v) { root.gridSnap = v; save() }
+    function perScreen(output) {
+        return !!output && (MonitorLayouts.custom || MonitorLayouts.screens.length > 1)
     }
-    function setGridSize(v) {
-        if (root.gridSizes.indexOf(v) !== -1 && root.gridSize !== v) { root.gridSize = v; save() }
+    function gridOn(output) {
+        return perScreen(output) ? MonitorLayouts.settings(output, "grid")
+                                 : {visible:gridVisible, snap:gridSnap, size:gridSize}
+    }
+    function setGridVisible(v, output) {
+        if (typeof v !== "boolean" || gridOn(output).visible === v) return
+        if (perScreen(output)) MonitorLayouts.patch(output, "grid", {visible:v})
+        else { gridVisible = v; save() }
+    }
+    function setGridSnap(v, output) {
+        if (typeof v !== "boolean" || gridOn(output).snap === v) return
+        if (perScreen(output)) MonitorLayouts.patch(output, "grid", {snap:v})
+        else { gridSnap = v; save() }
+    }
+    function setGridSize(v, output) {
+        if (!gridSizes.includes(v) || gridOn(output).size === v) return
+        if (perScreen(output)) MonitorLayouts.patch(output, "grid", {size:v})
+        else { gridSize = v; save() }
     }
 
     function previewCustomPosition(which, nx, ny) {

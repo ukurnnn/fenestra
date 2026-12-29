@@ -9,10 +9,11 @@ import "WidgetGeometry.js" as Geometry
 PanelWindow {
     id: root
 
-    readonly property string dockEdge: DockConfig.edgeOn(root.screen)
-    readonly property int dockThickness: dockEdge ? Math.round(DockConfig.effectiveIconSize * 1.9) + 8 : 0
-    readonly property var anchorReserves: Geometry.insets(width, height, BarConfig.edgeOn(root.screen),
-        BarConfig.panelThickness, dockEdge, dockThickness)
+    property var output: MonitorLayouts.primary
+    screen: output
+    readonly property var settings: placement.settings
+    readonly property bool editing: WidgetConfig.editOn(output)
+    readonly property var anchorReserves: Geometry.screenInsets(width, height, MonitorLayouts, output)
     readonly property var reserves: placement.freePlacement ? ({left:0, top:0, right:0, bottom:0}) : anchorReserves
     readonly property int topReserve: reserves.top
     readonly property int bottomReserve: reserves.bottom
@@ -31,16 +32,16 @@ PanelWindow {
     readonly property rect widgetRect: Qt.rect(surface.x, surface.y, surface.width, surface.height)
     property rect peerWidgetRect: Qt.rect(0, 0, 0, 0)
     property bool gridOwner: true
-    readonly property bool gridActive: gridOwner && WidgetConfig.clocksEnabled && WidgetConfig.editMode && WidgetConfig.gridVisible
+    readonly property bool gridActive: gridOwner && shown && root.editing && placement.grid.visible
     readonly property bool gridInstantiated: !!editGrid.item
 
-    readonly property bool minimal: WidgetConfig.clockStyle === "minimal"
+    readonly property bool minimal: settings.style === "minimal"
     readonly property bool minimalRight: {
-        var p = WidgetConfig.clockPosition
-        if (p === "custom") return WidgetConfig.clockX > 0.5
+        var p = settings.position
+        if (p === "custom") return settings.x > 0.5
         return p === "top-right" || p === "bottom-right"
     }
-    readonly property bool analog: WidgetConfig.clockStyle === "analog"
+    readonly property bool analog: settings.style === "analog"
     // Size the frame with the type, then fit that frame to this output. A 150%
     // font must not spill out of a plate designed around its 100% metrics.
     // Reserve the widest localized weekday/month and clock line for the
@@ -95,7 +96,7 @@ PanelWindow {
         kind: "clock"
         safeRect: root.safeRect
         anchorRect: root.anchorSafeRect
-        outputScreen: root.screen
+        outputScreen: root.output
         outputScale: root.devicePixelRatio
         outputWidth: root.width; outputHeight: root.height
         baseWidth: root.baseSurfaceWidth; baseHeight: root.baseSurfaceHeight
@@ -105,10 +106,10 @@ PanelWindow {
     // Keep the panel's placement API for the mouse handlers and shell tests.
     function resolveX() { return placement.x }
     function resolveY() { return placement.y }
-    function beginDrag(mx, my) { placement.beginDrag(mx, my) }
+    function beginDrag(mx, my) { placement.beginDrag(mx, my, true) }
     function moveDrag(mx, my) { placement.moveDrag(mx, my) }
     function endDrag() { placement.endDrag() }
-    function beginResize(corner, mx, my) { placement.beginResize(corner, mx, my) }
+    function beginResize(corner, mx, my) { placement.beginResize(corner, mx, my, true) }
     function moveResize(mx, my) { placement.moveResize(mx, my) }
     function endResize() { placement.endResize() }
 
@@ -116,7 +117,7 @@ PanelWindow {
     implicitWidth: 0
     implicitHeight: 0
 
-    readonly property bool shown: WidgetConfig.clocksEnabled
+    readonly property bool shown: !!output && settings.enabled
     onShownChanged: if (!shown) { placement.cancelDrag(); placement.cancelResize() }
     Parts.WidgetPresence { id: presence; host: root; shown: root.shown }
 
@@ -125,21 +126,21 @@ PanelWindow {
     // A manually placed plate can be entirely inside the bar/dock footprint.
     // Expose its own hitbox during edit, including repeat grabs from the edge;
     // ordinary desktop widgets and ones behind an open shell dialog stay low.
-    WlrLayershell.layer: WidgetConfig.editMode && !root.editorCovered && !root.peerManipulating
+    WlrLayershell.layer: root.editing && !root.editorCovered && !root.peerManipulating
                          ? WlrLayer.Overlay : WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop-clock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    // В минимальном стиле ввод проходит сквозь всё, кроме самого текста.
     mask: Region {
         // Moving the input region out from under a pressed pointer cancels
         // the implicit grab on Hyprland. The stable region exists only while
         // this window owns an actual gesture; release/cancel restores pass-through.
-        item: !root.shown ? null : placement.dragging || placement.resizing ? root.contentItem
-            : root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
+        // A passive plate has no input handlers. Leave the entire desktop
+        // clickable until the user actually enters edit mode on this output.
+        item: !root.shown || !root.editing ? null : placement.capturing ? root.contentItem : surface
     }
 
-    readonly property bool showPlate: !root.minimal || WidgetConfig.editMode
+    readonly property bool showPlate: !root.minimal || root.editing
     readonly property color inkReference: surface.inkReference
 
     BackgroundEffect.blurRegion: Region {
@@ -153,16 +154,17 @@ PanelWindow {
         id: editGrid
         active: root.gridActive
         WidgetEditGrid {
-            screen: root.screen
+            screen: root.output
             safeRect: root.safeRect
             ownRect: root.widgetRect
             peerRect: root.peerWidgetRect
-            step: WidgetConfig.gridSize
+            step: placement.grid.size
         }
     }
 
     Parts.WidgetPlate {
         id: surface
+        editing: root.editing
         opacity: presence.progress
         scale: root.minimal ? 1 : presence.spatialScale
 
@@ -178,7 +180,7 @@ PanelWindow {
             DigitalClockWidget {
                 width: root.cardWidth
                 height: root.cardHeight
-                showSeconds: WidgetConfig.clockShowSeconds
+                showSeconds: root.settings.showSeconds
                 readingFill: root.inkReference
                 accentColor: surface.readableAccent(Theme.accent)
             }
@@ -189,7 +191,7 @@ PanelWindow {
             AnalogClockWidget {
                 width: root.cardWidth
                 height: root.cardHeight
-                showSeconds: WidgetConfig.clockShowSeconds
+                showSeconds: root.settings.showSeconds
                 readingFill: root.inkReference
                 accentColor: surface.readableAccent(Theme.accent)
             }
@@ -200,7 +202,7 @@ PanelWindow {
             MinimalClockWidget {
                 width: root.cardWidth
                 height: root.cardHeight
-                showSeconds: WidgetConfig.clockShowSeconds
+                showSeconds: root.settings.showSeconds
                 alignRight: root.minimalRight
                 uiScale: root.effectiveScale
             }
@@ -215,9 +217,9 @@ PanelWindow {
 
             Parts.WidgetFaceLoader {
                 anchors.centerIn: parent
-                transitionEnabled: Theme.materialMotion && !WidgetConfig.editMode && root.shown && presence.progress === 1
+                transitionEnabled: Theme.materialMotion && !root.editing && root.shown && presence.progress === 1
                 active: !root.minimal && (root.shown || root.visible)
-                sourceComponent: WidgetConfig.clockStyle === "analog" ? analogClock : digitalClock
+                sourceComponent: root.analog ? analogClock : digitalClock
             }
         }
 
@@ -225,7 +227,7 @@ PanelWindow {
         // не угнаться за трансформом): масштаб запечён в размеры шрифта.
         Parts.WidgetFaceLoader {
             id: minimalLoader
-            transitionEnabled: Theme.materialMotion && !WidgetConfig.editMode && root.shown && presence.progress === 1
+            transitionEnabled: Theme.materialMotion && !root.editing && root.shown && presence.progress === 1
             active: root.minimal && (root.shown || root.visible)
             visible: root.minimal
             anchors.fill: parent
@@ -237,7 +239,7 @@ PanelWindow {
             id: moveArea
             preventStealing: true
             anchors.fill: parent
-            enabled: WidgetConfig.editMode && root.shown
+            enabled: root.editing && root.shown
             z: 10
             cursorShape: Qt.SizeAllCursor
             onPressed: mouse => {
@@ -262,7 +264,7 @@ PanelWindow {
                 radius: 4
                 x: resizeHandle.modelData.indexOf("l") !== -1 ? 2 : parent.width - 16
                 y: resizeHandle.modelData.indexOf("t") !== -1 ? 2 : parent.height - 16
-                visible: WidgetConfig.editMode && root.shown
+                visible: root.editing && root.shown
                 color: handleMouse.containsMouse ? Theme.accent2 : Theme.accent
                 border.color: Theme.bg
                 border.width: 1
