@@ -9,6 +9,7 @@ import "."
 
 ShellRoot {
     id: rootShell
+    readonly property var desktopOsd: osd
 
     Component.onCompleted: Dependencies.reportMissing()
     GreeterPaletteSync {}
@@ -254,8 +255,8 @@ ShellRoot {
                 : mainPanel.bar.style === "dynamic" ? (mainPanel.horizontalOverflow ? overflowBackground : dynamicBar)
                 : monoBarBg
             const shape = item?.width && item.height ? item : mainPanel.contentItem
-            const dx = mainPanel.effectivePosition === "right" ? (mainPanel.screen?.width ?? mainPanel.width) - mainPanel.width : 0
-            const dy = mainPanel.effectivePosition === "bottom" ? (mainPanel.screen?.height ?? mainPanel.height) - mainPanel.height : 0
+            const dx = mainPanel.effectivePosition === "right" ? (desktop.output?.width ?? mainPanel.width) - mainPanel.width : 0
+            const dy = mainPanel.effectivePosition === "bottom" ? (desktop.output?.height ?? mainPanel.height) - mainPanel.height : 0
             return Qt.rect(dx + shape.x, dy + shape.y, shape.width, shape.height)
         }
         function studioBar() {
@@ -272,7 +273,7 @@ ShellRoot {
 
         PanelWindow {
             id: mainPanel
-            screen: output
+            screen: desktop.output
             readonly property var bar: MonitorLayouts.settings(output, "bar")
             readonly property bool detachedIsland: MonitorLayouts.settings(output, "island").enabled
             readonly property string effectivePosition: bar.position
@@ -1335,7 +1336,7 @@ ShellRoot {
                     visible: !mainPanel.bar.compact
                     anchors.centerIn: parent
                     popup: audioPopup
-                    osd: osd
+                    osd: rootShell.desktopOsd
                 }
             }
         }
@@ -1552,7 +1553,7 @@ ShellRoot {
     AudioPopup {
         id: audioPopup
         triggerItem: rootShell.trigger(screen, "volume")
-        osd: osd
+        osd: rootShell.desktopOsd
     }
 
     NetworkPopup {
@@ -1616,7 +1617,7 @@ ShellRoot {
         playerPopup: playerPopup
         networkModule: BarNetworkService
         weatherModule: WeatherService
-        osd: osd
+        osd: rootShell.desktopOsd
     }
 
     Osd { id: osd }

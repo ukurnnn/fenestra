@@ -116,7 +116,7 @@ PROBE = """
                     const r = d.panelBounds(part)
                     panels[part] = [r.x,r.y,r.width,r.height]
                 }
-                windows[o.name] = {id:MonitorLayouts.idFor(o),width:o.width,height:o.height,x:o.x,y:o.y,
+                windows[o.name] = {id:MonitorLayouts.idFor(o),panelScreen:p.screen?.name ?? "",width:o.width,height:o.height,x:o.x,y:o.y,
                     scale:MonitorLayouts.scaleFor(o),panels, bar:p.visible, dock:d.launcherDock.visible,
                     edit:WidgetConfig.editOn(o), dragging:d.clockWidget.mapPlacement.dragging,
                     sys:pos ? [pos.x + (p.effectivePosition === "right" ? o.width-p.width : 0),pos.y] : []}
@@ -148,7 +148,8 @@ class MultiMonitorTest(unittest.TestCase):
         f = self.fixture = display.MonitorPlacementTest()
         self.addCleanup(f.doCleanups)
         f.setUp()
-        f.env.update(FENESTRA_NO_GREETER_DISPLAY_SYNC="1", FENESTRA_NO_GREETER_PALETTE_SYNC="1")
+        f.env.update(FENESTRA_NO_GREETER_DISPLAY_SYNC="1", FENESTRA_NO_GREETER_PALETTE_SYNC="1",
+                     FENESTRA_NIRI_GLASS="0")
         f.run_sway("output HEADLESS-2 transform 90 position -720 -220")
         source = Path(f.shell)
         for file, mark in ((source, display.BAR_PIX), (source.with_name("Dock.qml"), display.DOCK_PIX)):
@@ -554,6 +555,7 @@ class MultiMonitorTest(unittest.TestCase):
                      and s["windows"][B]["width"] == 864 and s["windows"][B]["height"] == 1536
                      and s["windows"][B]["panels"]["island"][1] > 1400, "resize and fractional scale")
             self.assertEqual(s["values"], initial["values"])
+            self.assertEqual(s["windows"][B]["panelScreen"], B)
             for part in ("stats", "clock", "island", "bar", "dock"):
                 x, y, w, h = s["windows"][B]["panels"][part]
                 self.assertTrue(min(x, y) >= 0 and min(w, h) > 0 and x+w <= 864 and y+h <= 1536,

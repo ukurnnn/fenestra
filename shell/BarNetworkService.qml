@@ -21,7 +21,7 @@ BarService {
             if (!row) continue
             if (row[1] === "wifi") {
                 wifiProc.connection = unescapeField(row[3])
-                wifiProc.command = ["nmcli", "-t", "-f", "IN-USE,SIGNAL", "device", "wifi", "list",
+                wifiProc.command = ["/usr/bin/env", "LC_ALL=C", "nmcli", "-t", "-f", "IN-USE,SIGNAL", "device", "wifi", "list",
                                     "ifname", unescapeField(row[2]), "--rescan", "no"]
                 wifiProc.running = true
             } else {
@@ -40,8 +40,7 @@ BarService {
     // second cached query; a read-only status indicator must not trigger scans.
     Process {
         id: netProc
-        command: ["nmcli", "-t", "-f", "TYPE,STATE,DEVICE,CONNECTION", "device", "status"]
-        environment: ({ LC_ALL: "C" })
+        command: ["/usr/bin/env", "LC_ALL=C", "nmcli", "-t", "-f", "TYPE,STATE,DEVICE,CONNECTION", "device", "status"]
         stdout: StdioCollector { id: devices }
         onExited: (code, status) => {
             if (root.requested) root.sampleDevice(code === 0 && status === 0 ? devices.text : "")
@@ -51,7 +50,6 @@ BarService {
     Process {
         id: wifiProc
         property string connection: ""
-        environment: ({ LC_ALL: "C" })
         stdout: StdioCollector { id: accessPoints }
         onExited: (code, status) => {
             if (!root.requested) return

@@ -72,11 +72,10 @@ Item {
         id: stateProc
         // checkupdates uses a separate database; -Qu only reads existing pacman databases.
         // Mark the chosen backend so its empty exit code and freshness stay unambiguous.
-        command: ["/bin/sh", "-c",
+        command: ["/usr/bin/env", "LC_ALL=C", "/bin/sh", "-c",
             "if command -v checkupdates >/dev/null 2>&1; then echo checkupdates; exec checkupdates --nocolor; " +
             "elif command -v pacman >/dev/null 2>&1; then echo pacman; exec pacman -Qu --color never; " +
             "else exit 127; fi"]
-        environment: ({ LC_ALL: "C" })
         stdout: StdioCollector { id: results }
         stderr: StdioCollector { id: errors }
         onExited: (code, status) => root.finishCheck(code, status, results.text, errors.text)

@@ -30,8 +30,7 @@ Process {
         schedule()
     }
 
-    environment: ({ LC_ALL: "C" })
-    command: ["bash", "-c",
+    command: ["/usr/bin/env", "LC_ALL=C", "bash", "-c",
         "sinks=$(pactl list sinks 2>/dev/null); " +
         "if [[ $sinks == *battery*%* ]]; then " +
         "def_sink=$(pactl get-default-sink 2>/dev/null || pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}'); " +

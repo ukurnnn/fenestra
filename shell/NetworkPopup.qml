@@ -193,8 +193,7 @@ BarPopupWindow {
     Process {
         id: statusProc
         onExited: Qt.callLater(root.flushRefresh)
-        environment: ({ LC_ALL: "C" })
-        command: ["bash", "-c",
+        command: ["/usr/bin/env", "LC_ALL=C", "bash", "-c",
             "nmcli -t -f TYPE,STATE,DEVICE,CONNECTION dev status 2>/dev/null; echo '---'; " +
             "nmcli -t -f IN-USE,SIGNAL,SSID,DEVICE dev wifi list --rescan no 2>/dev/null; echo '---'; " +
             "ip -4 -o addr show scope global 2>/dev/null; echo '---'; " +
@@ -228,8 +227,7 @@ BarPopupWindow {
     Process {
         id: scanProc
         onExited: Qt.callLater(root.flushRefresh)
-        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,DEVICE,BSSID", "dev", "wifi", "list", "--rescan", "auto"]
-        environment: ({ LC_ALL: "C" })
+        command: ["/usr/bin/env", "LC_ALL=C", "nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,DEVICE,BSSID", "dev", "wifi", "list", "--rescan", "auto"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -282,10 +280,9 @@ BarPopupWindow {
 
     Process {
         id: speedProc
-        environment: ({ LC_ALL: "C" })
         // Read counters from the interface shown above. No second nmcli scan,
         // external ping or B/s estimate from an unrelated interface.
-        command: ["sh", "-c", 'case "$1" in ""|*/*) exit 1;; esac; d="/sys/class/net/$1/statistics"; '
+        command: ["/usr/bin/env", "LC_ALL=C", "sh", "-c", 'case "$1" in ""|*/*) exit 1;; esac; d="/sys/class/net/$1/statistics"; '
             + '[ -r "$d/rx_bytes" ] && [ -r "$d/tx_bytes" ] || exit 1; '
             + 'IFS= read -r rx < "$d/rx_bytes" && IFS= read -r tx < "$d/tx_bytes" '
             + '&& printf "%s\\t%s\\t%s\\n" "$1" "$rx" "$tx"', "fenestra-traffic", root.device]
