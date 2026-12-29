@@ -1,4 +1,36 @@
-# Fenestra Installer 2.0 · codex/installer-2.0
+# Fenestra Installer 2.1 · codex/installer-2.0
+
+Worktree `/home/zrtt/fenestra-installer-2`. Original local tip `18d1050` is retained at `codex/installer-2.0-before-2.1`. Rebased the twelve Installer 2.0 commits onto `origin/master` at `2bcbfe4c37d8e10b399e3793dd08baa4198bb10f` (PR #61). The rebased tip before 2.1 was `11a02fe`. All twelve patches matched in `git range-diff`. Dock, its overflow test, the Gallery assets and screenshot index match PR #61. No push, pull request, merge or release.
+
+## Changes
+
+| Commit | Scope |
+| --- | --- |
+| `72d2eee` | Verify exact historic Greeter payloads, ownership, permissions and Polkit contents. Add a root-owned manifest, private staging, a persistent transaction journal, backups, history, rollback and recovery. |
+| `55c132a` | Bind the Installer 2.1 CLI and wizard review to SHA-256 hashes of installer code, selected payloads, recovery trees and snippet inputs. Check inputs after consent and package commands, then verify staged files before publication. |
+| `4ef2ee0` | Update the install and diagnostics guides and document [TTY recovery](greeter/README.md#recover-from-a-tty). |
+
+## Verification for 2.1
+
+**One isolated entry-point scenario passed.** `test_installer.InstallerTests.test_reviewed_entry_point_migrates_greeter_and_existing_copy` ran the actual Bash preview and approved apply from a temporary checkout. It migrated the old root-owned Greeter 2.0 layout, passed frozen bytes through a fake sudo to the isolated Python worker, preserved the language override and retained the replaced shell in recovery. HOME, XDG paths, the mock system tree, identity mapping and command allowlist were private. The later privileged preflight and extra launcher checks were exercised separately. A focused check of the final Bash plan and verification functions accepted Greeter alone and rejected a changed Polkit input before sudo or writes.
+
+**25 targeted unittest cases passed** on the final implementation.
+
+* `test_greeter_deployment` (17) covered clean install, no-op repeat, upgrade, removal, rollback, v0.4.1 files from Git, simulated greeter:greeter and root:root ownership, hidden rules, foreign content, links, source and destination substitution, corrupt backups and stale plans. The failure matrix injected errors at all 14 file writes and four renames on both clean and occupied paths. Handled failures restored the original inodes. Three disposable children were killed with SIGKILL after journal publication, Greeter publication and Polkit publication. Recovery reconstructed each state from disk. A changed legacy file through an open descriptor blocked unsafe recovery.
+* `test_installer_manifest` (6) covered release names, file boundaries, modes, stamps, substituted links and staging helpers, stale recovery, full snippet sources, linked settings and profile preservation.
+* `test_maintenance.MaintenanceTests.test_roundtrip` and `test_shell_updates.InstallationIdentity.test_maintenance_exchange_stamps_staged_revision` passed. Bash syntax, Python 3.10 syntax parsing of changed modules and `git diff --check` passed. ShellCheck was unavailable. Full CI still requires separate permission.
+
+## Recovery and limits
+
+From a trusted checkout on a TTY, run `./greeter/deploy.sh --history`. Use `--recover` for a pending journal or `--rollback backup-…` for a completed deployment that matches the current pair. Recheck with `./install.sh --greeter --dry-run`. Keep the old login method available. If validation fails, retain the journal and both trees for inspection. Do not remove unknown files or bypass the manifest. The shell's `./install.sh --rollback fenestra-recovery-…` is independent.
+
+* Each system rename is atomic. The two paths can briefly show different versions. Recovery requires Linux renameat2 support and a shared filesystem for both paths and the private store. Persistent I/O errors, unexpected modifications or a lost backup can require manual repair. A kill before journal publication can leave private staging debris. Backups have no automatic expiry.
+* Only exact supported releases and verified managed deployments migrate. The checkout must be trusted. The hashes detect drift between review and publication and do not authenticate the publisher. A link continues to follow later checkout edits. Runtime settings are preserved separately from release hashing. Package manager actions, shell exchange, snippets and system login deployment have separate recovery boundaries.
+* No actual root privileges, host /etc, PAM, service changes, packages, login, graphical session, Niri or wallpaper operations were used for deployment tests. Live authentication, real sudo policy, reboot, hardware and power-loss behavior remain unverified.
+
+---
+
+# Fenestra Installer 2.0 · original handoff before rebase
 
 Base origin/master e9e3c22f96ddbd620a2d37371f0f3a80850b9916. Separate worktree. No installs on the host, session changes, push, merge or release.
 
