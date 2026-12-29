@@ -1,0 +1,17 @@
+#!/usr/bin/env -S python3 -IB
+"""Fenestra CLI. Resolve imports against this command, including through symlinks."""
+import argparse
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from health import doctor
+
+parser = argparse.ArgumentParser(prog="fenestra")
+commands = parser.add_subparsers(dest="command", required=True)
+check = commands.add_parser("doctor", help="inspect the local desktop without changing it")
+check.add_argument("--json", action="store_true", help="print a machine-readable report")
+args = parser.parse_args()
+raise SystemExit(doctor(args.json))

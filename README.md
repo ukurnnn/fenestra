@@ -119,20 +119,65 @@ Enable the dock under **Settings → Dock** or **Layout Studio**. Move the point
 
 ## 📦 Install
 
-Start from a terminal in your **Niri or Hyprland** desktop session. You need one compositor, not both. The normal install does not switch your compositor, edit its keybinds, replace a wallpaper or install a login manager.
+**Fenestra Installer 2.1** runs in a UTF-8 terminal with Bash and Python 3.10+. Start as your desktop user in **Niri or Hyprland**. The wizard detects the current session from its environment. Keep the checkout outside your Quickshell configuration directory.
 
 ```bash
 git clone https://github.com/ukurnnn/fenestra.git "$HOME/src/fenestra"
 cd "$HOME/src/fenestra"
-./install.sh --check     # check the session environment and optional dependencies
-./install.sh             # interactive terminal setup; choose copy or link
-# or: ./install.sh --deps --copy  # recommended for an independent config
-qs                      # launch inside that session
+./install.sh --check     # local prerequisites
+./install.sh             # English / Русский
+./fenestra doctor        # offline diagnostics from this checkout
+qs                       # start once, unless you chose Start and verify
 ```
+
+Use **↑ ↓** to move, **Space** to toggle, **Enter** to continue and **←** to go back. On the review page, **D** shows the full file list and package commands. **A** applies the reviewed plan. **Q** cancels before application. Use `--plain` for line-based setup, or pass explicit actions for scripts.
+
+<details>
+<summary><b>See the installer in a private terminal session</b></summary>
+
+![Welcome and language selection](docs/screenshots/installer-welcome.png)
+![Optional modules and example service states](docs/screenshots/installer-modules.png)
+![Review of a copy and two missing packages](docs/screenshots/installer-plan.png)
+
+These Installer 2.0 terminal captures use fixture package and session data.
+
+</details>
 
 Both compositors use the same `shell/` and settings in `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell`. Keep the Git checkout outside that directory. For autostart, shortcuts and what changes when switching sessions, see [compositor setup](docs/COMPOSITORS.md).
 
-Already installed? For a copied default configuration, open **Settings → Fenestra updates → Update Fenestra** and confirm the displayed revision. The shell checks the new launch and keeps a recovery copy. For older or linked installations, use `./install.sh --update` after stopping Quickshell, or update your linked checkout with Git. See [update and rollback](docs/FENESTRA-2.md#update-and-rollback).
+### Choose what to install
+
+```bash
+./install.sh --copy --modules base --dry-run
+./install.sh --copy --modules base
+./install.sh --modules pipewire,bluetooth,network --dry-run
+./install.sh --modules wallpaper,matugen,apps --dry-run
+./install.sh --keybinds --integration --compositor niri --dry-run
+```
+
+`base` covers the desktop runtime, helpers and fonts. Add any of `pipewire`, `bluetooth`, `network`, `wallpaper`, `matugen`, `apps` or `greeter`. Selecting a module alone plans its dependencies. The Greeter module also requests system deployment. A standalone `--copy` or `--link` skips package installation.
+
+On Arch the preview shows installed providers, missing packages and Pacman's local transaction, including dependencies. Inspect the final package-manager prompt, especially for replacements, package hooks and AUR builds. An AUR helper may resolve further dependencies or request privileges. Use `--no-aur` to skip it. On other distributions install the listed equivalents manually.
+
+**Separate consent** is required for the system Greeter, keybindings and compositor startup. For batch runs, pair each requested action with its own `--confirm-greeter`, `--confirm-keybinds` or `--confirm-integration`. `--yes` alone cannot grant these permissions. The installer writes optional KDL or Lua snippets under `$XDG_CONFIG_HOME/fenestra/integrations/`. Check your existing shortcuts and startup entries before merging them by hand. It leaves compositor configs, services, wallpaper and PAM alone.
+
+The review includes SHA-256 digests of the installer, selected shell release or recovery files, snippet inputs and Greeter payload. The installer verifies the inputs again after confirmation and checks staged copies before publication. If the checkout changes, preview the new plan. Settings and profiles are preserved separately. A linked installation continues to follow subsequent checkout edits.
+
+### Update and recover
+
+From a separate, up-to-date checkout, stop the installed Quickshell first. Use the actual snapshot name printed by the update in place of `fenestra-recovery-EXAMPLE`.
+
+```bash
+./install.sh --update --dry-run
+./install.sh --update --verify-launch
+# Stop the shell before a rollback too.
+./install.sh --rollback fenestra-recovery-EXAMPLE --dry-run
+./install.sh --rollback fenestra-recovery-EXAMPLE
+```
+
+The default XDG target uses a shared updater lock and atomic directory exchange with GNU `mv --exchange --no-copy`. Settings, profiles and pre-import backups carry over. The entire previous tree, including local edits, stays in the recovery directory. Rollback swaps both trees again. Keep the original checkout for a linked installation. A repeated `--copy` on a recognized default install uses the update path. Update a link in its own checkout with Git, or use a different checkout to migrate it to a copy.
+
+`--verify-launch` explicitly starts Quickshell and checks two IPC replies. Success leaves it running. A failed launch after an exchange restores the previous tree, ready to start manually. A fresh install has no previous tree. Omit the flag for an offline file exchange. Package transactions, snippets and Greeter deployment are separate from shell rollback. For an installed copy you can also use **Settings → Fenestra updates → Update Fenestra**. See [recovery details](docs/FENESTRA-2.md#update-and-rollback).
 
 <details>
 <summary><b>Installer options</b></summary>
@@ -143,7 +188,7 @@ Already installed? For a copied default configuration, open **Settings → Fenes
 ./install.sh --deps --copy --dry-run --yes # preview only
 ./install.sh --update                     # stopped shell, default config path
 ./install.sh --plain --check              # ASCII / no ANSI color
-./install.sh --deps                       # install dependencies
+./install.sh --deps                       # legacy broad desktop dependency bundle
 ./install.sh --link                       # symlink repo -> ~/.config/quickshell
 ./install.sh --copy                       # copy repo -> ~/.config/quickshell
 ./install.sh --deps --link --yes          # skip Fenestra prompts; pacman still confirms
@@ -151,7 +196,7 @@ Already installed? For a copied default configuration, open **Settings → Fenes
 ./install.sh --greeter                    # install greetd greeter (sudo, system-wide)
 ```
 
-`--link`/`--copy` back up an existing target first; for updates use `--update` to preserve settings. `--all` is the legacy shortcut for `--deps --link`. Auto-install targets **Arch Linux**; elsewhere run `--print-deps` and install manually. A custom `--target` is a QML location only; runtime settings still use `$XDG_CONFIG_HOME/quickshell`.
+Unrecognized directories and occupied snippet paths block installation. Replacing a custom target symlink preserves the link itself beside the target. `--all` is the legacy shortcut for `--deps --link`. A custom `--target` changes the QML location only. Runtime settings still use `$XDG_CONFIG_HOME/quickshell`.
 
 </details>
 
@@ -260,13 +305,17 @@ Backups from the Settings panel use `tools/settings-backup.py`.
 The optional Fenestra greeter is a separate login screen. Keep your existing display manager if you only want the shell. The login screen can run on Niri or on Hyprland with Lua config support (0.55+); the desktop you choose at login is independent of that choice. `GREETER_COMPOSITOR=auto` (the default) uses Niri if installed, otherwise Hyprland. Set it to `niri` or `hyprland` in the greeter launch environment to choose a host explicitly.
 
 ```bash
-./install.sh --greeter              # or: cd greeter && ./deploy.sh --install
-cd greeter && ./deploy.sh --uninstall
+./install.sh --modules greeter --dry-run  # include the greetd package
+./install.sh --greeter --dry-run         # inspect both system paths without sudo
+./install.sh --greeter                   # install, migrate or update an existing Greeter
+./greeter/deploy.sh --history            # list backups and interrupted work
 ```
 
-It installs into `/etc/xdg/quickshell/greeter/` plus a polkit rule that lets the `greeter` user reboot and power off (review `*-multiple-sessions` on multi-user systems). It does **not** enable `greetd`; the script prints enable and rollback steps. See the [greeter guide](greeter/README.md) for separate upgrades, appearance, keyboard layout and recovery.
+The installer checks the contents and owners of `/etc/xdg/quickshell/greeter/` and its Polkit rule before replacing either. The rule lets `greeter` reboot and power off even with multiple active sessions. Unknown files and links block migration. Each change backs up both destinations and leaves display managers alone. See the [Greeter guide](greeter/README.md) and [TTY recovery steps](greeter/README.md#recover-from-a-tty) before switching managers.
 
 ## 🩺 Troubleshooting
+
+Run `fenestra doctor` or `fenestra doctor --json`. A default installation adds a command link in `~/.local/bin` when the name is free. Use `./fenestra doctor` from the checkout if the directory is outside `PATH`, the name is occupied or you rolled back to an older release. The [local report](docs/DIAGNOSTICS.md) checks versions, session sockets, dependencies, known settings and potential conflicts without opening IPC or sending data.
 
 - **Workspaces empty but panels open**: launch Quickshell from the compositor session, then check [backend detection](docs/COMPOSITORS.md#how-the-backend-is-chosen). Installing a second compositor is not the fix.
 - **Squares instead of icons**: install JetBrainsMono Nerd Font and an emoji font, then restart Quickshell.
@@ -289,7 +338,7 @@ backup="$config.before-uninstall.$(date +%Y%m%d-%H%M%S)"
 [[ ! -e "$backup" && ! -L "$backup" ]] && mv -T -- "$config" "$backup"
 ```
 
-This preserves your state and cache. If you also installed the optional greeter, run `./greeter/deploy.sh --uninstall` from the checkout and follow its instructions for your display manager.
+This preserves your state and cache. If you also installed the optional greeter, arrange another login method before running `./greeter/deploy.sh --uninstall` from the checkout.
 
 ## 🤝 Contributing
 
