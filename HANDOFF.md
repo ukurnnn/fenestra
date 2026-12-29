@@ -1,6 +1,6 @@
 # Fenestra Installer 2.1 · codex/installer-2.0
 
-Worktree `/home/zrtt/fenestra-installer-2`. Original local tip `18d1050` is retained at `codex/installer-2.0-before-2.1`. Rebased the twelve Installer 2.0 commits onto `origin/master` at `2bcbfe4c37d8e10b399e3793dd08baa4198bb10f` (PR #61). The rebased tip before 2.1 was `11a02fe`. All twelve patches matched in `git range-diff`. Dock, its overflow test, the Gallery assets and screenshot index match PR #61. No push, pull request, merge or release.
+Worktree `~/fenestra-installer-2`. Original local tip `18d1050` is retained at `codex/installer-2.0-before-2.1`. Rebased the twelve Installer 2.0 commits onto `origin/master` at `2bcbfe4c37d8e10b399e3793dd08baa4198bb10f` (PR #61). The rebased tip before 2.1 was `11a02fe`. All twelve patches matched in `git range-diff`. Dock, its overflow test, the Gallery assets and screenshot index match PR #61. No push, pull request, merge or release.
 
 ## Changes
 
