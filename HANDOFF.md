@@ -180,3 +180,29 @@ Rechecked the performance sample after the last dock and microphone edits using 
 | RX 590 sweep | 8.42 | 252.68 | 401.70 |
 
 Next, verify CI at the branch tip. A physical multi-output session, physical wireless devices and browser-profile activation remain outside the isolated checks. Keep release and merge manual.
+
+## Multi-monitor 2.0 · codex/multi-monitor-2.0
+
+Worktree `~/fenestra-multimonitor`, based on `2bcbfe4`. Continued the 25-file in-progress change. Local commits, in order, are `88ab277` (shared producers), `c68f868` (display identity, persistence and backup), `5b26b19` (dock and widgets), `07bd15d` (bar, island and overlay routing), `17e4d36` (Studio and detailed editors), `8596039` (cancel disconnected slider grabs) and `c2583e2` (isolated integration coverage).
+
+### Runtime behavior
+
+- [Layout Studio](docs/MONITOR-PLACEMENT.md) shows all connected displays in compositor coordinates. The Settings window and the display being edited have separate identities. Select a display, copy an entire layout, or drag individual parts. Cross-display transfers and their undo/redo cover both ends. Invalid drops and interrupted gestures discard the preview.
+- Each connected output has its own bar, dock, optional detached island, clock, statistics and extension layers. Media, Cava, network, weather, the countdown and activity tracking are shared. Input regions follow painted controls. The empty dock trigger is limited to the dock footprint. Passive desktop widgets and OSD let clicks through.
+- A click pins the actual output before a popup maps or a page loads. System Monitor preserves the source through lazy construction and native remapping. Layout Studio starts with the invoking display selected. Keyboard commands and notifications follow focus unless a display is selected. Async network, Bluetooth and keyboard layout feedback keeps the action origin.
+- `monitor-layouts.json` version 1 sits beside the existing settings. Shared files and legacy connector choices remain defaults. Unique model/serial pairs survive cable changes. Missing or duplicate serials use connector IDs. When no instance of an enabled part remains on a connected screen, one temporary copy can appear on the first screen. Unplug, return, scale and rotation alone do not write profiles. Invalid layout files are protected from writes. Full settings backups and named profiles include layouts. Theme-only exports omit them.
+
+### Verification for this change
+
+Ran only new checks. The ten cases in `tests/test_multimonitor_ipc.py` passed individually across the development runs. The real Quickshell entry point ran on private headless Sway outputs with software rendering, a temporary HOME, private Wayland and D-Bus sockets, synthetic compositor events and stubbed external commands. The first display was 1400 × 900 at 100%. The second was rotated 90° at negative coordinates and measured 720 × 1280 at 150%, then 864 × 1536 at 125%.
+
+- The first real pointer clicks on the second display opened System Monitor and Layout Studio there while the compositor fixture kept keyboard focus on the first. Captured both outputs. Also checked retargeting already open windows, switching inspectors independently of the Settings window, bar style, local pins, widget and dock sliders, grid, launcher, calendar and delayed OSD.
+- Checked empty regions, passive widget click-through, local desktop editing, map drag/drop, gap cancellation, destination snapping and undo/redo. Unplugging during a slider grab released it without changing the surviving display. Disabled and re-enabled an output, restarted the shell, simulated swapped connectors, checked on-disk bytes and exercised damaged-file recovery.
+- Two visible bars shared one instrumented Cava process. Hiding one kept it running, hiding the last stopped it. Inline and detached islands shared one timer. View counts followed screen removal and return.
+- Three cases in `tests/test_monitor_profiles.py` and the new `WidgetGridMath.test_per_output_panel_insets_and_fit` passed. These include the Hyprland snapshot adapter, identifier collisions, schema filtering, JS/Python import parity, backup, profile restore and reset. The pre-existing suites were not repeated.
+
+### Installer 2.1 and boundaries
+
+Compared with upstream master `e4affb2` without integrating it. Its maintenance helper preserved a temporary `monitor-layouts.json` byte for byte and kept runtime data out of the installed release manifest. Installer sources were left untouched. This entry is appended so the Installer 2.1 handoff at the start of the file can be retained. No merge, publication, deployment, live shell, compositor configuration or wallpaper changes.
+
+Physical cable hotplug, real EDID reporting and native Niri/Hyprland sessions remain unverified. The private compositor does not reproduce hardware GPU effects, Bluetooth devices or a live PipeWire session. Cava lifecycle coverage used a synthetic level source.

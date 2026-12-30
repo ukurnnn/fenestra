@@ -15,7 +15,8 @@ QtObject {
         [BarConfig, ["position", "globallyEnabled", "moduleOrder", "hiddenModules"]],
         [DockConfig, ["position", "enabled"]],
         [BarConfig.placement, ["outputProfiles"]],
-        [DockConfig.placement, ["outputProfiles"]]
+        [DockConfig.placement, ["outputProfiles"]],
+        [MonitorLayouts, ["profiles", "targetId"]]
     ]
     function begin() {
         baseline = sources.map(([owner, keys]) => keys.map(k => JSON.stringify(owner[k])))
@@ -37,6 +38,7 @@ QtObject {
         const stack = redo ? future : past
         if (baseline || !stack.length) return
         const delta = stack[stack.length - 1]
+        if (!MonitorLayouts.writable && delta.some(d => sources[d.i][0] === MonitorLayouts)) return
         if (delta.some(d => JSON.stringify(sources[d.i][0][d.key]) !== (redo ? d.before : d.after))) {
             // External replacement or monitor profile change. Never overwrite it.
             past = []
@@ -46,7 +48,8 @@ QtObject {
         const dirty = []
         for (const d of delta) {
             sources[d.i][0][d.key] = JSON.parse(redo ? d.after : d.before)
-            const owner = sources[d.i > 2 ? d.i - 2 : d.i][0]
+            const source = sources[d.i][0]
+            const owner = source === BarConfig.placement ? BarConfig : source === DockConfig.placement ? DockConfig : source
             if (!dirty.includes(owner)) dirty.push(owner)
         }
         dirty.forEach(owner => owner.save())

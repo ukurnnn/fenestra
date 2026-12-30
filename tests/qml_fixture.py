@@ -12,6 +12,36 @@ def stage_fixture(shell, name, source_root="../shell"):
     return script
 
 
+def with_desktop_probes(source):
+    """Expose the legacy single-output probes in a disposable shell copy.
+
+    A second IpcHandler injected into the same copy reuses the bindings.
+    Keep them live so a change of output also changes which panel is inspected.
+    """
+    if "readonly property var qaBarDesktop:" in source:
+        return source
+    root, desktop = "    id: rootShell\n", "        id: desktop\n"
+    if source.count(root) != 1 or source.count(desktop) != 1:
+        raise AssertionError("Expected one ShellRoot and one Desktop component")
+    bindings = """
+    readonly property var qaBarDesktop: desktopFor(BarConfig.placement.screen)
+    readonly property var mainPanel: qaBarDesktop?.panel
+    readonly property var dock: desktopFor(DockConfig.placement.screen)?.launcherDock
+    readonly property var clockPanel: desktopFor(MonitorLayouts.primary)?.clockWidget
+    readonly property var statsPanel: desktopFor(MonitorLayouts.primary)?.statsWidget
+"""
+    # These IDs are now local to each Desktop delegate. Aliases do not
+    # instantiate any extra bar modules or compete with the shell's services.
+    aliases = ""
+    for item in ("sideRailLoader", "overflowBackground", "overflowFlick", "dynamicBar",
+                 "dynamicActivities", "wsIsland", "wsRepeater", "mprisContent", "cavaRow",
+                 "centerIsland", "clock", "clockText", "weatherModule", "netIsland", "netRow",
+                 "layoutIsland", "sysIsland", "volIsland", "volRow"):
+        aliases += f"        readonly property alias qa_{item}: {item}\n"
+        bindings += f"    readonly property var {item}: qaBarDesktop?.qa_{item}\n"
+    return source.replace(desktop, desktop + aliases).replace(root, root + bindings)
+
+
 def niri_fixture(env, home=None):
     """Select the synthetic Niri stream, never an inherited Hyprland instance.
 

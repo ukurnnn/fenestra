@@ -16,6 +16,7 @@ Item {
     property var windows: []
     property var _focusedWindow: null
     readonly property var focusedWindow: _focusedWindow
+    property var outputInfo: ({})
     property string outputName: ""
     readonly property var focusedScreen: Quickshell.screens.find(s => s.name === outputName) ?? Quickshell.screens[0] ?? null
     property string layoutLabel: "—"
@@ -38,6 +39,7 @@ Item {
         allWorkspaces = []
         windows = []
         _focusedWindow = null
+        outputInfo = ({})
         outputName = ""
         layoutLabel = "—"
         focusJob.queued = null
@@ -77,6 +79,7 @@ Item {
         if (!Snapshot.same(windows, wins)) windows = wins
         const focus = wins.find(w => w.is_focused) ?? null
         if (!Snapshot.same(_focusedWindow, focus)) _focusedWindow = focus
+        if (view.outputs && !Snapshot.same(outputInfo, view.outputs)) outputInfo = view.outputs
         layoutLabel = view.layout || "—"; outputName = view.output || ""
         instance = view.instance
         _retry = 250

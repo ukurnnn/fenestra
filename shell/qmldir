@@ -10,6 +10,7 @@ singleton CompositorService 1.0 CompositorService.qml
 singleton HyprlandService 1.0 HyprlandService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton ScreenshotService 1.0 ScreenshotService.qml
+singleton MonitorLayouts 1.0 MonitorLayouts.qml
 PanelPlacement 1.0 PanelPlacement.qml
 singleton BarConfig 1.0 BarConfig.qml
 singleton BrightnessService 1.0 BrightnessService.qml
@@ -91,3 +92,11 @@ BarPopupWindow 1.0 BarPopupWindow.qml
 WallpaperPicker 1.0 WallpaperPicker.qml
 GreeterDisplaySync 1.0 GreeterDisplaySync.qml
 GreeterPaletteSync 1.0 GreeterPaletteSync.qml
+BarService 1.0 BarService.qml
+singleton BarNetworkService 1.0 BarNetworkService.qml
+singleton WeatherService 1.0 WeatherService.qml
+singleton BarMediaService 1.0 BarMediaService.qml
+singleton CavaService 1.0 CavaService.qml
+singleton IslandService 1.0 IslandService.qml
+singleton DisplayClocks 1.0 DisplayClocks.qml
+IslandPanel 1.0 IslandPanel.qml

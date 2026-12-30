@@ -4,6 +4,8 @@ import QtQuick
 Item {
     id: rail
     required property var panelWindow
+    readonly property var bar: panelWindow?.bar ?? BarConfig
+    readonly property var layoutSource: panelWindow?.bar ? panelWindow : BarConfig
     required property var mediaSource
     required property var audioSource
     required property var networkSource
@@ -15,12 +17,12 @@ Item {
     // six pixels, so size cells from its viewport rather than the window.
     readonly property real uiScale: FontConfig.scale
     readonly property real cellWidth: Math.max(1, (dynamic ? sideNotch.width : width)
-        - Math.round((BarConfig.style === "full" ? 6 : 10) * uiScale))
-    readonly property real tileGap: Math.max(2, Math.round((BarConfig.style === "islands" ? 4 : 2) * uiScale))
-    readonly property real tileRadius: Math.round((BarConfig.style === "full" ? 8 : Theme.tileRadius) * uiScale)
+        - Math.round((rail.bar.style === "full" ? 6 : 10) * uiScale))
+    readonly property real tileGap: Math.max(2, Math.round((rail.bar.style === "islands" ? 4 : 2) * uiScale))
+    readonly property real tileRadius: Math.round((rail.bar.style === "full" ? 8 : Theme.tileRadius) * uiScale)
     readonly property real groupGap: Math.round(8 * FontConfig.scale)
     readonly property real outerPad: Math.round(6 * FontConfig.scale)
-    readonly property bool dynamic: BarConfig.style === "dynamic"
+    readonly property bool dynamic: rail.bar.style === "dynamic"
     readonly property real startHeight: topGroup.implicitHeight
     readonly property real middleHeight: centerGroup.implicitHeight
     readonly property real endHeight: endGroup.implicitHeight
@@ -76,7 +78,7 @@ Item {
     function valueFor(id) {
         switch (id) {
         case "clock": return Qt.formatDateTime(clockSource.date, "HH:mm")
-        case "window": return CompositorService.focusedWindow?.title || ""
+        case "window": return (panelWindow?.bar ? panelWindow.outputWindow : CompositorService.focusedWindow)?.title || ""
         case "mpris": return mediaSource.trackText || ""
         case "volume": return audioSource.sinkAudio ? Math.round(audioSource.sinkAudio.volume * 100) + "%" : "—"
         case "sysmon": return Math.round(SystemStats.cpuUsage) + "%"
@@ -167,7 +169,7 @@ Item {
         readonly property bool title: module === "window" || module === "mpris" || module === "operation"
         readonly property bool paired: module === "volume" || module === "sysmon"
         // Compact continues to use the original meter visuals and click area.
-        readonly property bool compactMeter: BarConfig.compact && ["network", "volume", "sysmon"].includes(module)
+        readonly property bool compactMeter: rail.bar.compact && ["network", "volume", "sysmon"].includes(module)
         readonly property bool singleMetric: ["network", "updates", "power"].includes(module)
         readonly property color statusTone: module === "network" ? rail.networkSource.stateColor
             : module === "volume" && !rail.audioSource.sinkAudio ? Theme.fgMuted
@@ -205,11 +207,11 @@ Item {
         implicitHeight: Math.max(Math.round(32 * uiScale),
             (compactMeter ? meter.height : tileContent.implicitHeight) + Math.round(8 * uiScale))
         radius: rail.tileRadius
-        materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
-        base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
-        edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-        borderWidth: BarConfig.style === "islands" ? 1 : 0
-        highlight: BarConfig.style === "islands"
+        materialKind: rail.bar.style === "islands" ? "chrome" : "nested"
+        base: rail.bar.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
+        edge: rail.bar.style === "islands" ? Theme.glassEdge : "transparent"
+        borderWidth: rail.bar.style === "islands" ? 1 : 0
+        highlight: rail.bar.style === "islands"
         animateColor: false
         activeFocusOnTab: mouse.enabled
         Accessible.role: Accessible.Button
@@ -383,11 +385,11 @@ Item {
         implicitHeight: workspaceRepeater.count > 0 ? list.implicitHeight + Math.round(8 * FontConfig.scale)
             : Math.round(34 * FontConfig.scale)
         radius: rail.tileRadius
-        materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
-        base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
-        edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-        borderWidth: BarConfig.style === "islands" ? 1 : 0
-        highlight: BarConfig.style === "islands"
+        materialKind: rail.bar.style === "islands" ? "chrome" : "nested"
+        base: rail.bar.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
+        edge: rail.bar.style === "islands" ? Theme.glassEdge : "transparent"
+        borderWidth: rail.bar.style === "islands" ? 1 : 0
+        highlight: rail.bar.style === "islands"
         animateColor: false
         Text {
             anchors.centerIn: parent
@@ -404,6 +406,8 @@ Item {
             source: workspaceRepeater
             positioner: list
             screenName: rail.panelWindow.screen?.name ?? ""
+            edge: rail.layoutSource.effectivePosition
+            variant: rail.bar.workspaceStyle
         }
         Column {
             id: list
@@ -411,7 +415,8 @@ Item {
             spacing: Math.round(4 * FontConfig.scale)
             Repeater {
                 id: workspaceRepeater
-                model: CompositorService.allWorkspaces.filter(w => !rail.panelWindow.screen?.name || w.output === rail.panelWindow.screen.name)
+                model: rail.panelWindow?.workspaces ?? CompositorService.allWorkspaces.filter(
+                    w => !rail.panelWindow.screen?.name || w.output === rail.panelWindow.screen.name)
                 delegate: WorkspaceIndicator {
                     required property var modelData
                     anchors.horizontalCenter: list.horizontalCenter
@@ -420,6 +425,8 @@ Item {
                     workspaceKey: String(modelData.id)
                     outputName: modelData.output || ""
                     flow: sideWorkspaceFlow
+                    edge: sideWorkspaceFlow.edge
+                    variant: sideWorkspaceFlow.variant
                     workspaceName: modelData.name || ""
                     current: modelData.is_active === true
                     occupied: CompositorService.workspaceOccupied(modelData.id)
@@ -438,11 +445,11 @@ Item {
         height: implicitHeight
         visible: implicitHeight > 0
         radius: rail.tileRadius
-        materialKind: BarConfig.style === "islands" ? "chrome" : "nested"
-        base: BarConfig.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
-        edge: BarConfig.style === "islands" ? Theme.glassEdge : "transparent"
-        borderWidth: BarConfig.style === "islands" ? 1 : 0
-        highlight: BarConfig.style === "islands"
+        materialKind: rail.bar.style === "islands" ? "chrome" : "nested"
+        base: rail.bar.style === "islands" ? Theme.barSurfaceTint(Theme.glassIsland) : "transparent"
+        edge: rail.bar.style === "islands" ? Theme.glassEdge : "transparent"
+        borderWidth: rail.bar.style === "islands" ? 1 : 0
+        highlight: rail.bar.style === "islands"
         animateColor: false
         TrayModule {
             id: icons
@@ -456,6 +463,9 @@ Item {
     component ModuleGroup: Column {
         id: group
         property var modules: []
+        // Profile snapshots are immutable. Rebuild delegates only when
+        // this rail's module ids change, preserving focused popup anchors.
+        readonly property string order: modules.join(",")
         width: rail.cellWidth
         spacing: rail.tileGap
         function itemFor(id) {
@@ -467,7 +477,7 @@ Item {
         }
         Repeater {
             id: slots
-            model: group.modules
+            model: group.order ? group.order.split(",") : []
             delegate: Loader {
                 id: slot
                 required property string modelData
@@ -488,7 +498,7 @@ Item {
     // The viewport excludes both concave caps; no text/hit area is rotated.
     EdgeNotchSurface {
         id: sideNotch
-        attachedEdge: BarConfig.effectivePosition
+        attachedEdge: rail.layoutSource.effectivePosition
         readonly property real endInset: notchFlare + 6
         width: Math.max(1, rail.width - 6)
         height: Math.min(rail.height, rail.balancedHeight + 2 * endInset)
@@ -500,17 +510,17 @@ Item {
     // crowded content scrolls. Its rounded ends and blur never scroll away.
     GlassSurface {
         id: railBackground
-        x: BarConfig.style === "full" ? 0 : Math.round(3 * rail.uiScale)
+        x: rail.bar.style === "full" ? 0 : Math.round(3 * rail.uiScale)
         width: parent.width - 2 * x
-        y: BarConfig.style === "full" ? 0 : Math.round(3 * rail.uiScale)
+        y: rail.bar.style === "full" ? 0 : Math.round(3 * rail.uiScale)
         height: parent.height - 2 * y
-        radius: BarConfig.style === "full" ? 0 : Math.round(20 * rail.uiScale)
+        radius: rail.bar.style === "full" ? 0 : Math.round(20 * rail.uiScale)
         materialKind: "chrome"
-        visible: !rail.dynamic && BarConfig.style !== "islands"
+        visible: !rail.dynamic && rail.bar.style !== "islands"
         base: Theme.barSurfaceTint(Theme.glassPanel)
         edge: Theme.glassBorder
-        borderWidth: BarConfig.style === "full" ? 0 : 1
-        highlight: BarConfig.style !== "full"
+        borderWidth: rail.bar.style === "full" ? 0 : 1
+        highlight: rail.bar.style !== "full"
         animateColor: false
     }
     Flickable {
@@ -537,7 +547,7 @@ Item {
                 id: topGroup
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: layout.startY
-                modules: BarConfig.visibleOrder("left")
+                modules: rail.layoutSource.visibleOrder("left")
             }
             ModuleGroup {
                 id: centerGroup
@@ -545,7 +555,7 @@ Item {
                 y: Math.round(Math.max(layout.startY + rail.startHeight + (rail.startHeight > 0 ? rail.groupGap : 0),
                     Math.min((layout.height - implicitHeight) / 2,
                              layout.endY - implicitHeight - (rail.endHeight > 0 ? rail.groupGap : 0))))
-                modules: BarConfig.visibleOrder("center")
+                modules: rail.layoutSource.visibleOrder("center")
             }
             ModuleGroup {
                 id: endGroup
@@ -553,14 +563,14 @@ Item {
                 y: layout.endY
                 // The editor orders vertical groups top-to-bottom. Mirroring
                 // the horizontal right anchor here used to invert its ↑/↓ buttons.
-                modules: BarConfig.visibleOrder("right").concat(
-                    ScreenshotService.recording ? ["recording"] : [],
+                modules: rail.layoutSource.visibleOrder("right").concat(
+                    !rail.panelWindow?.detachedIsland && ScreenshotService.recording ? ["recording"] : [],
                     rail.activities.microphoneShown ? ["microphone"] : [],
-                    BarConfig.style === "dynamic" && rail.activities.timerShown ? ["timer"] : [],
-                    BarConfig.style === "dynamic" && rail.activities.dndShown ? ["dnd"] : [],
-                    BarConfig.style === "dynamic" && rail.activities.devicesShown ? ["devices"] : [],
-                    BarConfig.style === "dynamic" && rail.activities.operationShown ? ["operation"] : [],
-                    BarConfig.style === "dynamic" && rail.activities.updatesShown ? ["updates"] : [])
+                    rail.dynamic && rail.activities.timerShown ? ["timer"] : [],
+                    rail.dynamic && rail.activities.dndShown ? ["dnd"] : [],
+                    rail.dynamic && rail.activities.devicesShown ? ["devices"] : [],
+                    rail.dynamic && rail.activities.operationShown ? ["operation"] : [],
+                    rail.dynamic && rail.activities.updatesShown ? ["updates"] : [])
             }
         }
     }
@@ -572,7 +582,7 @@ Item {
         width: Math.max(2, Math.round(2 * rail.uiScale))
         height: Math.min(scroller.height, Math.max(Math.round(18 * rail.uiScale),
                     scroller.height * scroller.height / Math.max(1, scroller.contentHeight)))
-        x: BarConfig.effectivePosition === "left" ? scroller.x + 1
+        x: rail.layoutSource.effectivePosition === "left" ? scroller.x + 1
             : scroller.x + scroller.width - width - 1
         y: scroller.y + Math.max(0, Math.min(1, scroller.contentY / maxOffset)) * (scroller.height - height)
         radius: width / 2

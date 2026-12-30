@@ -14,10 +14,8 @@ Item {
     readonly property color secondary: Theme.readableInk(Theme.fgMuted, root.readingFill)
     readonly property color accent: Theme.readableInk(root.accentColor, root.readingFill)
 
-    SystemClock {
-        id: clock
-        precision: root.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
-    }
+    readonly property SystemClock clock: showSeconds ? DisplayClocks.seconds : DisplayClocks.minutes
+    readonly property date now: clock.date
 
     // One face on the plate, not a second bordered card inside it. The four
     // cardinal numbers give the smaller eight indices a clear spatial anchor.
@@ -99,19 +97,19 @@ Item {
             }
         }
         Hand {
-            rotation: (clock.date.getHours() % 12) * 30 + clock.date.getMinutes() / 2
+            rotation: (root.now.getHours() % 12) * 30 + root.now.getMinutes() / 2
             length: dial.width * 0.23
             thickness: 5 * FontConfig.scale
             ink: root.ink
         }
         Hand {
-            rotation: clock.date.getMinutes() * 6 + (root.showSeconds ? clock.date.getSeconds() / 10 : 0)
+            rotation: root.now.getMinutes() * 6 + (root.showSeconds ? root.now.getSeconds() / 10 : 0)
             length: dial.width * 0.33
             thickness: 3 * FontConfig.scale
             ink: root.ink
         }
         Hand {
-            rotation: clock.date.getSeconds() * 6
+            rotation: root.now.getSeconds() * 6
             visible: root.showSeconds
             length: dial.width * 0.40
             tail: dial.width * 0.09
@@ -133,14 +131,14 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         Text {
-            text: I18n.weekdaysFull[clock.date.getDay()]
+            text: I18n.weekdaysFull[root.now.getDay()]
             color: root.secondary
             font.family: FontConfig.family
             font.pixelSize: Math.round(13 * FontConfig.scale)
             font.weight: Font.Medium
         }
         Text {
-            text: String(clock.date.getDate())
+            text: String(root.now.getDate())
             color: Theme.materialActive ? root.accent : root.ink
             font.family: FontConfig.family
             font.pixelSize: Math.round(38 * FontConfig.scale)
@@ -149,7 +147,7 @@ Item {
             font.features: ({ "tnum": 1 })
         }
         Text {
-            text: I18n.monthsGenitive[clock.date.getMonth()]
+            text: I18n.monthsGenitive[root.now.getMonth()]
             color: root.secondary
             font.family: FontConfig.family
             font.pixelSize: Math.round(13 * FontConfig.scale)

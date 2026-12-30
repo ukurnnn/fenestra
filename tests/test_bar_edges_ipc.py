@@ -14,7 +14,7 @@ import tempfile
 import time
 import unittest
 
-from qml_fixture import niri_fixture
+from qml_fixture import niri_fixture, with_desktop_probes
 
 
 SHELL = Path(__file__).resolve().parents[1] / "shell"
@@ -63,6 +63,7 @@ HOOK = """
         }
         function hideModule(id: string, hidden: bool): void { BarConfig.setModuleHidden(id, hidden) }
         function state(): string {
+            if (!mainPanel || !dock) return ""
             const modules = {}, originals = {}, rail = sideRailLoader.item
             for (const id of Object.keys(mainPanel.moduleItems)) {
                 const original = mainPanel.moduleItems[id]
@@ -110,6 +111,8 @@ DOCK_HOOK = """
 
 def inject(path, marker, hook):
     source = path.read_text()
+    if path.name == "shell.qml" and marker.strip() == "id: rootShell":
+        source = with_desktop_probes(source)
     if source.count(marker) != 1:
         raise AssertionError(f"Cannot locate unique hook point in {path.name}")
     path.write_text(source.replace(marker, marker + hook))

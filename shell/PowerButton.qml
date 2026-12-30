@@ -3,6 +3,7 @@ import Quickshell
 
 Item {
     id: root
+    readonly property var hostPanel: root.QsWindow.window
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
 
@@ -14,7 +15,7 @@ Item {
     Accessible.onPressAction: toggleMenu()
     function toggleMenu() {
         if (!target) return
-        if (typeof target.toggleFromBar === "function") target.toggleFromBar()
+        if (typeof target.toggleFromBar === "function") target.toggleFromBar(root.hostPanel?.screen)
         else target.visible = !target.visible
     }
 

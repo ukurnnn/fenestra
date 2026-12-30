@@ -53,3 +53,40 @@ assert.deepEqual(guideRegions({x:0,y:0,width:0,height:10}, boxes[1], boxes[2]), 
         result = subprocess.run(["node", "-e", module.read_text() + assertions],
                                 capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_per_output_panel_insets_and_fit(self):
+        module = Path(__file__).resolve().parents[1] / "shell/widgets/WidgetGeometry.js"
+        assertions = """
+const assert = require("node:assert/strict")
+const layouts = {
+    edge: (screen, part) => screen[part]?.edge ?? "",
+    settings: (screen, part) => screen[part],
+    inset: screen => screen.bar?.size ?? 0,
+    islandThickness: screen => screen.island?.size ?? 0,
+}
+const landscape = {x:0, y:0, width:1920, height:1080, devicePixelRatio:1,
+    bar:{edge:"top", size:52}, dock:{edge:"bottom", iconSize:24}}
+const portrait = {x:-720, y:-200, width:720, height:1280, devicePixelRatio:1.5,
+    bar:{edge:"right", size:68}, dock:{edge:"right", iconSize:56}, island:{edge:"right", size:44}}
+const read = s => screenInsets(s.width, s.height, layouts, s)
+const original = read(landscape)
+assert.deepEqual(original, {left:12, right:12, top:60, bottom:66})
+// All three surfaces share a side. Do not apply DPR a second time.
+assert.deepEqual(read(portrait), {left:12, right:234, top:12, bottom:12})
+for (const edge of ["left","top","right","bottom"]) {
+    portrait.island.edge = edge
+    const r = read(portrait)
+    const expected = {left:12, top:12, right:190, bottom:12}
+    expected[edge] += 44
+    assert.deepEqual(r, expected)
+    const scale = fit(portrait.width, portrait.height, 620, 160, r)
+    assert.equal(Math.round(scale * 620), portrait.width - r.left - r.right)
+}
+assert.deepEqual(read(landscape), original)
+const tiny = read({...portrait, width:120, height:60})
+assert.equal(tiny.left + tiny.right, 119)
+assert.equal(tiny.top + tiny.bottom, 59)
+"""
+        result = subprocess.run(["node", "-e", module.read_text() + assertions],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)

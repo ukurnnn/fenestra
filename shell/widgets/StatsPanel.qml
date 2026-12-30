@@ -9,10 +9,11 @@ import "WidgetGeometry.js" as Geometry
 PanelWindow {
     id: root
 
-    readonly property string dockEdge: DockConfig.edgeOn(root.screen)
-    readonly property int dockThickness: dockEdge ? Math.round(DockConfig.effectiveIconSize * 1.9) + 8 : 0
-    readonly property var anchorReserves: Geometry.insets(width, height, BarConfig.edgeOn(root.screen),
-        BarConfig.panelThickness, dockEdge, dockThickness)
+    property var output: MonitorLayouts.primary
+    screen: output
+    readonly property var settings: placement.settings
+    readonly property bool editing: WidgetConfig.editOn(output)
+    readonly property var anchorReserves: Geometry.screenInsets(width, height, MonitorLayouts, output)
     readonly property var reserves: placement.freePlacement ? ({left:0, top:0, right:0, bottom:0}) : anchorReserves
     readonly property int topReserve: reserves.top
     readonly property int bottomReserve: reserves.bottom
@@ -31,28 +32,29 @@ PanelWindow {
     readonly property rect widgetRect: Qt.rect(surface.x, surface.y, surface.width, surface.height)
     property rect peerWidgetRect: Qt.rect(0, 0, 0, 0)
     property bool gridOwner: true
-    readonly property bool gridActive: gridOwner && WidgetConfig.statsEnabled && WidgetConfig.editMode && WidgetConfig.gridVisible
+    readonly property bool gridActive: gridOwner && shown && root.editing && placement.grid.visible
     readonly property bool gridInstantiated: !!editGrid.item
 
-    readonly property bool graphMode: WidgetConfig.statsMode === "graph"
-    readonly property bool minimal: WidgetConfig.statsMode === "minimal"
+    readonly property bool graphMode: settings.mode === "graph"
+    readonly property bool minimal: settings.mode === "minimal"
     readonly property bool minimalRight: {
-        var p = WidgetConfig.statsPosition
-        if (p === "custom") return WidgetConfig.statsX > 0.5
+        var p = settings.position
+        if (p === "custom") return settings.x > 0.5
         return p === "top-right" || p === "bottom-right"
     }
-    readonly property bool column: WidgetConfig.statsOrientation === "column"
+    readonly property bool column: settings.orientation === "column"
     readonly property string cpuName: I18n.t("Процессор", "Processor")
     readonly property string ramName: I18n.t("Память", "Memory")
     // The first /proc/stat reading establishes a baseline, not a usage sample.
     // Never draw the sampler's initial zero as a measured idle/spike transition.
     readonly property var cpuTrace: {
+        if (!shown && !visible) return []
         const history = SystemStats.cpuHistory
         return history.length < SystemStats.historyLimit || SystemStats.sampleCount <= SystemStats.historyLimit
             ? history.slice(1) : history
     }
     readonly property real cpuReading: cpuTrace.length ? SystemStats.cpuUsage : -1
-    readonly property real ramReading: SystemStats.ramTotalMb > 0 ? SystemStats.ramUsage : -1
+    readonly property real ramReading: (shown || visible) && SystemStats.ramTotalMb > 0 ? SystemStats.ramUsage : -1
     readonly property string cpuDetail: {
         if (cpuReading < 0) return ""
         const recent = cpuTrace.slice(-30)
@@ -66,7 +68,7 @@ PanelWindow {
         const gib = mib => (mib / 1024).toLocaleString(locale, "f", 1)
         return gib(usedMiB) + " / " + gib(totalMiB) + I18n.t(" ГиБ", " GiB")
     }
-    readonly property string ramDetail: capacityText(SystemStats.ramUsedMb, SystemStats.ramTotalMb)
+    readonly property string ramDetail: shown || visible ? capacityText(SystemStats.ramUsedMb, SystemStats.ramTotalMb) : ""
 
     FontMetrics { id: smallType; font.family: FontConfig.family; font.pixelSize: Math.round(12 * FontConfig.scale) }
     FontMetrics { id: labelType; font.family: FontConfig.family; font.pixelSize: Math.round(14 * FontConfig.scale); font.weight: Font.Medium }
@@ -104,7 +106,7 @@ PanelWindow {
         kind: "stats"
         safeRect: root.safeRect
         anchorRect: root.anchorSafeRect
-        outputScreen: root.screen
+        outputScreen: root.output
         outputScale: root.devicePixelRatio
         outputWidth: root.width; outputHeight: root.height
         baseWidth: root.baseSurfaceWidth; baseHeight: root.baseSurfaceHeight
@@ -114,17 +116,17 @@ PanelWindow {
     // Keep the panel's placement API for the mouse handlers and shell tests.
     function resolveX() { return placement.x }
     function resolveY() { return placement.y }
-    function beginDrag(mx, my) { placement.beginDrag(mx, my) }
+    function beginDrag(mx, my) { placement.beginDrag(mx, my, true) }
     function moveDrag(mx, my) { placement.moveDrag(mx, my) }
     function endDrag() { placement.endDrag() }
-    function beginResize(corner, mx, my) { placement.beginResize(corner, mx, my) }
+    function beginResize(corner, mx, my) { placement.beginResize(corner, mx, my, true) }
     function moveResize(mx, my) { placement.moveResize(mx, my) }
     function endResize() { placement.endResize() }
 
     anchors { top: true; bottom: true; left: true; right: true }
     implicitWidth: 0
     implicitHeight: 0
-    readonly property bool shown: WidgetConfig.statsEnabled
+    readonly property bool shown: !!output && settings.enabled
     onShownChanged: if (!shown) { placement.cancelDrag(); placement.cancelResize() }
     Parts.WidgetPresence { id: presence; host: root; shown: root.shown }
     color: "transparent"
@@ -132,7 +134,7 @@ PanelWindow {
     // A manually placed plate can be entirely inside the bar/dock footprint.
     // Expose its own hitbox during edit, including repeat grabs from the edge;
     // ordinary desktop widgets and ones behind an open shell dialog stay low.
-    WlrLayershell.layer: WidgetConfig.editMode && !root.editorCovered && !root.peerManipulating
+    WlrLayershell.layer: root.editing && !root.editorCovered && !root.peerManipulating
                          ? WlrLayer.Overlay : WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop-stats"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -141,12 +143,13 @@ PanelWindow {
         // Moving the input region out from under a pressed pointer cancels
         // the implicit grab on Hyprland. The stable region exists only while
         // this window owns an actual gesture; release/cancel restores pass-through.
-        item: !root.shown ? null : placement.dragging || placement.resizing ? root.contentItem
-            : root.minimal && !WidgetConfig.editMode && minimalLoader.item ? minimalLoader.item.maskArea : surface
+        // A passive plate has no input handlers. Leave the entire desktop
+        // clickable until the user actually enters edit mode on this output.
+        item: !root.shown || !root.editing ? null : placement.capturing ? root.contentItem : surface
     }
 
     // The unfurnished face has no background or compositor blur outside edit mode.
-    readonly property bool showGlass: !(root.minimal && !WidgetConfig.editMode)
+    readonly property bool showGlass: !(root.minimal && !root.editing)
 
     BackgroundEffect.blurRegion: Region {
         radius: surface.radius
@@ -158,16 +161,17 @@ PanelWindow {
         id: editGrid
         active: root.gridActive
         WidgetEditGrid {
-            screen: root.screen
+            screen: root.output
             safeRect: root.safeRect
             ownRect: root.widgetRect
             peerRect: root.peerWidgetRect
-            step: WidgetConfig.gridSize
+            step: placement.grid.size
         }
     }
 
     Parts.WidgetPlate {
         id: surface
+        editing: root.editing
         opacity: presence.progress
         scale: root.minimal ? 1 : presence.spatialScale
         width: root.surfaceWidth
@@ -182,7 +186,7 @@ PanelWindow {
             required property bool memory
             width: root.cardWidth; height: root.cardHeight
             active: !root.minimal && (root.shown || root.visible)
-            transitionEnabled: Theme.materialMotion && !WidgetConfig.editMode && root.shown && presence.progress === 1
+            transitionEnabled: Theme.materialMotion && !root.editing && root.shown && presence.progress === 1
             sourceComponent: root.graphMode ? graph : dial
             readonly property string name: memory ? root.ramName : root.cpuName
             readonly property string description: memory ? root.ramDetail : root.cpuDetail
@@ -193,7 +197,7 @@ PanelWindow {
                 MetricRingWidget {
                     label: cell.name; detail: cell.description; value: cell.reading; accent: cell.ink
                     readingFill: surface.inkReference
-                    animationsEnabled: WidgetConfig.statsEnabled
+                    animationsEnabled: root.shown
                 }
             }
             Component {
@@ -226,11 +230,12 @@ PanelWindow {
         }
         Parts.WidgetFaceLoader {
             id: minimalLoader
-            transitionEnabled: Theme.materialMotion && !WidgetConfig.editMode && root.shown && presence.progress === 1
+            transitionEnabled: Theme.materialMotion && !root.editing && root.shown && presence.progress === 1
             active: root.minimal && (root.shown || root.visible)
             anchors.fill: parent
             anchors.margins: root.pad * root.effectiveScale
             sourceComponent: MinimalStatsWidget {
+                vertical: root.column
                 alignRight: root.minimalRight
                 uiScale: root.effectiveScale
                 cellWidth: root.cardWidth; cellHeight: root.cardHeight; gap: root.gap
@@ -244,7 +249,7 @@ PanelWindow {
             id: moveArea
             preventStealing: true
             anchors.fill: parent
-            enabled: WidgetConfig.editMode && root.shown
+            enabled: root.editing && root.shown
             z: 10
             cursorShape: Qt.SizeAllCursor
             onPressed: mouse => {
@@ -269,7 +274,7 @@ PanelWindow {
                 radius: 4
                 x: resizeHandle.modelData.indexOf("l") !== -1 ? 2 : parent.width - 16
                 y: resizeHandle.modelData.indexOf("t") !== -1 ? 2 : parent.height - 16
-                visible: WidgetConfig.editMode && root.shown
+                visible: root.editing && root.shown
                 color: handleMouse.containsMouse ? Theme.accent2 : Theme.accent
                 border.color: Theme.bg
                 border.width: 1

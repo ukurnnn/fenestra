@@ -7,6 +7,7 @@ import ".."
 Rectangle {
     id: root
     property bool furnished: true
+    property bool editing: WidgetConfig.editMode
     property real uiScale: 1
     readonly property bool paleGlass: Theme.luminance(Theme.bg) >= 0.18
     readonly property color glassTone: Qt.tint(Theme.bg, paleGlass ? "#48ffffff" : "#50000000")
@@ -58,8 +59,8 @@ Rectangle {
     color: furnished && !Theme.glassEnabled ? solidTone : "transparent"
     radius: Math.min(width / 2, height / 2,
         (Theme.materialActive ? 24 : Theme.glassEnabled ? 20 : 12) * uiScale)
-    border.width: !furnished ? 0 : WidgetConfig.editMode ? 2 : Theme.glassEnabled ? 0 : 1
-    border.color: WidgetConfig.editMode ? Theme.accent : Theme.materialActive
+    border.width: !furnished ? 0 : root.editing ? 2 : Theme.glassEnabled ? 0 : 1
+    border.color: root.editing ? Theme.accent : Theme.materialActive
         ? Theme.glassTint(Theme.readableInk(Theme.fg, solidTone), 0.15) : Theme.surface1
 
     // One shared optical material for clock and stats plates. Contrast

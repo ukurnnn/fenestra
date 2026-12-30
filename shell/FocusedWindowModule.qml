@@ -5,7 +5,7 @@ import Quickshell.Widgets
 Item {
     id: root
 
-    readonly property var win: CompositorService.focusedWindow
+    property var win: CompositorService.focusedWindow
     readonly property string appId: win && win.app_id ? String(win.app_id) : ""
     readonly property string rawTitle: win && win.title ? String(win.title) : ""
     readonly property bool hasWindow: rawTitle !== "" || appId !== ""
@@ -99,8 +99,8 @@ Item {
             border.color: root.hasWindow
                           ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
                           : Theme.chipFillHover
-            Behavior on color { ColorAnimation { duration: Theme.motionFeedback } }
-            Behavior on border.color { ColorAnimation { duration: Theme.motionFeedback } }
+            Behavior on color { enabled: root.visible && Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
+            Behavior on border.color { enabled: root.visible && Theme.motionEnabled; ColorAnimation { duration: Theme.motionFeedback } }
 
             IconImage {
                 id: winIcon

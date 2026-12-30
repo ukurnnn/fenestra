@@ -1,9 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Io
 
-Row {
+Grid {
     id: root
+    property int stackWidth: 0
+    property bool compact: false
+    readonly property bool stacked: stackWidth > 0
+    columns: stacked ? 1 : children.length
+    horizontalItemAlignment: Grid.AlignHCenter
+    readonly property var icons: ({microphone:"󰍬", recording:"", updates:"󰚰", devices:"󰂯", operation:"󰑓", dnd:"󰂛"})
     required property bool active
     required property bool updatesModuleShown
     signal openPageRequested(string page)
@@ -12,124 +17,25 @@ Row {
     readonly property bool microphoneShown: active && MicrophoneActivity.inUse
     readonly property bool updatesShown: active && !updatesModuleShown && UpdatesService.hasUpdates
                                         && !(operationShown && operationKind === "packages")
-    readonly property int deviceCount: btWatch.item?.connectedCount ?? 0
+    property bool verticalRail: BarConfig.vertical
+    readonly property bool subscribed: active
+    Component.onCompleted: IslandService.attach(root)
+    Component.onDestruction: IslandService.detach(root)
+
+    readonly property int deviceCount: IslandService.deviceCount
     readonly property bool devicesShown: active && deviceCount > 0
-    readonly property string operationKind: !active ? "" : ScreenshotService.finalizing ? "capture"
-        : ShellUpdatesService.checking ? "shellupdates" : UpdatesService.checking ? "packages" : ""
-    readonly property bool operationShown: !!operationKind && settledOperation === operationKind
-    property string settledOperation: ""
-    onOperationKindChanged: {
-        settledOperation = ""
-        if (operationKind) settle.restart()
-        else settle.stop()
-    }
-    Timer { id: settle; interval: 800; onTriggered: root.settledOperation = root.operationKind }
-    Loader {
-        id: btWatch
-        active: root.active
-        source: "activities/IslandBluetooth.qml"
-        asynchronous: true
-    }
+    readonly property string operationKind: active ? IslandService.operationKind : ""
+    readonly property bool operationShown: active && IslandService.operationShown
     readonly property bool dndShown: active && NotificationService.dnd
-    readonly property bool timerShown: active && countdown.status !== "idle"
-    readonly property string timerText: countdown.formatted()
-    readonly property bool railTimerVisible: active && BarConfig.vertical && timerShown
+    readonly property bool timerShown: active && IslandService.timerActive
+    readonly property string timerText: IslandService.timerText
+    readonly property bool railTimerVisible: active && verticalRail && timerShown
     visible: recordingShown || microphoneShown || updatesShown || dndShown || timerShown || devicesShown || operationShown
     spacing: 4
 
-    // A hidden countdown needs just one wakeup, at the deadline.
-    Timer {
-        id: countdown
-        property double deadline: 0
-        property int pausedMs: 0
-        property int displaySeconds: 0
-        readonly property string status: deadline ? "running" : pausedMs ? "paused" : "idle"
-
-        function leftMs(): int {
-            return deadline ? Math.max(0, deadline - Date.now()) : pausedMs
-        }
-
-        function refresh(): void {
-            stop()
-            const ms = leftMs()
-            displaySeconds = Math.ceil(ms / 1000)
-            if (!deadline)
-                return
-            if (ms === 0) {
-                deadline = 0
-                NotificationService.addNotification({
-                    appName: I18n.t("Таймер", "Timer"),
-                    summary: I18n.t("Время вышло", "Time’s up"),
-                    body: "",
-                    urgency: 1
-                })
-                return
-            }
-            interval = (root.visible || root.railTimerVisible) ? ((ms - 1) % 1000) + 1 : ms
-            start()
-        }
-
-        function formatted(): string {
-            const hours = Math.floor(displaySeconds / 3600)
-            const minutes = Math.floor(displaySeconds / 60) % 60
-            return (hours ? hours + ":" : "") + String(minutes).padStart(2, "0")
-                + ":" + String(displaySeconds % 60).padStart(2, "0")
-        }
-
-        onTriggered: refresh()
-    }
-
-    onVisibleChanged: if (countdown.deadline) countdown.refresh()
-    onRailTimerVisibleChanged: if (countdown.deadline) countdown.refresh()
-
-    IpcHandler {
-        id: timerIpc
-        target: "timer"
-
-        function start(seconds: int): bool {
-            if (seconds < 1 || seconds > 86400)
-                return false
-            countdown.deadline = Date.now() + seconds * 1000
-            countdown.pausedMs = 0
-            countdown.refresh()
-            return true
-        }
-
-        function pause(): bool {
-            if (!countdown.deadline)
-                return false
-            countdown.pausedMs = countdown.leftMs()
-            if (countdown.pausedMs)
-                countdown.deadline = 0
-            countdown.refresh()
-            return countdown.pausedMs > 0
-        }
-
-        function resume(): bool {
-            if (!countdown.pausedMs)
-                return false
-            countdown.deadline = Date.now() + countdown.pausedMs
-            countdown.pausedMs = 0
-            countdown.refresh()
-            return true
-        }
-
-        function cancel(): void {
-            countdown.deadline = 0
-            countdown.pausedMs = 0
-            countdown.refresh()
-        }
-
-        function status(): string { return countdown.status }
-        function remaining(): int { return Math.ceil(countdown.leftMs() / 1000) }
-    }
-
     function activate(kind: string): void {
         if (kind === "timer" && root.timerShown) {
-            if (countdown.pausedMs)
-                timerIpc.resume()
-            else
-                timerIpc.pause()
+            IslandService.toggleTimer()
         } else if (kind === "recording" && root.recordingShown)
             root.stopRecordingRequested()
         else if (kind === "microphone" && root.microphoneShown)
@@ -151,7 +57,8 @@ Row {
         required property string actionName
         required property color ink
         readonly property bool recordMark: kind === "recording"
-        width: Math.max(34, chipContent.implicitWidth + 16)
+        readonly property bool symbolOnly: root.compact && kind !== "timer"
+        width: root.stacked ? root.stackWidth : symbolOnly ? 34 : Math.max(34, chipContent.implicitWidth + 16)
         height: 26
         radius: 13
         color: hit.containsMouse ? Theme.chipFillHover : Theme.chipFill
@@ -183,10 +90,16 @@ Row {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: chip.label
+                visible: !chip.symbolOnly || !chip.recordMark
+                text: chip.symbolOnly ? root.icons[chip.kind] : root.stacked && chip.kind === "timer"
+                    ? root.timerText : chip.label
+                width: root.stacked ? chip.width - 4 : implicitWidth
+                horizontalAlignment: Text.AlignHCenter
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 8
                 color: chip.ink
                 font.family: FontConfig.family
-                font.pixelSize: Math.min(17, Math.round(11 * FontConfig.scale))
+                font.pixelSize: Math.min(17, Math.round((chip.symbolOnly ? 15 : 11) * FontConfig.scale))
                 font.bold: true
             }
         }
@@ -218,10 +131,10 @@ Row {
     ActivityChip {
         kind: "timer"
         visible: root.timerShown
-        label: (countdown.pausedMs ? "Ⅱ " : "◷ ") + countdown.formatted()
-        actionName: (countdown.pausedMs ? I18n.t("Продолжить таймер", "Resume timer")
+        label: (IslandService.paused ? "Ⅱ " : "◷ ") + root.timerText
+        actionName: (IslandService.paused ? I18n.t("Продолжить таймер", "Resume timer")
                                         : I18n.t("Приостановить таймер", "Pause timer"))
-                    + ": " + countdown.formatted()
+                    + ": " + root.timerText
         ink: Theme.fg
     }
 

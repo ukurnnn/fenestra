@@ -137,7 +137,7 @@ class PopupMotionTests(unittest.TestCase):
             return clipboardMenu.visible && clipboardMenu.pending === ""
         }
         function playerOpacity(): real { return playerPopup.contentItem.children.find(c => c instanceof GlassSurface).opacity }
-        function monitor(): void { sysPopup.visible = true }
+        function monitor(): void { sysPopup.toggleFromBar(MonitorLayouts.target) }
     }
 """)
 

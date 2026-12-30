@@ -2,8 +2,7 @@ import QtQuick
 import ".."
 import "." as Parts
 
-// Real text at the requested scale, so the passive input region remains in
-// actual layer coordinates. No card, duplicated shadows or blurred texture.
+// Render text at the requested scale without a card or blur layer.
 Item {
     id: root
     property bool alignRight: false
@@ -17,19 +16,7 @@ Item {
     property string ramDetail: ""
     property real cpuValue: SystemStats.cpuHistory.length > 1 ? SystemStats.cpuUsage : -1
     property real ramValue: SystemStats.ramTotalMb > 0 ? SystemStats.ramUsage : -1
-    readonly property bool vertical: WidgetConfig.statsOrientation === "column"
-    readonly property alias maskArea: inkBounds
-
-    // Outside edit mode, leave trailing whitespace out of the input region.
-    Item {
-        id: inkBounds
-        readonly property real firstLeft: cpu.x + (root.alignRight ? cpu.width - cpu.implicitWidth : 0)
-        readonly property real secondLeft: memory.x + (root.alignRight ? memory.width - memory.implicitWidth : 0)
-        x: metrics.x + Math.min(firstLeft, secondLeft)
-        y: metrics.y + Math.min(cpu.y, memory.y)
-        width: Math.max(firstLeft + cpu.implicitWidth, secondLeft + memory.implicitWidth) - Math.min(firstLeft, secondLeft)
-        height: Math.max(cpu.y + cpu.implicitHeight, memory.y + memory.implicitHeight) - Math.min(cpu.y, memory.y)
-    }
+    property bool vertical: WidgetConfig.statsOrientation === "column"
 
     Item {
         id: metrics

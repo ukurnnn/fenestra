@@ -3,6 +3,7 @@ import Quickshell
 
 Item {
     id: root
+    readonly property var hostPanel: root.QsWindow.window
     implicitWidth: contentRow.implicitWidth
     implicitHeight: contentRow.implicitHeight
 
@@ -11,7 +12,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: I18n.t("Монитор системы", "System monitor")
     Accessible.description: "CPU " + cpuChip.text + " · RAM " + ramChip.text
-    Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar()
+    Accessible.onPressAction: if (root.popup) root.popup.toggleFromBar(root.hostPanel?.screen)
 
     Row {
         id: contentRow
@@ -45,6 +46,6 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: if (root.popup) root.popup.toggleFromBar()
+        onClicked: if (root.popup) root.popup.toggleFromBar(root.hostPanel?.screen)
     }
 }

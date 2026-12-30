@@ -495,7 +495,7 @@ Flickable {
                                             : I18n.t("Раскладка недоступна", "Keyboard layout unavailable")
                                         enabled: CompositorService.streamConnected
                                         keyboardFocused: pageGeneral.gridNavigation.isFocused(actionGrid, index)
-                                        onClicked: CompositorService.nextLayout()
+                                        onClicked: CompositorService.nextLayout(pageGeneral.cc?.screen)
                                     }
                                 }
                             }

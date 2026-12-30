@@ -45,6 +45,9 @@ elif arg == "event-stream":
 class FakeNiriSocket(socketserver.StreamRequestHandler):
     def handle(self):
         data = json.loads(self.rfile.readline())
+        if data == "Outputs":
+            self.wfile.write(b'{"Ok":{"Outputs":{}}}\n')
+            return
         with self.server.action_log.open("a") as out:
             print(json.dumps(data), file=out)
         self.wfile.write(b'{"Ok":"Handled"}\n')
@@ -85,6 +88,7 @@ class WorkspaceOverviewIpcTests(unittest.TestCase):
                 env.pop(key, None)
 
             niri_fixture(env)
+            env["FENESTRA_NIRI_GLASS"] = "0"  # Explicitly isolate the action protocol.
 
             def call(*args, check=True):
                 result = subprocess.run(["qs", "ipc", "call", *args], env=env, cwd=home,

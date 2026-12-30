@@ -32,6 +32,7 @@ BarPopupWindow {
     property bool statusKnown: false
     property bool trafficReady: false
     property string actionError: ""
+    property var actionOutput: null
     readonly property string connectingTo: actionProc.running && actionProc.targetAp ? actionProc.targetAp.ssid : ""
     readonly property bool connected: connType === "ethernet" || connType === "wifi"
     readonly property var nearby: wifiNetworks.filter(n => !(n.inUse && connType === "wifi" &&
@@ -58,6 +59,7 @@ BarPopupWindow {
     function disconnectDevice(dev) {
         if (!dev || actionProc.running || wifiToggleProc.running) return
         actionError = ""
+        actionOutput = screen
         actionProc.targetAp = null
         actionProc.command = ["nmcli", "device", "disconnect", dev]
         actionProc.running = true
@@ -67,6 +69,7 @@ BarPopupWindow {
         if (n.inUse) { disconnectDevice(n.device); return }
         if (!canConnect(n)) { Quickshell.execDetached(["nm-connection-editor"]); return }
         actionError = ""
+        actionOutput = screen
         actionProc.targetAp = n
         // Positional (B)SSID targets this AP for activation. The similarly named
         // "bssid" option would permanently pin a newly created profile to one AP.
@@ -76,6 +79,7 @@ BarPopupWindow {
     function toggleRadio() {
         if (!radioKnown || actionProc.running || wifiToggleProc.running) return
         actionError = ""
+        actionOutput = screen
         wifiToggleProc.command = ["nmcli", "radio", "wifi", wifiEnabled ? "off" : "on"]
         wifiToggleProc.running = true
     }
@@ -189,8 +193,7 @@ BarPopupWindow {
     Process {
         id: statusProc
         onExited: Qt.callLater(root.flushRefresh)
-        environment: ({ LC_ALL: "C" })
-        command: ["bash", "-c",
+        command: ["/usr/bin/env", "LC_ALL=C", "bash", "-c",
             "nmcli -t -f TYPE,STATE,DEVICE,CONNECTION dev status 2>/dev/null; echo '---'; " +
             "nmcli -t -f IN-USE,SIGNAL,SSID,DEVICE dev wifi list --rescan no 2>/dev/null; echo '---'; " +
             "ip -4 -o addr show scope global 2>/dev/null; echo '---'; " +
@@ -224,8 +227,7 @@ BarPopupWindow {
     Process {
         id: scanProc
         onExited: Qt.callLater(root.flushRefresh)
-        command: ["nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,DEVICE,BSSID", "dev", "wifi", "list", "--rescan", "auto"]
-        environment: ({ LC_ALL: "C" })
+        command: ["/usr/bin/env", "LC_ALL=C", "nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY,DEVICE,BSSID", "dev", "wifi", "list", "--rescan", "auto"]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -262,7 +264,7 @@ BarPopupWindow {
                 if (targetAp) Quickshell.execDetached(["nm-connection-editor"])
             }
             DesktopFeedback.report(code || status ? "error" : "success", code || status ? root.actionError :
-                targetAp ? I18n.t("Сеть подключена", "Network connected") : I18n.t("Сеть отключена", "Network disconnected"))
+                targetAp ? I18n.t("Сеть подключена", "Network connected") : I18n.t("Сеть отключена", "Network disconnected"), root.actionOutput)
             root.refresh()
         }
     }
@@ -271,17 +273,16 @@ BarPopupWindow {
         id: wifiToggleProc
         onExited: (code, status) => {
             if (code !== 0 || status !== 0) root.actionError = I18n.t("Не удалось переключить Wi-Fi.", "Could not switch Wi-Fi.")
-            DesktopFeedback.report(code || status ? "error" : "success", code || status ? root.actionError : I18n.t("Режим Wi-Fi изменён", "Wi-Fi switched"))
+            DesktopFeedback.report(code || status ? "error" : "success", code || status ? root.actionError : I18n.t("Режим Wi-Fi изменён", "Wi-Fi switched"), root.actionOutput)
             root.refresh()
         }
     }
 
     Process {
         id: speedProc
-        environment: ({ LC_ALL: "C" })
         // Read counters from the interface shown above. No second nmcli scan,
         // external ping or B/s estimate from an unrelated interface.
-        command: ["sh", "-c", 'case "$1" in ""|*/*) exit 1;; esac; d="/sys/class/net/$1/statistics"; '
+        command: ["/usr/bin/env", "LC_ALL=C", "sh", "-c", 'case "$1" in ""|*/*) exit 1;; esac; d="/sys/class/net/$1/statistics"; '
             + '[ -r "$d/rx_bytes" ] && [ -r "$d/tx_bytes" ] || exit 1; '
             + 'IFS= read -r rx < "$d/rx_bytes" && IFS= read -r tx < "$d/tx_bytes" '
             + '&& printf "%s\\t%s\\t%s\\n" "$1" "$rx" "$tx"', "fenestra-traffic", root.device]

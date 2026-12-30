@@ -11,6 +11,7 @@ Item {
 
     property var panelWindow: null
     property bool vertical: false
+    readonly property string edge: panelWindow?.effectivePosition ?? BarConfig.effectivePosition
     property real availableWidth: 0
     readonly property real uiScale: FontConfig.scale
     readonly property real verticalCell: Math.round(22 * uiScale)
@@ -81,9 +82,9 @@ Item {
                         : Qt.point(0, 0)
 
                     anchor.edges: Edges.Top | Edges.Left
-                    anchor.gravity: BarConfig.effectivePosition === "right" ? Edges.Top | Edges.Left : BarConfig.effectivePosition === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
-                    anchor.rect.x: BarConfig.effectivePosition === "left" ? root.panelWindow.width : BarConfig.effectivePosition === "right" ? 0 : globalPos.x
-                    anchor.rect.y: BarConfig.vertical ? globalPos.y : BarConfig.effectivePosition === "bottom" ? 0 : globalPos.y + trayIcon.height
+                    anchor.gravity: root.edge === "right" ? Edges.Top | Edges.Left : root.edge === "bottom" ? Edges.Top | Edges.Right : Edges.Bottom | Edges.Right
+                    anchor.rect.x: root.edge === "left" ? root.panelWindow.width : root.edge === "right" ? 0 : globalPos.x
+                    anchor.rect.y: root.vertical ? globalPos.y : root.edge === "bottom" ? 0 : globalPos.y + trayIcon.height
                     anchor.rect.width: trayIcon.width
                     anchor.rect.height: trayIcon.height
                 }

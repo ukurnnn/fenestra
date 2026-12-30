@@ -32,11 +32,12 @@ QtObject {
     required property real surfaceHeight
     required property real fitScale
 
-    readonly property bool clock: kind === "clock"
-    readonly property string anchor: clock ? WidgetConfig.clockPosition : WidgetConfig.statsPosition
-    readonly property real normX: clock ? WidgetConfig.clockX : WidgetConfig.statsX
-    readonly property real normY: clock ? WidgetConfig.clockY : WidgetConfig.statsY
-    readonly property real requestedScale: clock ? WidgetConfig.clockScale : WidgetConfig.statsScale
+    readonly property var settings: MonitorLayouts.settings(outputScreen, kind)
+    readonly property var grid: WidgetConfig.gridOn(outputScreen)
+    readonly property string anchor: settings.position
+    readonly property real normX: settings.x
+    readonly property real normY: settings.y
+    readonly property real requestedScale: settings.scale
     readonly property real effectiveScale: Math.min(fitScale, resizing ? resizePreview : requestedScale)
     // A selected corner is panel-aware. Choosing where to put a widget by
     // hand is explicitly full-output, including the space behind bars and docks.
@@ -45,6 +46,10 @@ QtObject {
     readonly property real maxX: Math.max(bounds.x, bounds.x + bounds.width - surfaceWidth)
     readonly property real maxY: Math.max(bounds.y, bounds.y + bounds.height - surfaceHeight)
 
+    // A Studio preview is driven by another window. Only a physical
+    // desktop grab may temporarily enlarge this panel's input region.
+    property bool desktopGrab: false
+    readonly property bool capturing: desktopGrab && (dragging || resizing)
     property bool dragging: false
     property bool moved: false
     property point press: Qt.point(0, 0)
@@ -58,8 +63,9 @@ QtObject {
         : freeResize ? fixedCorner.y - (corner.includes("t") ? surfaceHeight : 0)
         : anchor === "custom" ? normY * outputHeight : anchor.startsWith("top") ? bounds.y : maxY, bounds.y, maxY)
 
-    function beginDrag(mx, my) {
+    function beginDrag(mx, my, physical = false) {
         if (resizing) return
+        desktopGrab = physical
         origin = Qt.point(x, y)
         preview = origin
         press = Qt.point(mx, my)
@@ -73,15 +79,27 @@ QtObject {
         moved = true
         // Switch to the manual fit before snapping: on a tiny output the
         // natural card can grow once it no longer has to avoid peripheral UI.
-        preview = Qt.point(Geometry.snapAxis(origin.x + dx, safeRect.x, maxX, WidgetConfig.gridSize, WidgetConfig.gridSnap),
-                           Geometry.snapAxis(origin.y + dy, safeRect.y, maxY, WidgetConfig.gridSize, WidgetConfig.gridSnap))
+        preview = Qt.point(Geometry.snapAxis(origin.x + dx, safeRect.x, maxX, grid.size, grid.snap),
+                           Geometry.snapAxis(origin.y + dy, safeRect.y, maxY, grid.size, grid.snap))
+    }
+    // Keep a single undo step and one disk write for a free resize,
+    // where both the scale and the opposite corner must be preserved.
+    function commit(changes) {
+        if (!outputScreen || !MonitorLayouts.idFor(outputScreen)) return
+        WidgetConfig.placementStarting()
+        if (WidgetConfig.perScreen(outputScreen)) {
+            MonitorLayouts.patch(outputScreen, kind, changes)
+        } else {
+            if (changes.scale !== undefined) WidgetConfig.previewScale(kind, changes.scale)
+            if (changes.position === "custom") WidgetConfig.previewCustomPosition(kind, changes.x, changes.y)
+            WidgetConfig.save()
+        }
+        WidgetConfig.placementFinished()
     }
     function endDrag() {
         if (!dragging) return
         if (moved && outputWidth > 0 && outputHeight > 0 && (x !== origin.x || y !== origin.y)) {
-            WidgetConfig.placementStarting()
-            WidgetConfig.setCustomPosition(kind, x / outputWidth, y / outputHeight)
-            WidgetConfig.placementFinished()
+            commit({position:"custom", x:x / outputWidth, y:y / outputHeight})
         }
         cancelDrag()
     }
@@ -92,8 +110,9 @@ QtObject {
     property real resizeStartScale: 1
     property string corner: ""
     property point fixedCorner: Qt.point(0, 0)
-    function beginResize(handle, mx, my) {
+    function beginResize(handle, mx, my, physical = false) {
         if (dragging) return
+        desktopGrab = physical
         corner = handle
         fixedCorner = Qt.point(x + (handle.includes("l") ? surfaceWidth : 0),
                                y + (handle.includes("t") ? surfaceHeight : 0))
@@ -124,16 +143,9 @@ QtObject {
     function endResize() {
         if (!resizing) return
         if (resizePreview !== requestedScale) {
-            WidgetConfig.placementStarting()
-            if (freeResize && outputWidth > 0 && outputHeight > 0) {
-                // Commit scale and origin in one write; a cancelled gesture
-                // leaves both in-memory preferences and the disk untouched.
-                const nx = x / outputWidth, ny = y / outputHeight
-                WidgetConfig.previewScale(kind, resizePreview)
-                WidgetConfig.setCustomPosition(kind, nx, ny)
-            } else if (clock) WidgetConfig.setClockScale(resizePreview)
-            else WidgetConfig.setStatsScale(resizePreview)
-            WidgetConfig.placementFinished()
+            if (freeResize && outputWidth > 0 && outputHeight > 0)
+                commit({scale:resizePreview, position:"custom", x:x / outputWidth, y:y / outputHeight})
+            else commit({scale:resizePreview})
         }
         resizing = false
     }

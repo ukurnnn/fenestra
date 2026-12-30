@@ -35,6 +35,8 @@ CCDiagnosticsPage 1.0 CCDiagnosticsPage.qml
 CCScreenEdgeIcon 1.0 CCScreenEdgeIcon.qml
 
 CCLayoutMonitor 1.0 CCLayoutMonitor.qml
+CCLayoutDesktop 1.0 CCLayoutDesktop.qml
+CCLayoutDisplayPicker 1.0 CCLayoutDisplayPicker.qml
 LayoutHistory 1.0 LayoutHistory.qml
 
 CCQuickToggle 1.0 CCQuickToggle.qml
@@ -47,5 +49,6 @@ CCAction 1.0 CCAction.qml
 CCChoiceGrid 1.0 CCChoiceGrid.qml
 CCStylePreview 1.0 CCStylePreview.qml
 CCSlider 1.0 CCSlider.qml
+CCOutputSlider 1.0 CCOutputSlider.qml
 CCReportRow 1.0 CCReportRow.qml
 CCWheel 1.0 CCWheel.qml

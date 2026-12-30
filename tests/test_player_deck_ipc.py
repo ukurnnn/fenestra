@@ -113,7 +113,7 @@ class PlayerDeckTests(unittest.TestCase):
         player.write_text(source.replace(original, "var players = root.qaRoster"))
         # All three consumers observe the same private bus in production. A bar
         # reading an empty fixture roster would correctly discard the new pin.
-        for filename, popup in (("MprisModule.qml", "root.popup"), ("ControlCenter.qml", "root.playerPopup")):
+        for filename, popup in (("BarMediaService.qml", "root.popup"), ("ControlCenter.qml", "root.playerPopup")):
             path = cfg / filename
             source = path.read_text()
             self.assertIn(original, source)

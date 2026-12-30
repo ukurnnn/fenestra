@@ -13,7 +13,8 @@ Column {
     required property Flickable page
     readonly property var nav: page.gridNavigation
     property bool orderView: true
-    readonly property var pins: DockConfig.resolvedPins
+    property var output: null
+    readonly property var pins: output ? DockConfig.resolvedPinsOn(output) : DockConfig.resolvedPins
     readonly property var sortedApps: DockConfig.availableApps.slice().sort((a,b) =>
         String(a.name).localeCompare(String(b.name)) || String(a.id).localeCompare(String(b.id)))
     property int catalogLimit: 48
@@ -57,7 +58,7 @@ Column {
     function toggleApp(id) {
         const key = DockConfig.canonicalPin(id), wasOrder = orderView
         const idx = pins.findIndex(a => DockConfig.canonicalPin(a.id) === key)
-        DockConfig.togglePin(id)
+        DockConfig.togglePin(id, output)
         if (!nav.focused || search.activeFocus) return
         Qt.callLater(() => {
             if (wasOrder) {
@@ -74,7 +75,7 @@ Column {
         const from = pins.findIndex(app => DockConfig.canonicalPin(app.id) === key)
         const to = from + offset
         if (from < 0 || to < 0 || to >= pins.length) return
-        DockConfig.movePinnedApp(from, to)
+        DockConfig.movePinnedApp(from, to, output)
         if (!nav.focused || search.activeFocus) return
         Qt.callLater(() => {
             const row = pinRows.itemAt(pins.findIndex(app => DockConfig.canonicalPin(app.id) === key))
@@ -278,7 +279,7 @@ Column {
             required property int index
             required property var modelData
             readonly property string title: String(modelData.name || modelData.id)
-            readonly property bool pinned: DockConfig.isPinned(modelData.id)
+            readonly property bool pinned: DockConfig.isPinned(modelData.id, picker.output)
             readonly property bool highlighted: picker.nav?.isFocused(catalogGrid, index) ?? false
             readonly property color ink: Theme.tileInk(false, hit.containsMouse, false, color)
             function activate() { picker.toggleApp(modelData.id) }

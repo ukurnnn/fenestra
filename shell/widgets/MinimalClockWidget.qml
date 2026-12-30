@@ -16,17 +16,12 @@ Item {
     readonly property real unit: uiScale * FontConfig.scale
     readonly property color ink: Theme.readableInk(Theme.fg, Theme.bg)
     readonly property color keyline: Theme.glassTint(Theme.readableInk(Theme.bg, root.ink), 0.88)
-    readonly property alias maskArea: textBlock
 
-    SystemClock {
-        id: clock
-        precision: root.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
-    }
+    readonly property SystemClock clock: showSeconds ? DisplayClocks.seconds : DisplayClocks.minutes
+    readonly property date now: clock.date
 
     Item {
         id: textBlock
-        // Actual painted group, not the width of the transparent desktop tile:
-        // clicks beside either alignment pass through.
         width: Math.max(timeLine.width, dateText.implicitWidth)
         height: timeLine.height + dateText.implicitHeight
         x: root.alignRight ? root.width - width : 0
@@ -40,7 +35,7 @@ Item {
 
             Text {
                 id: timeText
-                text: I18n.time(clock.date)
+                text: I18n.time(root.now)
                 color: root.ink
                 style: Text.Outline
                 styleColor: root.keyline
@@ -56,7 +51,7 @@ Item {
                 anchors.leftMargin: 3 * root.unit
                 anchors.baseline: timeText.baseline
                 visible: root.showSeconds
-                text: ":" + I18n.pad2(clock.date.getSeconds())
+                text: ":" + I18n.pad2(root.now.getSeconds())
                 color: root.ink
                 style: Text.Outline
                 styleColor: root.keyline
@@ -70,7 +65,7 @@ Item {
             id: dateText
             anchors.top: timeLine.bottom
             x: root.alignRight ? textBlock.width - width : 0
-            text: I18n.dateFull(clock.date)
+            text: I18n.dateFull(root.now)
             color: root.ink
             style: Text.Outline
             styleColor: root.keyline

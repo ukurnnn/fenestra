@@ -168,15 +168,13 @@ class ClockWidgetTests(unittest.TestCase):
                             if ("Monday" if lang=="en" else "Понедельник") not in words: return False
                         elif ("Monday, 28 September" if lang=="en" else "Понедельник, 28 сентября") not in words:
                             return False
-                        return all(display.within(l["box"], frame["size"], epsilon=2) and
-                                   display.within(l["box"], frame["mask"], epsilon=2) for l in frame["labels"])
+                        return all(display.within(l["box"], frame["size"], epsilon=2) for l in frame["labels"])
                     state = display.until(read,settled,f"{mode}/{theme}/{zoom}/{size}")
                     if mode!="minimal":
                         self.assertGreaterEqual(min(l["contrast"] for l in state["labels"]), 4.5)
                         if theme == "material":
                             self.assertEqual(state["backing"], 1, "tonal card keeps its silhouette")
-                    else:
-                        self.assertLess(state["mask"][2],state["size"][2], "transparent margins must pass clicks")
+                    self.assertEqual(state["mask"], [0,0,0,0], "passive clock must pass all clicks")
                     if out and shutil.which("grim") and size==1.:
                         time.sleep(.10)
                         subprocess.run(["grim", str(out / f"{mode}-{theme}-dark-{zoom}-{size}.png")],

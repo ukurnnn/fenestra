@@ -9,25 +9,26 @@ Item {
     id: hint
     required property bool hovered
     required property string label
-    readonly property bool requested: visible && hovered && !!label && !!BarConfig.placement.screen
+    readonly property var host: hint.QsWindow.window
+    readonly property bool requested: visible && hovered && !!label && !!host?.visible && !!host.screen
     onRequestedChanged: {
         if (requested) delay.restart()
-        else { delay.stop(); layer.active = false }
+        else { delay.stop(); tipLoader.active = false }
     }
-    Timer { id: delay; interval: 650; onTriggered: layer.active = hint.requested }
+    Timer { id: delay; interval: 650; onTriggered: tipLoader.active = hint.requested }
     LazyLoader {
-        id: layer
+        id: tipLoader
         PanelWindow {
             id: tip
-            screen: BarConfig.placement.screen
+            screen: hint.host?.screen ?? null
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             mask: Region {}
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             WlrLayershell.namespace: "quickshell-hint"
-            readonly property string edge: BarConfig.effectivePosition
-            readonly property bool vertical: BarConfig.vertical
-            readonly property int inset: BarConfig.panelThickness + 6
+            readonly property string edge: hint.host?.effectivePosition ?? "top"
+            readonly property bool vertical: edge === "left" || edge === "right"
+            readonly property int inset: (hint.host?.panelThickness ?? 0) + 6
             anchors {
                 top: tip.vertical || tip.edge === "top"
                 bottom: tip.vertical || tip.edge === "bottom"
@@ -40,7 +41,8 @@ Item {
                 id: bubble
                 readonly property var trigger: hint.parent
                 readonly property point pos: trigger.mapToItem(null, trigger.width / 2, trigger.height / 2)
-                width: Math.min(tip.screen?.width ?? 320, 340 * FontConfig.scale, caption.implicitWidth + 24)
+                width: Math.max(24, Math.min((tip.screen?.width ?? 320) - (tip.vertical ? tip.inset : 0),
+                    340 * FontConfig.scale, caption.implicitWidth + 24))
                 height: caption.implicitHeight + 14
                 x: tip.vertical ? (tip.edge === "left" ? tip.inset : 0)
                     : Math.max(0, Math.min(tip.width-width, pos.x-width/2))

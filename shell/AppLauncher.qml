@@ -838,7 +838,7 @@ PanelWindow {
 
     function secondary(item) {
         if (item?.type === "app") {
-            DockConfig.togglePin(item.app.id)
+            DockConfig.togglePin(item.app.id, launcher.screen)
             return true
         }
         if (item?.type === "file") {

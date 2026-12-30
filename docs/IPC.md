@@ -65,6 +65,11 @@ widget to its default corner and scale or restores a panel's default edge.
 For pinning apps, changing the bar style or editing on the desktop, open the detailed
 Bar, Dock or Widgets editor from the same page.
 
+On a [multi-monitor desktop](MONITOR-PLACEMENT.md), the keyboard command uses
+the display selected for shortcuts or follows focus. A click in the shell
+uses the invoking display. Select a different display on the map to edit
+it while leaving Settings open on the original screen.
+
 ## Workspace overview
 
 Run `qs ipc call workspaceoverview toggle` to open an icon-and-title view of

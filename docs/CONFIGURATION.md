@@ -11,6 +11,7 @@ Defaults are shipped in the repository as `*.default.json`. On first run, the sh
 | File | Purpose | Default in repo | Runtime location |
 |---|---|---|---|
 | `bar-config.json` | Bar edge, style and module order/visibility | `bar-config.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/bar-config.json` |
+| `monitor-layouts.json` | [Independent layouts and shortcut target](MONITOR-PLACEMENT.md) | `monitor-layouts.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/monitor-layouts.json` |
 | `font-config.json` | UI font family | `font-config.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/font-config.json` |
 | `color-presets.json` | Active color preset and wallpaper color mode | `color-presets.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/color-presets.json` |
 | `ui-style.json` | Glass/style UI settings | `ui-style.default.json` | `${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/ui-style.json` |
@@ -38,6 +39,10 @@ indicator on the bar uses the active compositor’s input layout, independently 
 Use **Тема → Цвета → Экспорт темы** to save a `fenestra-theme-*.json` file.
 **Импорт темы** reads only the style, palette, preset settings and font, even
 from a full backup. It leaves the wallpaper, bar layout and other settings alone.
+
+## `monitor-layouts.json`
+
+Layout Studio stores per-display overrides for the bar, dock, detached island, clock, statistics, extension shelf and grid. The optional target controls where notifications and keyboard commands appear. The shell reads the shared files below for defaults. It preserves an invalid or unsupported layout file until you repair it. See [Multi-monitor layouts](MONITOR-PLACEMENT.md) for identity, migration and reconnect behavior.
 
 ## `bar-config.json`
 

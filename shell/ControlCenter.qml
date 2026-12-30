@@ -106,6 +106,11 @@ PanelWindow {
     }
 
     property var panelWindow: null
+    // A settings page may be constructed before the native layer maps. Resolve
+    // its initial selection from the invocation, independent of keyboard focus.
+    property string layoutOutputId: ""
+    readonly property var layoutScreen: MonitorLayouts.screens[MonitorLayouts.connected.indexOf(layoutOutputId)]
+        ?? (MonitorLayouts.screens.includes(screen) ? screen : MonitorLayouts.target)
     property var appLauncher: null
     property var clipboardMenu: null
     property var calendarPopup: null
@@ -526,11 +531,11 @@ PanelWindow {
     }
 
     function openAndClose(target) {
-        if (target instanceof BarPopupWindow) target.openOn(root.screen)
-        // Plain popups (e.g. Clipboard) need the same focus handoff and
-        // reversible close as their dedicated hotkey, not just visibility.
-        else if (target instanceof PopupPanel) target.showPanel()
-        else if (target && target === root.appLauncher && target.opened !== undefined) target.opened = true
+        if (target instanceof PopupPanel) target.openOn(root.screen)
+        else if (target && target === root.appLauncher && target.opened !== undefined) {
+            target.invokedOutput = root.screen?.name ?? ""
+            target.opened = true
+        }
         else if (target) target.visible = true
         root.visible = false
     }
@@ -767,6 +772,7 @@ PanelWindow {
         }
         var fromDialog = root.wifiDialogOpen && kind === "connect"
         if (fromDialog) root.wifiDialogBusy = true
+        netActionProc.output = screen
         netActionProc.kind = kind
         netActionProc.targetSsid = ssid
         netActionProc.fromDialog = fromDialog
@@ -898,7 +904,7 @@ PanelWindow {
         root.netPendingSsid = ""
         if (exitCode === 0) {
             DesktopFeedback.report("success", kind === "forget" ? I18n.t("Профиль удалён", "Network forgotten")
-                : kind === "disconnect" ? I18n.t("Сеть отключена", "Network disconnected") : I18n.t("Сеть подключена", "Network connected"))
+                : kind === "disconnect" ? I18n.t("Сеть отключена", "Network disconnected") : I18n.t("Сеть подключена", "Network connected"), netActionProc.output)
             if (root.wifiDialogOpen) {
                 root.wifiDialogOpen = false
                 root.wifiDialogPassword = ""
@@ -912,7 +918,7 @@ PanelWindow {
             return
         }
         var msg = root.netErrorText(raw, kind)
-        DesktopFeedback.report("error", msg)
+        DesktopFeedback.report("error", msg, netActionProc.output)
         if (fromDialog && root.wifiDialogOpen) {
             root.wifiDialogBusy = false
             root.wifiDialogError = msg
@@ -1209,6 +1215,7 @@ PanelWindow {
 
     Process {
         id: netActionProc
+        property var output: null
         property string kind: ""
         property string targetSsid: ""
         property bool fromDialog: false
@@ -2333,7 +2340,7 @@ PanelWindow {
                                 }
                                 onClicked: {
                                     if (modelData === "wifi") root.toggleWifiRadio()
-                                    else if (modelData === "bt") BluetoothService.togglePower()
+                                    else if (modelData === "bt") BluetoothService.togglePower(root.screen)
                                     else if (modelData === "dnd") NotificationService.toggleDnd()
                                     else if (modelData === "mic") {
                                         if (root.sourceAudio) root.sourceAudio.muted = !root.sourceAudio.muted

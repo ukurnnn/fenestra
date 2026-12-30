@@ -61,6 +61,7 @@ class DelayedWorkspaceFocusTests(unittest.TestCase):
         fake.write_text(FAKE_NIRI)
         fake.chmod(0o755)
         niri_fixture(shell.env)
+        shell.env["FENESTRA_NIRI_GLASS"] = "0"  # Focus test is independent of native glass.
         shell.env["NIRI_SOCKET"] = str(home / "niri.sock")
 
         def state():
@@ -75,13 +76,21 @@ class DelayedWorkspaceFocusTests(unittest.TestCase):
             server.settimeout(3)
 
             def accept(expected):
-                conn, _ = server.accept()
-                self.addCleanup(conn.close)
-                conn.settimeout(3)
-                with conn.makefile("rb") as stream:
-                    self.assertEqual(json.loads(stream.readline()),
-                                     {"Action": {"FocusWorkspace": {"reference": {"Id": expected}}}})
-                return conn
+                while True:
+                    conn, _ = server.accept()
+                    self.addCleanup(conn.close)
+                    conn.settimeout(3)
+                    with conn.makefile("rb") as stream:
+                        request = json.loads(stream.readline())
+                    if request == "Outputs":
+                        try:
+                            conn.sendall(b'{"Ok":{"Outputs":{}}}\n')
+                        except BrokenPipeError:
+                            pass  # The independent metadata request may already have timed out.
+                        conn.close()
+                        continue
+                    self.assertEqual(request, {"Action": {"FocusWorkspace": {"reference": {"Id": expected}}}})
+                    return conn
 
             def acknowledge(conn):
                 conn.sendall(b'{"Ok":"Handled"}\n')

@@ -21,7 +21,7 @@ Item {
     readonly property string effectivePosition: placement.edge
     readonly property bool effectiveEnabled: placement.shown
     readonly property bool vertical: effectivePosition === "left" || effectivePosition === "right"
-    function edgeOn(screen) { return effectiveEnabled && placement.onScreen(screen) ? effectivePosition : "" }
+    function edgeOn(screen) { return MonitorLayouts.edge(screen, "bar") }
     function setEnabled(v) {
         if (typeof v !== "boolean" || v === effectiveEnabled) return
         if (!placement.setLocal("enabled", v)) globallyEnabled = v
@@ -35,10 +35,10 @@ Item {
         { id: "left", label: I18n.t("Слева", "Left") },
         { id: "right", label: I18n.t("Справа", "Right") }
     ]
-    function sectionLabel(s) {
+    function sectionLabel(s, isVertical = vertical) {
         return s === "center" ? I18n.t("Центр", "Center")
-            : s === "left" ? (vertical ? I18n.t("Сверху", "Top") : I18n.t("Слева", "Left"))
-            : vertical ? I18n.t("Снизу", "Bottom") : I18n.t("Справа", "Right")
+            : s === "left" ? (isVertical ? I18n.t("Сверху", "Top") : I18n.t("Слева", "Left"))
+            : isVertical ? I18n.t("Снизу", "Bottom") : I18n.t("Справа", "Right")
     }
     function validPosition(p) { return p === "top" || p === "bottom" || p === "left" || p === "right" }
     function setPosition(p) {
@@ -150,19 +150,23 @@ Item {
 
     // Slot is a gap in the unmodified destination list: 0 before its first item,
     // length after its last. Commit exactly once; a cancelled/no-op drag never saves.
-    function moveModuleAt(id, section, slot) {
+    function reordered(order, id, section, slot) {
         const sections = ["left", "center", "right"]
-        const order = root.moduleOrder
         if (!order || !sections.includes(section) || !Array.isArray(order[section])
-            || !Number.isInteger(slot) || slot < 0 || slot > order[section].length) return false
+            || !Number.isInteger(slot) || slot < 0 || slot > order[section].length) return null
         const src = sections.find(s => Array.isArray(order[s]) && order[s].includes(id))
-        if (!src) return false
+        if (!src) return null
         const from = order[src].indexOf(id)
         const to = slot - (src === section && from < slot ? 1 : 0)
-        if (src === section && from === to) return false
+        if (src === section && from === to) return null
         const next = cloneOrder(order)
         next[src].splice(from, 1)
         next[section].splice(to, 0, id)
+        return next
+    }
+    function moveModuleAt(id, section, slot) {
+        const next = reordered(root.moduleOrder, id, section, slot)
+        if (!next) return false
         root.moduleOrder = next
         save()
         return true

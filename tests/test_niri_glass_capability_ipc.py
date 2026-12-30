@@ -43,12 +43,17 @@ class NativeGlassCapabilityTests(unittest.TestCase):
             generation = home / "generation"
             generation.write_text("0")
             commands = []
+            output_queries = []
             replies = iter(responses)
             stop = threading.Event()
 
             class Peer(socketserver.StreamRequestHandler):
                 def handle(self):
                     request = self.rfile.readline()
+                    if request == b'"Outputs"\n':
+                        output_queries.append(request)
+                        self.wfile.write(b'{"Ok":{"Outputs":{}}}\n')
+                        return
                     commands.append(request)
                     response = next(replies, None)
                     if response is None:
@@ -95,7 +100,9 @@ class NativeGlassCapabilityTests(unittest.TestCase):
                             view = state(lambda v: v["connected"] == (desktop == "niri"))
                             self.assertFalse(view["available"])
                             time.sleep(.15)
-                            self.assertEqual(commands, [])
+                            self.assertEqual(commands, [])  # No native-glass Version probe.
+                            if desktop != "niri":
+                                self.assertEqual(output_queries, [])
                             return
                         for index, available in enumerate(expected):
                             if index:

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Wayland
 import "dock-config.js" as DockConfigJs
 import "."
@@ -10,20 +9,29 @@ import "."
 PanelWindow {
     id: root
 
-    readonly property string normalizedEdge: DockConfigJs.normalizePosition(DockConfig.effectivePosition)
+    property var output: DockConfig.placement.screen
+    screen: output
+    readonly property var settings: MonitorLayouts.settings(output, "dock")
+    readonly property string normalizedEdge: DockConfigJs.normalizePosition(settings.position)
     readonly property bool vertical: normalizedEdge === "left" || normalizedEdge === "right"
     readonly property bool topEdge: normalizedEdge === "top"
     // The bar is a normal exclusive-zone surface; the dock is an auto-hiding
     // overlay, so it keeps exclusiveZone 0 and positions itself below the bar
     // instead of reserving screen space while hidden.
     property var statusBarPanel: null
-    readonly property int barReserve: statusBarPanel?.visible && BarConfig.edgeOn(root.screen) !== "" ? BarConfig.panelThickness : 0
-    readonly property int barOffset: root.normalizedEdge === BarConfig.effectivePosition ? root.barReserve : 0
-    readonly property int topReserve: BarConfig.effectivePosition === "top" ? root.barReserve : 0
-    readonly property int bottomReserve: BarConfig.effectivePosition === "bottom" ? root.barReserve : 0
-    readonly property int leftReserve: BarConfig.effectivePosition === "left" ? root.barReserve : 0
-    readonly property int rightReserve: BarConfig.effectivePosition === "right" ? root.barReserve : 0
-    readonly property int iconCellSize: DockConfig.effectiveIconSize
+    readonly property string barEdge: MonitorLayouts.edge(output, "bar")
+    readonly property int barReserve: statusBarPanel?.visible ? MonitorLayouts.inset(output) : 0
+    readonly property string islandEdge: MonitorLayouts.edge(output, "island")
+    readonly property int islandReserve: islandEdge ? MonitorLayouts.islandThickness(output) : 0
+    function reserve(edge) {
+        return (edge === barEdge ? barReserve : 0) + (edge === islandEdge ? islandReserve : 0)
+    }
+    readonly property int barOffset: reserve(normalizedEdge)
+    readonly property int topReserve: reserve("top")
+    readonly property int bottomReserve: reserve("bottom")
+    readonly property int leftReserve: reserve("left")
+    readonly property int rightReserve: reserve("right")
+    readonly property int iconCellSize: settings.iconSize
     readonly property real iconFill: 0.76
     readonly property int iconGap: Math.round(iconCellSize * 0.11)
     readonly property int iconInset: Math.round(iconCellSize * (1 - root.iconFill))
@@ -50,14 +58,18 @@ PanelWindow {
 
     anchors { top: true; bottom: true; left: true; right: true }
     property int stripHeight: 12
-    readonly property int stripExtra: 24
+    // A real screen edge stops the pointer. At an inset edge, keep the
+    // complete bridge to the neighbouring panel so it can also be crossed.
+    readonly property int triggerDepth: barOffset ? stripHeight : Math.min(stripHeight, 4)
     implicitWidth: 0
     implicitHeight: 0
     color: "transparent"
-    screen: DockConfig.placement.screen
-    visible: !!DockConfig.placement.screen && !DockConfig.placement.remapping && DockConfig.effectiveEnabled && !DockConfig.presentation.suppressed
+    visible: !!output && settings.enabled && !DockConfig.presentation.suppressed
     signal launcherRequested()
-    readonly property bool launcherOnly: DockConfig.resolvedPins.length === 0
+    // Keep delegates and their grabs intact when a different output is edited.
+    readonly property var pinIds: settings.pinnedApps
+    readonly property var pins: DockConfig.resolvePins(pinIds)
+    readonly property bool launcherOnly: pins.length === 0
     // Protect just the local monochrome glyph in Manual Clear; the rest
     // of the dock keeps the requested film opacity.
     readonly property color glyphReadingFace: dockSurface.glassFace
@@ -75,7 +87,6 @@ PanelWindow {
     mask: Region {
         Region { item: stripMouse }
         Region { item: root.revealed ? dockMouse : null }
-        Region { item: root.revealed ? dockSurface : null }
         Region { item: actions.visible ? actions : null }
     }
 
@@ -113,18 +124,7 @@ PanelWindow {
     }
     onRevealMotionChanged: if (!revealMotion) syncReveal(false)
     NumberAnimation { id: revealAnimation; target: root; property: "revealProgress" }
-    readonly property var runningIds: {
-        const ids = Object.create(null)
-        if (root.visible) {
-            for (const win of CompositorService.windows) {
-                if (!win.app_id) continue
-                const key = DockConfig.canonicalPin(win.app_id)
-                if (!ids[key]) ids[key] = []
-                ids[key].push(win)
-            }
-        }
-        return ids
-    }
+    readonly property var runningIds: root.visible ? DockConfig.runningIds : ({})
 
     function activate(entry, newInstance) {
         if (root.launcherOnly) {
@@ -144,13 +144,13 @@ PanelWindow {
     property Item menuPin: null
     onNormalizedEdgeChanged: menuPin = null
     readonly property bool hovered: stripMouse.containsMouse || dockMouse.containsMouse || dockHover.hovered || menuHover.hovered
-    readonly property bool zoomEnabled: visible && revealed && !dragging && Theme.motionEnabled && DockConfig.magnification
+    readonly property bool zoomEnabled: visible && revealed && !dragging && Theme.motionEnabled && settings.magnification
     readonly property bool tracking: zoomEnabled && dockHover.hovered && !menuPin && !pinsView.moving
     readonly property real pitch: iconCellSize + iconGap
     readonly property real pointerAxis: vertical ? dockHover.point.position.y - pinsView.y + pinsView.contentY
                                                : dockHover.point.position.x - pinsView.x + pinsView.contentX
-    readonly property int zoomDuration: Theme.motionDuration(10500 / DockConfig.zoomSpeed)
-    readonly property real gain: Math.min(1, DockConfig.zoomPercent * Theme.motionIntensity / 100)
+    readonly property int zoomDuration: Theme.motionDuration(10500 / settings.zoomSpeed)
+    readonly property real gain: Math.min(1, settings.zoomPercent * Theme.motionIntensity / 100)
     readonly property int visualOrigin: vertical ? (hiddenDirection > 0 ? Item.Right : Item.Left)
                                                : (topEdge ? Item.Top : Item.Bottom)
 
@@ -172,12 +172,12 @@ PanelWindow {
     readonly property var zoomLayout: !zoomEnabled || zoomProgress <= 0 ? ({})
         : DockConfigJs.magnification(dockIcons.count, pitch, iconCellSize,
             iconCellSize - iconInset, pinsView.offset, vertical ? pinsView.height : pinsView.width,
-            dockPadding, pinsView.crowded, zoomAxis, DockConfig.zoomRadius, zoomProgress, iconGap)
+            dockPadding, pinsView.crowded, zoomAxis, settings.zoomRadius, zoomProgress, iconGap)
 
     function cancelHide() { hideTimer.stop() }
-    function scheduleHide() { hideTimer.restart() }
+    function scheduleHide() { if (visible && revealed) hideTimer.restart() }
     function syncHover() {
-        if (root.dragging) return
+        if (!root.visible || root.dragging) return
         if (root.hovered) {
             root.cancelHide()
             root.revealed = true
@@ -230,12 +230,12 @@ PanelWindow {
                 Accessible.role: Accessible.MenuItem
                 Accessible.name: modelData.label
                 function choose() {
-                    if (!actions.pin) return
+                    if (!actions.pin || !root.output || !root.visible) return
                     const app = actions.pin.entry
                     const row = modelData
                     root.menuPin = null
                     if (row.action === "launch") root.activate(app, true)
-                    else if (row.action === "unpin") DockConfig.togglePin(app.id)
+                    else if (row.action === "unpin") DockConfig.togglePin(app.id, root.output)
                     else {
                         const command = CompositorService.focusWindowCommand(row.win.id)
                         if (command.length) Quickshell.execDetached(command)
@@ -295,27 +295,23 @@ PanelWindow {
         onTriggered: if (!root.dragging && !root.hovered) root.revealed = false
     }
 
-    onVisibleChanged: if (!visible) root.revealed = false
+    onVisibleChanged: if (!visible) {
+        hideTimer.stop()
+        root.revealed = false
+        root.dragging = false
+    }
 
     // Qt sends `entered` to the new MouseArea before `exited` to the old one,
     // so both handlers defer the decision until the hover state has settled.
     // Зона показа дока — только у его собственной позиции, а не по всему краю.
     MouseArea {
         id: stripMouse
-        x: {
-            if (root.normalizedEdge === "left") return root.barOffset
-            if (root.normalizedEdge === "right") return parent.width - root.barOffset - root.stripHeight
-            return Math.max(root.leftReserve, root.horizontalDockX - root.stripExtra)
-        }
-        y: {
-            if (root.vertical) return Math.max(root.topReserve, root.verticalDockY - root.stripExtra)
-            return root.topEdge ? root.barOffset : parent.height - root.barOffset - root.stripHeight
-        }
-        width: root.vertical ? root.stripHeight
-                             : Math.min(Math.max(0, parent.width - root.leftReserve - root.rightReserve), root.dockW + root.stripExtra * 2)
-        height: root.vertical
-                    ? Math.min(Math.max(0, parent.height - root.topReserve - root.bottomReserve), root.dockH + root.stripExtra * 2)
-                    : root.stripHeight
+        x: !root.vertical ? root.horizontalDockX : root.normalizedEdge === "left"
+            ? root.barOffset : parent.width - root.barOffset - width
+        y: root.vertical ? root.verticalDockY : root.topEdge
+            ? root.barOffset : parent.height - root.barOffset - height
+        width: root.vertical ? root.triggerDepth : root.dockW
+        height: root.vertical ? root.dockH : root.triggerDepth
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
         onEntered: Qt.callLater(root.syncHover)
@@ -461,7 +457,7 @@ PanelWindow {
 
             Repeater {
                 id: dockIcons
-                model: root.launcherOnly ? [{id: "", icon: ""}] : DockConfig.resolvedPins
+                model: !root.visible ? [] : root.launcherOnly ? [{id: "", icon: ""}] : root.pins
 
                 delegate: Item {
                     id: iconDelegate
@@ -646,8 +642,8 @@ PanelWindow {
                             if (target > dockIcons.count - 1) target = dockIcons.count - 1
                             var sourceIndex = iconDelegate.index
                             var wasDragged = iconDelegate.dragged
-                            if (wasDragged && target !== sourceIndex) {
-                                DockConfig.movePinnedApp(sourceIndex, target)
+                            if (wasDragged && target !== sourceIndex && root.output && root.visible) {
+                                DockConfig.movePinnedApp(sourceIndex, target, root.output)
                             } else {
                                 if (root.vertical) iconDelegate.y = sourceIndex * step
                                 else iconDelegate.x = sourceIndex * step

@@ -275,7 +275,11 @@ def snapshot(data):
         label = "RU"
     else:
         label = label[:3].upper() or "—"
-    return dict(spaces=results, windows=windows, output=monitor.get("name") or "", layout=label)
+    # Reuse the event-driven monitor snapshot for profile identity and DPI.
+    outputs = {m["name"]: {k: m.get(k) for k in ("model", "serial", "scale")}
+               for m in monitors if m.get("name")}
+    return dict(spaces=results, windows=windows, output=monitor.get("name") or "", layout=label,
+                outputs=outputs)
 
 
 EVENTS = {

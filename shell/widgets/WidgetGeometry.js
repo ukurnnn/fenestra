@@ -7,9 +7,19 @@ function axis(length, first, last) {
     return [start, budget - start]
 }
 
-function insets(width, height, barEdge, bar, dockEdge, dock) {
+// Include each independently positioned surface once, even if the bar,
+// island and dock all occupy the same side of one output.
+function screenInsets(width, height, layouts, output) {
+    const dockEdge = layouts.edge(output, "dock")
+    const dock = dockEdge ? Math.round(layouts.settings(output, "dock").iconSize * 1.9) + 8 : 0
+    return insets(width, height, layouts.edge(output, "bar"), layouts.inset(output), dockEdge, dock,
+                  layouts.edge(output, "island"), layouts.islandThickness(output))
+}
+
+function insets(width, height, barEdge, bar, dockEdge, dock, islandEdge, island) {
     function reserve(edge) {
         return (edge === barEdge ? bar + 8 : 12) + (edge === dockEdge ? dock : 0)
+            + (edge === islandEdge ? island : 0)
     }
     const x = axis(width, reserve("left"), reserve("right"))
     const y = axis(height, reserve("top"), reserve("bottom"))
